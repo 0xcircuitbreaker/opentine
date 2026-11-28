@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Drift tracks
+## 0.93.0 — Drift tracks (2026-11-28)
 
 - `tine trends --json` gains a `tracks` block: per-variant safety and
   capability points with bootstrap intervals, step drift against each parent
