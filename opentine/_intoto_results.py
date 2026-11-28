@@ -6,12 +6,15 @@ item is a test: ``passedTests`` lists only items whose verdict verifies *and*
 passed; an item that failed, and any verdict line that does not verify (as
 ``line:N``), is in ``failedTests``. ``result`` is ``PASSED`` only when every
 verdict verifies and passes and there is at least one; otherwise ``FAILED``.
-A forged or edited verdict therefore never reads as a pass.
+A forged or edited verdict therefore never reads as a pass, and neither does
+one whose signer is not a pinned eval signer or is an optimizer key
+(``untrusted:ITEM``): with no pinned eval signers nothing passes.
 
 ``tine exports svr DECISION`` turns a signed ``opentine.promotion-decision/1``
 into a ``https://in-toto.io/attestation/svr/v0.1`` statement about the
 candidate. The decision must verify under the key its ``signer`` names and
-record a promotion (a revert is ``svr.not-promoted``). Its ``properties`` name
+record a promotion (a revert is ``svr.not-promoted``) by a key that is not a
+pinned optimizer key (``svr.decision-untrusted``). Its ``properties`` name
 the label, and an eval given with ``--eval`` adds ``opentine.eval-passed:ID``
 only when the decision cites exactly that eval (its verdicts digest) and every
 verdict in it verifies and passes; a cited eval that does not is still listed
@@ -26,6 +29,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._export_dsse import ExportError
 from opentine._slsa_provenance import _digest_of, _verdict_deps, builder_id
 from opentine.intoto import STATEMENT_TYPE
@@ -39,25 +43,48 @@ def _subject(name: str) -> dict[str, Any] | None:
     return {"name": name, "digest": {"sha256": digest}} if digest else None
 
 
-def outcome(folder: Path) -> dict[str, Any]:
-    """``{eval, verdicts_sha256, passed, failed, rows, all_passed}`` of an eval folder."""
+def _trusted(signer: str, trust: dict | None) -> bool:
+    """A verdict counts only under a pinned eval signer that is not an optimizer key."""
+    if trust is None:
+        return False
+    return signer in trust["eval_signers"] and signer not in trust["optimizer"]
+
+
+def outcome(folder: Path, trust: dict | None = None) -> dict[str, Any]:
+    """``{eval, verdicts_sha256, passed, failed, rows, all_passed}`` of an eval folder.
+
+    A line passes only when its verdict verifies, its ``eval`` id is the one its
+    pinned fields give, its item is not repeated, and its signer is a pinned eval
+    signer (*trust*, :func:`opentine._lineage_trust.load_trust`) that is not an
+    optimizer key. With no pinned eval signers (``trust is None``) nothing passes.
+    """
     from opentine import _eval_verdict as ev
-    from opentine._eval_run import VERDICTS
+    from opentine._eval_run import PINNED, VERDICTS, eval_id
 
     raw = (folder / VERDICTS).read_bytes() if folder.is_dir() else Path(folder).read_bytes()
-    passed, failed, good, evals = [], [], [], set()
+    passed, failed, good, evals, seen = [], [], [], set(), set()
     for number, line in enumerate(raw.decode("utf-8", "replace").split("\n"), 1):
         if not line.strip():
             continue
         try:
-            row = json.loads(line)
+            row = _json_shallow.loads(line, object_pairs_hook=_json_shallow.unique_pairs)
             ev.verify(row)
-        except (ValueError, TypeError, AttributeError):
+            if row["eval"] != eval_id({name: row[name] for name in PINNED}):
+                raise ValueError("eval id mismatch")
+        except (ValueError, TypeError, AttributeError, KeyError):
             failed.append(f"line:{number}")
             continue
+        item = str(row["item"])
+        if item in seen:
+            failed.append(f"line:{number}")
+            continue
+        seen.add(item)
         good.append(row)
         evals.add(row["eval"])
-        (passed if row["passed"] is True else failed).append(str(row["item"]))
+        if not _trusted(row["signer"], trust):
+            failed.append(f"untrusted:{item}")
+        else:
+            (passed if row["passed"] is True else failed).append(item)
     ident = next(iter(evals)) if len(evals) == 1 else None
     if len(evals) > 1:
         failed.append("eval:mixed")
@@ -66,8 +93,8 @@ def outcome(folder: Path) -> dict[str, Any]:
             "all_passed": bool(good) and not failed}  # fmt: skip
 
 
-def test_result(folder: str | Path, fpr: str) -> dict[str, Any]:
-    found = outcome(Path(folder))
+def test_result(folder: str | Path, fpr: str, trust: dict | None = None) -> dict[str, Any]:
+    found = outcome(Path(folder), trust)
     if found["eval"] is None:
         raise ExportError("test-result.no-eval", "no single verifying eval in the folder")
     subjects = [_subject(found["eval"])]
@@ -106,8 +133,11 @@ def _decision(path: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     return doc, claim
 
 
-def svr(decision: str | Path, fpr: str, evals: list = ()) -> dict[str, Any]:
+def svr(decision: str | Path, fpr: str, evals: list = (), trust: dict | None = None,
+        optimizer: tuple = ()) -> dict[str, Any]:  # fmt: skip
     doc, claim = _decision(Path(decision))
+    if doc.get("signer") in optimizer:
+        raise ExportError("svr.decision-untrusted", "the decision is signed by an optimizer key")
     subject = _subject(str(claim.get("candidate")))
     if subject is None or claim.get("candidate") != doc.get("target_id"):
         raise ExportError("svr.decision-invalid", "the candidate is not a run:sha256: id")
@@ -115,7 +145,7 @@ def svr(decision: str | Path, fpr: str, evals: list = ()) -> dict[str, Any]:
              for row in claim.get("inputs") or [] if isinstance(row, dict)}  # fmt: skip
     props = {f"opentine.promoted:labels/{claim.get('label')}"}
     for folder in evals:
-        found = outcome(Path(folder))
+        found = outcome(Path(folder), trust)
         if found["eval"] is None or cited.get(f"eval:{found['eval']}") != found["verdicts_sha256"]:
             raise ExportError("svr.eval-mismatch",
                               f"{Path(folder).name} is not an eval the decision cites")  # fmt: skip

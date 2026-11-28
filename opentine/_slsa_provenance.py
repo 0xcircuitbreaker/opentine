@@ -78,22 +78,32 @@ def _verdict_deps(rows: list[Any]) -> list[dict[str, Any]]:
     return out
 
 
-def eval_deps(folder: str | Path) -> list[dict[str, Any]]:
-    """An eval folder's dependencies, after every verdict in it verifies."""
+def eval_deps(folder: str | Path, run: Any = None,
+              trust: dict | None = None) -> list[dict[str, Any]]:  # fmt: skip
+    """An eval folder's dependencies, after every verdict in it verifies, scores *run*
+    (when given) and, with eval signers pinned (*trust*), is signed by an allowed one."""
     from opentine._eval_run import VERDICTS, read_verdicts, verify_eval
+    from opentine._lineage_trust import untrusted
 
     folder = Path(folder)
     checked = verify_eval(folder)
     if not checked["ok"]:
         reasons = sorted({f["reason"] for f in checked["failures"]}) or ["no verdicts"]
         raise ExportError("slsa.eval-unverified", f"{folder.name}: {', '.join(reasons)}")
+    rows = read_verdicts(folder)
+    names = {run} if isinstance(run, str) else set(run or ())
+    if names and any(row["run"] not in names for row in rows):
+        raise ExportError("slsa.eval-mismatch", f"{folder.name} scores another run than "
+                          f"{' / '.join(sorted(names))}")  # fmt: skip
+    if why := untrusted({row["signer"] for row in rows}, trust):
+        raise ExportError("slsa.eval-untrusted", f"{folder.name}: {why}")
     raw = (folder / VERDICTS).read_bytes()
     out = [_dep(f"eval:{checked['eval']}", "eval", hashlib.sha256(raw).hexdigest())]
     for pin in ("scorer.json", "judge.json"):
         if (folder / pin).is_file():
             out.append(_dep(f"grader-pin:{checked['eval']}/{pin}", "grader-pin",
                             sha256_file(folder / pin)))  # fmt: skip
-    return out + _verdict_deps(read_verdicts(folder))
+    return out + _verdict_deps(rows)
 
 
 def _sorted(deps: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -122,10 +132,12 @@ def statement(kind: str, subject: dict, external: dict, deps: list, fpr: str,
     }  # fmt: skip
 
 
-def extra_deps(evals: list, harness: str | None, pins: list, repo: Any) -> list:
+def extra_deps(evals: list, harness: str | None, pins: list, repo: Any, run: Any) -> list:
+    from opentine._lineage_trust import load_trust
     from opentine._upstream_pin import pin_dependency
 
-    deps = [d for folder in evals for d in eval_deps(folder)]
+    trust = load_trust(repo.path if repo is not None else None)
+    deps = [d for folder in evals for d in eval_deps(folder, run, trust)]
     if harness:
         deps.append(_dep(f"harness:{Path(harness).name}", "harness", sha256_file(harness)))
     return deps + [pin_dependency(p, repo) for p in pins]
@@ -142,7 +154,10 @@ def run_statement(path: str | Path, fpr: str, *, evals: list = (), harness: str 
                           f"{integrity.reason}")  # fmt: skip
     run = Run.load(path)
     meta = run.metadata if isinstance(run.metadata, dict) else {}
-    deps = extra_deps(list(evals), harness, list(pins), repo)
+    # a verdict names the run it scored by id, file name or content digest
+    own = {str(run.id), Path(path).name, Path(path).stem,
+           "run:sha256:" + integrity.actual.rsplit(":", 1)[-1]}  # fmt: skip
+    deps = extra_deps(list(evals), harness, list(pins), repo, own)
     parent = meta.get("forked_from")
     if isinstance(parent, str) and parent:
         deps.append(_dep(f"run:{parent}", "parent", _digest_of(parent)))
@@ -155,8 +170,8 @@ def variant_statement(variant: str, folder: str | Path, fpr: str, *, evals: list
                       repo: Any = None) -> dict[str, Any]:  # fmt: skip
     from opentine._slsa_variant import variant_inputs
 
-    claim, rows = variant_inputs(variant, Path(folder))
-    deps = extra_deps(list(evals), harness, list(pins), repo)
+    claim, rows = variant_inputs(variant, Path(folder), repo.path if repo is not None else None)
+    deps = extra_deps(list(evals), harness, list(pins), repo, claim["mutation_run"])
     for kind, ref, detail in rows:
         if kind == "signer":
             continue  # who signed an eval is not a build input

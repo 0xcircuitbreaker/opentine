@@ -94,18 +94,28 @@ def _key(args: argparse.Namespace) -> Any:
     return ed25519_private(args.key)
 
 
+def _optimizers(store: Any) -> tuple:
+    from opentine._promote_pins import roles
+
+    return tuple((roles(store) or {}).get("optimizer", []))
+
+
 def _builder(args: argparse.Namespace, repo: Any) -> Callable[[str], dict]:
     """The statement *args* name, as a function of the signer's fingerprint."""
     from opentine import _intoto_results as results
     from opentine import _slsa_provenance as slsa
     from opentine._cli_common import _find_run
     from opentine._export_dsse import ExportError
+    from opentine._lineage_trust import load_trust
 
     verb = args.exports_command
+    store = repo.path if repo is not None else None
     if verb == "test-result":
-        return lambda fpr: results.test_result(Path(args.eval_dir), fpr)
+        trust = load_trust(store)
+        return lambda fpr: results.test_result(Path(args.eval_dir), fpr, trust)
     if verb == "svr":
-        return lambda fpr: results.svr(Path(args.decision), fpr, args.eval)
+        trust, optimizer = load_trust(store), _optimizers(store)
+        return lambda fpr: results.svr(Path(args.decision), fpr, args.eval, trust, optimizer)
     extra = {"evals": args.eval, "harness": args.harness_manifest, "pins": args.upstream_pin,
              "repo": repo}  # fmt: skip
     if args.target.startswith("sha256:"):
@@ -123,9 +133,11 @@ def _trusted(args: argparse.Namespace, repo: Any, fpr: str) -> None:
     from opentine._key_roles_pin import granting
     from opentine._signing_pins import normalize_pins
 
+    store = repo.path if repo is not None else None
+    if fpr in _optimizers(store):
+        raise ExportError("export.untrusted", f"{fpr} is an optimizer key: never trusted")
     if fpr in normalize_pins(args.pin):
         return
-    store = repo.path if repo is not None else None
     for role in ("scorer", "policy"):
         if fpr in granting(store, role)[0]:
             return

@@ -37,7 +37,7 @@ def test_run_provenance_names_the_pinned_runner_and_every_judged_input(
 ):
     world(tmp_path, monkeypatch)
     run_file(tmp_path, parent="base-run")
-    an_eval(tmp_path / "ev", RUN_A)
+    an_eval(tmp_path / "ev", "run")
     (tmp_path / "harness.json").write_bytes(b'{"tools": ["bash"]}\n')
     flags = ("--key", "runner.key", "--eval", "ev", "--harness-manifest", "harness.json")
     code, out, err = _export(capsys, *flags)
@@ -83,7 +83,7 @@ def test_unpinned_roles_never_make_a_builder(tmp_path, monkeypatch, capsys):
 def test_a_failing_or_forged_eval_is_never_exported(tmp_path, monkeypatch, capsys):
     world(tmp_path, monkeypatch)
     run_file(tmp_path)
-    folder = an_eval(tmp_path / "ev", RUN_A)
+    folder = an_eval(tmp_path / "ev", "run")
     lines = (folder / "verdicts.jsonl").read_bytes().split(b"\n")
     row = json.loads(lines[0])
     row["score"], row["passed"] = "0", False  # edited after signing
@@ -96,8 +96,8 @@ def test_a_failing_or_forged_eval_is_never_exported(tmp_path, monkeypatch, capsy
 def test_verify_refuses_substitution_and_forgery(tmp_path, monkeypatch, capsys):
     world(tmp_path, monkeypatch)
     run_file(tmp_path)
-    an_eval(tmp_path / "ev", RUN_A)
-    an_eval(tmp_path / "other", RUN_B, passing=lambda i: i % 2 == 0)
+    an_eval(tmp_path / "ev", "run")
+    an_eval(tmp_path / "other", "run", passing=lambda i: i % 2 == 0)
     code, out, err = _export(capsys, "--key", "runner.key", "--eval", "ev")
     assert code == 0, err
     good = out.encode("utf-8")

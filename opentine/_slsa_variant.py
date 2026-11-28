@@ -6,6 +6,10 @@ exported: the record must be Ed25519-signed by its signer and filed under its
 own variant id; each eval file must hash to the ``verdicts_sha256`` the record
 signs and every verdict in it must verify; a cited decision file must hash to
 the digest the record cites. A substituted file is ``slsa.evidence-mismatch``.
+The whole ancestry must also pass ``tine lineage check`` with the repository's
+eval-signer trust, taint and memory-quarantine findings included: a dropped
+parent record, an untrusted or optimizer verdict signer, a malformed claim or a
+tainted ancestor is ``slsa.lineage-invalid``, never exported.
 """
 
 from __future__ import annotations
@@ -61,7 +65,24 @@ def _check_decision(claim: dict[str, Any], files: dict[str, bytes]) -> None:
                           "or not the one the record cites")  # fmt: skip
 
 
-def variant_inputs(variant: str, folder: Path) -> tuple[dict[str, Any], list[tuple]]:
+def _check_lineage(variant: str, files: dict[str, bytes], root: Path | None) -> None:
+    from opentine._integrity_run import lineage_findings
+    from opentine._lineage_check import check
+    from opentine._lineage_trust import load_trust
+    from opentine._memory_quarantine import lineage_findings as memory
+
+    row = check(files, variant, load_trust(root))
+    found = list(row["findings"])
+    if root is not None:
+        variants = [variant, *row["ancestors"]]
+        found += lineage_findings(root, files, variants) + memory(root, files, variants)
+    if found:
+        codes = sorted({f["code"] for f in found})
+        raise ExportError("slsa.lineage-invalid", f"{variant}: {', '.join(codes)}")
+
+
+def variant_inputs(variant: str, folder: Path,
+                   root: Path | None = None) -> tuple[dict[str, Any], list[tuple]]:  # fmt: skip
     """``(claim, evidence rows)`` of a variant whose every input checks."""
     from opentine._lineage import read_folder
     from opentine._lineage_claim import evidence
@@ -72,6 +93,7 @@ def variant_inputs(variant: str, folder: Path) -> tuple[dict[str, Any], list[tup
     files = read_folder(folder)
     _check_evals(claim, folder, files)
     _check_decision(claim, files)
+    _check_lineage(variant, files, root)
     return claim, evidence(claim, files)
 
 

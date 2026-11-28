@@ -17,7 +17,6 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
@@ -99,7 +98,8 @@ def open_envelope(envelope: Any, predicate_types: tuple[str, ...]) -> tuple[dict
     except (InvalidSignature, SignatureError, ValueError, TypeError, binascii.Error) as exc:
         raise ExportError("export.bad-signature", "the signature does not verify") from exc
     try:
-        statement = json.loads(body.decode("utf-8"))
+        statement = _json_shallow.loads(body.decode("utf-8"),
+                                        object_pairs_hook=_json_shallow.unique_pairs)  # fmt: skip
     except (UnicodeDecodeError, ValueError) as exc:
         raise ExportError("export.malformed", "the signed payload is not JSON") from exc
     if not isinstance(statement, dict) or statement.get("_type") != STATEMENT_TYPE:

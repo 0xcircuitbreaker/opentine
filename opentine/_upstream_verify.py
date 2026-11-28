@@ -26,13 +26,12 @@ from __future__ import annotations
 
 import base64
 import binascii
-import json
 import re
 from typing import Any
 
 from opentine import _json_shallow
 from opentine._export_dsse import ExportError
-from opentine.intoto import pae
+from opentine.intoto import PAYLOAD_TYPE, pae
 
 PREDICATES = ("https://slsa.dev/provenance/v1", "https://slsa.dev/provenance/v0.2")
 STATEMENTS = ("https://in-toto.io/Statement/v1", "https://in-toto.io/Statement/v0.1")
@@ -103,6 +102,8 @@ def envelope_of(raw: bytes) -> dict[str, Any]:
 
 def _signed_body(envelope: dict[str, Any], keys: list[Any]) -> bytes:
     kind = envelope.get("payloadType")
+    if kind != PAYLOAD_TYPE:
+        raise ExportError("upstream.malformed", f"payloadType must be {PAYLOAD_TYPE}")
     try:
         body = base64.b64decode(str(envelope.get("payload")), validate=True)
     except (binascii.Error, ValueError) as exc:
@@ -137,9 +138,12 @@ def _facts(predicate: dict[str, Any], kind: str) -> tuple[str | None, list[str]]
     external = definition.get("externalParameters") or {}
     workflow = external.get("workflow") if isinstance(external.get("workflow"), dict) else {}
     sources = [workflow.get("repository"), external.get("source"), external.get("repository")]
-    for dep in definition.get("resolvedDependencies") or []:
-        sources.append(dep.get("uri") if isinstance(dep, dict) else None)
-    return builder, [s for s in sources if isinstance(s, str) and s]
+    sources = [s for s in sources if isinstance(s, str) and s]
+    deps = definition.get("resolvedDependencies") or []
+    if not sources and isinstance(deps, list) and deps and isinstance(deps[0], dict):
+        # no declared source: only the first dependency is the source, never any other
+        sources = [s for s in [deps[0].get("uri")] if isinstance(s, str) and s]
+    return builder, sources
 
 
 def check(raw: bytes, policy: dict[str, Any], subject_sha256: str) -> dict[str, Any]:
@@ -150,7 +154,8 @@ def check(raw: bytes, policy: dict[str, Any], subject_sha256: str) -> dict[str, 
         raise ExportError("upstream.policy-invalid", f"a trusted key does not load: {exc}") from exc
     body = _signed_body(envelope_of(raw), keys)
     try:
-        statement = json.loads(body.decode("utf-8"))
+        statement = _json_shallow.loads(body.decode("utf-8"),
+                                        object_pairs_hook=_json_shallow.unique_pairs)  # fmt: skip
         kind = statement["predicateType"]
         if statement.get("_type") not in STATEMENTS or kind not in PREDICATES:
             raise ValueError("not an in-toto SLSA provenance statement")

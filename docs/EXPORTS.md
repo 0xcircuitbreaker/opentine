@@ -49,10 +49,17 @@ otherwise: a statement re-signed by another key, even another runner, is
 refused) and checks the runner pin again.
 
 A dependency is listed only after it checks. An eval whose verdicts do not all
-verify is `slsa.eval-unverified`. For a variant, the lineage record must be
+verify is `slsa.eval-unverified`; one whose verdicts score another run than the
+subject (a run's id, file name or `run:sha256:` content digest; a variant's
+mutation run) is `slsa.eval-mismatch`; with eval signers pinned, one signed by a
+key that is not an allowed eval signer, or by an optimizer key, is
+`slsa.eval-untrusted`. For a variant, the lineage record must be
 signed by its signer (`slsa.variant-unsigned`; `slsa.variant-unknown` when
 there is none), and every eval file and cited decision kept in the lineage
-folder must hash to what the record signs (`slsa.evidence-mismatch`). A run
+folder must hash to what the record signs (`slsa.evidence-mismatch`), and the
+whole ancestry must pass `tine lineage check` with the repository's eval-signer
+trust, taint and memory-quarantine findings (`slsa.lineage-invalid`: a dropped
+parent record, an untrusted verdict signer or a tainted ancestor). A run
 artifact that fails integrity is `slsa.subject-invalid`.
 
 ## Upstream provenance at pin time
@@ -84,7 +91,7 @@ otherwise). The check runs offline, in this order:
 | `upstream.malformed` | not an in-toto SLSA provenance statement |
 | `upstream.digest-mismatch` | no subject's sha256 is the pinned file's |
 | `upstream.builder` | the builder id is not one the policy names |
-| `upstream.source-repo` | no source repository the policy names (SLSA v1: `externalParameters.workflow.repository`, `source`, `repository` or a resolved dependency's `uri`; v0.2: `invocation.configSource.uri`; compared without scheme, `git+`, ref or `.git`) |
+| `upstream.source-repo` | no source repository the policy names (SLSA v1: `externalParameters.workflow.repository`, `source` or `repository`, or, only when none is declared, the first resolved dependency's `uri`; v0.2: `invocation.configSource.uri`; compared without scheme, `git+`, ref or `.git`) |
 | `upstream.missing` | no provenance or no policy was given |
 
 The outcome is signed as an attestation whose claim follows
@@ -111,9 +118,13 @@ tine exports test-result evals/main --verify main.test-result.jsonl
 The predicate is `https://in-toto.io/attestation/test-result/v0.1`, from one
 eval folder. Each dataset item is a test. `passedTests` lists only items whose
 verdict verifies and passed; `failedTests` lists items that failed and every
-verdict line that does not verify (as `line:N`). `result` is `PASSED` only when
-every verdict verifies and passes, otherwise `FAILED`: a forged or edited
-verdict never reads as a pass. `configuration` holds the eval (by its
+verdict line that does not verify, names another eval id than its pinned fields
+give, or repeats an item (as `line:N`). A verdict counts as a pass only when its
+signer is a pinned eval signer (an owner-pinned `scorer` key or the promotion
+policy's `eval_signers`) and not an `optimizer` key; any other is listed as
+`untrusted:ITEM`, and with no pinned eval signers nothing passes. `result` is
+`PASSED` only when every verdict verifies, is trusted and passes, otherwise
+`FAILED`: a forged, edited or self-signed verdict never reads as a pass. `configuration` holds the eval (by its
 `verdicts.jsonl` digest), the datasets and the grader pins; `subject` is the
 eval id and every scored `run:sha256:` run. A folder with no single verifying
 eval is `test-result.no-eval`.
@@ -126,7 +137,8 @@ tine exports svr promotions/prod/decision.json --eval evals/main --key policy.ke
 
 The predicate is `https://in-toto.io/attestation/svr/v0.1`, about the candidate
 of a signed `opentine.promotion-decision/1`. The decision must verify under the
-key its `signer` names (`svr.decision-invalid` otherwise) and record a promotion
+key its `signer` names (`svr.decision-invalid` otherwise), that key must not be a
+pinned `optimizer` key (`svr.decision-untrusted`), and it must record a promotion
 (`svr.not-promoted` for a revert). `properties` holds
 `opentine.promoted:labels/LABEL`; each `--eval` must be an eval the decision
 cites with the same verdicts digest (`svr.eval-mismatch`) and adds
@@ -135,8 +147,8 @@ else `opentine.eval-cited:ID`. `timeVerified` is the decision's signing time and
 `verifier.id` names the exporting key.
 
 For test-result and SVR, `--verify` trusts the signer only when it is
-`--pin`-ned or a pinned `scorer` or `policy` key that is not an `optimizer` key
-(`export.untrusted` otherwise).
+`--pin`-ned or a pinned `scorer` or `policy` key, and never when it is a pinned
+`optimizer` key, even `--pin`-ned (`export.untrusted` otherwise).
 
 ## Output
 

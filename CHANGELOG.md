@@ -26,6 +26,17 @@
   DECISION` writes an `svr/v0.1` statement from a signed promotion decision,
   naming a cited eval as passed only when all its verdicts pass. Both verify
   offline with `--verify` against a pinned or `--pin`-ned signer.
+- Export hardening: a variant's provenance requires its whole ancestry to pass
+  `tine lineage check` with eval-signer trust, taint and quarantine findings
+  (`slsa.lineage-invalid`); an `--eval` must score the subject
+  (`slsa.eval-mismatch`) and, with eval signers pinned, be signed by one
+  (`slsa.eval-untrusted`). test-result and SVR count a verdict as passed only
+  under a pinned, non-optimizer eval signer and refuse repeated items and
+  eval-id mismatches; SVR refuses an optimizer-signed decision
+  (`svr.decision-untrusted`); `--verify` never trusts an optimizer key, even
+  `--pin`-ned. Upstream provenance takes its source repository from the
+  declared build source only, requires the in-toto payload type and refuses
+  duplicate JSON keys, as do the export envelopes.
 - docs/EXPORTS.md lists every emitted format; FREEZE.md records that they add no
   object kind and no `tine verify` code.
 
