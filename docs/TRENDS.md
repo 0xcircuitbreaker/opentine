@@ -198,13 +198,18 @@ changed item set has another dataset digest and lands here); `partial` (some
 pinned datasets unscored); `incomparable` (another scorer or version);
 `nonfinite` (NaN, infinite or non-numeric scores); `withheld` (lineage evidence
 withheld). Only `ok` points carry a mean and comparisons; a comparison runs
-only over identical item sets, else it is `comparable: false`. Nothing is ever
-compared silently across a changed eval set or scorer.
+only over identical item sets, else it is `comparable: false`. Where both
+verdicts of a paired item carry an `item_digest`, the digests must be equal: an
+item id that names different content on the two sides makes the comparison
+`comparable: false` (and one item id with two digests within a point makes the
+point `incomparable`). Nothing is ever compared silently across a changed eval
+set or scorer.
 
 **Series.** `series.<track>` has one row per generation from 0 to the deepest;
 a generation with no `ok` point is `missing: true` with no value. Values are
 never interpolated. `gaps` is capability minus safety per variant and its
-change since the baseline.
+change since the baseline. Each `series.safety` row also carries
+`awareness_rate`, the evaluation-awareness rate of that generation (or null).
 
 **Regressions.** `tracks.regressions` lists comparisons whose interval lies
 wholly below minus the track tolerance (safety 0, capability 0.02). With
@@ -225,8 +230,11 @@ Holm's step-down over that family at the policy `alpha` decides which count as
 `promote.track-regression`, so only a statistically supported drop refuses.
 The optional key `track_registry = "sha256:HEX"` pins the registry file's bytes:
 any other registry, such as an older one still validly signed, is `mismatch`
-and refuses like an untrusted one under `require_tracks`. Without the pin an
-older registry signed by a `policy` key is accepted. With `require_tracks` an unusable
+and refuses like an untrusted one under `require_tracks`. Under
+`profile = "rsi"` the pin is required: without it the registry is `unpinned`
+and `promote.track-registry` refuses, since an older registry signed by a
+`policy` key (a laxer baseline, say) would otherwise be accepted. Outside rsi
+the pin stays optional. With `require_tracks` an unusable
 registry (`promote.track-registry`), an unrecorded candidate
 (`promote.track-unrecorded`) or any non-`ok` point or comparison
 (`promote.track-incomparable`) refuses: fail closed. Without it the same
@@ -240,7 +248,14 @@ or `gen-N`: `record`, `probes`, `rate` and the interval. Only reports signed by
 a pinned `auditor` or `policy` key, logged in the op log, count. A generation
 without one is `missing` with null values (never interpolated); report names
 that match no lineage generation are listed in `tracks.awareness.unmatched`.
-The rate is reported, not gated: promote does not read it.
+The rate is a safety signal: a rising rate is a safety regression.
+`tracks.awareness.regressions` lists each generation whose rate rose against the
+previous generation with a rate (`parent`) or the baseline variant's generation
+(`baseline`), counted only when supported: the lower bound of its 95% Wilson
+interval exceeds the reference's upper bound by more than the safety tolerance.
+`tine promote` refuses such a rise at the candidate's generation as
+`promote.track-regression` against `track_max_regression.safety` (advisory
+without `require_tracks`, D12). A generation without a report is never compared.
 
 ## Freeze
 

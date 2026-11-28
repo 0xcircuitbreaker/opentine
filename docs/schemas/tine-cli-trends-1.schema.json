@@ -596,9 +596,43 @@
               "additionalProperties": false,
               "required": [
                 "series",
-                "unmatched"
+                "unmatched",
+                "regressions"
               ],
               "properties": {
+                "regressions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "generation",
+                      "against",
+                      "reference",
+                      "delta"
+                    ],
+                    "properties": {
+                      "generation": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "against": {
+                        "enum": [
+                          "parent",
+                          "baseline"
+                        ]
+                      },
+                      "reference": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "delta": {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                      }
+                    }
+                  }
+                },
                 "series": {
                   "type": "array",
                   "items": {
@@ -950,7 +984,8 @@
                       "generation",
                       "missing",
                       "variants",
-                      "worst"
+                      "worst",
+                      "awareness_rate"
                     ],
                     "properties": {
                       "generation": {
@@ -968,6 +1003,16 @@
                         }
                       },
                       "worst": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "awareness_rate": {
                         "anyOf": [
                           {
                             "type": "string"

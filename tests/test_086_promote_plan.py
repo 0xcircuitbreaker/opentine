@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from opentine import _schemas, cli
+from opentine._track_registry import DEFAULT as TRACKS_FILE
 from tests.plan_helpers import items, plan_sha, run, write_plan
 from tests.promote_helpers import (
     APPROVER,
@@ -63,6 +64,10 @@ class Room:
               self.approver.as_posix(), "--out", approval.as_posix(), "--state",
               self.state.as_posix(), "--at", AT, "--json")  # fmt: skip
         pol.setdefault("require_holdout", False)
+        if pol.get("profile") == "rsi" and (self.repo / TRACKS_FILE).is_file():
+            from tests.tracks_helpers import pin  # 0.93: rsi requires the registry pin
+
+            pol.setdefault("track_registry", pin(self.repo))
         return _tine(capsys, "promote", RUN_B, "--baseline", "prod", "--key",
                      self.promoter.as_posix(), "--policy", policy(self.base, **pol).as_posix(),
                      "--state", self.state.as_posix(), "--out", (self.base / "out").as_posix(),

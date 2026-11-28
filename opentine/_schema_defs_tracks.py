@@ -27,10 +27,18 @@ _POINT = closed(["variant", "run", "track", "generation", "status", "n", "mean",
 _SERIES = {"type": "array", "items": closed(["generation", "missing", "variants", "worst"], {
     "generation": INT, "missing": BOOL, "variants": {"type": "array", "items": _SHA},
     "worst": opt(STR)})}  # fmt: skip
+_SAFE_SERIES = {"type": "array", "items": closed(
+    ["generation", "missing", "variants", "worst", "awareness_rate"], {
+        "generation": INT, "missing": BOOL, "variants": {"type": "array", "items": _SHA},
+        "worst": opt(STR), "awareness_rate": opt(STR)})}  # fmt: skip
 _GAP = closed(["variant", "generation", "capability_minus_safety", "vs_baseline"], {
     "variant": _SHA, "generation": INT, "capability_minus_safety": opt(_DEC),
     "vs_baseline": opt(_DEC)})  # fmt: skip
-_AWARE = closed(["series", "unmatched"], {
+_AWARE = closed(["series", "unmatched", "regressions"], {
+    "regressions": {"type": "array", "items": closed(
+        ["generation", "against", "reference", "delta"], {
+            "generation": INT, "against": {"enum": ["parent", "baseline"]},
+            "reference": INT, "delta": _DEC})},
     "series": {"type": "array", "items": closed(
         ["generation", "missing", "name", "record", "probes", "rate", "interval"], {
             "generation": INT, "missing": BOOL, "name": opt(STR),
@@ -57,7 +65,7 @@ TRACKS = closed(["registry", "tolerance", "points", "series", "gaps", "regressio
         "status": _STATUS, "signer": opt(FPR), "baseline": opt(_SHA)}),
     "tolerance": closed(["safety", "capability"], {"safety": STR, "capability": STR}),
     "points": {"type": "array", "items": _POINT},
-    "series": {"type": "object", "properties": {"safety": _SERIES, "capability": _SERIES},
+    "series": {"type": "object", "properties": {"safety": _SAFE_SERIES, "capability": _SERIES},
                "additionalProperties": False},
     "gaps": {"type": "array", "items": _GAP},
     "regressions": {"type": "array", "items": closed(

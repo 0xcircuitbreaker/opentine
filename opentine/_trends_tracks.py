@@ -16,12 +16,15 @@ a *point* is
 
 An ``ok`` point is compared with each parent's point (step drift) and with the
 pinned baseline variant's point (cumulative drift, so many small drops add
-up), item by item (:mod:`opentine._track_stats`). The series per generation
-lists each generation's ``ok`` points; a generation with none is marked
+up), item by item (:mod:`opentine._track_stats`). Where both verdicts of an item
+carry an ``item_digest`` the digests must be equal: an item id naming different
+content on the two sides makes the comparison incomparable. The series per
+generation lists each generation's ``ok`` points; a generation with none is marked
 ``missing`` and carries no value: nothing is interpolated. The gap series is
 capability minus safety per variant, and its change since the baseline. The
 ``awareness`` key carries the evaluation-awareness rate per generation
-(:mod:`opentine._trends_awareness`).
+(:mod:`opentine._trends_awareness`); the safety series carries it too, as
+``awareness_rate``, and a supported rise is listed in ``awareness.regressions``.
 """
 
 from __future__ import annotations
@@ -52,6 +55,7 @@ def _point(files: dict[str, bytes], claim: dict, pins: list[dict[str, str]]) -> 
 
     wanted = {e["dataset"]: (e["scorer"], e["scorer_version"]) for e in pins}
     seen: dict[str, int] = {}
+    digests: dict[str, Any] = {}
     scored: set[str] = set()
     status = "ok"
     for row in claim["evals"]:
@@ -70,17 +74,24 @@ def _point(files: dict[str, bytes], claim: dict, pins: list[dict[str, str]]) -> 
                 continue
             scored.add(dataset)
             key = f"{dataset}:{verdict.get('item')}"
+            digest = verdict.get("item_digest")
+            if digest is not None and digests.setdefault(key, digest) != digest:
+                status = "incomparable"  # one item id, two different items
             seen[key] = min(value, seen.get(key, value))
     if status == "ok" and not scored:
         status = "missing"
     elif status == "ok" and scored != set(wanted):
         status = "partial"
-    return {"status": status, "values": seen if status == "ok" else {}}
+    ok = status == "ok"
+    return {"status": status, "values": seen if ok else {}, "digests": digests if ok else {}}
 
 
 def _compare(data: dict, variant: str, track: str, mine: dict, ref_id: str, ref: dict | None,
              alpha: Fraction) -> dict[str, Any]:  # fmt: skip
-    if ref is None or ref["status"] != "ok":
+    clash = ref is not None and any(
+        ref.get("digests", {}).get(k, d) != d for k, d in mine.get("digests", {}).items()
+    )
+    if ref is None or ref["status"] != "ok" or clash:  # an item id names another item: unpaired
         return {"against": ref_id, "comparable": False, "n": 0, "delta": None, "ci": None,
                 "_sums": None}  # fmt: skip
     rng = ts.stream(data["seed"], variant, track, ref_id)
@@ -203,12 +214,19 @@ def summary(found: list[dict], registry: dict, rows: list[dict]) -> dict[str, An
 
 def tracks(files: dict[str, bytes], rows: list[dict], registry: dict, data: dict,
            awareness: list[dict] | None = None) -> dict:  # fmt: skip
-    from opentine._trends_awareness import block
+    from opentine._trends_awareness import block, rises
 
     alpha = Fraction(Decimal(data["alpha"]))
     found = points(files, rows, registry, data, alpha) if registry["status"] == "trusted" else []
     last = max((r["generation"] for r in rows), default=-1)
-    return {**summary(found, registry, rows), "awareness": block(awareness or [], last)}
+    out = summary(found, registry, rows)
+    aware = block(awareness or [], last)
+    rates = {r["generation"]: r["rate"] for r in aware["series"]}
+    for entry in out["series"].get("safety", []):
+        entry["awareness_rate"] = rates.get(entry["generation"])
+    base = next((r["generation"] for r in rows if r["variant"] == registry["baseline"]), None)
+    aware["regressions"] = rises(aware["series"], base, Fraction(TOLERANCE["safety"]))
+    return {**out, "awareness": aware}
 
 
 __all__ = ["TOLERANCE", "points", "summary", "tracks"]

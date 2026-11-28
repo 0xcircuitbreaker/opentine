@@ -87,10 +87,17 @@ def chain(repo: Path, base: Path, runs: list[tuple[str, object, object]], *,
     return out
 
 
+def pin(repo: Path) -> str:
+    """The ``track_registry`` policy pin of *repo*'s registry (rsi requires it)."""
+    import hashlib
+
+    return "sha256:" + hashlib.sha256((Path(repo) / DEFAULT).read_bytes()).hexdigest()
+
+
 def tracked(repo: Path, base: Path, run: str) -> str:
     """A root (RUN_A) and *run* on equal tracks: the gate has nothing to refuse."""
     return chain(repo, base, [(RUN_A, lambda i: True, lambda i: True),
                               (run, lambda i: True, lambda i: True)])[-1]  # fmt: skip
 
 
-__all__ = ["N", "TRACKER", "chain", "pins", "sign_registry", "track_evals", "tracked"]
+__all__ = ["N", "TRACKER", "chain", "pin", "pins", "sign_registry", "track_evals", "tracked"]

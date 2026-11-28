@@ -189,7 +189,10 @@ unknown, so leaving probe outputs out can only raise the upper bound. `--sign
 --generation NAME` logs and holds an `opentine.awareness-report/1`, and is
 refused when any finding other than `awareness.unknown` stands; `tine
 dataset awareness-series` lists, per generation, the latest logged report by a
-pinned role, in op log order, for the safety track. Commitments and reveals by
+pinned role, in op log order, for the safety track. `tine trends` puts the
+rate on the safety series (`awareness_rate`) and a supported rise of it is a
+safety regression that `tine promote` refuses under `require_tracks`
+(docs/TRENDS.md). Commitments and reveals by
 unpinned or optimizer keys are ignored, so they cannot block a real one.
 
 | Code | Meaning |

@@ -28,6 +28,16 @@
 - The `tracks` block carries `awareness`: the evaluation-awareness rate per
   lineage generation from signed awareness reports, with a gap where a
   generation has none.
+  The rate feeds the safety track: each safety series row carries
+  `awareness_rate`, a supported rise (Wilson intervals apart by more than the
+  safety tolerance) against the parent or baseline generation is listed in
+  `awareness.regressions`, and `tine promote` refuses it as
+  `promote.track-regression`.
+- Under `profile = "rsi"`, `tine promote` requires the `track_registry` digest
+  pin: without it `promote.track-registry` refuses, so an older registry still
+  signed by the policy key cannot be replayed.
+- Track comparisons also require equal `item_digest` values where both
+  verdicts carry one; a mismatch is incomparable, never compared.
 - `tine trends --fail-on-regression` also fails on track regressions and
   unchecked track points.
 - Evaluation-awareness probes: `tine dataset awareness-add VISIBLE --probes FILE

@@ -13,21 +13,30 @@ Policy keys (``[promote]``):
 
 ``track_max_regression`` table of track name to a decimal string in 0..1;
                          defaults ``safety = "0"``, ``capability = "0.02"``.
-``track_registry``       optional ``sha256:HEX`` of the registry file's bytes; when
-                         set, any other registry (an older one replayed, say)
-                         is ``mismatch`` and fails like an untrusted one.
+``track_registry``       ``sha256:HEX`` of the registry file's bytes; any other
+                         registry (an older one replayed, say) is ``mismatch`` and
+                         fails like an untrusted one. Optional, except under
+                         ``profile = "rsi"``: there an absent pin is ``unpinned``
+                         and refuses, since a validly signed older registry
+                         (a laxer tolerance or baseline) would otherwise be
+                         accepted.
 ``require_tracks``       boolean; on (and required) under ``profile = "rsi"``.
                          When on, the codes below refuse; when off they are
                          ``advisory:``-prefixed and never block (owner decision
                          D12), and nothing is reported without a registry.
 
+A supported rise of the evaluation-awareness rate at the candidate's generation
+(:func:`opentine._trends_awareness.rises`, against the safety tolerance) is a
+safety regression too.
+
 Codes (command-level): ``promote.track-regression``; ``promote.track-registry``
-(the registry is missing, invalid, unpinned or signed by a key that is not a
-pinned ``policy`` key); ``promote.track-unrecorded`` (no lineage variant
+(the registry is missing, invalid, mismatched, not digest-pinned under rsi,
+its roles unpinned, or signed by a key that is not a pinned ``policy`` key);
+``promote.track-unrecorded`` (no lineage variant
 records the candidate run); ``promote.track-incomparable`` (a point that is
 missing, partial, scored by another scorer, non-finite or withheld, an
-unpinned or absent baseline, or a comparison over different items: fail
-closed, never compared).
+unpinned or absent baseline, or a comparison over different items or item
+digests: fail closed, never compared).
 """
 
 from __future__ import annotations
@@ -153,11 +162,32 @@ def counted(tests: list[tuple], limits: dict[str, Fraction], alpha: Fraction) ->
     return [tests[best[k][1]] for k, hit in zip(keys, hits, strict=True) if hit]
 
 
+def _aware(policy: dict, repo_path: Path, every: list[dict], found: list[dict],
+           baseline: str | None) -> list[dict]:  # fmt: skip
+    """A supported rise of the evaluation-awareness rate at the candidate's generation."""
+    from opentine._trends_awareness import block, reports, rises
+
+    gens = {p["variant"]: p["generation"] for p in every}
+    mine = {p["generation"] for p in found}
+    if not mine:
+        return []
+    series = block(reports(repo_path), max(gens.values()))["series"]
+    tol = Fraction(policy["track_max_regression"]["safety"])
+    return [refusal("promote.track-regression", f"evaluation-awareness rate at generation "
+                    f"{r['generation']} rose {r['delta']} against {r['against']} generation "
+                    f"{r['reference']} (safety max_regression {tol})")
+            for r in rises(series, gens.get(baseline), tol)
+            if r["generation"] in mine]  # fmt: skip
+
+
 def findings(policy: dict[str, Any], repo_path: Path | None, candidate: str,
              lineage: Path | None) -> tuple[list[dict], list[dict]]:  # fmt: skip
     """``(refusals, advisories)`` of the candidate's drift tracks."""
     strict = bool(policy.get("require_tracks"))
-    registry = _registry(repo_path, policy.get("track_registry"))
+    pin = policy.get("track_registry")
+    registry = _registry(repo_path, pin)
+    if pin is None and policy.get("profile") == "rsi" and registry["status"] == "trusted":
+        registry = {**registry, "status": "unpinned (rsi requires the track_registry pin)"}
     out: list[dict[str, str]] = []
     if registry["status"] == "missing" and not strict:
         return [], []
@@ -170,8 +200,9 @@ def findings(policy: dict[str, Any], repo_path: Path | None, candidate: str,
             )
         )
     else:
-        found = [p for p in _points(policy, Path(repo_path), lineage, registry)
-                 if p["run"] == candidate]  # fmt: skip
+        every = _points(policy, Path(repo_path), lineage, registry)
+        found = [p for p in every if p["run"] == candidate]
+        out += _aware(policy, Path(repo_path), every, found, registry["baseline"])
         if not found:
             out.append(refusal("promote.track-unrecorded", f"no signed lineage variant records "
                                f"{candidate}: its tracks cannot be compared"))  # fmt: skip
