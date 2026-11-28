@@ -6,10 +6,11 @@ self-modification lineage (docs/LINEAGE.md) in one of two standard formats:
 ```text
 tine bom export LINEAGE_NODE --format cyclonedx|spdx [--out FILE]
     [--dataset training=FILE | eval=FILE]... [--licence EXPR] [--name NAME]
-    [--repo PATH] [--dir DIR] [--promotion-policy TOML] [--json]
+    [--repo PATH] [--dir DIR] [--promotion-policy TOML] [--cdx-version 1.7|1.6] [--json]
 ```
 
-- `--format cyclonedx`: a CycloneDX 1.6 ML-BOM.
+- `--format cyclonedx`: a CycloneDX 1.7 ML-BOM (since 0.95; 1.6 with
+  `--cdx-version 1.6`, for readers that stop at 1.6).
 - `--format spdx`: an SPDX 3.0.1 JSON-LD document using the Core, Software,
   AI, Dataset and SimpleLicensing profiles.
 
@@ -20,7 +21,7 @@ bytes. With `--out FILE --json` the command prints a `tine-cli-bom/1` summary
 
 ## What the document contains
 
-| Fact | CycloneDX 1.6 | SPDX 3.0.1 |
+| Fact | CycloneDX 1.7 | SPDX 3.0.1 |
 | --- | --- | --- |
 | The exported variant | `metadata.component`, type `machine-learning-model`, `bom-ref` and `version` = variant id | `ai_AIPackage` (`rootElement`), `software_packageVersion` = variant id |
 | Variant artifacts (code tree, prompt, config, weights) | `hashes` (SHA-256) and `opentine:artifact:*` properties | `verifiedUsing` hashes; the lineage-record annotation |
@@ -34,6 +35,7 @@ bytes. With `--out FILE --json` the command prints a `tine-cli-bom/1` summary
 | Record and dataset-version signers | `opentine:record-signer`, `opentine:dataset-signer` | annotations |
 | Licences | `licenses[].expression` on the model (`--licence`); a dataset version asserts no licence, so datasets carry none (contributed-run licences are checked by `tine dataset check`, docs/DATASET_CONTRIBUTORS.md) | `simplelicensing_LicenseExpression` and `hasDeclaredLicense` |
 | Mutation run, selector, loop, promotion policy and decision | `opentine:*` properties | the lineage-record annotation |
+| Which OpenTine record each component came from (1.7 only) | `citations`: one per component whose record has a signing time, `pointers` to the component, `attributedTo` the `opentine` tool (`bom-ref` `tool:opentine`), `timestamp` = the record's signing time, `note` naming the variant record and mutation run, or the dataset version record digest, and the signer | the lineage-record annotation |
 
 Training dataset versions are attached to the exported variant only; eval
 datasets are attached to every variant whose evals scored them. An eval
@@ -107,6 +109,8 @@ vendored under `tests/data/aibom/` and pinned by sha256 in
 | File | Source | sha256 |
 | --- | --- | --- |
 | `bom-1.6.schema.json` | https://cyclonedx.org/schema/bom-1.6.schema.json | `1ebcb88a2c845ecb6ff7bee7aeabdff9422cb0347f3d6875b241bd444b7e098f` |
+| `bom-1.7.schema.json` | https://cyclonedx.org/schema/bom-1.7.schema.json | `71152f97948eeeca2fd4a1434a9d29aab35d377be11828b504d029dfeeb1925a` |
+| `cryptography-defs.schema.json` | https://cyclonedx.org/schema/cryptography-defs.schema.json (referenced by the 1.7 schema) | `95897594e42f7229523fd7a03272da284e0591b1c49550a8b62a355df6357249` |
 | `spdx.schema.json` | https://cyclonedx.org/schema/spdx.schema.json (referenced by the CycloneDX schema) | `33863a360fc4d348e183d89c1ca7aa0877f481e7eb55be2d4102a30386188a10` |
 | `jsf-0.82.schema.json` | https://cyclonedx.org/schema/jsf-0.82.schema.json (referenced by the CycloneDX schema) | `2faf5eb3651f2ae5f46091a131770d8d847bbd121139d19c85fc7051bfa58c46` |
 | `spdx-json-schema-3.0.1.json` | https://spdx.org/schema/3.0.1/spdx-json-schema.json | `571dd17d52ad567cb5b44c2fdf0c57f013d08584f00e4f30b4f744dcca0fbb4c` |
