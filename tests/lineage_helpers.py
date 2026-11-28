@@ -123,6 +123,12 @@ def archive(base: Path) -> tuple[Path, dict[str, str]]:
     forged = make_eval(base / "forged", RUN_B, lambda i: True, signer=RECORDER)
     v["forged"] = record(sign, run=RUN_B, artifacts=art(13), store=store, parents=[v["root"]],
                          evals=[forged], at=AT)["variant"]  # fmt: skip
+    meta = {
+        k: "sha256:" + hashlib.sha256(k.encode()).hexdigest()
+        for k in ("selector", "meta_prompt", "reward_fn")
+    }  # 0.92: meta-level slots
+    v["meta-slots"] = record(sign, run=RUN_A, artifacts={**art(14), **meta}, store=store,
+                             at=AT)["variant"]  # fmt: skip
     v["unknown"] = UNKNOWN
     return store, v
 

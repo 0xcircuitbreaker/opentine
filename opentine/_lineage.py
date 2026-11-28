@@ -34,7 +34,16 @@ from opentine.kernel import canonical_json
 
 CONVENTION = "opentine.lineage.variant"
 DOMAIN = b"opentine.lineage.variant.v1:"
-ARTIFACTS = ("code_tree", "prompt", "config", "weights", "skill")  # skill: 0.88
+ARTIFACTS = (
+    "code_tree",
+    "prompt",
+    "config",
+    "weights",
+    "skill",  # skill: 0.88
+    "selector",
+    "meta_prompt",
+    "reward_fn",
+)  # 0.92: meta-level slots
 DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
 HEX_RE = re.compile(r"[0-9a-f]{64}")
 RUN_RE = re.compile(r"run:sha256:[0-9a-f]{64}")
@@ -69,10 +78,12 @@ def _artifacts(given: dict[str, str | None]) -> dict[str, str]:
     out = {k: v for k, v in given.items() if v is not None}
     if not out:
         raise ValueError("a variant names at least one of --code-tree, --prompt, --config, "
-                         "--weights, --skill")  # fmt: skip
+                         "--weights, --skill, --selector-artifact, --meta-prompt, "
+                         "--reward-fn")  # fmt: skip
     for name, value in out.items():
         if name not in ARTIFACTS or not DIGEST_RE.fullmatch(value):
-            raise ValueError(f"--{name.replace('_', '-')} must be a sha256:HEX digest")
+            flag = "selector-artifact" if name == "selector" else name.replace("_", "-")
+            raise ValueError(f"--{flag} must be a sha256:HEX digest")
     return out
 
 
@@ -180,7 +191,7 @@ class LineageTooLarge(ValueError):
 
 def read_folder(folder: Any, *, max_files: int = MAX_FILES,
                 max_bytes: int = MAX_BYTES) -> dict[str, bytes]:  # fmt: skip
-    """The lineage folder as ``{relative posix path: bytes}`` (the three subfolders only).
+    """The lineage folder as ``{relative posix path: bytes}`` (its record subfolders only).
 
     The folder is listed and sized first; over *max_files* files or *max_bytes*
     bytes it raises :class:`LineageTooLarge` without reading any file.
@@ -188,7 +199,7 @@ def read_folder(folder: Any, *, max_files: int = MAX_FILES,
     root = Path(folder)
     found: list[tuple[str, Path]] = []
     total = 0
-    for sub in ("variants", "evals", "decisions"):
+    for sub in ("variants", "evals", "decisions", "selections"):  # selections: 0.92
         for path in sorted((root / sub).glob("*")) if (root / sub).is_dir() else []:
             if path.is_file():
                 found.append((f"{sub}/{path.name}", path))
