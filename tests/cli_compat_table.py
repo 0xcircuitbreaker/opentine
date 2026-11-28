@@ -9101,6 +9101,8 @@ ROWS: tuple[tuple, ...] = (
         "opentine._cli_issue:cmd_feedback",
         False,
         {"command": "feedback", "feedback_command": "list", "run": "R"},
+    ),  # 0.94
+    (
         "plain:ingest rule add q --stream rl --scorer python:s.py:f --floor 0.5 --key k --json",
         "plain",
         [
