@@ -9340,6 +9340,7 @@ ROWS: tuple[tuple, ...] = (
         False,
         {"command": "exports", "exports_command": "upstream", "list": True, "repo": "r"},
     ),  # 0.95  # fmt: skip
+    (
         "plain:export oms sign m --key k.pem --ignore t --json",
         "plain",
         ["export", "oms", "sign", "m", "--key", "k.pem", "--ignore", "t", "--json"],

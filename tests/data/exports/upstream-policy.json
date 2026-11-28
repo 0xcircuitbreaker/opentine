@@ -1,0 +1,12 @@
+{
+ "builder_ids": [
+  "https://ci.example/builders/generic@v2"
+ ],
+ "source_repos": [
+  "https://git.example/acme/grader"
+ ],
+ "trusted_keys": [
+  "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+kd0+cqVFVv5Y9l6gVx+s7yrqmRY\n0F0072pz8tx1J3rng1AkBtAkDO3AO2NuyVALrqdaqUjmPSwL57Ati3YjvQ==\n-----END PUBLIC KEY-----\n"
+ ],
+ "version": 1
+}

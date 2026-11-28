@@ -254,3 +254,12 @@ mutation run, or the dataset version record digest and its signer).
 `--cdx-version 1.6` writes the earlier 1.6 document without citations. Both
 validate against the official schemas pinned in `tests/data/aibom`
 (docs/AIBOM.md).
+
+## Offline fixtures
+
+`tests/data/exports` holds committed trust material for the offline tests: a
+certificate OMS bundle over `model/` with the `trusted_root.json` of the test CA
+and log that issued it, and an upstream SLSA provenance envelope for
+`grader.bin` with the owner policy that trusts its signer. `python -m
+tests._export_fixtures_gen` regenerates them. `tests/test_095_acceptance.py`
+runs every export above end to end against them.
