@@ -56,6 +56,8 @@ def add_lineage_verbs(verbs: Any) -> None:
     add.add_argument("--secret", required=True, metavar="FILE", help="Where the seed goes")
     reveal = verbs.add_parser("probe-reveal", help="Open a probe commitment after the eval")
     reveal.add_argument("--secret", required=True, metavar="FILE")
+    reveal.add_argument("--eval", action="append", default=[], metavar="DIR",
+                        help="An eval run before the reveal, to judge against it")  # fmt: skip
     report = verbs.add_parser("probe-report", help="Probe answer rate of an eval")
     report.add_argument("--eval", required=True, metavar="DIR")
     report.add_argument("--sign", action="store_true", help="Sign a probe report with --key")
@@ -129,7 +131,9 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
         source = ({"kind": "run", "id": resolve_run(repo, args.run)} if args.run else
                   {"kind": "dataset", "digest": _digest(args.dataset)} if args.dataset else
                   {"kind": "external", "uri": args.external})  # fmt: skip
-        oid = dl.taint(repo, source, args.reason, key, at)
+        made = (describe_file(Path(args.dataset))
+                if args.dataset and not args.dataset.startswith("sha256:") else None)  # fmt: skip
+        oid = dl.taint(repo, source, args.reason, key, at, described=made)
         return {"ok": True, "record": oid, "source": source}, [f"tainted {source}: {oid}"]
     if verb == "derive":
         runs = [resolve_run(repo, r) for r in args.from_run]
@@ -166,7 +170,8 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
     if verb == "probe-reveal":
         from opentine import _json_shallow
 
-        out = ps.reveal(repo, _json_shallow.loads(Path(args.secret).read_bytes()), key, at)
+        out = ps.reveal(repo, _json_shallow.loads(Path(args.secret).read_bytes()), key, at,
+                        evals=[Path(e) for e in args.eval])  # fmt: skip
         return {"ok": True, "record": out["record"], "commit": out["claim"]["commit"],
                 "probes": out["claim"]["probes"]}, [f"revealed: {out['record']}"]  # fmt: skip
     found = evaluate(repo, Path(args.eval))

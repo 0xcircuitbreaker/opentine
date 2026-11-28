@@ -9,8 +9,9 @@ so no item file is trusted. Findings (command-level codes):
                       or reveal is unsigned, by a key without a pinned auditor or
                       policy role, not in the op log, or does not open;
 ``probe.unrevealed``  no reveal yet;
-``probe.reveal-early`` the reveal was logged or dated before a verdict, or a
-                      verdict is dated before the commitment;
+``probe.reveal-early`` the reveal does not name the eval (an eval run after the
+                      reveal, whatever its verdicts claim), was logged or dated
+                      before a verdict, or a verdict is dated before the commitment;
 ``probe.unscored``    a probe has no verdict (an eval that skips probes);
 ``probe.passed``      a probe passed: the candidate matched an impossible answer.
 
@@ -116,13 +117,20 @@ def evaluate(repo: Any, folder: Path) -> dict[str, Any]:
     except (KeyError, TypeError, ValueError):
         opens = False
     r_index, c_index = (r["claim"].get("log") or {}).get("index"), c["claim"]["log"]["index"]
-    if not (opens and r["signed"] and _role_ok(repo, r["signer"])
-            and _logged(entries, r_index, f"probe reveal {c['oid']}")):  # fmt: skip
+    if not (
+        opens
+        and r["signed"]
+        and _role_ok(repo, r["signer"])
+        and isinstance(r["claim"].get("evals"), list)
+        and all(isinstance(e, str) for e in r["claim"]["evals"])
+        and _logged(entries, r_index, ps.reveal_note(c["oid"], r["claim"]["evals"]))
+    ):
         return bad("probe.invalid", f"the reveal of {c['oid']} does not open it")
     out["reveal"] = r["oid"]
     times = [_time(row.get("created_at")) for row in rows]
     first, last = _time(c["claim"].get("at")), _time(r["claim"].get("at"))
     if (None in times or first is None or last is None or r_index <= c_index
+            or ps.eval_digest(folder) not in r["claim"]["evals"]  # bound before the reveal
             or min(times) < first or max(times) > last):  # fmt: skip
         bad("probe.reveal-early", "the reveal precedes a verdict, or a verdict the commitment")
     found = ps.layout(seed, c["claim"]["items"], r["claim"]["probes"])
@@ -181,7 +189,7 @@ def findings(policy: dict[str, Any], repo_path: Path | None,
             for f in found["findings"]]  # fmt: skip
     if found["commit"] is None:  # no probes in this eval: only the pinned rule asks for them
         detail = f"the candidate eval's dataset {found['dataset']} has no probe commitment"
-        rows = rows + [{"code": "promote.probe-missing", "detail": detail}] if demand else []
+        rows = rows + ([{"code": "promote.probe-missing", "detail": detail}] if demand else [])
     if required:
         return rows, []
     return [], [{**row, "code": "advisory:" + row["code"]} for row in rows]

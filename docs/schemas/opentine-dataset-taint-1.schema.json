@@ -79,6 +79,13 @@
     },
     "at": {
       "type": "string"
+    },
+    "fingerprints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[ct]:[0-9a-f]{32}$"
+      }
     }
   }
 }

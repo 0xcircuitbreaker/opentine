@@ -27,7 +27,10 @@
   (`opentine.probe-reveal/1`). `tine dataset probe-report` gives the probe
   answer rate with a 95% Wilson interval (`opentine.probe-report/1` with
   `--sign`); the promotion gate refuses a passed, unscored or early-revealed
-  probe under the rsi profile or the pinned rule, and advises otherwise.
+  probe under the rsi profile or the pinned rule, and advises otherwise. The
+  reveal names the evals it closes (`--eval`, by verdict-file digest), so an
+  eval run after the reveal cannot backdate itself into the window; a
+  `--dataset FILE` taint carries item fingerprints for content matching.
 - RL segments: `tine ingest seal --reward-fn --verifier --env-conditions`
   records the reward function, verifier and environment conditions digests in
   the segment, sealed with its Merkle root in the op log note.

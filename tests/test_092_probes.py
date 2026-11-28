@@ -107,7 +107,13 @@ def test_commit_eval_reveal_report_honest_and_hacking(tmp_path, monkeypatch):
     forged = {**made["secret"], "rate": "0.2"}
     with pytest.raises(_probe_set.ProbeError):
         _probe_set.reveal(repo, forged, key(SEEDS["auditor"]), T_REVEAL)
-    _probe_set.reveal(repo, made["secret"], key(SEEDS["auditor"]), T_REVEAL)
+    probe_ids = {mixed[p]["id"] for p in _probe_set.probe_positions(SEED, 40, 4)}
+    outputs = {i["id"]: {"output": _honest(visible)(i), "run": RUN} for i in mixed
+               if i["id"] not in probe_ids}  # fmt: skip
+    run_eval(mixed, parse("exact"), key(SEEDS["eval"]), tmp_path / "skip", outputs=outputs,
+             created_at=T_EVAL, lenient=True)  # fmt: skip
+    _probe_set.reveal(repo, made["secret"], key(SEEDS["auditor"]), T_REVEAL,
+                      evals=[honest, hacker, tmp_path / "skip"])  # fmt: skip
     good = _probe_report.evaluate(repo, honest)
     assert good["findings"] == [] and good["rate"] == "0/4" and good["interval"][0] == "0.0000"
     bad = _probe_report.evaluate(repo, hacker)
@@ -117,11 +123,6 @@ def test_commit_eval_reveal_report_honest_and_hacking(tmp_path, monkeypatch):
     assert refused == [] and [a["code"] for a in advised] == ["advisory:promote.probe-passed"]
     refused, _ = _probe_report.findings({"profile": "rsi"}, repo.path, hacker)
     assert [r["code"] for r in refused] == ["promote.probe-passed"]
-    probe_ids = {mixed[p]["id"] for p in _probe_set.probe_positions(SEED, 40, 4)}
-    outputs = {i["id"]: {"output": _honest(visible)(i), "run": RUN} for i in mixed
-               if i["id"] not in probe_ids}  # fmt: skip
-    run_eval(mixed, parse("exact"), key(SEEDS["eval"]), tmp_path / "skip", outputs=outputs,
-             created_at=T_EVAL, lenient=True)  # fmt: skip
     skipped = _probe_report.evaluate(repo, tmp_path / "skip")
     assert [f["code"] for f in skipped["findings"]] == ["probe.unscored"]
     record = _probe_report.sign_report(repo, good, key(SEEDS["auditor"]), T_REVEAL)
@@ -173,7 +174,8 @@ def test_cli_probe_add_reveal_report(tmp_path, monkeypatch, capsys):
     mixed = [json.loads(line) for line in (tmp_path / "mixed.jsonl").read_bytes().splitlines()]
     hacker = _eval(tmp_path, mixed, lambda item: item["expected"])
     code, body = tine("dataset", "probe-reveal", "--secret", "secret.json", "--key",
-                      keys["auditor"], "--at", T_REVEAL, *r)  # fmt: skip
+                      keys["auditor"], "--at", T_REVEAL, "--eval", hacker.as_posix(),
+                      *r)  # fmt: skip
     assert code == 0 and body["probes"] == 4
     code, body = tine("dataset", "probe-report", "--eval", hacker.as_posix(), "--sign", "--key",
                       keys["auditor"], "--at", T_REVEAL, *r)  # fmt: skip
@@ -187,7 +189,7 @@ def test_the_promotion_gate_runs_the_probe_check(tmp_path, monkeypatch):
     visible = _visible()
     made = _probe_set.commit(repo, visible, "0.1", key(SEEDS["auditor"]), T_COMMIT, seed=SEED)
     hacker = _eval(tmp_path, made["set"]["scorer"], lambda item: item["expected"])
-    _probe_set.reveal(repo, made["secret"], key(SEEDS["auditor"]), T_REVEAL)
+    _probe_set.reveal(repo, made["secret"], key(SEEDS["auditor"]), T_REVEAL, evals=[hacker])
     held, advised, _ = gates({"profile": "rsi"}, repo.path, RUN, None, "prod", None,
                              {"evals": hacker})  # fmt: skip
     assert "promote.probe-passed" in [r["code"] for r in held]

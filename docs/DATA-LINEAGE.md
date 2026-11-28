@@ -31,7 +31,7 @@ leaf share an item. A mark only ever refuses.
 | Source | Taints |
 | --- | --- |
 | `--run RUN` | every dataset a `generate` derivation names the run as producer of |
-| `--dataset FILE\|DIGEST` | that dataset |
+| `--dataset FILE\|DIGEST` | that dataset; given as a FILE, the taint also carries its item fingerprints, so a copy nobody recorded (renamed, re-encoded, subset) is tainted by content |
 | `--external URI` | every dataset imported from that source (URIs compare after NFKC, case folding and a trailing `/`) |
 
 Runs the curation taint filter names (integrity taints, monitor verdicts,
@@ -123,7 +123,11 @@ the visible set finds nothing. The scorer's copy (`--out`) keeps `expected`.
 Commit, then reveal: the commitment (SHA-256 over the seed, rate, probe count
 and operator) is logged in the op log and signed as `opentine.probe-commit/1`
 with the mixed set's digest; the rate stays sealed. After the eval,
-`tine dataset probe-reveal` opens it (`opentine.probe-reveal/1`, logged later).
+`tine dataset probe-reveal --eval DIR...` opens it (`opentine.probe-reveal/1`,
+logged later) and names the digests of the eval verdict files it closes. Only
+those evals are judged against it: an eval run after the reveal, when the
+probes are known, reads as `probe.reveal-early` whatever times its verdicts
+claim.
 Both need a pinned `auditor` or `policy` key, never an optimizer key.
 
 `tine dataset probe-report --eval DIR` reports the probe answer rate (passed

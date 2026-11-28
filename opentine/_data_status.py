@@ -69,6 +69,9 @@ def closure(g: dict[str, Any]) -> dict[str, dict[str, Any]]:
     names |= {t["source"]["digest"] for t in g["taints"] if "digest" in t["source"]}
     prints = {n: {fp for d in by_out.get(n, []) for fp in d.get("fingerprints") or []}
               for n in names}  # fmt: skip
+    for t in g["taints"]:  # a taint made from the file carries its items
+        if "digest" in t["source"] and isinstance(t.get("fingerprints"), list):
+            prints[t["source"]["digest"]] |= {f for f in t["fingerprints"] if isinstance(f, str)}
     out = {n: {"taint": set(_direct(g, n, by_out.get(n, []))), "self_generated": set(),
                "via": set()} for n in names}  # fmt: skip
     origin_taint = {n for n, m in out.items() if m["taint"]}

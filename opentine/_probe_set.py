@@ -161,13 +161,41 @@ def commit(repo: Any, items: list[dict[str, Any]], rate: str, key: Any, at: str,
     return {"record": oid, "claim": claim, "set": made, "secret": secret}
 
 
-def reveal(repo: Any, secret: dict[str, Any], key: Any, at: str) -> dict[str, Any]:
-    """Open a commitment after the eval: ``opentine.probe-reveal/1``."""
+def reveal_note(commit_oid: str, evals: list[str]) -> str:
+    return f"probe reveal {commit_oid} {','.join(evals)}".rstrip()
+
+
+def _bound(folders: Any, mixed: str) -> list[str]:
+    from opentine._eval_run import read_verdicts, verify_eval
+
+    out = set()
+    for folder in folders:
+        checked = verify_eval(folder)
+        if not checked["ok"] or {r.get("dataset") for r in read_verdicts(folder)} != {mixed}:
+            raise ProbeError(f"the eval {folder} does not verify or is not of {mixed}")
+        out.add(eval_digest(folder))
+    return sorted(out)
+
+
+def eval_digest(folder: Any) -> str:
+    """The eval's verdict bytes: an eval id alone does not pin its verdicts."""
+    from pathlib import Path
+
+    from opentine._eval_run import VERDICTS
+
+    return "sha256:" + hashlib.sha256((Path(folder) / VERDICTS).read_bytes()).hexdigest()
+
+
+def reveal(repo: Any, secret: dict[str, Any], key: Any, at: str, *,
+           evals: Any = ()) -> dict[str, Any]:  # fmt: skip
+    """Open a commitment after the eval: ``opentine.probe-reveal/1``. Only the *evals*
+    (folders) named here, which exist before the reveal, are judged against it."""
     signer = _signer(repo, key)
     row = records.read(repo, str(secret.get("commit")))
     claim = row["claim"] or {}
     if not row["signed"] or claim.get("convention") != COMMIT:
         raise ProbeError(f"{secret.get('commit')} is not a signed probe commitment")
+    bound = _bound(evals, claim.get("mixed"))
     try:
         seed = bytes.fromhex(secret["seed"])
         opened = commitment(seed, secret["rate"], secret["probes"]) == claim["commitment"]
@@ -175,8 +203,8 @@ def reveal(repo: Any, secret: dict[str, Any], key: Any, at: str) -> dict[str, An
         opened = False
     if not opened:
         raise ProbeError("the secret does not open the commitment")
-    index = _log(repo, f"probe reveal {row['oid']}")
-    body = {"convention": REVEAL, "commit": row["oid"], "seed": secret["seed"],
+    index = _log(repo, reveal_note(row["oid"], bound))
+    body = {"convention": REVEAL, "commit": row["oid"], "evals": bound, "seed": secret["seed"],
             "rate": secret["rate"], "probes": secret["probes"], "log": {"index": index},
             "revealer": signer, "at": at}  # fmt: skip
     oid = records.record(repo, row["target"], body, key,
@@ -185,4 +213,5 @@ def reveal(repo: Any, secret: dict[str, Any], key: Any, at: str) -> dict[str, An
 
 
 __all__ = ["COMMIT", "OPERATOR", "REPORT", "REVEAL", "ProbeError", "build", "commit",
-           "commitment", "count", "layout", "mutate", "probe_positions", "reveal"]  # fmt: skip
+           "commitment", "count", "eval_digest", "layout", "mutate", "probe_positions",
+           "reveal", "reveal_note"]  # fmt: skip

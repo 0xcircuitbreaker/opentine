@@ -8,6 +8,7 @@
   "required": [
     "convention",
     "commit",
+    "evals",
     "seed",
     "rate",
     "probes",
@@ -22,6 +23,13 @@
     "commit": {
       "type": "string",
       "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+    },
+    "evals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
     },
     "seed": {
       "type": "string",

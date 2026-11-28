@@ -63,8 +63,17 @@ def normal_uri(uri: str) -> str:
     return unicodedata.normalize("NFKC", uri).strip().casefold().rstrip("/")
 
 
-def taint(repo: Any, source: dict[str, str], reason: str, key: Any, at: str) -> str:
-    """Sign and hold a taint on a run, a dataset digest or an external source."""
+def taint(
+    repo: Any,
+    source: dict[str, str],
+    reason: str,
+    key: Any,
+    at: str,
+    *,
+    described: dict[str, Any] | None = None,
+) -> str:
+    """Sign and hold a taint on a run, a dataset digest or an external source; with the
+    dataset *described*, its item fingerprints too, so copies taint by content."""
     kind = source.get("kind")
     if kind == "run" and RUN_RE.fullmatch(source.get("id") or ""):
         source = {"kind": "run", "id": source["id"]}
@@ -79,6 +88,10 @@ def taint(repo: Any, source: dict[str, str], reason: str, key: Any, at: str) -> 
     signer = _refuse_optimizer(repo, key, "taint")
     claim = {"convention": TAINT, "source": source, "reason": reason, "tainter": signer,
              "at": at}  # fmt: skip
+    if described is not None:
+        if kind != "dataset" or described["digest"] != source["digest"]:
+            raise ValueError("the described dataset is not the tainted digest")
+        claim["fingerprints"] = list(described["fingerprints"])
     ref = source.get("id") or source.get("digest") or normal_uri(source["uri"])
     anchor = records.anchor(repo, "dataset-taint", f"taint {kind} {ref}")
     tag = hashlib.sha256(ref.encode("utf-8")).hexdigest()[:16]

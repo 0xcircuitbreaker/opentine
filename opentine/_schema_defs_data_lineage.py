@@ -71,10 +71,11 @@ _SHAPES = [
            BOOL),
 ]  # fmt: skip
 _LOG = closed(["index"], {"index": INT})
+_PRINTS = {"type": "array", "items": {"type": "string", "pattern": "^[ct]:[0-9a-f]{32}$"}}
 _CLAIMS = {
     "opentine-dataset-taint-1": closed(["convention", "source", "reason", "tainter", "at"], {
         "convention": {"const": "opentine.dataset-taint/1"}, "source": _SOURCE,
-        "reason": STR, "tainter": _D, "at": STR}),
+        "reason": STR, "tainter": _D, "at": STR, "fingerprints": _PRINTS}),
     "opentine-dataset-derivation-1": closed(
         ["convention", "op", "inputs", "output", "count", "fingerprints", "source",
          "producing_runs", "self_generated", "deriver", "at"], {
@@ -98,8 +99,9 @@ _CLAIMS = {
         "items": INT, "commitment": _D, "operator": STR, "log": _LOG, "committer": _D,
         "at": STR}),
     "opentine-probe-reveal-1": closed(
-        ["convention", "commit", "seed", "rate", "probes", "log", "revealer", "at"], {
-        "convention": {"const": "opentine.probe-reveal/1"}, "commit": _ATT, "seed": _HEX,
+        ["convention", "commit", "evals", "seed", "rate", "probes", "log", "revealer", "at"], {
+        "convention": {"const": "opentine.probe-reveal/1"}, "commit": _ATT,
+        "evals": {"type": "array", "items": _D}, "seed": _HEX,
         "rate": STR, "probes": INT, "log": _LOG, "revealer": _D, "at": STR}),
     "opentine-probe-report-1": closed(
         ["convention", "commit", "reveal", "dataset", "probes", "scored", "passed",
