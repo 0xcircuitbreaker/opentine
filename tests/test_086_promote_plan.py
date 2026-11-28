@@ -168,6 +168,7 @@ def test_the_rsi_profile_requires_a_plan_and_pinned_eval_signers(room, capsys):
     from tests.key_roles_helpers import pin_roles
     from tests.promote_helpers import EVALER, fingerprint
     from tests.regions_helpers import pin_regions, policy_role
+    from tests.selection_helpers import accept, selector_role, variant_of
 
     code, row = room.promote(capsys, *room.pair(), profile="rsi")
     assert code == 1 and {"promote.plan-missing", "promote.eval-signer-role"} <= _codes(row)
@@ -175,7 +176,7 @@ def test_the_rsi_profile_requires_a_plan_and_pinned_eval_signers(room, capsys):
     (store / "key-roles.toml").write_bytes(
         (
             f'version = 1\n[roles]\nscorer = ["{fingerprint(EVALER)}"]\n'
-            f'runner = ["{fingerprint(PROMOTER)}"]\n' + policy_role()
+            f'runner = ["{fingerprint(PROMOTER)}"]\n' + policy_role() + selector_role()
         ).encode()  # signs lineage
     )
     pin_roles(store)
@@ -188,6 +189,10 @@ def test_the_rsi_profile_requires_a_plan_and_pinned_eval_signers(room, capsys):
 
     record(key(PROMOTER), run=RUN_B, artifacts={"code_tree": "sha256:" + "1" * 64},
            store=store / "lineage", parents=["sha256:" + "9" * 64], at=AT)  # fmt: skip
+    code, row = room.promote(capsys, *room.pair(plan=plan), *_plan_args(plan, reveal),
+                             profile="rsi")  # fmt: skip
+    assert code == 1 and "promote.selection-missing" in _codes(row)  # 0.92: fail closed
+    accept(store / "lineage", plan_sha(plan), [variant_of(store / "lineage", RUN_B)])
     code, row = room.promote(capsys, *room.pair(plan=plan), *_plan_args(plan, reveal),
                              profile="rsi")  # fmt: skip
     assert code == 0, row.get("refusals")

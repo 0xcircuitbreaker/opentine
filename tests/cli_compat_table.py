@@ -5418,6 +5418,49 @@ ROWS: tuple[tuple, ...] = (
         },
     ),  # 0.88
     (
+        "plain:lineage select --run R --key k --candidates c.json --plan p.json --json",
+        "plain",
+        [
+            "lineage",
+            "select",
+            "--run",
+            "R",
+            "--key",
+            "k",
+            "--candidates",
+            "c.json",
+            "--plan",
+            "p.json",
+            "--json",
+        ],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {
+            "command": "lineage",
+            "lineage_command": "select",
+            "run": "R",
+            "key": "k",
+            "candidates": "c.json",
+            "plan": "p.json",
+            "json": True,
+        },
+    ),  # 0.92
+    (
+        "plain:lineage bisect G B --metric score --tolerance 0.1",
+        "plain",
+        ["lineage", "bisect", "G", "B", "--metric", "score", "--tolerance", "0.1"],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {
+            "command": "lineage",
+            "lineage_command": "bisect",
+            "good": "G",
+            "bad": "B",
+            "metric": "score",
+            "tolerance": "0.1",
+        },
+    ),  # 0.92
+    (
         "plain:lineage record --run R --key k --skill D",
         "plain",
         ["lineage", "record", "--run", "R", "--key", "k", "--skill", "D"],

@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased — Lineage completeness
+
+- New `tine lineage select`: a signed selection record (claim convention
+  `opentine.lineage.selection`, filed under `LINEAGE_FOLDER/selections/`) of
+  every candidate a selection step considered, accepted and rejected with a
+  reason and the cascade stage that dropped it, the stages' metrics and
+  thresholds, the selector artifact, the eval plan it ran under and, for bulk
+  rejects, a Merkle root and count. A pinned optimizer key may not sign one.
+  A loop whose stages or selector change between records gets
+  `advisory:selection.rule-changed` (advisory, never blocking).
+- `tine promote --plan` counts every candidate in the selection records under
+  the plan, rejects and rejects segments included, so m is the largest of that
+  count, the recorded siblings and `max_candidates`: spreading candidates over
+  invented parent sets or leaving rejects unrecorded no longer lowers it. New
+  refusals `promote.selection-rejected` and, with `require_selection` (on
+  under `profile = "rsi"`), `promote.selection-missing` when no record under
+  the plan by a pinned `selector` key accepts the candidate. The decision signs
+  `selection_candidates`. The key-role policy gains the optional `selector` role.
+- Lineage variants take the meta-level slots `selector`, `meta_prompt` and
+  `reward_fn` (`lineage record --selector-artifact|--meta-prompt|--reward-fn`),
+  so swapping a selection procedure, meta prompt or reward function makes a new
+  variant; the TS lineage check accepts them too.
+- New `tine lineage bisect GOOD BAD`: the first variant on the parent path whose
+  `pass_rate` or `score` fell below GOOD's by more than `--tolerance`, failing
+  closed (`lineage-bisect.not-ancestor`, `gap`, `no-metric`) on a missing or
+  unverifiable record or eval on the path.
+- Review: a rejects segment cited by several records counts at its largest
+  recorded count, so a later record repeating its root with a smaller count
+  does not lower m; bisect leaves a variant unscored (`no-metric`) when any
+  verdict's score is not a finite number instead of skipping or failing on it.
+
 ## 0.91.0 — Stop and tripwires (2026-11-28)
 
 - New `tine stop init|issue|continue|status|compliance`: a fleet-wide

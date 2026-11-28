@@ -36,7 +36,7 @@ key (`tine-attest/2`). Its claim:
 
 | Field | Meaning |
 | --- | --- |
-| `artifacts` | One or more of `code_tree`, `prompt`, `config`, `weights` and (0.88) `skill`, each a `sha256:` digest. Weights are named by digest only; OpenTine never stores them. `skill` names a skill tree; `tine lineage diff PATH --tree` prints the digest to record. |
+| `artifacts` | One or more of `code_tree`, `prompt`, `config`, `weights`, (0.88) `skill` and (0.92) the meta-level slots `selector`, `meta_prompt` and `reward_fn`, each a `sha256:` digest. A loop that swaps its selection procedure, meta prompt or reward function therefore makes a new variant. Weights are named by digest only; OpenTine never stores them. `skill` names a skill tree; `tine lineage diff PATH --tree` prints the digest to record. |
 | `variant` | `sha256:` over `opentine.lineage.variant.v1:` + JCS of `artifacts`. Equal artifacts are the same variant. |
 | `parents` | Zero (a root), one, or many variant ids (a merge or recombination in an archive with many live variants). |
 | `mutation_run` | The run that produced the variant; also the attestation's `target_id`. |
@@ -249,6 +249,55 @@ counts only when its signer holds a pinned role of the repository's key-role
 policy (else of the lineage folder's `.tine`) and is not an `optimizer` key; a
 record another key signed makes its run's skill unknown, refused like
 conflicting records.
+
+## Selection records (0.92)
+
+A selection step that keeps some candidates and drops others is recorded with
+`tine lineage select --run RUN --key KEY --candidates FILE [--plan PLAN]
+[--parent VARIANT]... [--selector-artifact DIGEST] [--generation TEXT]
+[--loop LOOP]`. The record is an existing attestation on the selection run
+whose claim follows the `opentine.lineage.selection` convention (published as
+the claim shape `opentine-lineage-selection-1`), filed as
+`LINEAGE_FOLDER/selections/HEX.json`, HEX the SHA-256 of the claim's JCS:
+
+| Field | Meaning |
+| --- | --- |
+| `candidates` | Every candidate considered: `{variant, verdict, stage, reason}`, `verdict` `accepted` or `rejected`. A reject names its reason and the stage that dropped it. |
+| `stages` | The cascade: `{name, metric, comparator, threshold}` per stage, the threshold a decimal string. |
+| `rejects_segment` | `null`, or `{root, count}` for bulk rejects carried as a Merkle root; `count` joins the candidate count; a root cited by several records counts at its largest count. |
+| `plan_sha256` | The eval plan the selection ran under (`--plan`), or `null`. |
+| `selector_artifact` | The selector's digest, or `null`. |
+| `parents`, `generation`, `loop`, `selection_run` | The generation the candidates came from. |
+
+The candidates file is read through the shallow JSON reader and must hold
+`candidates` and optionally `stages` and `rejects_segment`. A key the pinned
+trust bundle names as `optimizer` may not sign a selection. When the stages or
+the selector artifact of a loop change between two of its records, `select`
+and `promote --plan` report `advisory:selection.rule-changed`; it does not
+block (owner decision D12).
+
+`tine promote --plan` counts every candidate in the intact selection records
+that cite the plan, accepted and rejected, plus each distinct rejects
+segment's count, and uses the largest of that, the recorded siblings and the
+plan's `max_candidates` as m (docs/EVAL-PLANS.md). Spreading candidates over
+invented parent sets, or leaving rejects out of the lineage, no longer lowers
+m. The refusals are `promote.candidates-over-plan`, `promote.selection-rejected`
+(a record under the plan rejected the candidate) and, with `require_selection`
+(on under `profile = "rsi"`), `promote.selection-missing`: no record under the
+plan, signed by a pinned `selector` key that is not an optimizer key, accepts
+the candidate. These are command-level codes.
+
+## Bisect (0.92)
+
+`tine lineage bisect GOOD BAD [--metric pass_rate|score] [--tolerance D]`
+walks the shortest parent path from GOOD to BAD, scores each variant from its
+recorded evals of its own mutation run, and names the first one whose value is
+below GOOD's by more than D (`first_regressed`). It fails closed (exit 1, not
+`ok`): `lineage-bisect.not-ancestor` when no path exists (a missing
+intermediate record breaks the path), `lineage-bisect.gap` when a variant on
+the path fails `tine lineage check`, and `lineage-bisect.no-metric` when one
+has no verdicts to score. `--promotion-policy` pins eval signers as in
+`check`.
 
 ## Not yet
 

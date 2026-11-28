@@ -167,6 +167,8 @@ NOT_KINDS = (
     # 0.91: attestation claims (tripwire registry versions and trips, custody approvals)
     "opentine-tripwire-registry-1", "opentine-tripwire-trip-1", "opentine-custody-approval-1",
     "opentine-custody-revocation-1",
+    # 0.92: an attestation claim (selection records)
+    "opentine-lineage-selection-1",
 )  # fmt: skip
 DEFERRED_SCHEMAS: dict[str, str] = {}
 #: Backticked SPEC heading words that are not kinds (capabilities, commands, fields).
