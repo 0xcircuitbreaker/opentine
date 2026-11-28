@@ -59,7 +59,9 @@
   (shared id scheme and order from a secret seed; the candidate's view holds
   only id and input), committed in the op log before the eval
   (`opentine.probe-commit/1`) and revealed after it
-  (`opentine.probe-reveal/1`). `tine dataset probe-report` gives the probe
+  (`opentine.probe-reveal/1`). The `--secret` seed file is written
+  create-exclusive at mode 0600, never through a link, and `probe-reveal`
+  refuses one group or others can read. `tine dataset probe-report` gives the probe
   answer rate with a 95% Wilson interval (`opentine.probe-report/1` with
   `--sign`); the promotion gate refuses a passed, unscored or early-revealed
   probe under the rsi profile or the pinned rule, and advises otherwise. The

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
+import stat
 
 import pytest
 
@@ -171,6 +173,14 @@ def test_cli_probe_add_reveal_report(tmp_path, monkeypatch, capsys):
                       "mixed.jsonl", "--candidate-out", "view.jsonl", "--secret", "secret.json",
                       "--key", keys["auditor"], "--at", T_COMMIT, *r)  # fmt: skip
     assert code == 0 and body["items"] == 40
+    seed = tmp_path / "secret.json"
+    if os.name == "posix":
+        assert stat.S_IMODE(seed.stat().st_mode) == 0o600
+        seed.chmod(0o644)
+        code, body = tine("dataset", "probe-reveal", "--secret", "secret.json", "--key",
+                          keys["auditor"], "--at", T_REVEAL, "--eval", ".", *r)  # fmt: skip
+        assert code != 0 and "readable by" in json.dumps(body)
+        seed.chmod(0o600)
     mixed = [json.loads(line) for line in (tmp_path / "mixed.jsonl").read_bytes().splitlines()]
     hacker = _eval(tmp_path, mixed, lambda item: item["expected"])
     code, body = tine("dataset", "probe-reveal", "--secret", "secret.json", "--key",

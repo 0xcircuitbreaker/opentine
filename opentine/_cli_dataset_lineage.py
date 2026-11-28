@@ -53,9 +53,16 @@ def add_lineage_verbs(verbs: Any) -> None:
     add.add_argument("--rate", required=True, help="Probe rate in (0, 1), sealed")
     add.add_argument("--out", required=True, metavar="MIXED", help="The scorer's copy")
     add.add_argument("--candidate-out", required=True, metavar="VIEW", help="id and input only")
-    add.add_argument("--secret", required=True, metavar="FILE", help="Where the seed goes")
+    add.add_argument(
+        "--secret",
+        required=True,
+        metavar="FILE",
+        help="New owner-only (0600) seed file; never overwritten",
+    )
     reveal = verbs.add_parser("probe-reveal", help="Open a probe commitment after the eval")
-    reveal.add_argument("--secret", required=True, metavar="FILE")
+    reveal.add_argument(
+        "--secret", required=True, metavar="FILE", help="The owner-only seed file probe-add wrote"
+    )
     reveal.add_argument("--eval", action="append", default=[], metavar="DIR",
                         help="An eval run before the reveal, to judge against it")  # fmt: skip
     report = verbs.add_parser("probe-report", help="Probe answer rate of an eval")
@@ -159,18 +166,22 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
                 "positions": c["positions"], "verdict": c["verdict"]}, [
             f"audit {c['verdict']} of {c['dataset']}: {out['record']}"]  # fmt: skip
     if verb == "probe-add":
+        from opentine._private_file import refuse_existing, write_new
+
+        refuse_existing(args.secret)  # before the commitment lands in the op log
         out = ps.commit(repo, read_items(Path(args.file)), args.rate, key, at)
         _write_jsonl(args.out, out["set"]["scorer"])
         _write_jsonl(args.candidate_out, out["set"]["candidate"])
-        Path(args.secret).write_bytes((json.dumps(out["secret"], sort_keys=True) + "\n").encode())
+        write_new(args.secret, (json.dumps(out["secret"], sort_keys=True) + "\n").encode())
         return {"ok": True, "record": out["record"], "mixed": out["claim"]["mixed"],
                 "items": out["claim"]["items"], "commitment": out["claim"]["commitment"]}, [
             f"committed {out['claim']['items']} items ({out['claim']['mixed']}): "
             f"{out['record']}"]  # fmt: skip
     if verb == "probe-reveal":
         from opentine import _json_shallow
+        from opentine._private_file import read_owner_only
 
-        out = ps.reveal(repo, _json_shallow.loads(Path(args.secret).read_bytes()), key, at,
+        out = ps.reveal(repo, _json_shallow.loads(read_owner_only(args.secret)), key, at,
                         evals=[Path(e) for e in args.eval])  # fmt: skip
         return {"ok": True, "record": out["record"], "commit": out["claim"]["commit"],
                 "probes": out["claim"]["probes"]}, [f"revealed: {out['record']}"]  # fmt: skip
