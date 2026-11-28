@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.91.1 — Exclusive server port binding on Windows (2026-11-28)
+
+- On Windows, `SO_REUSEADDR` let another socket bind a port that `tine serve`,
+  the proxy, the recorder or a witness server was already listening on, so a
+  local process could share or hijack its traffic. These servers now bind with
+  `SO_EXCLUSIVEADDRUSE` on Windows. Test servers are now closed after use.
+
 ## 0.91.0 — Stop and tripwires (2026-11-28)
 
 - New `tine stop init|issue|continue|status|compliance`: a fleet-wide
