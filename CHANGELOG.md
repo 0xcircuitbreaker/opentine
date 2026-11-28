@@ -67,6 +67,13 @@
   did not hold (wrong judge, early or invalid reveal, no probes); reasoning
   fields are matched ignoring case and separators (and more names), and
   `think` traces ignoring case and whitespace.
+- Redaction matches the AWS access key id (`AKIA`/`ASIA`) and Google API key
+  (`AIza`) shapes case-sensitively. Under `(?i)` about one random base64 string
+  in tens of thousands read as a credential. A stop channel's verifier key is
+  such a string, and every continue proof carries it, so the key was redacted
+  before signing, `tine stop status` refused the proof as unbound, and a loop
+  halted at its first step (the reference loop recorded `fleet-stop` with no
+  scores).
 
 ## 0.92.0 — Lineage completeness (2026-11-28)
 
