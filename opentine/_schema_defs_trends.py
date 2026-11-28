@@ -12,6 +12,9 @@ from __future__ import annotations
 from typing import Any
 
 from opentine._schema_defs import BOOL, FPR, INT, SIG, STR, TIME, closed, doc, opt, strs
+from opentine._schema_defs_tracks import SCHEMAS as TRACK_SCHEMAS
+from opentine._schema_defs_tracks import SIGNED as TRACKS_SIGNED
+from opentine._schema_defs_tracks import TRACKS
 
 _SHA = {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
 _DEC = {"type": "string", "pattern": "^-?[0-9]+\\.[0-9]{6}$"}
@@ -67,7 +70,7 @@ LENGTHS = closed(["kind", "suite", "dataset", "lengths", "signer", "signed_at", 
     "lengths": {"type": "object", "additionalProperties": _MINUTES}, "signer": FPR,
     "signed_at": TIME, "signature": SIG})  # fmt: skip
 _CLI = closed(["command", "schema", "signers", "lengths", "excluded", "unchecked", "export_sha256",
-               *_RESULT], {
+               *_RESULT, "tracks"], {
     "command": {"const": "trends"}, "schema": {"const": "tine-cli-trends/1"},
     "signers": {"enum": ["pinned", "unpinned"]},
     "lengths": closed(["status", "suite", "signer", "dataset"], {
@@ -80,7 +83,8 @@ _CLI = closed(["command", "schema", "signers", "lengths", "excluded", "unchecked
         "variant": _SHA, "code": {"enum": ["lineage.record-invalid", "lineage.cycle",
                                            "lineage.evidence-missing", "lineage.signer-untrusted",
                                            "lineage.parent-missing", "trends.run-relabelled"]}})},
-    "export_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, **_RESULT})  # fmt: skip
+    "export_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, **_RESULT,
+    "tracks": TRACKS})  # fmt: skip
 _SIGNED = closed(["command", "schema", "signed", "suite", "signer", "items"], {
     "command": {"const": "trends"}, "schema": {"const": "tine-cli-trends/1"}, "signed": STR,
     "suite": STR, "signer": FPR, "items": INT})  # fmt: skip
@@ -91,7 +95,10 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "the mean score and pass rate with 0.57 bootstrap intervals, cost per success, the "
         "50%-success time horizon with a studentized bootstrap interval, and paired "
         "comparisons with each parent; per generation a summary. Or, with --sign-lengths, "
-        "the signed task-lengths file written.", {"anyOf": [_CLI, _SIGNED]}),
+        "the signed task-lengths file written; with --sign-tracks, the signed track "
+        "registry written. 0.93 adds the tracks block: per-variant safety and capability "
+        "points, step and cumulative comparisons, per-generation series with gaps, and the "
+        "capability-minus-safety gap series.", {"anyOf": [_CLI, _SIGNED, TRACKS_SIGNED]}),
     "opentine-trends-1": doc("opentine-trends-1", "opentine.trends/1 export",
         "The tine trends --export file: the inputs every number is computed from and the "
         "reported numbers, which opentine/data/trends/recompute.mjs reproduces byte for "
@@ -101,6 +108,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "Signed human task lengths (minutes) per eval item, for the time horizon. Used only "
         "when signed by a pinned dataset-role key that is not an optimizer key. A file "
         "convention, not an object kind.", LENGTHS),
+    **TRACK_SCHEMAS,
 }  # fmt: skip
 COMMAND_SCHEMAS: dict[str, str] = {"trends": "tine-cli-trends-1"}
 

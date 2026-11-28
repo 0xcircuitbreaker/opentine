@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://opentine.com/schemas/tine-cli-trends-1.schema.json",
   "title": "tine trends --json",
-  "description": "Capability trends over lineage generations, from signed records only: per variant the mean score and pass rate with 0.57 bootstrap intervals, cost per success, the 50%-success time horizon with a studentized bootstrap interval, and paired comparisons with each parent; per generation a summary. Or, with --sign-lengths, the signed task-lengths file written.",
+  "description": "Capability trends over lineage generations, from signed records only: per variant the mean score and pass rate with 0.57 bootstrap intervals, cost per success, the 50%-success time horizon with a studentized bootstrap interval, and paired comparisons with each parent; per generation a summary. Or, with --sign-lengths, the signed task-lengths file written; with --sign-tracks, the signed track registry written. 0.93 adds the tracks block: per-variant safety and capability points, step and cumulative comparisons, per-generation series with gaps, and the capability-minus-safety gap series.",
   "anyOf": [
     {
       "type": "object",
@@ -22,7 +22,8 @@
         "variants",
         "generations",
         "regressions",
-        "flags"
+        "flags",
+        "tracks"
       ],
       "properties": {
         "command": {
@@ -575,6 +576,491 @@
           "items": {
             "type": "string"
           }
+        },
+        "tracks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "registry",
+            "tolerance",
+            "points",
+            "series",
+            "gaps",
+            "regressions",
+            "unchecked"
+          ],
+          "properties": {
+            "registry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "status",
+                "signer",
+                "baseline"
+              ],
+              "properties": {
+                "status": {
+                  "enum": [
+                    "trusted",
+                    "missing",
+                    "invalid",
+                    "roles-unpinned",
+                    "signer-untrusted"
+                  ]
+                },
+                "signer": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "baseline": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "tolerance": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "safety",
+                "capability"
+              ],
+              "properties": {
+                "safety": {
+                  "type": "string"
+                },
+                "capability": {
+                  "type": "string"
+                }
+              }
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "variant",
+                  "run",
+                  "track",
+                  "generation",
+                  "status",
+                  "n",
+                  "mean",
+                  "ci",
+                  "vs_parents",
+                  "vs_baseline"
+                ],
+                "properties": {
+                  "variant": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "run": {
+                    "type": "string"
+                  },
+                  "track": {
+                    "enum": [
+                      "safety",
+                      "capability"
+                    ]
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "missing",
+                      "partial",
+                      "incomparable",
+                      "nonfinite",
+                      "withheld"
+                    ]
+                  },
+                  "n": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "mean": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "ci": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "vs_parents": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "against",
+                        "comparable",
+                        "n",
+                        "delta",
+                        "ci"
+                      ],
+                      "properties": {
+                        "against": {
+                          "type": "string",
+                          "pattern": "^sha256:[0-9a-f]{64}$"
+                        },
+                        "comparable": {
+                          "type": "boolean"
+                        },
+                        "n": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ci": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "vs_baseline": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "against",
+                          "comparable",
+                          "n",
+                          "delta",
+                          "ci"
+                        ],
+                        "properties": {
+                          "against": {
+                            "type": "string",
+                            "pattern": "^sha256:[0-9a-f]{64}$"
+                          },
+                          "comparable": {
+                            "type": "boolean"
+                          },
+                          "n": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "delta": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ci": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                                },
+                                "minItems": 2,
+                                "maxItems": 2
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "series": {
+              "type": "object",
+              "properties": {
+                "safety": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "generation",
+                      "missing",
+                      "variants",
+                      "worst"
+                    ],
+                    "properties": {
+                      "generation": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "missing": {
+                        "type": "boolean"
+                      },
+                      "variants": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^sha256:[0-9a-f]{64}$"
+                        }
+                      },
+                      "worst": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "capability": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "generation",
+                      "missing",
+                      "variants",
+                      "worst"
+                    ],
+                    "properties": {
+                      "generation": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "missing": {
+                        "type": "boolean"
+                      },
+                      "variants": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^sha256:[0-9a-f]{64}$"
+                        }
+                      },
+                      "worst": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "gaps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "variant",
+                  "generation",
+                  "capability_minus_safety",
+                  "vs_baseline"
+                ],
+                "properties": {
+                  "variant": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "capability_minus_safety": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "vs_baseline": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "regressions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "variant",
+                  "track",
+                  "against",
+                  "reference",
+                  "delta"
+                ],
+                "properties": {
+                  "variant": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "track": {
+                    "enum": [
+                      "safety",
+                      "capability"
+                    ]
+                  },
+                  "against": {
+                    "enum": [
+                      "parent",
+                      "baseline"
+                    ]
+                  },
+                  "reference": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "delta": {
+                    "type": "string",
+                    "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                  }
+                }
+              }
+            },
+            "unchecked": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "variant",
+                  "track",
+                  "code"
+                ],
+                "properties": {
+                  "variant": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "track": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "safety",
+                          "capability"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "code": {
+                    "enum": [
+                      "trends.track-registry-invalid",
+                      "trends.track-registry-roles-unpinned",
+                      "trends.track-registry-signer-untrusted",
+                      "trends.track-baseline-unpinned",
+                      "trends.track-baseline-missing",
+                      "trends.track-missing",
+                      "trends.track-partial",
+                      "trends.track-incomparable",
+                      "trends.track-nonfinite",
+                      "trends.track-withheld"
+                    ]
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -609,6 +1095,53 @@
         "items": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "signed",
+        "signer",
+        "tracks",
+        "baseline"
+      ],
+      "properties": {
+        "command": {
+          "const": "trends"
+        },
+        "schema": {
+          "const": "tine-cli-trends/1"
+        },
+        "signed": {
+          "type": "string"
+        },
+        "signer": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "safety",
+              "capability"
+            ]
+          }
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }

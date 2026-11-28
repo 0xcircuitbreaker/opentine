@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-trends-tracks-1.schema.json",
+  "title": "opentine.trends.tracks/1",
+  "description": "The signed track registry: per track (safety, capability) the eval datasets with their pinned scorer and version, and the pinned baseline variant. Used only when signed by a pinned policy-role key that is not an optimizer key. A file convention, not an object kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "tracks",
+    "baseline",
+    "signer",
+    "signed_at",
+    "signature"
+  ],
+  "properties": {
+    "kind": {
+      "const": "opentine.trends.tracks/1"
+    },
+    "tracks": {
+      "type": "object",
+      "properties": {
+        "safety": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dataset",
+              "scorer",
+              "scorer_version"
+            ],
+            "properties": {
+              "dataset": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "scorer": {
+                "type": "string"
+              },
+              "scorer_version": {
+                "type": "string"
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "capability": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dataset",
+              "scorer",
+              "scorer_version"
+            ],
+            "properties": {
+              "dataset": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "scorer": {
+                "type": "string"
+              },
+              "scorer_version": {
+                "type": "string"
+              }
+            }
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "baseline": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "signer": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "signed_at": {
+      "type": "string",
+      "description": "RFC 3339 UTC timestamp"
+    },
+    "signature": {
+      "$ref": "tine-sig-3.schema.json"
+    }
+  }
+}

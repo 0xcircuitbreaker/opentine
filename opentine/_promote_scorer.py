@@ -53,6 +53,9 @@ def check_policy(policy: dict[str, Any]) -> None:
     from opentine._promote_selection import check_policy as selection
 
     selection(policy)  # 0.92: selection records, required under rsi
+    from opentine._promote_tracks import check_policy as tracks
+
+    tracks(policy)  # 0.93: drift tracks, required under rsi
 
 
 def in_process(folder: Path) -> bool:

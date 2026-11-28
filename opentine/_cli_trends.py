@@ -57,6 +57,10 @@ def add_trends_parser(subparsers: argparse._SubParsersAction) -> None:
     p.add_argument("--suite", default="default", help="Suite name for --sign-lengths")
     p.add_argument("--dataset", metavar="DIGEST",
                    help="Eval dataset digest the lengths are for (--sign-lengths)")  # fmt: skip
+    p.add_argument("--tracks", metavar="FILE",
+                   help="Signed track registry (REPO/.tine/trends/tracks.json) (0.93)")  # fmt: skip
+    p.add_argument("--sign-tracks", metavar="FILE",
+                   help="Sign this track spec JSON as the track registry and exit")  # fmt: skip
     p.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
 
 
@@ -64,6 +68,29 @@ def _lengths_path(args: argparse.Namespace) -> Path:
     from opentine._trends_lengths import DEFAULT
 
     return Path(args.task_lengths) if args.task_lengths else Path(args.repo) / DEFAULT
+
+
+def _tracks_path(args: argparse.Namespace) -> Path:
+    from opentine._track_registry import DEFAULT
+
+    return Path(args.tracks) if args.tracks else Path(args.repo) / DEFAULT
+
+
+def _sign_tracks(args: argparse.Namespace) -> dict:
+    from opentine import _json_shallow
+    from opentine._promote import _now
+    from opentine._signing_keys import ed25519_private_from_file
+    from opentine._track_registry import sign
+
+    if not args.key:
+        raise error("trends --sign-tracks needs --key", USAGE, prefix="trends: ")
+    spec = _json_shallow.loads(Path(args.sign_tracks).read_bytes())
+    record = sign(spec, ed25519_private_from_file(args.key, signer=False), at=args.at or _now())
+    path = _tracks_path(args)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes((json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    return {"signed": path.as_posix(), "signer": record["signer"],
+            "tracks": sorted(record["tracks"]), "baseline": record["baseline"]}  # fmt: skip
 
 
 def _sign(args: argparse.Namespace) -> dict:
@@ -109,11 +136,17 @@ def report(args: argparse.Namespace) -> tuple[dict, dict]:
                                alpha=args.alpha, seed=args.seed, resamples=args.resamples,
                                loop=args.loop)  # fmt: skip
     result = compute(export)
+    from opentine._track_registry import load as registry
+    from opentine._trends_tracks import tracks
+
+    drift = tracks(files, export["variants"], registry(_tracks_path(args), Path(args.repo) /
+                   ".tine"), export)  # fmt: skip
     export = {**export, "reported": result}
     row = {"signers": status(signers), "lengths": {k: lengths[k] for k in ("status", "suite",
            "signer", "dataset")}, "excluded": excluded,
            "unchecked": unchecked(export["variants"], excluded),
-           "export_sha256": hashlib.sha256(export_bytes(export)).hexdigest(), **result}  # fmt: skip
+           "export_sha256": hashlib.sha256(export_bytes(export)).hexdigest(), **result,
+           "tracks": drift}  # fmt: skip
     return row, export
 
 
@@ -134,6 +167,13 @@ def _text(row: dict) -> str:
         lines.append(f"  flag {code}")
     for gap in row["unchecked"]:
         lines.append(f"  UNCHECKED {gap['variant']}: {gap['code']}")
+    drift = row["tracks"]
+    lines.append(f"  tracks: registry {drift['registry']['status']}")
+    for reg in drift["regressions"]:
+        lines.append(f"  TRACK REGRESSION {reg['variant']} {reg['track']} vs {reg['against']} "
+                     f"{reg['reference']}: {reg['delta']}")  # fmt: skip
+    for gap in drift["unchecked"]:
+        lines.append(f"  TRACK UNCHECKED {gap['variant']} {gap['track']}: {gap['code']}")
     return "\n".join(lines)
 
 
@@ -143,7 +183,9 @@ def cmd_trends(args: argparse.Namespace) -> None:
     from opentine._signing_keys import SignatureError
 
     try:
-        if args.sign_lengths:
+        if args.sign_tracks:
+            row, export = _sign_tracks(args), None
+        elif args.sign_lengths:
             row, export = _sign(args), None
         else:
             row, export = report(args)
@@ -154,12 +196,18 @@ def cmd_trends(args: argparse.Namespace) -> None:
         raise error(message, prefix="trends: ") from exc
     if args.json:
         emit({"command": "trends", "schema": SCHEMA, **row})
+    elif export is None and "items" not in row:
+        console.print(_terminal(f"SIGNED {row['signed']} (tracks {', '.join(row['tracks'])})"),
+                      markup=False)  # fmt: skip
     elif export is None:
         console.print(_terminal(f"SIGNED {row['signed']} ({row['items']} items)"), markup=False)
     else:
         console.print(_terminal(_text(row)), markup=False)
     # fail closed: a variant whose evidence is withheld, excluded or relabelled may hide one
-    if export is not None and args.fail_on_regression and (row["regressions"] or row["unchecked"]):
+    if export is None or not args.fail_on_regression:
+        return
+    drift = row["tracks"]  # 0.93: track drops and incomparable points fail closed too
+    if row["regressions"] or row["unchecked"] or drift["regressions"] or drift["unchecked"]:
         raise SystemExit(1)
 
 
