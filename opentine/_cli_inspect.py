@@ -31,6 +31,9 @@ _SPELLINGS = {("import", "inspect"): "import", ("import", "metr"): "metr",
 
 def rewrite(argv: list[str]) -> list[str]:
     """``tine import inspect LOG`` -> ``tine inspect import LOG`` (and metr, export)."""
+    from opentine._cli_exports import rewrite as exports_rewrite
+
+    argv = exports_rewrite(argv)  # 0.95: `tine export slsa ...` -> `tine exports slsa ...`
     verb = _SPELLINGS.get(tuple(argv[:2]))
     if verb is None or (verb != "export" and len(argv) < 3) or Path(argv[1]).exists():
         return argv  # a file literally named inspect/metr keeps its old meaning

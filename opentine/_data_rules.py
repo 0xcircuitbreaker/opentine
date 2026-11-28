@@ -4,7 +4,8 @@ The owner can pin the rule in the trust bundle's ``data`` section
 (:mod:`opentine._bundle_section`)::
 
     "data": {"version": 1, "self_generated_audit": true, "provenance": true,
-             "probes": true, "cot_claim": true, "issue_disjoint": true}
+             "probes": true, "cot_claim": true, "issue_disjoint": true,
+             "upstream_provenance": true}
 
 Each flag (default ``false``) makes its check refuse instead of advise
 (``issue_disjoint``, 0.94: :mod:`opentine._promote_issues`). The
@@ -31,7 +32,14 @@ from __future__ import annotations
 
 from typing import Any
 
-FLAGS = ("self_generated_audit", "provenance", "probes", "cot_claim", "issue_disjoint")
+FLAGS = (
+    "self_generated_audit",
+    "provenance",
+    "probes",
+    "cot_claim",
+    "issue_disjoint",
+    "upstream_provenance",
+)  # upstream_provenance: 0.95, opentine._upstream_pin
 
 
 def section_of(doc: Any) -> dict[str, bool] | None:

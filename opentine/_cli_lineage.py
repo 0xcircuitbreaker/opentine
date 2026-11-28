@@ -21,6 +21,8 @@ from pathlib import Path
 from opentine._cli_bom import add_bom_parser, cmd_bom
 from opentine._cli_common import _terminal, console
 from opentine._cli_errors import USAGE, error
+from opentine._cli_exports import COMMANDS as EXPORTS_COMMANDS
+from opentine._cli_exports import add_exports_parser
 from opentine._cli_issue import COMMANDS as ISSUE_COMMANDS
 from opentine._cli_issue import add_issue_parsers
 from opentine._cli_lineage_diff import add_diff_parser, cmd_diff
@@ -107,6 +109,7 @@ def add_lineage_parser(subparsers: argparse._SubParsersAction) -> None:
     add_trends_parser(subparsers)  # 0.72: tine trends, over the same lineage folder
     add_bom_parser(subparsers)  # 0.78: tine bom export, of one lineage node
     add_issue_parsers(subparsers)  # 0.94: tine issue, tine feedback
+    add_exports_parser(subparsers)  # 0.95: tine exports
 
 
 def _folder(args: argparse.Namespace) -> Path:
@@ -241,6 +244,7 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
     "trends": cmd_trends,
     "bom": cmd_bom,
     **ISSUE_COMMANDS,
+    **EXPORTS_COMMANDS,
 }
 
 __all__ = ["COMMANDS", "SCHEMA", "add_lineage_parser", "cmd_lineage"]

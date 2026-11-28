@@ -67,7 +67,7 @@ _SECTIONS = {
     "tripwires": ("opentine._tripwire_registry", "{version: 1, required: bool, min_serial: N}"),
     "custody": ("opentine._custody_quorum", "{version: 1, k: N} with 2 <= k <= 256"),
     "data": ("opentine._data_rules",
-             "{version: 1, self_generated_audit|provenance|probes|cot_claim|issue_disjoint: bool}"),
+             "{version: 1, FLAG: bool} (FLAG: opentine._data_rules.FLAGS)"),
 }  # fmt: skip
 #: Trust-policy fields a bundle may carry: no local paths.
 PORTABLE = ("pin", "require_receipt", "cert_identity", "cert_oidc_issuer", "require_sct",
