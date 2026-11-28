@@ -231,12 +231,12 @@ The checks run in order and stop at the first failure:
 | `oms-cert.identity` | the certificate's issuer and a SAN match the policy |
 | `oms-cert.unordered` | the signed resources are in strict name order |
 | `oms-cert.root-mismatch` | the subject digest is the digest of the resources |
-| `oms-cert.missing-file`, `oms-cert.extra-file`, `oms-cert.digest-mismatch`, `oms-cert.unsupported` | the model matches the manifest exactly: no file missing, added or changed, and no symlink |
+| `oms-cert.missing-file`, `oms-cert.extra-file`, `oms-cert.digest-mismatch`, `oms-cert.unsupported` | the model matches the manifest exactly: no file missing, added or changed, and no symlink; only the signed `ignore_paths` leave a file out (the bundle file itself is not skipped unless they name it) |
 
 `oms-cert.malformed` is a bundle or payload that cannot be read. The exit status
 is 0 for `oms-cert.verified`, 1 for any failed check and 2 for a usage error.
 `--json` prints `tine-cli-oms/1` with the code and reason, and on success the
-model, root digest, file count, issuer and SANs, integrated time, log index and
+model, root digest, file count, signed `ignore_paths`, issuer and SANs, integrated time, log index and
 the clock used (`verified_at`).
 
 No Sigstore client library is needed: the checks reuse the offline keyless

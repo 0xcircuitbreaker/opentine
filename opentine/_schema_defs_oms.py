@@ -26,7 +26,8 @@ _SIGN = closed(["command", "schema", "ok", "out", "sha256", "model", "root_diges
 _IDENTITY = closed(["issuer", "san"], {"issuer": STR, "san": strs()})
 _VERIFY = closed(["command", "schema", "bundle", "ok", "code", "reason"], {
     **_HEAD, "command": {"const": "oms verify"}, "bundle": STR, "ok": BOOL, "code": CODES,
-    "reason": STR, "model": STR, "root_digest": _DIGEST, "files": INT, "identity": _IDENTITY,
+    "reason": STR, "model": STR, "root_digest": _DIGEST, "files": INT, "ignore_paths": strs(),
+    "identity": _IDENTITY,
     "integrated_time": STR, "log_index": INT, "verified_at": STR})  # fmt: skip
 SCHEMAS: dict[str, dict[str, Any]] = {
     "tine-cli-oms-1": doc("tine-cli-oms-1", "tine export oms sign / tine export oms verify",

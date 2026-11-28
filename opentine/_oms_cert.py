@@ -148,7 +148,8 @@ def _manifest(payload: bytes, files: dict[str, str]) -> dict[str, Any]:
         _oms.match(root, resources, ignored, files)
     except RecordError as exc:
         raise OmsCertFail(exc.code.removeprefix("oms."), str(exc)) from None
-    return {"model": model, "root_digest": "sha256:" + root, "files": len(resources)}
+    return {"model": model, "root_digest": "sha256:" + root, "files": len(resources),
+            "ignore_paths": sorted(ignored)}  # fmt: skip
 
 
 def verify(document: Any, files: dict[str, str], *, policy: dict[str, str], now: datetime,

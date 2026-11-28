@@ -120,6 +120,12 @@
           "type": "integer",
           "minimum": 0
         },
+        "ignore_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "identity": {
           "type": "object",
           "additionalProperties": false,

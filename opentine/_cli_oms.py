@@ -142,7 +142,7 @@ def _verify(args: argparse.Namespace) -> dict[str, Any]:
               "pattern": args.cert_identity_regexp}  # fmt: skip
     head = {"command": "oms verify", "schema": SCHEMA, "bundle": Path(args.bundle).as_posix()}
     try:
-        files = _oms.digest_dir(args.model, skip=(Path(args.bundle),))
+        files = _oms.digest_dir(args.model)  # only signed ignore_paths leave a file out
         row = _oms_cert.verify(document, files, policy=policy, now=now, **keys)
     except _oms_cert.OmsCertFail as exc:
         return {**head, "ok": False, "code": exc.code, "reason": str(exc)}

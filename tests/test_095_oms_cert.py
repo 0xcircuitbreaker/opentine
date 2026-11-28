@@ -20,7 +20,7 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from opentine import _oms, _oms_factor, cli
+from opentine import _oms, _oms_factor, _oms_sign, cli
 from opentine._signed_record import RecordError
 from tests._oms_fixtures import cert_bundle, payload_for, write_json
 from tests._sigstore_fakes import IDENTITY, ISSUER_URL, FakeFulcio, FakeLog
@@ -240,3 +240,22 @@ def test_the_verified_time_is_the_injected_clock(keyless, capsys) -> None:
     row = _cert_verify(capsys, keyless, now="2199-12-31T23:59:59Z")[1]
     integrated = dt.datetime.strptime(row["integrated_time"], "%Y-%m-%dT%H:%M:%SZ")
     assert row["verified_at"] == "2199-12-31T23:59:59Z" and integrated.year < 2199
+
+
+def test_a_bundle_inside_the_model_is_not_silently_left_out(keyless, capsys) -> None:
+    """Only the signed ignore_paths may leave a file out; the bundle path is not one."""
+    tmp_path, model, fulcio, log, *_ = keyless
+    inside = write_json(model / "model.sig", cert_bundle(payload_for(model), fulcio, log))
+    code, row = _cert_verify(capsys, keyless, bundle=inside)
+    assert code == 1 and row["code"] == "oms-cert.extra-file", row
+
+
+def test_signed_ignore_paths_are_reported(keyless, capsys) -> None:
+    tmp_path, model, fulcio, log, *_ = keyless
+    doc = _oms_sign.statement(model.name, _oms.digest_dir(model), ["model.sig"])
+    signed = cert_bundle(_oms_sign.payload_bytes(doc), fulcio, log)
+    inside = write_json(model / "model.sig", signed)
+    code, row = _cert_verify(capsys, keyless, bundle=inside)
+    assert code == 0 and row["ignore_paths"] == ["model.sig"], row
+    inside.unlink()
+    assert _cert_verify(capsys, keyless)[1]["ignore_paths"] == []
