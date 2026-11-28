@@ -264,7 +264,7 @@ the claim shape `opentine-lineage-selection-1`), filed as
 | --- | --- |
 | `candidates` | Every candidate considered: `{variant, verdict, stage, reason}`, `verdict` `accepted` or `rejected`. A reject names its reason and the stage that dropped it. |
 | `stages` | The cascade: `{name, metric, comparator, threshold}` per stage, the threshold a decimal string. |
-| `rejects_segment` | `null`, or `{root, count}` for bulk rejects carried as a Merkle root; `count` joins the candidate count. |
+| `rejects_segment` | `null`, or `{root, count}` for bulk rejects carried as a Merkle root; `count` joins the candidate count; a root cited by several records counts at its largest count. |
 | `plan_sha256` | The eval plan the selection ran under (`--plan`), or `null`. |
 | `selector_artifact` | The selector's digest, or `null`. |
 | `parents`, `generation`, `loop`, `selection_run` | The generation the candidates came from. |

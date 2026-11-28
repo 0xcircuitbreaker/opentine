@@ -3,7 +3,8 @@
 The walk runs over the lineage folder alone. It finds the parent path from
 GOOD down to BAD (the shortest, ties broken by parent order), scores every
 variant on it from its own recorded evals (``pass_rate``: the share of passed
-verdicts; ``score``: the mean score), and names the first variant whose value is
+verdicts; ``score``: the mean score; a verdict whose score is
+not a finite number leaves the variant unscored), and names the first variant whose value is
 below GOOD's by more than ``tolerance``. A variant regressed when
 ``value < baseline - tolerance``.
 
@@ -57,6 +58,19 @@ def path(files: dict[str, bytes], good: str, bad: str) -> list[str] | None:
     return None
 
 
+def _score(row: dict[str, Any], metric: str) -> Decimal | None:
+    if metric == "pass_rate":
+        return Decimal(1 if row.get("passed") is True else 0)
+    raw = row.get("score")
+    if type(raw) not in (int, float):
+        return None
+    try:
+        found = Decimal(str(raw))
+    except InvalidOperation:
+        return None
+    return found if found.is_finite() else None
+
+
 def value(files: dict[str, bytes], claim: dict[str, Any], metric: str) -> Decimal | None:
     """The metric over the variant's recorded verdicts of its mutation run."""
     from opentine._lineage import loads
@@ -72,11 +86,10 @@ def value(files: dict[str, bytes], claim: dict[str, Any], metric: str) -> Decima
                 row = None
             if not isinstance(row, dict) or row.get("run") != claim.get("mutation_run"):
                 continue
-            try:
-                total += (Decimal(1 if row.get("passed") is True else 0) if metric == "pass_rate"
-                          else Decimal(str(row.get("score"))))  # fmt: skip
-            except InvalidOperation:
-                continue
+            found = _score(row, metric)
+            if found is None:
+                return None  # an unscorable verdict fails closed rather than being skipped
+            total += found
             n += 1
     return total / n if n else None
 

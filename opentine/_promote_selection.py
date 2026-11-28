@@ -91,8 +91,11 @@ def count(files: dict[str, bytes], plan_sha256: str) -> tuple[int | None, list[d
     if not records:
         return None, []
     seen = {c["variant"] for r in records for c in r["claim"]["candidates"]}
-    segments = {r["claim"]["rejects_segment"]["root"]: r["claim"]["rejects_segment"]["count"]
-                for r in records if r["claim"]["rejects_segment"]}  # fmt: skip
+    segments: dict[str, int] = {}
+    for r in records:  # a copy of a segment under a lower count never shrinks it
+        seg = r["claim"]["rejects_segment"]
+        if seg:
+            segments[seg["root"]] = max(segments.get(seg["root"], 0), seg["count"])
     return len(seen) + sum(segments.values()), records
 
 

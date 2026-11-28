@@ -26,6 +26,10 @@
   `pass_rate` or `score` fell below GOOD's by more than `--tolerance`, failing
   closed (`lineage-bisect.not-ancestor`, `gap`, `no-metric`) on a missing or
   unverifiable record or eval on the path.
+- Review: a rejects segment cited by several records counts at its largest
+  recorded count, so a later record repeating its root with a smaller count
+  does not lower m; bisect leaves a variant unscored (`no-metric`) when any
+  verdict's score is not a finite number instead of skipping or failing on it.
 
 ## 0.91.0 — Stop and tripwires (2026-11-28)
 
