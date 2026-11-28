@@ -13,10 +13,11 @@ ignored) and finds (command-level codes):
 ``cot-claim-missing``       no claim names the dataset;
 ``cot-claim-contradicted``  claims disagree, or a claim says ``false`` while the
                             recorded data says otherwise: an item carries a
-                            reasoning field (``reasoning``, ``reasoning_content``,
-                            ``thinking``, ``chain_of_thought``, ``cot``), or the
-                            dataset is self-generated (:mod:`opentine._data_status`)
-                            and holds the text of a ``think`` step of a producing run;
+                            reasoning field (``reasoning``, ``thinking``, ``thoughts``,
+                            ``chain_of_thought``, ``scratchpad``, ... ignoring case and
+                            separators), or the dataset is self-generated
+                            (:mod:`opentine._data_status`) and holds the text of a
+                            ``think`` step of a producing run (case and whitespace ignored);
 ``cot-lineage-unreadable``  a producing run of a self-generated dataset cannot be
                             loaded, so a ``false`` cannot be checked;
 ``cot-claim-unknown``       the claim says ``unknown`` (advisory only).
@@ -30,13 +31,13 @@ from __future__ import annotations
 from typing import Any
 
 from opentine import _containment_records as records
-from opentine.kernel import canonical_json
 
 CLAIM = "opentine.cot-in-objective/1"
 ROLES = ("auditor", "policy", "curator")
 VALUES = ("true", "false", "unknown")
-REASONING_KEYS = frozenset({"reasoning", "reasoning_content", "thinking", "chain_of_thought",
-                            "cot"})  # fmt: skip
+REASONING_KEYS = frozenset({"reasoning", "reasoningcontent", "reasoningtrace", "thinking",
+                            "thought", "thoughts", "chainofthought", "cot", "scratchpad",
+                            "rationale"})  # fmt: skip
 MIN_TRACE = 32
 MAX_DEPTH = 32
 
@@ -86,8 +87,17 @@ def _walk(value: Any, depth: int = 0):
         yield None, value
 
 
+def _key(k: Any) -> str:
+    return "".join(c for c in str(k).casefold() if c.isalnum())
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.casefold().split())
+
+
 def has_reasoning(items: list[Any]) -> bool:
-    return any(k in REASONING_KEYS and v not in (None, "", [], {})
+    """Any item field named like a reasoning trace (case, ``_``/``-`` ignored), non-empty."""
+    return any(k is not None and _key(k) in REASONING_KEYS and v not in (None, "", [], {})
                for item in items for k, v in _walk(item))  # fmt: skip
 
 
@@ -122,7 +132,7 @@ def judge(repo: Any, path: Any, found: dict[str, Any]) -> list[dict[str, str]]:
     if has_reasoning(items):
         return [{"code": "cot-claim-contradicted", "detail": f"{name} is claimed free of "
                  "reasoning traces but its items carry a reasoning field"}]  # fmt: skip
-    text = canonical_json(items).decode("utf-8")
+    text = "\x00".join(_norm(s) for k, s in _walk(items) if k is None)
     for run in found["self_generated"]["runs"] if found["self_generated"]["marked"] else []:
         try:
             traces = _traces(repo, run)
@@ -133,7 +143,7 @@ def judge(repo: Any, path: Any, found: dict[str, Any]) -> list[dict[str, str]]:
                     "detail": f"producing run {run} of {name} cannot be read: {exc}",
                 }
             ]
-        if any(canonical_json(t).decode("utf-8")[1:-1] in text for t in traces):
+        if any(_norm(t) in text for t in traces):  # case and whitespace do not hide a trace
             return [
                 {
                     "code": "cot-claim-contradicted",

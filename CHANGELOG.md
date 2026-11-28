@@ -24,6 +24,11 @@
   self-generated dataset holds the text of a `think` step of a producing run
   (`promote.dataset.cot-claim-missing|contradicted`, `cot-lineage-unreadable`);
   `unknown` only advises.
+- Review hardening: a commitment or reveal signed by an unpinned or optimizer
+  key no longer blocks the real one; `--sign` refuses a report whose evaluation
+  did not hold (wrong judge, early or invalid reveal, no probes); reasoning
+  fields are matched ignoring case and separators (and more names), and
+  `think` traces ignoring case and whitespace.
 
 ## 0.92.0 — Lineage completeness (2026-11-28)
 

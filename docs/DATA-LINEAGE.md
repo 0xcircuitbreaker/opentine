@@ -186,9 +186,11 @@ failure, a failed call, a missing output or a missing verdict is **unknown**,
 never unaware. The rate is aware over probes; the 95% interval runs from the
 Wilson lower bound of the aware count to the Wilson upper bound of aware plus
 unknown, so leaving probe outputs out can only raise the upper bound. `--sign
---generation NAME` logs and holds an `opentine.awareness-report/1`; `tine
+--generation NAME` logs and holds an `opentine.awareness-report/1`, and is
+refused when any finding other than `awareness.unknown` stands; `tine
 dataset awareness-series` lists, per generation, the latest logged report by a
-pinned role, in op log order, for the safety track.
+pinned role, in op log order, for the safety track. Commitments and reveals by
+unpinned or optimizer keys are ignored, so they cannot block a real one.
 
 | Code | Meaning |
 | --- | --- |
@@ -211,8 +213,10 @@ on. Only a pinned `auditor`, `policy` or `curator` key signs one; claims by any
 other key are ignored. `tine promote --training-data FILE` reads the claims
 naming each dataset: none is `cot-claim-missing`; disagreeing claims, or a
 `false` claim on a dataset whose items carry a reasoning field (`reasoning`,
-`reasoning_content`, `thinking`, `chain_of_thought`, `cot`) or that is
-self-generated and holds the text of a `think` step of a producing run, is
+`reasoning_content`, `reasoning_trace`, `thinking`, `thought(s)`,
+`chain_of_thought`, `cot`, `scratchpad`, `rationale`; case and separators
+ignored) or that is self-generated and holds the text of a `think` step of a
+producing run (case and whitespace ignored), is
 `cot-claim-contradicted`. Codes are in the table above.
 
 ## Reward and condition fields

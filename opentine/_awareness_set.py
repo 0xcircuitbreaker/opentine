@@ -166,7 +166,8 @@ def reveal(repo: Any, secret: dict[str, Any], key: Any, at: str, *,
     claim = row["claim"] or {}
     if not row["signed"] or claim.get("convention") != COMMIT:
         raise AwarenessError(f"{secret.get('commit')} is not a signed awareness commitment")
-    if any(r["claim"].get("commit") == row["oid"] and r["signed"]
+    if any(r["claim"].get("commit") == row["oid"] and r["signed"] and opens(claim, r["claim"])
+           and any(records.role_state(repo, r["signer"], x) == "verified" for x in ROLES)
            for r in records.scan(repo, (REVEAL,))):  # fmt: skip
         raise AwarenessError(f"{row['oid']} is already revealed")
     try:

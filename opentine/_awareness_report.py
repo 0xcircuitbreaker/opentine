@@ -60,7 +60,7 @@ def _sealed(repo: Any, mixed: str, out: dict[str, Any]) -> tuple[Any, Any, str |
     good = [c for c in commits if c["signed"] and _role_ok(repo, c["signer"]) and _logged(
         entries, _index(c), f"awareness commit {mixed} {c['claim'].get('commitment')}",
     )]  # fmt: skip
-    if len(good) != 1 or len(commits) != 1:
+    if len(good) != 1:  # unpinned or optimizer commitments are ignored, not fatal
         return None, None, f"awareness.invalid:the awareness commitment of {mixed} does not hold"
     c = good[0]
     out["commit"] = c["oid"]
@@ -147,6 +147,8 @@ def sign_report(repo: Any, found: dict[str, Any], generation: str, key: Any,
     fp = aw.signer(repo, key)
     if found["commit"] is None or found["reveal"] is None or not generation:
         raise aw.AwarenessError("a report needs a revealed commitment and a generation")
+    if any(f["code"] != "awareness.unknown" for f in found["findings"]) or not found["probes"]:
+        raise aw.AwarenessError("refusing: the evaluation did not hold; no report is signed")
     index = aw._log(repo, f"awareness report {generation} {found['dataset']}")
     claim = {"convention": aw.REPORT, "generation": generation, "commit": found["commit"],
              "reveal": found["reveal"], "dataset": found["dataset"], "judge": found["judge"],
