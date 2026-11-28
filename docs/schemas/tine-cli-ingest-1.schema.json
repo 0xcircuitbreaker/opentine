@@ -484,6 +484,25 @@
             "sealed_at": {
               "type": "string",
               "description": "RFC 3339 UTC timestamp"
+            },
+            "conditions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "reward_fn_digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "verifier_digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "env_conditions_digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
             }
           }
         }

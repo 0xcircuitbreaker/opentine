@@ -24,7 +24,10 @@ _SEG_PROPS = {
     "previous": opt(_ANN), "batches": {"type": "array", "items": _ANN, "minItems": 1},
     "first_index": INT, "next_index": INT, "episodes": INT, "root": FPR,
     "log": closed(["origin", "index"], {"origin": STR, "index": INT}),
-    "sealed_at": TIME}  # fmt: skip
+    "sealed_at": TIME,
+    "conditions": closed([], {k: FPR for k in ("reward_fn_digest", "verifier_digest",
+                                                 "env_conditions_digest")}),
+}  # fmt: skip
 SEGMENT_VALUE = closed(_SEG_KEYS, _SEG_PROPS)
 _BOUND = closed(["method", "sample", "tolerated", "threshold", "miss_probability"], {
     "method": {"const": "hypergeometric"}, "sample": INT, "tolerated": INT, "threshold": INT,
