@@ -17,11 +17,12 @@ import json
 import sys
 import threading
 from pathlib import Path
-from wsgiref.simple_server import WSGIRequestHandler, make_server
+from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 import pytest
 
 from opentine import _bundle, _review, _schemas, _tombstone, cli
+from opentine._http_linger import ExclusiveBindMixin
 from opentine.graph import Run, StepKind
 from opentine.remote import Identity, LocalKeyProvider, StaticTokenIdentityProvider, server
 from opentine.repository import Repo, _review_store, _tombstones
@@ -35,6 +36,10 @@ GATE_SEED = "22" * 32
 SECRET = "the step text an erasure request removed"
 
 
+class _Server(ExclusiveBindMixin, WSGIServer):
+    """A port of its own on Windows too (no SO_REUSEADDR sharing)."""
+
+
 class _Quiet(WSGIRequestHandler):
     def log_message(self, *args):  # keep test output clean
         pass
@@ -43,7 +48,7 @@ class _Quiet(WSGIRequestHandler):
 def _serve(root: Path):
     identities = StaticTokenIdentityProvider({TOKEN: Identity("w", "acme", ("admin",))})
     app = server.reference_app(root, identities=identities, keys=LocalKeyProvider(b"k" * 32))
-    httpd = make_server("127.0.0.1", 0, app, handler_class=_Quiet)
+    httpd = make_server("127.0.0.1", 0, app, server_class=_Server, handler_class=_Quiet)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, f"http://127.0.0.1:{httpd.server_port}", app
 
@@ -80,8 +85,9 @@ def services(tmp_path, monkeypatch):
     token.chmod(0o600)
     flags = ("--tenant", "acme", "--token-file", str(token), "--allow-insecure")
     yield {"old": old_url, "new": new_url, "flags": flags, "new_app": new_app, "old_app": old_app}
-    old.shutdown()
-    new.shutdown()
+    for httpd in (old, new):
+        httpd.shutdown()
+        httpd.server_close()  # a stopped server still listening would accept and never answer
 
 
 def _source(tmp_path: Path) -> tuple[Repo, list[str], str]:
