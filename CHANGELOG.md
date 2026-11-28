@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Lineage completeness
+## 0.92.0 — Lineage completeness (2026-11-28)
 
 - New `tine lineage select`: a signed selection record (claim convention
   `opentine.lineage.selection`, filed under `LINEAGE_FOLDER/selections/`) of
