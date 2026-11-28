@@ -9101,5 +9101,76 @@ ROWS: tuple[tuple, ...] = (
         "opentine._cli_issue:cmd_feedback",
         False,
         {"command": "feedback", "feedback_command": "list", "run": "R"},
+        "plain:ingest rule add q --stream rl --scorer python:s.py:f --floor 0.5 --key k --json",
+        "plain",
+        [
+            "ingest",
+            "rule",
+            "add",
+            "q",
+            "--stream",
+            "rl",
+            "--scorer",
+            "python:s.py:f",
+            "--floor",
+            "0.5",
+            "--key",
+            "k",
+            "--json",
+        ],
+        "opentine._cli_ingest:cmd_ingest",
+        False,
+        {
+            "command": "ingest",
+            "ingest_command": "rule",
+            "rule_command": "add",
+            "name": "q",
+            "stream": "rl",
+            "scorer": "python:s.py:f",
+            "floor": 0.5,
+            "max_drop": None,
+            "closure": None,
+            "from_start": False,
+        },
+    ),  # 0.94  # fmt: skip
+    (
+        "plain:ingest rule run R --key k",
+        "plain",
+        ["ingest", "rule", "run", "R", "--key", "k"],
+        "opentine._cli_ingest:cmd_ingest",
+        False,
+        {"command": "ingest", "ingest_command": "rule", "rule_command": "run", "rule": "R"},
+    ),  # 0.94
+    (
+        "plain:ingest rule verify R --strict --json",
+        "plain",
+        ["ingest", "rule", "verify", "R", "--strict", "--json"],
+        "opentine._cli_ingest:cmd_ingest",
+        False,
+        {"command": "ingest", "rule_command": "verify", "rule": "R", "strict": True},
+    ),  # 0.94
+    (
+        "plain:ingest rule list --stream rl",
+        "plain",
+        ["ingest", "rule", "list", "--stream", "rl"],
+        "opentine._cli_ingest:cmd_ingest",
+        False,
+        {"command": "ingest", "rule_command": "list", "stream": "rl"},
+    ),  # 0.94
+    (
+        "plain:alert scan --dry-run --json",
+        "plain",
+        ["alert", "scan", "--dry-run", "--json"],
+        "opentine._cli_alert:cmd_alert",
+        False,
+        {"command": "alert", "alert_action": "scan", "dry_run": True},
+    ),  # 0.94
+    (
+        "plain:alert add reg --on score.regression --otlp http://c:4318",
+        "plain",
+        ["alert", "add", "reg", "--on", "score.regression", "--otlp", "http://c:4318"],
+        "opentine._cli_alert:cmd_alert",
+        False,
+        {"command": "alert", "alert_action": "add", "on": "score.regression"},
     ),  # 0.94
 )

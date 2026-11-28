@@ -1,7 +1,7 @@
 """Schemas for the query, experiment, elicitation, sabotage, history-merge, budget,
 containment, weight custody, model-organism, interpretability, uplift, trends,
 transcript-analysis, ingest, scorer-isolation, eval-plan, tripwire, dataset-lineage,
-awareness and issue areas.
+awareness, issue and ingest-rule areas.
 
 Collected by :mod:`opentine._schemas`.
 """
@@ -32,6 +32,8 @@ from opentine._schema_defs_experiment import COMMAND_SCHEMAS as _EXPERIMENT_COMM
 from opentine._schema_defs_experiment import SCHEMAS as _EXPERIMENT
 from opentine._schema_defs_ingest import COMMAND_SCHEMAS as _INGEST_COMMANDS
 from opentine._schema_defs_ingest import SCHEMAS as _INGEST
+from opentine._schema_defs_ingest_rule import COMMAND_SCHEMAS as _RULE_COMMANDS
+from opentine._schema_defs_ingest_rule import SCHEMAS as _RULE
 from opentine._schema_defs_interp import COMMAND_SCHEMAS as _INTERP_COMMANDS
 from opentine._schema_defs_interp import SCHEMAS as _INTERP
 from opentine._schema_defs_issues import COMMAND_SCHEMAS as _ISSUE_COMMANDS
@@ -93,6 +95,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_DATA,
     **_AWARE,
     **_ISSUE,
+    **_RULE,
 }
 COMMAND_SCHEMAS: dict[str, str] = {
     **_QUERY_COMMANDS,
@@ -122,6 +125,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_DATA_COMMANDS,
     **_AWARE_COMMANDS,
     **_ISSUE_COMMANDS,
+    **_RULE_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]

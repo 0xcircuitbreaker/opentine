@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-ingest-rule-1.schema.json",
+  "title": "tine ingest rule ... --json",
+  "description": "Ingest scoring rules. `add` signs and holds a rule bound to the stream's signed sampling policy; `run` scores every pending batch with the isolated scorer and lists the verdicts written; `verify` recomputes each batch's sampled units and reports findings and the per-batch mean scores; `list` lists held rules.",
+  "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "rule"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-ingest-rule/1"
+        },
+        "command": {
+          "const": "ingest rule add"
+        },
+        "rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "digest",
+            "convention",
+            "name",
+            "stream",
+            "scorer",
+            "closure",
+            "policy",
+            "policy_digest",
+            "from_seq",
+            "floor",
+            "max_drop",
+            "issued_at"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^annotation:sha256:[0-9a-f]{64}$"
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "convention": {
+              "const": "opentine.ingest-rule/1"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+            },
+            "stream": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+            },
+            "scorer": {
+              "type": "string"
+            },
+            "closure": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "policy": {
+              "type": "string",
+              "pattern": "^annotation:sha256:[0-9a-f]{64}$"
+            },
+            "policy_digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "from_seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "floor": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "max_drop": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "issued_at": {
+              "type": "string",
+              "description": "RFC 3339 UTC timestamp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "rule",
+        "verdicts"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-ingest-rule/1"
+        },
+        "command": {
+          "const": "ingest rule run"
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^annotation:sha256:[0-9a-f]{64}$"
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "batch",
+              "batch_seq",
+              "units",
+              "mean"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^annotation:sha256:[0-9a-f]{64}$"
+              },
+              "batch": {
+                "type": "string",
+                "pattern": "^annotation:sha256:[0-9a-f]{64}$"
+              },
+              "batch_seq": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "units": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mean": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "report"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-ingest-rule/1"
+        },
+        "command": {
+          "const": "ingest rule verify"
+        },
+        "report": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rule",
+            "name",
+            "stream",
+            "roles",
+            "batches",
+            "scored",
+            "pending",
+            "series",
+            "ok",
+            "findings"
+          ],
+          "properties": {
+            "rule": {
+              "type": "string",
+              "pattern": "^annotation:sha256:[0-9a-f]{64}$"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+            },
+            "stream": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+            },
+            "roles": {
+              "enum": [
+                "pinned",
+                "unpinned",
+                "absent"
+              ]
+            },
+            "batches": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "scored": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pending": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "series": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "verdict",
+                  "batch_seq",
+                  "mean",
+                  "units"
+                ],
+                "properties": {
+                  "verdict": {
+                    "type": "string",
+                    "pattern": "^annotation:sha256:[0-9a-f]{64}$"
+                  },
+                  "batch_seq": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "mean": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "units": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "ok": {
+              "type": "boolean"
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level",
+                  "code",
+                  "verdict",
+                  "message"
+                ],
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "fail",
+                      "advisory"
+                    ]
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "verdict": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^annotation:sha256:[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "rules"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-ingest-rule/1"
+        },
+        "command": {
+          "const": "ingest rule list"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "stream",
+              "scorer",
+              "from_seq"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^annotation:sha256:[0-9a-f]{64}$"
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+              },
+              "stream": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+              },
+              "scorer": {
+                "type": "string"
+              },
+              "from_seq": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -20,6 +20,10 @@ the same origin. Triggers:
 ``witness.disagreement``  a checkpoint that rolls back (smaller size) or forks
                           (same size, different root) against the last one seen.
 
+0.94: ``score.regression``, ``taint.recorded``, ``monitor.verdict``,
+``promote.decision`` and ``protected-surface.failed`` are read from the
+repository's records by ``tine alert scan`` (:mod:`opentine._alerts_loop`).
+
 No new object kind or wire format: a delivery is a ``tine-webhook/1`` body
 whose ``event`` is the triggering event, plus an ``alert`` member (the envelope
 is open), or an OTLP log record (:mod:`opentine._alerts_deliver`).
@@ -32,7 +36,10 @@ import re
 from pathlib import Path
 from typing import Any
 
-TRIGGERS = ("verify.failed", "policy.denied", "cost.threshold", "witness.disagreement")
+from opentine._alerts_loop import TRIGGERS as LOOP_TRIGGERS
+
+EVENT_TRIGGERS = ("verify.failed", "policy.denied", "cost.threshold", "witness.disagreement")
+TRIGGERS = EVENT_TRIGGERS + LOOP_TRIGGERS  # 0.94: loop triggers, read by tine alert scan
 RULES_FILE = "rules.json"
 MAX_RULES = 64
 MAX_RUNS = 100

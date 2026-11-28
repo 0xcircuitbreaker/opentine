@@ -10,6 +10,9 @@ evaluates the rules on one event -- FILE holds a ``tine-event/1`` object or a
 ``tine watch --json`` line; without it, the newest entry of the repository's op
 log -- and delivers what trips (:mod:`opentine._alerts_deliver`). ``--always``
 also sends a ``test: true`` alert for each rule the event does not trip.
+``scan [--dry-run]`` (0.94) delivers the loop triggers (score regression,
+taint, monitor verdict, promote decision, protected-surface failure) read
+from the repository's records (:mod:`opentine._alerts_loop`).
 ``tine watch --alerts`` evaluates the rules on every event it reports.
 ``--json`` output follows ``tine-cli-alert-1``; ``test`` exits 1 when a
 delivery fails.
@@ -51,6 +54,8 @@ def add_alert_parser(sub: Any) -> None:
     test.add_argument("--event", metavar="FILE", help="A tine-event/1 JSON (default: newest op)")
     test.add_argument("--always", action="store_true", help="Also alert rules it does not trip")
     test.add_argument("--dry-run", action="store_true", help="Evaluate; deliver nothing")
+    scan = actions.add_parser("scan", help="Deliver loop alerts read from the records")
+    scan.add_argument("--dry-run", action="store_true", help="Evaluate; deliver nothing")
     for parser in actions.choices.values():
         parser.add_argument("--repo", default=".")
         parser.add_argument("--json", action="store_true")
@@ -124,6 +129,8 @@ def _act(args: argparse.Namespace) -> tuple[dict[str, Any], str, bool]:
             return {"rules": rules}, "\n".join(lines), True
         lines.append(f"webhook key {key['kid']} {key['public_key']}")
         return {"rules": rules, "webhook_key": key}, "\n".join(lines), True
+    if action == "scan":
+        return _scan(args, repo)
     body, ok = run_test(args, repo)
     lines = [f"event {body['event']['kind']} {body['event']['id']}"]
     for item in body["alerts"]:
@@ -131,6 +138,21 @@ def _act(args: argparse.Namespace) -> tuple[dict[str, Any], str, bool]:
         lines.append(f"{item['rule']}\t{item['on']}\t{item['detail']}\t{outcomes}")
     if not body["alerts"]:
         lines.append("no rule tripped")
+    return body, "\n".join(lines), ok
+
+
+def _scan(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], str, bool]:
+    from opentine import _alerts, _alerts_loop
+    from opentine._utc import rfc3339_utc
+
+    rules = [r for r in _alerts.load_rules(repo.path) if r["on"] in _alerts_loop.TRIGGERS]
+    import time
+
+    body = _alerts_loop.scan(repo, rules, dry_run=args.dry_run, at=rfc3339_utc(time.time()))
+    ok = all(r["outcome"] != "failed" for item in body["alerts"] for r in item["deliveries"])
+    lines = [f"{item['rule']}\t{item['on']}\t{item['detail']}" for item in body["alerts"]]
+    lines.append(f"{body['findings']} finding(s), {len(body['alerts'])} alert(s) sent, "
+                 f"{body['already_delivered']} already delivered")  # fmt: skip
     return body, "\n".join(lines), ok
 
 

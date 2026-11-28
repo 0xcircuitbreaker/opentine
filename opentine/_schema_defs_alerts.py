@@ -12,7 +12,9 @@ from typing import Any
 
 from opentine._schema_defs import BOOL, STR, closed, doc, open_, opt
 
-_TRIGGER = {"enum": ["verify.failed", "policy.denied", "cost.threshold", "witness.disagreement"]}
+_TRIGGER = {"enum": ["verify.failed", "policy.denied", "cost.threshold", "witness.disagreement",
+                     "score.regression", "taint.recorded", "monitor.verdict",
+                     "promote.decision", "protected-surface.failed"]}  # fmt: skip
 _NAME = {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"}
 _NUM = {"type": "number"}
 _COUNT = {"type": "integer", "minimum": 0}
@@ -45,10 +47,13 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "webhook delivery creates the key, which `list` never does); `remove`: the remaining "
         "`rules`; `test`: the `event` evaluated (id, kind) and one `alerts` entry per rule it "
         "tripped (or, with --always, a `test: true` alert per other rule), each with its "
-        "`deliveries`. `ok` is false, and the command exits 1, when a delivery failed.",
+        "`deliveries`; `scan` (0.94): the loop `findings` read from the records, how many "
+        "were `already_delivered` (ledger entries that verify) and the `alerts` sent. "
+        "`ok` is false, and the command exits 1, when a delivery failed.",
         open_(["command", "action", "ok"], {
             "command": {"const": "alert"},
-            "action": {"enum": ["add", "list", "remove", "test"]},
+            "action": {"enum": ["add", "list", "remove", "test", "scan"]},
+            "findings": _COUNT, "already_delivered": _COUNT,
             "ok": BOOL, "rule": _RULE, "rules": {"type": "array", "items": _RULE},
             "webhook_key": closed(["kid", "alg", "public_key"], {
                 "kid": {"type": "string", "pattern": "^ed25519:[0-9a-f]{16}$"},
