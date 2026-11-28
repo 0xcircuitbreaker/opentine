@@ -523,6 +523,7 @@ DRIVEN = (
     ),
     (("dataset", "awareness-series", "--repo", "repo", "--json"), "tine-cli-dataset-awareness-1"),
     (("issue", "list", "--repo", "repo", "--json"), "tine-cli-issue-1"),  # 0.94
+    (("exports", "upstream", "--list", "--repo", "repo", "--json"), "tine-cli-exports-1"),  # 0.95
     (("feedback", "list", "--repo", "repo", "--json"), "tine-cli-feedback-1"),  # 0.94
     (("ingest", "rule", "list", "--repo", "repo", "--json"), "tine-cli-ingest-rule-1"),  # 0.94
     (

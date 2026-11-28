@@ -30,6 +30,8 @@ from opentine._schema_defs_elicit import COMMAND_SCHEMAS as _ELICIT_COMMANDS
 from opentine._schema_defs_elicit import SCHEMAS as _ELICIT
 from opentine._schema_defs_experiment import COMMAND_SCHEMAS as _EXPERIMENT_COMMANDS
 from opentine._schema_defs_experiment import SCHEMAS as _EXPERIMENT
+from opentine._schema_defs_exports import COMMAND_SCHEMAS as _EXPORTS_COMMANDS
+from opentine._schema_defs_exports import SCHEMAS as _EXPORTS
 from opentine._schema_defs_ingest import COMMAND_SCHEMAS as _INGEST_COMMANDS
 from opentine._schema_defs_ingest import SCHEMAS as _INGEST
 from opentine._schema_defs_ingest_rule import COMMAND_SCHEMAS as _RULE_COMMANDS
@@ -99,6 +101,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_ISSUE,
     **_RULE,
     **_SFT,
+    **_EXPORTS,
 }
 COMMAND_SCHEMAS: dict[str, str] = {
     **_QUERY_COMMANDS,
@@ -128,6 +131,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_DATA_COMMANDS,
     **_AWARE_COMMANDS,
     **_ISSUE_COMMANDS,
+    **_EXPORTS_COMMANDS,
     **_RULE_COMMANDS,
     **_SFT_COMMANDS,
 }

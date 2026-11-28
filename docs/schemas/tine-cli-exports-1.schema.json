@@ -1,0 +1,450 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-exports-1.schema.json",
+  "title": "tine exports slsa|test-result|svr|upstream --json",
+  "description": "`slsa`, `test-result` and `svr` sign an in-toto statement (SLSA provenance v1, test-result, simple verification result) in a DSSE envelope, or with `--verify` check one and recompute it from the recorded inputs; `upstream` pins a grader, harness or scorer with its upstream provenance checked against an owner policy, or lists the pins.",
+  "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "signer",
+        "predicate_type",
+        "subject"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-exports/1"
+        },
+        "ok": {
+          "const": true
+        },
+        "command": {
+          "enum": [
+            "exports slsa",
+            "exports test-result",
+            "exports svr"
+          ]
+        },
+        "signer": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "predicate_type": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "digest"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sha256"
+              ],
+              "properties": {
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          }
+        },
+        "output": {
+          "type": "string"
+        },
+        "envelope": {
+          "type": "string"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "output"
+          ]
+        },
+        {
+          "required": [
+            "envelope"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "verified",
+        "signer",
+        "subject"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-exports/1"
+        },
+        "ok": {
+          "const": true
+        },
+        "command": {
+          "enum": [
+            "exports slsa",
+            "exports test-result",
+            "exports svr"
+          ]
+        },
+        "verified": {
+          "const": true
+        },
+        "signer": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "subject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "digest"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sha256"
+              ],
+              "properties": {
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          }
+        },
+        "builder": {
+          "type": "string"
+        },
+        "dependencies": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "pin",
+        "advisories"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-exports/1"
+        },
+        "ok": {
+          "const": true
+        },
+        "command": {
+          "const": "exports upstream"
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "pin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "convention",
+            "role",
+            "name",
+            "subject_sha256",
+            "provenance_sha256",
+            "policy_sha256",
+            "status",
+            "finding",
+            "required",
+            "builder",
+            "source_repo",
+            "at"
+          ],
+          "properties": {
+            "convention": {
+              "const": "opentine.upstream-pin/1"
+            },
+            "role": {
+              "enum": [
+                "grader",
+                "harness",
+                "scorer"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "subject_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "provenance_sha256": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "policy_sha256": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified"
+              ]
+            },
+            "finding": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "builder": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "source_repo": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "at": {
+              "type": "string",
+              "description": "RFC 3339 UTC timestamp"
+            }
+          }
+        },
+        "advisories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "pins"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-exports/1"
+        },
+        "ok": {
+          "const": true
+        },
+        "command": {
+          "const": "exports upstream"
+        },
+        "pins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "signer",
+              "signed",
+              "pin"
+            ],
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "signer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "signed": {
+                "type": "boolean"
+              },
+              "pin": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "convention",
+                      "role",
+                      "name",
+                      "subject_sha256",
+                      "provenance_sha256",
+                      "policy_sha256",
+                      "status",
+                      "finding",
+                      "required",
+                      "builder",
+                      "source_repo",
+                      "at"
+                    ],
+                    "properties": {
+                      "convention": {
+                        "const": "opentine.upstream-pin/1"
+                      },
+                      "role": {
+                        "enum": [
+                          "grader",
+                          "harness",
+                          "scorer"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "subject_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "provenance_sha256": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "policy_sha256": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "status": {
+                        "enum": [
+                          "verified",
+                          "unverified"
+                        ]
+                      },
+                      "finding": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "builder": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "source_repo": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "at": {
+                        "type": "string",
+                        "description": "RFC 3339 UTC timestamp"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

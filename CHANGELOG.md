@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased — Standard exports
+
+- SLSA provenance: `tine exports slsa RUN|VARIANT --key KEY` (also `tine export
+  slsa`) signs a DSSE in-toto statement with a `https://slsa.dev/provenance/v1`
+  predicate. `builder.id` is the signing key, which must be a `runner` key in
+  the owner-pinned trust bundle and never an `optimizer` key. The resolved
+  dependencies are the parent runs or variants, the mutation run and artifacts,
+  every eval with its verdicts digest, the datasets with their digests, the
+  grader, judge and scorer pins, a harness or scaffold manifest and verified
+  upstream pins; each is listed only after it checks. The statement has no clock
+  in it, and `--verify FILE` recomputes it offline and compares bytes.
+- Upstream provenance at pin time: `tine exports upstream --role
+  grader|harness|scorer --subject FILE --provenance BUNDLE --policy POLICY`
+  checks a DSSE envelope or Sigstore bundle offline against an owner policy
+  (builder ids, source repositories, trusted Ed25519 or ECDSA keys) and the
+  file's digest, and signs a held `opentine.upstream-pin/1` record. Findings
+  (`upstream.digest-mismatch`, `upstream.builder`, `upstream.source-repo`,
+  `upstream.unsigned`, `upstream.untrusted`, `upstream.missing`) refuse under
+  `--profile rsi` or the new pinned `data.upstream_provenance` rule and are
+  advisory otherwise.
+- in-toto test-result and SVR: `tine exports test-result EVAL_DIR` writes a
+  `test-result/v0.1` statement that is `PASSED` only when every verdict verifies
+  and passes (a forged verdict is listed as failed); `tine exports svr
+  DECISION` writes an `svr/v0.1` statement from a signed promotion decision,
+  naming a cited eval as passed only when all its verdicts pass. Both verify
+  offline with `--verify` against a pinned or `--pin`-ned signer.
+- docs/EXPORTS.md lists every emitted format; FREEZE.md records that they add no
+  object kind and no `tine verify` code.
+
 ## 0.94.0 — Loop inputs (2026-11-28)
 
 - Issue records: `tine issue record --title T` signs `opentine.issue/1`. Its

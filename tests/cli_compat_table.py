@@ -9232,4 +9232,112 @@ ROWS: tuple[tuple, ...] = (
             "strict": True,
         },
     ),  # 0.94  # fmt: skip
+    (
+        "plain:exports slsa run.tine --key k --eval e --harness-manifest h --upstream-pin P",
+        "plain",
+        [
+            "exports",
+            "slsa",
+            "run.tine",
+            "--key",
+            "k",
+            "--eval",
+            "e",
+            "--harness-manifest",
+            "h",
+            "--upstream-pin",
+            "P",
+        ],
+        "opentine._cli_exports:cmd_exports",
+        False,
+        {
+            "command": "exports",
+            "exports_command": "slsa",
+            "target": "run.tine",
+            "key": "k",
+            "eval": ["e"],
+            "harness_manifest": "h",
+            "upstream_pin": ["P"],
+        },
+    ),  # 0.95  # fmt: skip
+    (
+        "plain:export slsa V --verify f --lineage L",
+        "plain",
+        ["export", "slsa", "V", "--verify", "f", "--lineage", "L"],
+        "opentine._cli_exports:cmd_exports",
+        False,
+        {
+            "command": "exports",
+            "exports_command": "slsa",
+            "target": "V",
+            "verify": "f",
+            "lineage": "L",
+        },
+    ),  # 0.95  # fmt: skip
+    (
+        "plain:exports test-result ev --key k --output o --force",
+        "plain",
+        ["exports", "test-result", "ev", "--key", "k", "--output", "o", "--force"],
+        "opentine._cli_exports:cmd_exports",
+        False,
+        {
+            "command": "exports",
+            "exports_command": "test-result",
+            "eval_dir": "ev",
+            "output": "o",
+            "force": True,
+        },
+    ),  # 0.95  # fmt: skip
+    (
+        "plain:exports svr d.json --eval e --verify f --pin F",
+        "plain",
+        ["exports", "svr", "d.json", "--eval", "e", "--verify", "f", "--pin", "F"],
+        "opentine._cli_exports:cmd_exports",
+        False,
+        {
+            "command": "exports",
+            "exports_command": "svr",
+            "decision": "d.json",
+            "eval": ["e"],
+            "verify": "f",
+            "pin": ["F"],
+        },
+    ),  # 0.95  # fmt: skip
+    (
+        "plain:exports upstream --role grader --subject g --provenance b --policy p --profile rsi",
+        "plain",
+        [
+            "exports",
+            "upstream",
+            "--role",
+            "grader",
+            "--subject",
+            "g",
+            "--provenance",
+            "b",
+            "--policy",
+            "p",
+            "--profile",
+            "rsi",
+        ],
+        "opentine._cli_exports:cmd_exports",
+        False,
+        {
+            "command": "exports",
+            "exports_command": "upstream",
+            "role": "grader",
+            "subject": "g",
+            "provenance": "b",
+            "policy": "p",
+            "profile": "rsi",
+        },
+    ),  # 0.95  # fmt: skip
+    (
+        "plain:export upstream --list --repo r",
+        "plain",
+        ["export", "upstream", "--list", "--repo", "r"],
+        "opentine._cli_exports:cmd_exports",
+        False,
+        {"command": "exports", "exports_command": "upstream", "list": True, "repo": "r"},
+    ),  # 0.95  # fmt: skip
 )

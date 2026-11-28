@@ -1,0 +1,147 @@
+# Standard exports
+
+OpenTine records stay in OpenTine formats. For tools that read the in-toto and
+SLSA ecosystem, `tine exports` (since 0.95) writes signed statements in those
+formats from what the repository already records. They are **exports**: other
+tools read them, `tine verify` never does, and they add no object kind, wire
+format or `tine verify` code (docs/FREEZE.md). Every refusal below is a
+command-level code.
+
+Every export is one in-toto Statement v1 in a DSSE envelope (payload type
+`application/vnd.in-toto+json`), signed with one Ed25519 key, written as one
+canonical JSON line to `--output` or to stdout (byte-exact: the same bytes
+`--output` writes). The signature's `keyid` is the key's `did:key`. Nothing in
+a statement comes from a clock or from the installed version, so the same
+inputs give the same statement, and `--verify FILE` recomputes it from the
+inputs named on the command line and compares bytes (`export.mismatch` when
+they differ). An envelope with no signature is `export.unsigned`, more than one
+signature or a non-statement payload `export.malformed`, and a signature that
+does not verify `export.bad-signature`.
+
+`tine export slsa|test-result|svr|upstream ...` is a spelling of `tine exports
+...` (a file named `slsa` in the working directory keeps its old meaning).
+
+## SLSA provenance v1
+
+```
+tine exports slsa run.tine --key runner.key --eval evals/main --harness-manifest scaffold.json
+tine exports slsa sha256:<variant> --key runner.key --output variant.intoto.jsonl
+tine exports slsa sha256:<variant> --verify variant.intoto.jsonl
+```
+
+The predicate is `https://slsa.dev/provenance/v1`.
+
+| Field | Value |
+| --- | --- |
+| `subject` | a run: its id and the integrity digest `tine verify` prints; a variant: its `sha256:` id |
+| `buildDefinition.buildType` | `https://opentine.dev/slsa/run/v1` or `https://opentine.dev/slsa/variant/v1` |
+| `buildDefinition.externalParameters` | `{"run": ID}`, or `{"variant", "artifacts", "mutation_run"}` from the lineage record |
+| `buildDefinition.resolvedDependencies` | resource descriptors, sorted and de-duplicated: `parent` (the forked-from run, or each parent variant), `mutation`, `artifact`, `eval` (digest of its `verdicts.jsonl`), `dataset` (with its digest), `grader` (`scorer@scorer_version` of each verdict), `judge` (the judge run), `grader-pin` (`scorer.json`, `judge.json`), `harness` (`--harness-manifest`), `upstream-<role>` (`--upstream-pin`), and the decision, policy, selector and loop a lineage record cites |
+| `runDetails.builder.id` | `https://opentine.dev/builder/runner/sha256:<fingerprint>` of the signing key |
+| `runDetails.metadata.invocationId` | the run id, or the variant's mutation run |
+
+The signing key must be a `runner` key in the owner-signed trust bundle
+(docs/EVALS-PROMOTION.md): an unpinned role, or a key the bundle does not name
+as runner, is `slsa.builder-unpinned`; an `optimizer` key is
+`slsa.builder-optimizer`, even when it is also named runner. `--verify`
+requires the builder id to name the key that signed (`slsa.builder-mismatch`
+otherwise: a statement re-signed by another key, even another runner, is
+refused) and checks the runner pin again.
+
+A dependency is listed only after it checks. An eval whose verdicts do not all
+verify is `slsa.eval-unverified`. For a variant, the lineage record must be
+signed by its signer (`slsa.variant-unsigned`; `slsa.variant-unknown` when
+there is none), and every eval file and cited decision kept in the lineage
+folder must hash to what the record signs (`slsa.evidence-mismatch`). A run
+artifact that fails integrity is `slsa.subject-invalid`.
+
+## Upstream provenance at pin time
+
+A grader, harness or scorer built elsewhere may ship SLSA provenance.
+
+```
+tine exports upstream --role grader --subject grader.py --provenance grader.intoto.json --policy upstream-policy.json --key scorer.key
+tine exports upstream --list
+```
+
+The provenance is a DSSE envelope, or a Sigstore bundle whose `dsseEnvelope`
+holds one, with an in-toto Statement v1 or v0.1 and a SLSA provenance v1 or
+v0.2 predicate. The owner policy is a JSON file:
+
+```json
+{"version": 1, "builder_ids": ["https://ci.example/builders/generic@v2"],
+ "source_repos": ["https://git.example/team/grader"],
+ "trusted_keys": ["-----BEGIN PUBLIC KEY-----\n...", "<64 hex Ed25519 key>"]}
+```
+
+All three lists are required and non-empty (`upstream.policy-invalid`
+otherwise). The check runs offline, in this order:
+
+| Code | Meaning |
+| --- | --- |
+| `upstream.unsigned` | the envelope carries no signature |
+| `upstream.untrusted` | no signature verifies under a trusted key (Ed25519, or ECDSA P-256/P-384 in PEM). A bundle that carries only a certificate names no key this check trusts and lands here |
+| `upstream.malformed` | not an in-toto SLSA provenance statement |
+| `upstream.digest-mismatch` | no subject's sha256 is the pinned file's |
+| `upstream.builder` | the builder id is not one the policy names |
+| `upstream.source-repo` | no source repository the policy names (SLSA v1: `externalParameters.workflow.repository`, `source`, `repository` or a resolved dependency's `uri`; v0.2: `invocation.configSource.uri`; compared without scheme, `git+`, ref or `.git`) |
+| `upstream.missing` | no provenance or no policy was given |
+
+The outcome is signed as an attestation whose claim follows
+`opentine.upstream-pin/1` (schema `docs/schemas/opentine-upstream-pin-1.schema.json`)
+and held under `custody:provenance:upstream:ROLE:SHA256`, which `tine hold
+release` refuses. The check is **required** under `--profile rsi` or the trust
+bundle's pinned `data.upstream_provenance` rule (a pinned owner whose bundle
+does not verify turns it on): any finding then refuses and nothing is recorded.
+Otherwise a finding is printed as `advisory:CODE`, never blocks (owner decision
+D12) and the pin is recorded with `status: "unverified"`.
+
+`tine exports slsa --upstream-pin ID` lists a pin as a resolved dependency only
+when it is signed by its signer, `verified`, and its signer holds a pinned
+`runner`, `scorer` or `policy` role and is not an `optimizer` key
+(`slsa.upstream-unverified` otherwise).
+
+## in-toto test-result
+
+```
+tine exports test-result evals/main --key scorer.key --output main.test-result.jsonl
+tine exports test-result evals/main --verify main.test-result.jsonl
+```
+
+The predicate is `https://in-toto.io/attestation/test-result/v0.1`, from one
+eval folder. Each dataset item is a test. `passedTests` lists only items whose
+verdict verifies and passed; `failedTests` lists items that failed and every
+verdict line that does not verify (as `line:N`). `result` is `PASSED` only when
+every verdict verifies and passes, otherwise `FAILED`: a forged or edited
+verdict never reads as a pass. `configuration` holds the eval (by its
+`verdicts.jsonl` digest), the datasets and the grader pins; `subject` is the
+eval id and every scored `run:sha256:` run. A folder with no single verifying
+eval is `test-result.no-eval`.
+
+## Simple verification result (SVR)
+
+```
+tine exports svr promotions/prod/decision.json --eval evals/main --key policy.key
+```
+
+The predicate is `https://in-toto.io/attestation/svr/v0.1`, about the candidate
+of a signed `opentine.promotion-decision/1`. The decision must verify under the
+key its `signer` names (`svr.decision-invalid` otherwise) and record a promotion
+(`svr.not-promoted` for a revert). `properties` holds
+`opentine.promoted:labels/LABEL`; each `--eval` must be an eval the decision
+cites with the same verdicts digest (`svr.eval-mismatch`) and adds
+`opentine.eval-passed:ID` only when every verdict in it verifies and passes,
+else `opentine.eval-cited:ID`. `timeVerified` is the decision's signing time and
+`verifier.id` names the exporting key.
+
+For test-result and SVR, `--verify` trusts the signer only when it is
+`--pin`-ned or a pinned `scorer` or `policy` key that is not an `optimizer` key
+(`export.untrusted` otherwise).
+
+## Output
+
+`--json` prints `tine-cli-exports/1` (`docs/schemas/tine-cli-exports-1.schema.json`):
+the signer, predicate type, subject and the output path or envelope line; for
+`--verify` the signer and subject; for `upstream` the record id, the pin claim
+and any advisories, or with `--list` every pin record in the object store, held
+or not.

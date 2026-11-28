@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-upstream-pin-1.schema.json",
+  "title": "opentine.upstream-pin/1 claim",
+  "description": "A signed pin of a grader, harness or scorer file by digest, with the outcome of checking its upstream SLSA provenance against an owner policy. A claim convention on an existing attestation, not an object kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "role",
+    "name",
+    "subject_sha256",
+    "provenance_sha256",
+    "policy_sha256",
+    "status",
+    "finding",
+    "required",
+    "builder",
+    "source_repo",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.upstream-pin/1"
+    },
+    "role": {
+      "enum": [
+        "grader",
+        "harness",
+        "scorer"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "subject_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "provenance_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "policy_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "enum": [
+        "verified",
+        "unverified"
+      ]
+    },
+    "finding": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "required": {
+      "type": "boolean"
+    },
+    "builder": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_repo": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "at": {
+      "type": "string",
+      "description": "RFC 3339 UTC timestamp"
+    }
+  }
+}
