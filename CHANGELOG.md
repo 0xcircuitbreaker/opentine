@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Standard exports
+## 0.95.0 — Standard exports (2026-11-28)
 
 - SLSA provenance: `tine exports slsa RUN|VARIANT --key KEY` (also `tine export
   slsa`) signs a DSSE in-toto statement with a `https://slsa.dev/provenance/v1`
