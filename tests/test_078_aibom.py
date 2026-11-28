@@ -1,4 +1,4 @@
-"""0.78: ``tine bom export`` (CycloneDX 1.6 ML-BOM, SPDX 3.0.1 AI/Dataset) of a lineage node.
+"""0.78: ``tine bom export`` (CycloneDX 1.7 ML-BOM, SPDX 3.0.1 AI/Dataset) of a lineage node.
 
 The documents are validated against the official schemas vendored under
 ``tests/data/aibom`` and pinned by sha256 (``SHA256SUMS``, docs/AIBOM.md).
@@ -30,7 +30,8 @@ from tests.promote_helpers import EVALER, fingerprint
 
 pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")
 
-CDX = "bom-1.6.schema.json"
+CDX = "bom-1.7.schema.json"
+CDX16 = "bom-1.6.schema.json"
 SPDX = "spdx-json-schema-3.0.1.json"
 
 
@@ -60,7 +61,7 @@ def node(tmp_path):
 def test_vendored_schemas_match_their_pinned_digests() -> None:
     sums = (SCHEMAS / "SHA256SUMS").read_bytes().decode("ascii").splitlines()
     pinned = dict(reversed(line.split("  ")) for line in sums)
-    assert set(pinned) == {p.name for p in SCHEMAS.glob("*.json")} and len(pinned) == 4
+    assert set(pinned) == {p.name for p in SCHEMAS.glob("*.json")} and len(pinned) == 6
     for name, digest in pinned.items():
         assert hashlib.sha256((SCHEMAS / name).read_bytes()).hexdigest() == digest, name
     docs = (SCHEMAS.parents[2] / "docs" / "AIBOM.md").read_bytes().decode("utf-8")
@@ -74,6 +75,40 @@ def test_export_validates_against_the_official_schema(node, fmt, schema) -> None
     assert _export(tmp_path, child, fmt, out, *extra) == 0
     errors = list(validator(schema).iter_errors(json.loads(out.read_bytes())))
     assert errors == [], [e.message for e in errors[:5]]
+
+
+def test_cyclonedx_1_6_stays_available_and_valid(node) -> None:
+    tmp_path, _root, child, extra = node
+    out = tmp_path / "bom16.json"
+    assert _export(tmp_path, child, "cyclonedx", out, *extra, "--cdx-version", "1.6") == 0
+    bom = json.loads(out.read_bytes())
+    assert bom["specVersion"] == "1.6" and "citations" not in bom
+    errors = list(validator(CDX16).iter_errors(bom))
+    assert errors == [], [e.message for e in errors[:5]]
+    assert _export(tmp_path, child, "spdx", tmp_path / "s.json", *extra,
+                   "--cdx-version", "1.6") != 0  # fmt: skip
+
+
+def test_cyclonedx_1_7_cites_each_component_s_opentine_record(node) -> None:
+    tmp_path, root, child, extra = node
+    out = tmp_path / "bom17.json"
+    assert _export(tmp_path, child, "cyclonedx", out, *extra) == 0
+    bom = json.loads(out.read_bytes())
+    assert bom["specVersion"] == "1.7"
+    tool = bom["metadata"]["tools"]["components"][0]
+    cites = {c["pointers"][0]: c for c in bom["citations"]}
+    assert all(c["attributedTo"] == tool["bom-ref"] for c in cites.values())
+    assert child in cites["/metadata/component"]["note"]
+    for pointer, cite in cites.items():
+        if pointer == "/metadata/component":
+            continue
+        component = bom["components"][int(pointer.rsplit("/", 1)[1])]
+        record = component["version"] if component["type"] != "data" else next(
+            p["value"] for p in component["properties"]
+            if p["name"] == "opentine:dataset-record-sha256")  # fmt: skip
+        assert record in cite["note"], pointer
+    assert any(root in c["note"] for c in cites.values())
+    assert any(c["note"].startswith("OpenTine dataset version") for c in cites.values())
 
 
 @pytest.mark.parametrize("fmt", ["cyclonedx", "spdx"])

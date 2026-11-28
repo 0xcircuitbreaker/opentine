@@ -143,24 +143,31 @@ def _ignored(name: str, ignored: list[str]) -> bool:
     )
 
 
+def match(root: str, resources: list[tuple[str, str]], ignored: list[str],
+          files: dict[str, str] | None) -> None:  # fmt: skip
+    """Raise ``RecordError`` unless the subject digest and *files* match the manifest."""
+    computed = hashlib.sha256(b"".join(bytes.fromhex(d) for _, d in resources)).hexdigest()
+    if computed != root:
+        raise _no("root-mismatch", "OMS subject digest is not the digest of its resources")
+    if files is None:
+        return
+    present = {name: d for name, d in files.items() if not _ignored(name, ignored)}
+    for name, digest in resources:
+        if name not in present:
+            raise _no("missing-file", "model file is missing: " + name)
+        if present[name] != digest:
+            raise _no("digest-mismatch", "model file does not match its signed digest: " + name)
+    extra = sorted(set(present) - {name for name, _ in resources})
+    if extra:
+        raise _no("extra-file", "model file is not covered by the signature: " + extra[0])
+
+
 def check(bundle: Any, files: dict[str, str] | None, public_key: Any) -> dict[str, Any]:
     """Verify an OMS bundle over a model's ``{posix name: sha256 hex}``; ``RecordError`` if not."""
     envelope, payload = _envelope(bundle)
     key = _signed(bundle, envelope, payload, public_key)
     model, root, resources, ignored = _statement(payload)
-    computed = hashlib.sha256(b"".join(bytes.fromhex(d) for _, d in resources)).hexdigest()
-    if computed != root:
-        raise _no("root-mismatch", "OMS subject digest is not the digest of its resources")
-    if files is not None:
-        present = {name: d for name, d in files.items() if not _ignored(name, ignored)}
-        for name, digest in resources:
-            if name not in present:
-                raise _no("missing-file", "model file is missing: " + name)
-            if present[name] != digest:
-                raise _no("digest-mismatch", "model file does not match its signed digest: " + name)
-        extra = sorted(set(present) - {name for name, _ in resources})
-        if extra:
-            raise _no("extra-file", "model file is not covered by the signature: " + extra[0])
+    match(root, resources, ignored, files)
     return {"model": model, "root_digest": "sha256:" + root, "files": len(resources),
             "key": key, "state": "verified", "label": LABEL}  # fmt: skip
 
@@ -187,4 +194,4 @@ def digest_dir(root: str | Path, skip: tuple[Path, ...] = ()) -> dict[str, str]:
     return out
 
 
-__all__ = ["FACTOR", "LABEL", "PREDICATE", "check", "digest_dir", "pae"]
+__all__ = ["FACTOR", "LABEL", "PREDICATE", "check", "digest_dir", "match", "pae"]

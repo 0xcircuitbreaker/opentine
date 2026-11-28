@@ -695,6 +695,22 @@ the owner-pinned trust bundle's `trust_policy` names its exact
 `caveat:keyless-unpinned` (exit 1). `--json` writes `tine-cli-keyless/1`. See
 [KEYLESS.md](KEYLESS.md).
 
+## OMS model signing: `tine export oms sign|verify` (0.95)
+
+```
+tine export oms sign MODEL --key PEM [--out FILE] [--ignore PATH]... [--name NAME] [--force] [--json]
+tine export oms verify BUNDLE --model PATH --trusted-root FILE --cert-oidc-issuer URL --cert-identity SAN [--now TIME] [--json]
+tine export oms verify BUNDLE --model PATH --fulcio-root PEM --rekor-key PEM --cert-oidc-issuer URL --cert-identity-regexp RE [--json]
+```
+
+`sign` writes an OpenSSF Model Signing bundle over the model's files, signed
+with an ECDSA P-256 key, which `tine verify --model-signature` checks with the
+public key. `verify` checks a certificate (keyless) bundle offline under the
+given trust roots, a pinned issuer and identity, and the `--now` clock; it never
+feeds `tine verify`, which still refuses certificate bundles. Codes are
+`oms-cert.*` (exit 0 only for `oms-cert.verified`). `tine oms ...` is the same
+command. `--json` writes `tine-cli-oms/1`. See [EXPORTS.md](EXPORTS.md).
+
 ## Agent Trace export (0.19)
 
 ```
@@ -2738,6 +2754,20 @@ file) and `hooks/<agent>.json` (each hook file, redacted). Every member is
 re-scanned after redaction and nothing is written if a credential shape
 survives. Members carry a fixed mtime, so the same state gives the same bytes.
 Any other path keeps the single JSON document.
+
+## Standard exports (0.95)
+
+| Command | What it does |
+| --- | --- |
+| `tine exports slsa RUN\|VARIANT --key KEY [--eval DIR]... [--harness-manifest FILE] [--upstream-pin ID]... [--lineage DIR] [--output PATH [--force]]` | Signs SLSA provenance v1 (DSSE, in-toto Statement v1) for a run or a `sha256:` variant; the key must be a pinned `runner` key, never an `optimizer` key |
+| `tine exports slsa RUN\|VARIANT --verify FILE [same inputs]` | Checks the signature, that the builder is the signing key and a pinned runner, and that the inputs recompute the same statement; exits 4 otherwise |
+| `tine exports test-result EVAL_DIR --key KEY` / `--verify FILE [--pin FPR]` | in-toto test-result v0.1 from an eval folder; `PASSED` only when every verdict verifies and passes |
+| `tine exports svr DECISION --key KEY [--eval DIR]...` / `--verify FILE [--pin FPR]` | in-toto SVR v0.1 from a signed promotion decision |
+| `tine exports upstream --role grader\|harness\|scorer --subject FILE [--provenance BUNDLE] [--policy POLICY] --key KEY [--profile rsi]` | Pins a file with its upstream SLSA provenance checked against an owner policy; required under `rsi` or the pinned `data.upstream_provenance` rule, advisory otherwise |
+| `tine exports upstream --list` | Every upstream pin record |
+
+`tine export slsa|test-result|svr|upstream` are the same verbs. `--json` prints
+`tine-cli-exports/1`. See docs/EXPORTS.md.
 
 ## AI-BOM export (0.78)
 

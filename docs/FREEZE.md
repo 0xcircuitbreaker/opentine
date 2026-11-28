@@ -100,6 +100,26 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.95: standard exports
+
+No object kind, wire format, vector family or `tine verify` code was added.
+SLSA provenance v1, in-toto test-result and simple verification result
+statements are exports written for other tools, listed in docs/EXPORTS.md, not
+OpenTine formats; `tine verify` does not read them. Upstream provenance pins are
+attestations under the claim convention `opentine.upstream-pin/1` (published as
+a claim shape in `docs/schemas`). The trust bundle's `data` section gains the
+optional flag `upstream_provenance`. The `tine exports slsa|test-result|svr|upstream`
+verbs (and their `tine export ...` spellings) add CLI surface only; their
+`slsa.*`, `upstream.*`, `test-result.*`, `svr.*` and `export.*` codes are
+command-level codes.
+
+No object kind, wire format, vector family or `tine verify` code was added, and
+SPEC 4.26 is unchanged: `tine verify` still refuses certificate OMS bundles.
+OMS bundles and CycloneDX 1.7 documents are exports in foreign formats, listed
+in docs/EXPORTS.md. The new `tine export oms sign|verify` command (also `tine
+oms`) and `tine bom export --cdx-version` add CLI surface only; `oms-cert.*`
+are command-level codes.
+
 ## 0.94: issue records, feedback and issue citations
 
 No object kind, wire format, vector family or `tine verify` code was added.

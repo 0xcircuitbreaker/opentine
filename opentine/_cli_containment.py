@@ -27,6 +27,8 @@ from opentine._cli_judge import COMMANDS as JUDGE_COMMANDS
 from opentine._cli_judge import add_judge_parser
 from opentine._cli_keyless import COMMANDS as KEYLESS_COMMANDS
 from opentine._cli_keyless import add_keyless_parser
+from opentine._cli_oms import COMMANDS as OMS_COMMANDS
+from opentine._cli_oms import add_oms_parser
 from opentine._cli_organism import COMMANDS as ORGANISM_COMMANDS
 from opentine._cli_organism import add_organism_parser
 from opentine._cli_policy import COMMANDS as POLICY_COMMANDS
@@ -43,6 +45,7 @@ SCHEMA = "tine-cli-containment/1"
 
 def add_containment_parser(subparsers: argparse._SubParsersAction) -> None:
     add_keyless_parser(subparsers)  # 0.74: tine keyless verify
+    add_oms_parser(subparsers)  # 0.95: tine export oms sign|verify (also `tine oms`)
     add_ingest_parser(subparsers)  # 0.77: tine ingest --batch, policy|verify|serve|packs
     add_organism_parser(subparsers)  # 0.72: tine organism tag|untag|approve|status|gate
     add_interp_parser(subparsers)  # 0.83: tine interp store|list|export|calibrate|check|score
@@ -156,6 +159,7 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
     **TRANSCRIPTS_COMMANDS,
     **POLICY_COMMANDS,
     **KEYLESS_COMMANDS,
+    **OMS_COMMANDS,
     **INGEST_COMMANDS,
     **JUDGE_COMMANDS,
     **TRIPWIRE_COMMANDS,

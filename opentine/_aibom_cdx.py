@@ -1,4 +1,4 @@
-"""The CycloneDX 1.6 ML-BOM rendering of a lineage node (0.78, :mod:`opentine._aibom`).
+"""The CycloneDX 1.7 (or 1.6) ML-BOM rendering of a lineage node (0.78, :mod:`opentine._aibom`).
 
 The exported variant is ``metadata.component`` (type ``machine-learning-model``);
 its ancestors are further model components and every dataset version is a
@@ -7,6 +7,12 @@ its parents) and the datasets it was trained or evaluated on. Eval results go
 in ``modelCard.quantitativeAnalysis``; signers, runs, taint filters and other
 OpenTine facts are ``opentine:``-prefixed properties. ``serialNumber`` is a
 UUID over the rest of the document, so the bytes depend on the inputs only.
+
+1.7 (0.95) adds ``citations``: one per model or data component whose OpenTine
+record carries a signing time, pointing at the component and attributed to the
+``opentine`` tool, with the record it came from (variant id and mutation run,
+or dataset version record digest and signer) in the note. ``spec="1.6"`` keeps
+the earlier document, without citations, for readers that stop at 1.6.
 """
 
 from __future__ import annotations
@@ -17,7 +23,10 @@ from typing import Any
 from opentine._aibom import digest_uuid, render, used_by
 from opentine._version import __version__
 
-SPEC = "1.6"
+SPEC = "1.7"
+#: Emitted versions; 1.6 stays available (``tine bom export --cdx-version 1.6``).
+SPECS = ("1.7", "1.6")
+TOOL_REF = "tool:opentine"
 
 
 def _props(pairs: list[tuple[str, Any]]) -> list[dict[str, str]]:
@@ -88,7 +97,33 @@ def _data(d: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def document(model: dict[str, Any]) -> dict[str, Any]:
+def _cite(pointer: str, when: str | None, note: str) -> list[dict[str, Any]]:
+    if not when:
+        return []
+    return [{"pointers": [pointer], "timestamp": when, "attributedTo": TOOL_REF, "note": note}]
+
+
+def citations(model: dict[str, Any]) -> list[dict[str, Any]]:
+    """1.7 citations linking each component to the OpenTine record it was read from."""
+    head, *ancestors = model["nodes"]
+
+    def variant(n: dict[str, Any]) -> str:
+        return (f"OpenTine lineage variant record {n['variant']} (mutation run "
+                f"{n['mutation_run']}), signed by {n['signer']}")  # fmt: skip
+
+    out = _cite("/metadata/component", head["signed_at"], variant(head))
+    for index, node in enumerate(ancestors):
+        out += _cite(f"/components/{index}", node["signed_at"], variant(node))
+    for index, d in enumerate(model["datasets"], start=len(ancestors)):
+        note = (f"OpenTine dataset version record sha256:{d['record_sha256']} "
+                f"({d['convention']}), signed by {d['signer']}")  # fmt: skip
+        out += _cite(f"/components/{index}", d["signed_at"], note)
+    return out
+
+
+def document(model: dict[str, Any], spec: str = SPEC) -> dict[str, Any]:
+    if spec not in SPECS:
+        raise ValueError(f"CycloneDX version {spec} is not emitted (one of {', '.join(SPECS)})")
     datasets = model["datasets"]
     nodes = model["nodes"]
     head, *ancestors = nodes
@@ -102,7 +137,7 @@ def document(model: dict[str, Any]) -> dict[str, Any]:
         deps.append({"ref": node["variant"], "dependsOn": on})
     deps += [{"ref": _dataset_ref(d), "dependsOn": []} for d in datasets]
     doc: dict[str, Any] = {
-        "bomFormat": "CycloneDX", "specVersion": SPEC, "version": 1,
+        "bomFormat": "CycloneDX", "specVersion": spec, "version": 1,
         "metadata": {
             "timestamp": head["signed_at"],
             "tools": {"components": [{"type": "application", "name": "opentine",
@@ -117,8 +152,12 @@ def document(model: dict[str, Any]) -> dict[str, Any]:
     }  # fmt: skip
     if not doc["metadata"]["timestamp"]:
         del doc["metadata"]["timestamp"]
+    if spec != "1.6":
+        doc["metadata"]["tools"]["components"][0]["bom-ref"] = TOOL_REF
+        if cited := citations(model):
+            doc["citations"] = cited
     doc["serialNumber"] = "urn:uuid:" + digest_uuid(render(doc))
     return doc
 
 
-__all__ = ["SPEC", "document"]
+__all__ = ["SPEC", "SPECS", "citations", "document"]

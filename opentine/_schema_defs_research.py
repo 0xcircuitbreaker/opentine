@@ -30,6 +30,8 @@ from opentine._schema_defs_elicit import COMMAND_SCHEMAS as _ELICIT_COMMANDS
 from opentine._schema_defs_elicit import SCHEMAS as _ELICIT
 from opentine._schema_defs_experiment import COMMAND_SCHEMAS as _EXPERIMENT_COMMANDS
 from opentine._schema_defs_experiment import SCHEMAS as _EXPERIMENT
+from opentine._schema_defs_exports import COMMAND_SCHEMAS as _EXPORTS_COMMANDS
+from opentine._schema_defs_exports import SCHEMAS as _EXPORTS
 from opentine._schema_defs_ingest import COMMAND_SCHEMAS as _INGEST_COMMANDS
 from opentine._schema_defs_ingest import SCHEMAS as _INGEST
 from opentine._schema_defs_ingest_rule import COMMAND_SCHEMAS as _RULE_COMMANDS
@@ -44,6 +46,8 @@ from opentine._schema_defs_keyless import COMMAND_SCHEMAS as _KEYLESS_COMMANDS
 from opentine._schema_defs_keyless import SCHEMAS as _KEYLESS
 from opentine._schema_defs_merge_history import COMMAND_SCHEMAS as _MH_COMMANDS
 from opentine._schema_defs_merge_history import SCHEMAS as _MH
+from opentine._schema_defs_oms import COMMAND_SCHEMAS as _OMS_COMMANDS
+from opentine._schema_defs_oms import SCHEMAS as _OMS
 from opentine._schema_defs_organism import COMMAND_SCHEMAS as _ORGANISM_COMMANDS
 from opentine._schema_defs_organism import SCHEMAS as _ORGANISM
 from opentine._schema_defs_plan import COMMAND_SCHEMAS as _PLAN_COMMANDS
@@ -86,6 +90,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_TRANSCRIPTS,
     **_CURATE,
     **_BOM,
+    **_OMS,
     **_CONTRIB,
     **_POLICY,
     **_KEYLESS,
@@ -99,6 +104,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_ISSUE,
     **_RULE,
     **_SFT,
+    **_EXPORTS,
 }
 COMMAND_SCHEMAS: dict[str, str] = {
     **_QUERY_COMMANDS,
@@ -117,6 +123,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_TRANSCRIPTS_COMMANDS,
     **_CURATE_COMMANDS,
     **_BOM_COMMANDS,
+    **_OMS_COMMANDS,
     **_CONTRIB_COMMANDS,
     **_POLICY_COMMANDS,
     **_KEYLESS_COMMANDS,
@@ -128,6 +135,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_DATA_COMMANDS,
     **_AWARE_COMMANDS,
     **_ISSUE_COMMANDS,
+    **_EXPORTS_COMMANDS,
     **_RULE_COMMANDS,
     **_SFT_COMMANDS,
 }

@@ -1,6 +1,7 @@
 """``tine bom export VARIANT --format cyclonedx|spdx [--out FILE]`` (0.78): AI-BOM export.
 
-Exports one lineage node (0.58) as a CycloneDX 1.6 ML-BOM or an SPDX 3.0.1
+Exports one lineage node (0.58) as a CycloneDX 1.7 ML-BOM (1.6 with
+``--cdx-version 1.6``) or an SPDX 3.0.1
 AI/Dataset profile document (:mod:`opentine._aibom`, docs/AIBOM.md). The node
 must pass ``tine lineage check`` (with the 0.60/0.61 taint findings): a node
 that does not is refused and nothing is written. Output is deterministic: the
@@ -27,10 +28,12 @@ FORMATS = ("cyclonedx", "spdx")
 def add_bom_parser(subparsers: argparse._SubParsersAction) -> None:
     bom = subparsers.add_parser("bom", help="AI-BOM export of a lineage node")
     verbs = bom.add_subparsers(dest="bom_command", required=True)
-    export = verbs.add_parser("export", help="CycloneDX 1.6 ML-BOM or SPDX 3.0.1 AI document")
+    export = verbs.add_parser("export", help="CycloneDX 1.7 ML-BOM or SPDX 3.0.1 AI document")
     export.add_argument("variant", metavar="LINEAGE_NODE", help="The variant id (sha256:HEX)")
     export.add_argument("--format", choices=FORMATS, required=True, help="Document format")
     export.add_argument("--out", metavar="FILE", help="Write here (default: stdout)")
+    export.add_argument("--cdx-version", choices=("1.7", "1.6"), default="1.7",
+                        help="CycloneDX version (1.7 adds citations)")  # fmt: skip
     export.add_argument("--repo", default=".", metavar="PATH", help="v3 repository")
     export.add_argument("--dir", metavar="DIR", help="Lineage folder (REPO/.tine/lineage)")
     export.add_argument("--dataset", action="append", default=[], metavar="ROLE=FILE",
@@ -63,8 +66,11 @@ def build(args: argparse.Namespace) -> bytes:
     files = read_folder(_folder(args), max_files=args.max_files, max_bytes=args.max_bytes)
     row = tainted(args, files, check(files, args.variant, trust(args)))
     model = collect(files, row, name=args.name, licence=args.licence, datasets=datasets)
-    render_doc = _aibom_cdx.document if args.format == "cyclonedx" else _aibom_spdx.document
-    return render(render_doc(model))
+    if args.format == "cyclonedx":
+        return render(_aibom_cdx.document(model, getattr(args, "cdx_version", None) or "1.7"))
+    if getattr(args, "cdx_version", "1.7") != "1.7":
+        raise BomError("--cdx-version applies to --format cyclonedx only")
+    return render(_aibom_spdx.document(model))
 
 
 def _current(path: Path) -> Callable[[dict], str] | None:

@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-oms-1.schema.json",
+  "title": "tine export oms sign / tine export oms verify",
+  "description": "OMS model signing with an ECDSA P-256 key, and offline verification of a certificate OMS bundle under supplied trust roots, a pinned issuer and identity, and an injected clock. `tine verify` never reads the verify result.",
+  "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "out",
+        "sha256",
+        "model",
+        "root_digest",
+        "files",
+        "ignore_paths",
+        "used_key_fingerprint",
+        "payload_sha256"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-oms/1"
+        },
+        "command": {
+          "const": "oms sign"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "out": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "model": {
+          "type": "string"
+        },
+        "root_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "used_key_fingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "bundle",
+        "ok",
+        "code",
+        "reason"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-oms/1"
+        },
+        "command": {
+          "const": "oms verify"
+        },
+        "bundle": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "code": {
+          "enum": [
+            "oms-cert.verified",
+            "oms-cert.malformed",
+            "oms-cert.unsupported",
+            "oms-cert.not-certificate",
+            "oms-cert.receipt",
+            "oms-cert.signature",
+            "oms-cert.chain",
+            "oms-cert.window",
+            "oms-cert.identity",
+            "oms-cert.unordered",
+            "oms-cert.root-mismatch",
+            "oms-cert.missing-file",
+            "oms-cert.extra-file",
+            "oms-cert.digest-mismatch"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "root_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignore_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "issuer",
+            "san"
+          ],
+          "properties": {
+            "issuer": {
+              "type": "string"
+            },
+            "san": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "integrated_time": {
+          "type": "string"
+        },
+        "log_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verified_at": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}

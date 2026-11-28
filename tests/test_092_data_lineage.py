@@ -202,6 +202,7 @@ def test_a_pinned_data_rule_gates_and_a_broken_section_fails_closed(tmp_path, mo
         "probes": False,
         "cot_claim": False,
         "issue_disjoint": False,
+        "upstream_provenance": False,
     }
     assert _rule(repo) == {**flags, "error": None, "pinned": flags}
     (repo.path / "trust-bundle.note").unlink()  # deleting the bundle drops no rule

@@ -1,0 +1,43 @@
+{
+ "certificateAuthorities": [
+  {
+   "certChain": {
+    "certificates": [
+     {
+      "rawBytes": "MIIBPjCB5KADAgECAhR9q7utuc/knsGirIhhxharNNdiUTAKBggqhkjOPQQDAjAUMRIwEAYDVQQDDAlmYWtlLXJvb3QwHhcNMjYxMTI3MjI1NzI2WhcNMjYxMjI4MjI1NzI2WjAVMRMwEQYDVQQDDApmYWtlLWludGVyMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgiusR8WL2AckWQnMaoonzKVRnP+zmjUe9zmwWFQpUom4ND/rUFU+rwt+vJrkHXZ3LiJv3je8qFRDBkdVCvgYTqMTMBEwDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNJADBGAiEA3aZ3qdvFpG+fpzPy3QmIj/dImMCCuIxIR9Oz0hm3adkCIQDNXSWcQhFRIP8SVz3gf2qEvE4ynajVxILs+RtfTcaTKg=="
+     },
+     {
+      "rawBytes": "MIIBOzCB46ADAgECAhQUCH/VabZ2KHWD6rKlFCmXnR9eUzAKBggqhkjOPQQDAjAUMRIwEAYDVQQDDAlmYWtlLXJvb3QwHhcNMjYxMTI3MjI1NzI2WhcNMjYxMjI4MjI1NzI2WjAUMRIwEAYDVQQDDAlmYWtlLXJvb3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASkQakthodIDeMDzG574ao4DmRAfx6adEyGZe63+9Rx7SsDR/E9IJzEiklOWypPZQDIQlLKyOSBDyZXAXNQg0BGoxMwETAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0cAMEQCIHZdXZLYAls4ERNrIYphU1HPY9DtQQKraEcjpT75GI1aAiBmpSY6eCNLiX5edtpxntRRiSVrlCTdm0toj+/fGv1pHw=="
+     }
+    ]
+   },
+   "subject": {
+    "commonName": "fake",
+    "organization": "test"
+   },
+   "uri": "https://fulcio.test",
+   "validFor": {
+    "start": "2026-11-18T22:57:26.000Z"
+   }
+  }
+ ],
+ "ctlogs": [],
+ "mediaType": "application/vnd.dev.sigstore.trustedroot+json;version=0.1",
+ "timestampAuthorities": [],
+ "tlogs": [
+  {
+   "baseUrl": "https://log.test",
+   "hashAlgorithm": "SHA2_256",
+   "logId": {
+    "keyId": "9DnDQUPqi0cHf8k7WygB9eSzTiAZ4HEoYRfWqGuHTcY="
+   },
+   "publicKey": {
+    "keyDetails": "PKIX_ECDSA_P256_SHA_256",
+    "rawBytes": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEydiC1NnGap7bSQCMA7HMEEtk+4yzI71pDJpFCkIdJCJ1j/8sni/ZnXL82E3L7K0VQucljXq+0zKtLY/25u72Ig==",
+    "validFor": {
+     "start": "2026-11-18T22:57:26.000Z"
+    }
+   }
+  }
+ ]
+}
