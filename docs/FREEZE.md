@@ -100,6 +100,18 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.93: evaluation-awareness probes and the reasoning-trace claim
+
+No object kind, wire format, vector family or `tine verify` code was added.
+Awareness commitments, reveals and reports and the reasoning-trace claim are
+attestations under the claim conventions `opentine.awareness-commit/1`,
+`opentine.awareness-reveal/1`, `opentine.awareness-report/1` and
+`opentine.cot-in-objective/1` (published as claim shapes in `docs/schemas`).
+The trust bundle's `data` section gains the optional flag `cot_claim`. The
+`tine dataset awareness-add|awareness-reveal|awareness-report|awareness-series|cot-claim`
+verbs add CLI surface only; `awareness.*` and `dataset.cot-*` (`promote.dataset.cot-*`
+under `tine promote`) are command-level codes.
+
 ## 0.92: selection records, bisect, dataset lineage and contradiction probes
 
 No object kind, wire format, vector family or `tine verify` code was added.

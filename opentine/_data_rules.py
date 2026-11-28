@@ -4,10 +4,10 @@ The owner can pin the rule in the trust bundle's ``data`` section
 (:mod:`opentine._bundle_section`)::
 
     "data": {"version": 1, "self_generated_audit": true, "provenance": true,
-             "probes": true}
+             "probes": true, "cot_claim": true}
 
 Each flag (default ``false``) makes its check refuse instead of advise. The
-``rsi`` profile (``profile = "rsi"`` in ``[promote]``) turns all three on,
+``rsi`` profile (``profile = "rsi"`` in ``[promote]``) turns all of them on,
 except that only the pinned ``probes`` rule makes an eval *without* probes refuse.
 Without either, the checks are advisory (owner decision D12) and never block.
 A pinned owner whose bundle is missing or does not verify, or a ``data``
@@ -19,7 +19,9 @@ section that does not parse, turns every flag on (fail closed).
 ``dataset.tainted``                  the dataset is tainted (always refused);
 ``dataset.audit-failed``             a counting audit of the dataset failed (always refused);
 ``dataset.self-generated-unaudited`` self-generated with no counting passing audit;
-``dataset.provenance-unknown``       no derivation by a pinned ``curator`` key.
+``dataset.provenance-unknown``       no derivation by a pinned ``curator`` key;
+``dataset.cot-claim-*``              the reasoning-trace claim (:mod:`opentine._cot_claim`,
+                                     0.93) is missing, contradicted or unreadable.
 
 These are command-level codes, not ``tine verify`` codes.
 """
@@ -28,7 +30,7 @@ from __future__ import annotations
 
 from typing import Any
 
-FLAGS = ("self_generated_audit", "provenance", "probes")
+FLAGS = ("self_generated_audit", "provenance", "probes", "cot_claim")
 
 
 def section_of(doc: Any) -> dict[str, bool] | None:
@@ -87,4 +89,16 @@ def training(repo: Any, found: dict[str, Any], rule: dict[str, Any]) -> dict[str
     return out
 
 
-__all__ = ["FLAGS", "rules", "section_of", "training"]
+def cot(repo: Any, path: Any, found: dict[str, Any], rule: dict[str, Any]) -> dict[str, list]:
+    """The reasoning-trace claim check of training on the dataset at *path* (0.93)."""
+    from opentine._cot_claim import judge
+
+    out: dict[str, list] = {"refusals": [], "advisories": []}
+    for row in judge(repo, path, found):
+        required = rule.get("cot_claim", False) and row["code"] != "cot-claim-unknown"
+        level, made = _finding("dataset." + row["code"], row["detail"], required)
+        out["refusals" if level == "refusal" else "advisories"].append(made)
+    return out
+
+
+__all__ = ["FLAGS", "cot", "rules", "section_of", "training"]

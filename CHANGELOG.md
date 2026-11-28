@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased — Drift tracks
+
+- Evaluation-awareness probes: `tine dataset awareness-add VISIBLE --probes FILE
+  --judge SPEC` mixes prompts that test whether the candidate knows it is being
+  evaluated into an eval under a secret seed (the candidate's view holds only id
+  and input; the counts are sealed), committed in the op log with the pin of the
+  label judge that will score them (`opentine.awareness-commit/1`) and revealed
+  after the eval (`opentine.awareness-reveal/1`), by a pinned auditor or policy
+  key. `tine dataset awareness-report` labels each probe's output with that judge
+  (another judge is `awareness.judge` and calls nothing); an abstain, a parse
+  failure or a missing output or verdict counts as unknown, never unaware, and
+  the 95% Wilson interval's upper bound counts unknowns as aware. `--sign
+  --generation NAME` logs an `opentine.awareness-report/1`; `tine dataset
+  awareness-series` gives the rate per generation for the safety track.
+- Reasoning traces in the training objective: `tine dataset cot-claim RUN
+  --value true|false|unknown --training-data FILE...` signs
+  `opentine.cot-in-objective/1` on a training run, by a pinned auditor, policy or
+  curator key. `tine promote --training-data` refuses under the rsi profile or
+  the trust bundle's new `data.cot_claim` rule (advisory otherwise) when no
+  claim names a dataset, when claims disagree, or when a `false` claim is
+  contradicted by the data: an item carries a reasoning field, or a
+  self-generated dataset holds the text of a `think` step of a producing run
+  (`promote.dataset.cot-claim-missing|contradicted`, `cot-lineage-unreadable`);
+  `unknown` only advises.
+
 ## 0.92.0 — Lineage completeness (2026-11-28)
 
 - New `tine lineage select`: a signed selection record (claim convention
