@@ -9340,4 +9340,62 @@ ROWS: tuple[tuple, ...] = (
         False,
         {"command": "exports", "exports_command": "upstream", "list": True, "repo": "r"},
     ),  # 0.95  # fmt: skip
+        "plain:export oms sign m --key k.pem --ignore t --json",
+        "plain",
+        ["export", "oms", "sign", "m", "--key", "k.pem", "--ignore", "t", "--json"],
+        "opentine._cli_oms:cmd_oms",
+        False,
+        {
+            "command": "oms",
+            "oms_command": "sign",
+            "model": "m",
+            "key": "k.pem",
+            "ignore": ["t"],
+            "out": None,
+            "json": True,
+        },
+    ),  # 0.95  # fmt: skip
+    (
+        "plain:oms sign m --key k.pem --out s.json --force",
+        "plain",
+        ["oms", "sign", "m", "--key", "k.pem", "--out", "s.json", "--force"],
+        "opentine._cli_oms:cmd_oms",
+        False,
+        {"command": "oms", "oms_command": "sign", "out": "s.json", "force": True},
+    ),  # 0.95  # fmt: skip
+    (
+        "plain:oms verify b.json --model m --trusted-root t.json --cert-oidc-issuer I "
+        "--cert-identity S --now 2026-01-01T00:00:00Z --json",
+        "plain",
+        [
+            "oms",
+            "verify",
+            "b.json",
+            "--model",
+            "m",
+            "--trusted-root",
+            "t.json",
+            "--cert-oidc-issuer",
+            "I",
+            "--cert-identity",
+            "S",
+            "--now",
+            "2026-01-01T00:00:00Z",
+            "--json",
+        ],
+        "opentine._cli_oms:cmd_oms",
+        False,
+        {
+            "command": "oms",
+            "oms_command": "verify",
+            "bundle": "b.json",
+            "model": "m",
+            "trusted_root": "t.json",
+            "cert_oidc_issuer": "I",
+            "cert_identity": "S",
+            "cert_identity_regexp": None,
+            "now": "2026-01-01T00:00:00Z",
+            "json": True,
+        },
+    ),  # 0.95  # fmt: skip
 )

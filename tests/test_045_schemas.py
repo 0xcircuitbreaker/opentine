@@ -353,6 +353,13 @@ DRIVEN = (
         ("keyless", "verify", "b.json", "--fulcio-root", "f.pem", "--rekor-key", "r.pem", "--json"),
         "tine-cli-keyless-1",
     ),  # 0.74
+    (("export", "oms", "sign", "m", "--key", "oms.key", "--json"), "tine-cli-oms-1"),  # 0.95
+    (
+        ("export", "oms", "verify", "b.json", "--model", "m", "--fulcio-root", "f.pem")
+        + ("--rekor-key", "r.pem", "--cert-oidc-issuer", "https://i.test")
+        + ("--cert-identity", "a@b.test", "--json"),
+        "tine-cli-oms-1",
+    ),
     (("experiment", "sign", "exp.json", "--key", "purge.key", "--json"), "tine-cli-experiment-1"),
     (("experiment", "check", "exp.json", "--json"), "tine-cli-experiment-1"),  # 0.67
     (("elicit", "report", "--repo", "repo", "--json"), "tine-cli-elicit-1"),  # 0.68
@@ -596,6 +603,21 @@ def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, exp
         (room / "repo" / ".tine" / "key-roles.toml").write_bytes(roles.encode("utf-8"))
         pin_roles(room / "repo" / ".tine")
         capsys.readouterr()
+    if argv[:2] == ("export", "oms"):  # 0.95: a model, a P-256 key and trust material
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+
+        from tests._sigstore_fakes import FakeFulcio, FakeLog
+
+        (room / "m").mkdir()
+        (room / "m" / "w.bin").write_bytes(b"w")
+        pem = ec.generate_private_key(ec.SECP256R1()).private_bytes(
+            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption())  # fmt: skip
+        (room / "oms.key").write_bytes(pem)
+        (room / "f.pem").write_bytes(FakeFulcio().roots_pem())
+        (room / "r.pem").write_bytes(FakeLog().public_pem())
+        (room / "b.json").write_bytes(b"{}\n")
     if argv[:2] == ("keyless", "verify"):  # 0.74: trust material, and a bundle with no cert
         from tests._sigstore_fakes import FakeFulcio, FakeLog
 

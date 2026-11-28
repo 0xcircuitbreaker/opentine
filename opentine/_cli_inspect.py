@@ -31,6 +31,10 @@ _SPELLINGS = {("import", "inspect"): "import", ("import", "metr"): "metr",
 
 def rewrite(argv: list[str]) -> list[str]:
     """``tine import inspect LOG`` -> ``tine inspect import LOG`` (and metr, export)."""
+    from opentine._cli_oms import rewrite as oms_rewrite  # 0.95: `tine export oms ...`
+
+    if (routed := oms_rewrite(argv)) is not argv:
+        return routed
     from opentine._cli_exports import rewrite as exports_rewrite
 
     argv = exports_rewrite(argv)  # 0.95: `tine export slsa ...` -> `tine exports slsa ...`

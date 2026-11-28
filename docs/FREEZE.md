@@ -113,6 +113,13 @@ verbs (and their `tine export ...` spellings) add CLI surface only; their
 `slsa.*`, `upstream.*`, `test-result.*`, `svr.*` and `export.*` codes are
 command-level codes.
 
+No object kind, wire format, vector family or `tine verify` code was added, and
+SPEC 4.26 is unchanged: `tine verify` still refuses certificate OMS bundles.
+OMS bundles and CycloneDX 1.7 documents are exports in foreign formats, listed
+in docs/EXPORTS.md. The new `tine export oms sign|verify` command (also `tine
+oms`) and `tine bom export --cdx-version` add CLI surface only; `oms-cert.*`
+are command-level codes.
+
 ## 0.94: issue records, feedback and issue citations
 
 No object kind, wire format, vector family or `tine verify` code was added.

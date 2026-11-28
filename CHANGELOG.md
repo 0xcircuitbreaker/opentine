@@ -39,6 +39,24 @@
   duplicate JSON keys, as do the export envelopes.
 - docs/EXPORTS.md lists every emitted format; FREEZE.md records that they add no
   object kind and no `tine verify` code.
+- `tine export oms sign MODEL --key PEM` writes an OpenSSF Model Signing
+  bundle over a model directory: one sha256 resource per file in name order,
+  symlinks refused, every left-out path named in `ignore_paths`, signed as a
+  DSSE in-toto statement with an ECDSA P-256 key. The bundle is checked
+  against the signing key before it is written, and `used_key_fingerprint`
+  names that key. `tine verify --model-signature` verifies it unchanged.
+- `tine export oms verify BUNDLE --model PATH` checks a certificate (keyless)
+  OMS bundle offline under `--trusted-root` or `--fulcio-root`/`--rekor-key`:
+  log receipt and inclusion proof, signature, certificate chain, validity at
+  the integrated time with an injected `--now` clock, a pinned issuer and
+  identity (exact or a whole-SAN pattern), and the model directory exactly.
+  Its `oms-cert.*` codes are its own; `tine verify` still refuses certificate
+  bundles (SPEC 4.26 unchanged). `tine oms ...` is the same command.
+- `tine bom export --format cyclonedx` writes CycloneDX 1.7 with `citations`
+  linking each component to the OpenTine record it came from;
+  `--cdx-version 1.6` keeps the 1.6 document. The 1.7 schemas are vendored
+  and pinned in `tests/data/aibom`.
+- docs/EXPORTS.md lists the foreign formats OpenTine writes and reads back.
 
 ## 0.94.0 — Loop inputs (2026-11-28)
 

@@ -46,6 +46,8 @@ from opentine._schema_defs_keyless import COMMAND_SCHEMAS as _KEYLESS_COMMANDS
 from opentine._schema_defs_keyless import SCHEMAS as _KEYLESS
 from opentine._schema_defs_merge_history import COMMAND_SCHEMAS as _MH_COMMANDS
 from opentine._schema_defs_merge_history import SCHEMAS as _MH
+from opentine._schema_defs_oms import COMMAND_SCHEMAS as _OMS_COMMANDS
+from opentine._schema_defs_oms import SCHEMAS as _OMS
 from opentine._schema_defs_organism import COMMAND_SCHEMAS as _ORGANISM_COMMANDS
 from opentine._schema_defs_organism import SCHEMAS as _ORGANISM
 from opentine._schema_defs_plan import COMMAND_SCHEMAS as _PLAN_COMMANDS
@@ -88,6 +90,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_TRANSCRIPTS,
     **_CURATE,
     **_BOM,
+    **_OMS,
     **_CONTRIB,
     **_POLICY,
     **_KEYLESS,
@@ -120,6 +123,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_TRANSCRIPTS_COMMANDS,
     **_CURATE_COMMANDS,
     **_BOM_COMMANDS,
+    **_OMS_COMMANDS,
     **_CONTRIB_COMMANDS,
     **_POLICY_COMMANDS,
     **_KEYLESS_COMMANDS,

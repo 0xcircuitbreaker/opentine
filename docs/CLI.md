@@ -695,6 +695,22 @@ the owner-pinned trust bundle's `trust_policy` names its exact
 `caveat:keyless-unpinned` (exit 1). `--json` writes `tine-cli-keyless/1`. See
 [KEYLESS.md](KEYLESS.md).
 
+## OMS model signing: `tine export oms sign|verify` (0.95)
+
+```
+tine export oms sign MODEL --key PEM [--out FILE] [--ignore PATH]... [--name NAME] [--force] [--json]
+tine export oms verify BUNDLE --model PATH (--trusted-root FILE | --fulcio-root PEM --rekor-key PEM)
+    --cert-oidc-issuer URL (--cert-identity SAN | --cert-identity-regexp RE) [--now TIME] [--json]
+```
+
+`sign` writes an OpenSSF Model Signing bundle over the model's files, signed
+with an ECDSA P-256 key, which `tine verify --model-signature` checks with the
+public key. `verify` checks a certificate (keyless) bundle offline under the
+given trust roots, a pinned issuer and identity, and the `--now` clock; it never
+feeds `tine verify`, which still refuses certificate bundles. Codes are
+`oms-cert.*` (exit 0 only for `oms-cert.verified`). `tine oms ...` is the same
+command. `--json` writes `tine-cli-oms/1`. See [EXPORTS.md](EXPORTS.md).
+
 ## Agent Trace export (0.19)
 
 ```

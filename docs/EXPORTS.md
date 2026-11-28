@@ -157,3 +157,102 @@ the signer, predicate type, subject and the output path or envelope line; for
 `--verify` the signer and subject; for `upstream` the record id, the pin claim
 and any advisories, or with `--list` every pin record in the object store, held
 or not.
+
+## OMS model signatures and CycloneDX
+
+OpenTine writes some documents in formats that other tools define. They are
+exports: files for other readers. None is an OpenTine object kind, a wire
+format under the freeze (docs/FREEZE.md), or an input to `tine verify`.
+Their codes belong to the command that writes or checks them.
+
+| Export | Command | Format | Read back by |
+| --- | --- | --- | --- |
+| OMS model signature (key) | `tine export oms sign` | OpenSSF Model Signing v1.0 Sigstore bundle, ECDSA P-256 | `tine verify --model-signature` (SPEC 4.26) |
+| OMS model signature (certificate) | made by other tools | the same bundle with a signing certificate and log entries | `tine export oms verify` only |
+| AI-BOM | `tine bom export --format cyclonedx` | CycloneDX 1.7 (1.6 with `--cdx-version 1.6`) | external readers (docs/AIBOM.md) |
+
+### OMS model signing: `tine export oms sign`
+
+```text
+tine export oms sign MODEL --key PEM [--out FILE] [--ignore PATH]... [--name NAME]
+    [--force] [--json]
+```
+
+`MODEL` is a model directory (or one file). `--key` is an ECDSA P-256 private
+key in PEM (PKCS#8 or SEC1; an encrypted PKCS#8 key asks for its passphrase as
+other key commands do). The bundle goes to `--out`, by default `MODEL.oms.json`
+beside the model, and an existing file is replaced only with `--force`.
+
+The manifest is the OMS `files` serialization:
+
+- one resource `{name, algorithm: "sha256", digest}` per regular file, named by
+  its POSIX path relative to the model, in strict name order;
+- the subject digest is SHA-256 over the raw resource digests in that order;
+- a symlink anywhere under the model is refused, and nothing is written;
+- nothing is left out silently: each `--ignore PATH` (relative, inside the
+  model, no `.` or `..` parts) is recorded in `ignore_paths`, and an `--out`
+  inside the model directory is added to that list by name;
+- the payload is canonical JSON, so the same files and ignore list give the
+  same payload bytes.
+
+The DSSE signature is ECDSA P-256 over the pre-authentication encoding. Before
+the bundle is written it is verified against the signing key and the directory,
+and `used_key_fingerprint` (`sha256:` of the 65-byte public point) names the key
+that signed. `tine verify RUN --model-signature BUNDLE --model MODEL
+--model-pubkey PUB.pem` checks it as an assurance factor.
+
+`--json` prints `tine-cli-oms/1`: `out`, `sha256` of the bundle, `model`,
+`root_digest`, `files`, `ignore_paths`, `used_key_fingerprint` and
+`payload_sha256`.
+
+### Certificate OMS verification: `tine export oms verify`
+
+```text
+tine export oms verify BUNDLE --model PATH
+    (--trusted-root trusted_root.json | --fulcio-root PEM --rekor-key PEM)
+    --cert-oidc-issuer URL (--cert-identity SAN | --cert-identity-regexp RE)
+    [--now YYYY-MM-DDTHH:MM:SSZ] [--json]
+```
+
+`tine verify` keeps refusing certificate OMS bundles (`oms.unsupported`, SPEC
+4.26), and this command never changes a `tine verify` result. It checks a
+certificate bundle offline, from the trust material given; nothing is fetched.
+`--trusted-root` and the key files cannot be combined. The identity policy is
+required: the exact OIDC issuer and either the exact identity or a pattern that
+must match a whole SAN. `--now` is the clock (default: the current time).
+
+The checks run in order and stop at the first failure:
+
+| Code | Check |
+| --- | --- |
+| `oms-cert.not-certificate` | the bundle carries a signing certificate |
+| `oms-cert.receipt` | a log entry verifies under the log key: signed entry timestamp, inclusion proof to the signed tree head, logged body equal to this envelope and certificate key; its integrated time is not later than the clock |
+| `oms-cert.signature` | the DSSE signature verifies under the certificate key |
+| `oms-cert.chain` | the certificate is code-signing and chains, signature by signature, through bundled intermediates to a supplied self-signed root (with a trusted root: a CA valid at the integrated time, and an SCT when the root lists CT logs) |
+| `oms-cert.window` | every certificate on the path is valid at the integrated time |
+| `oms-cert.identity` | the certificate's issuer and a SAN match the policy |
+| `oms-cert.unordered` | the signed resources are in strict name order |
+| `oms-cert.root-mismatch` | the subject digest is the digest of the resources |
+| `oms-cert.missing-file`, `oms-cert.extra-file`, `oms-cert.digest-mismatch`, `oms-cert.unsupported` | the model matches the manifest exactly: no file missing, added or changed, and no symlink |
+
+`oms-cert.malformed` is a bundle or payload that cannot be read. The exit status
+is 0 for `oms-cert.verified`, 1 for any failed check and 2 for a usage error.
+`--json` prints `tine-cli-oms/1` with the code and reason, and on success the
+model, root digest, file count, issuer and SANs, integrated time, log index and
+the clock used (`verified_at`).
+
+No Sigstore client library is needed: the checks reuse the offline keyless
+verifier (docs/KEYLESS.md) on the `cryptography` package OpenTine already
+depends on. The tests use a throwaway CA and log; nothing reaches the network.
+
+### CycloneDX 1.7 citations
+
+`tine bom export --format cyclonedx` writes CycloneDX 1.7. The document adds
+`citations`: one per model or data component whose OpenTine record carries a
+signing time. Each points at the component, is attributed to the `opentine`
+tool (`bom-ref` `tool:opentine`), takes the record's signing time as its
+`timestamp`, and names the record in its `note` (the lineage variant record and
+mutation run, or the dataset version record digest and its signer).
+`--cdx-version 1.6` writes the earlier 1.6 document without citations. Both
+validate against the official schemas pinned in `tests/data/aibom`
+(docs/AIBOM.md).
