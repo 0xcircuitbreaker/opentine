@@ -100,6 +100,17 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.92: selection records and bisect
+
+No object kind, wire format, vector family or `tine verify` code was added.
+Selection records are attestations under the claim convention
+`opentine.lineage.selection` (published as the claim shape
+`opentine-lineage-selection-1`). The lineage variant claim accepts three more
+artifact names (`selector`, `meta_prompt`, `reward_fn`); the key-role policy
+gains the optional `selector` role. `tine lineage select|bisect` add CLI
+surface only; `promote.selection-*`, `lineage-bisect.*` and
+`advisory:selection.rule-changed` are command-level codes.
+
 ## 0.91: tripwires and custody quorum
 
 No object kind, wire format, vector family or `tine verify` code was added.
