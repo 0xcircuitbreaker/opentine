@@ -7408,6 +7408,14 @@ ROWS: tuple[tuple, ...] = (
         },  # fmt: skip
     ),
     (
+        "plain:trends --sign-tracks t.json --key k --tracks r.json",
+        "plain",
+        ["trends", "--sign-tracks", "t.json", "--key", "k", "--tracks", "r.json"],
+        "opentine._cli_trends:cmd_trends",
+        False,
+        {"command": "trends", "sign_tracks": "t.json", "key": "k", "tracks": "r.json"},
+    ),
+    (
         "plain:dataset curate --select all --out t --key k --include-tainted --justification j",
         "plain",
         [
@@ -8900,6 +8908,80 @@ ROWS: tuple[tuple, ...] = (
         False,
         {"command": "dataset", "dataset_command": "probe-report", "eval": "e", "sign": False},
     ),  # 0.92
+    (
+        "plain:dataset awareness-add v.jsonl --probes p --judge J --out m --candidate-out c "
+        "--secret s --key k",
+        "plain",
+        [
+            "dataset",
+            "awareness-add",
+            "v.jsonl",
+            "--probes",
+            "p",
+            "--judge",
+            "J",
+            "--out",
+            "m",
+            "--candidate-out",
+            "c",
+            "--secret",
+            "s",
+            "--key",
+            "k",
+        ],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "awareness-add", "probes": "p", "judge": "J"},
+    ),  # 0.93
+    (
+        "plain:dataset awareness-reveal --secret s --key k",
+        "plain",
+        ["dataset", "awareness-reveal", "--secret", "s", "--key", "k"],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "awareness-reveal", "secret": "s"},
+    ),  # 0.93
+    (
+        "plain:dataset awareness-report --eval e --items m --outputs o --judge J --json",
+        "plain",
+        [
+            "dataset",
+            "awareness-report",
+            "--eval",
+            "e",
+            "--items",
+            "m",
+            "--outputs",
+            "o",
+            "--judge",
+            "J",
+            "--json",
+        ],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "awareness-report", "eval": "e", "sign": False},
+    ),  # 0.93
+    (
+        "plain:dataset awareness-series --json",
+        "plain",
+        ["dataset", "awareness-series", "--json"],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "awareness-series", "json": True},
+    ),  # 0.93
+    (
+        "plain:dataset cot-claim R --value false --training-data t --key k",
+        "plain",
+        ["dataset", "cot-claim", "R", "--value", "false", "--training-data", "t", "--key", "k"],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {
+            "command": "dataset",
+            "dataset_command": "cot-claim",
+            "value": "false",
+            "training_data": ["t"],
+        },
+    ),  # 0.93
     (
         "plain:ingest seal --stream s --key k --reward-fn R --verifier V --env-conditions E",
         "plain",

@@ -147,7 +147,7 @@ NOT_KINDS = (
     # 0.75 (release 0.74.0): a policy file and an attestation claim (admission records)
     "opentine-policy-1", "opentine-policy-admission-1",
     # 0.72: file conventions (the trends export and signed task lengths)
-    "opentine-trends-1", "opentine-trends-task-lengths-1",
+    "opentine-trends-1", "opentine-trends-task-lengths-1", "opentine-trends-tracks-1",
     # 0.78 (release 0.75.0): attestation claims (dataset licences, withdrawals), a manifest file
     "opentine-dataset-licence-1", "opentine-dataset-withdraw-1", "opentine-dataset-tombstones-1",
     # 0.77: annotation values (ingest sampling policies and signed batches)
@@ -172,6 +172,9 @@ NOT_KINDS = (
     # 0.92: attestation claims (dataset taints, derivations, audits; probe records)
     "opentine-dataset-taint-1", "opentine-dataset-derivation-1", "opentine-dataset-audit-1",
     "opentine-probe-commit-1", "opentine-probe-reveal-1", "opentine-probe-report-1",
+    # 0.93: attestation claims (awareness probe records, the reasoning-trace claim)
+    "opentine-awareness-commit-1", "opentine-awareness-reveal-1", "opentine-awareness-report-1",
+    "opentine-cot-in-objective-1",
 )  # fmt: skip
 DEFERRED_SCHEMAS: dict[str, str] = {}
 #: Backticked SPEC heading words that are not kinds (capabilities, commands, fields).

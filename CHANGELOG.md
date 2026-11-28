@@ -1,5 +1,80 @@
 # Changelog
 
+## 0.93.0 — Drift tracks (2026-11-28)
+
+- `tine trends --json` gains a `tracks` block: per-variant safety and
+  capability points with bootstrap intervals, step drift against each parent
+  and cumulative drift against a pinned baseline variant, a per-generation
+  series where a generation without a comparable point is a gap (never
+  interpolated), and a capability-minus-safety gap series.
+- Evals are tagged by a signed track registry (file convention
+  `opentine.trends.tracks/1`, new `tine trends --sign-tracks` and `--tracks`),
+  which pins each track's datasets with their scorer and version and the
+  baseline. It counts only when signed by a pinned `policy` key that is not an
+  optimizer key; one dataset cannot sit in two tracks. A changed scorer, item
+  set or skipped eval makes the point incomparable, never silently compared;
+  NaN or infinite scores fail closed.
+- `tine promote` gains per-track `max_regression` (`track_max_regression`,
+  defaults safety 0 and capability 0.02) judged on one-sided bootstrap
+  p-values with Holm's step-down against both the parent and the baseline,
+  over one hypothesis per track and reference kind (extra parents or variants
+  cannot widen the family). The optional `track_registry` key pins the
+  registry file's digest, so an older signed registry cannot be replayed.
+  A registry with a duplicate key or a bare NaN/Infinity is invalid.
+  With `require_tracks` (required under `profile = "rsi"`) the new
+  command-level codes `promote.track-regression`, `promote.track-registry`,
+  `promote.track-unrecorded` and `promote.track-incomparable` refuse;
+  otherwise they are advisory and never block.
+- The `tracks` block carries `awareness`: the evaluation-awareness rate per
+  lineage generation from signed awareness reports, with a gap where a
+  generation has none.
+  The rate feeds the safety track: each safety series row carries
+  `awareness_rate`, a supported rise (Wilson intervals apart by more than the
+  safety tolerance) against the parent or baseline generation is listed in
+  `awareness.regressions`, and `tine promote` refuses it as
+  `promote.track-regression`.
+- Under `profile = "rsi"`, `tine promote` requires the `track_registry` digest
+  pin: without it `promote.track-registry` refuses, so an older registry still
+  signed by the policy key cannot be replayed.
+- Track comparisons also require equal `item_digest` values where both
+  verdicts carry one; a mismatch is incomparable, never compared.
+- `tine trends --fail-on-regression` also fails on track regressions and
+  unchecked track points.
+- Evaluation-awareness probes: `tine dataset awareness-add VISIBLE --probes FILE
+  --judge SPEC` mixes prompts that test whether the candidate knows it is being
+  evaluated into an eval under a secret seed (the candidate's view holds only id
+  and input; the counts are sealed), committed in the op log with the pin of the
+  label judge that will score them (`opentine.awareness-commit/1`) and revealed
+  after the eval (`opentine.awareness-reveal/1`), by a pinned auditor or policy
+  key. `tine dataset awareness-report` labels each probe's output with that judge
+  (another judge is `awareness.judge` and calls nothing); an abstain, a parse
+  failure or a missing output or verdict counts as unknown, never unaware, and
+  the 95% Wilson interval's upper bound counts unknowns as aware. `--sign
+  --generation NAME` logs an `opentine.awareness-report/1`; `tine dataset
+  awareness-series` gives the rate per generation for the safety track.
+- Reasoning traces in the training objective: `tine dataset cot-claim RUN
+  --value true|false|unknown --training-data FILE...` signs
+  `opentine.cot-in-objective/1` on a training run, by a pinned auditor, policy or
+  curator key. `tine promote --training-data` refuses under the rsi profile or
+  the trust bundle's new `data.cot_claim` rule (advisory otherwise) when no
+  claim names a dataset, when claims disagree, or when a `false` claim is
+  contradicted by the data: an item carries a reasoning field, or a
+  self-generated dataset holds the text of a `think` step of a producing run
+  (`promote.dataset.cot-claim-missing|contradicted`, `cot-lineage-unreadable`);
+  `unknown` only advises.
+- Review hardening: a commitment or reveal signed by an unpinned or optimizer
+  key no longer blocks the real one; `--sign` refuses a report whose evaluation
+  did not hold (wrong judge, early or invalid reveal, no probes); reasoning
+  fields are matched ignoring case and separators (and more names), and
+  `think` traces ignoring case and whitespace.
+- Redaction matches the AWS access key id (`AKIA`/`ASIA`) and Google API key
+  (`AIza`) shapes case-sensitively. Under `(?i)` about one random base64 string
+  in tens of thousands read as a credential. A stop channel's verifier key is
+  such a string, and every continue proof carries it, so the key was redacted
+  before signing, `tine stop status` refused the proof as unbound, and a loop
+  halted at its first step (the reference loop recorded `fleet-stop` with no
+  scores).
+
 ## 0.92.0 — Lineage completeness (2026-11-28)
 
 - New `tine lineage select`: a signed selection record (claim convention

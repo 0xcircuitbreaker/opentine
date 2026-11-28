@@ -67,8 +67,8 @@ def add_bundle_parser(group_sub: argparse._SubParsersAction) -> None:
         metavar="FILE",
         help="Bind monitor ids to signer keys (JSON: signers, required)",
     )
-    for name, what in (("tripwires", "required, min_serial"), ("custody", "k"),  # 0.91
-                       ("data", "self_generated_audit, provenance, probes")):  # fmt: skip
+    data = ("data", "self_generated_audit, provenance, probes, cot_claim")
+    for name, what in (("tripwires", "required, min_serial"), ("custody", "k"), data):  # 0.91
         create.add_argument(f"--{name}", metavar="FILE", help=f"The {name} rule (JSON: {what})")
     create.add_argument("--expires", metavar="TIME", help="RFC 3339 expiry time")
     create.add_argument("--out", metavar="FILE", help="Write the bundle here (else stdout)")

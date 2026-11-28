@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-cot-in-objective-1.schema.json",
+  "title": "opentine.cot-in-objective/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/DATA-LINEAGE.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "run",
+    "value",
+    "datasets",
+    "claimant",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.cot-in-objective/1"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^run:sha256:[0-9a-f]{64}$"
+    },
+    "value": {
+      "enum": [
+        "true",
+        "false",
+        "unknown"
+      ]
+    },
+    "datasets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "claimant": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}

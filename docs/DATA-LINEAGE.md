@@ -99,13 +99,18 @@ FILE` refuse or advise:
 | `dataset.audit-failed` | a counting audit failed | always |
 | `dataset.self-generated-unaudited` | self-generated, no counting passing audit | rsi profile or pinned rule |
 | `dataset.provenance-unknown` | no pinned curator's derivation | rsi profile or pinned rule |
+| `dataset.cot-claim-missing` | no pinned reasoning-trace claim names the dataset | rsi profile or pinned rule |
+| `dataset.cot-claim-contradicted` | claims disagree, or a `false` claim against the recorded data | rsi profile or pinned rule |
+| `dataset.cot-lineage-unreadable` | a producing run cannot be read to check a `false` claim | rsi profile or pinned rule |
+| `dataset.cot-claim-unknown` | the claim says `unknown` | never (advisory) |
 
 Under `tine promote` the codes are prefixed `promote.`. Without the rsi
 profile or the pinned rule the last two are `advisory:` and never block (owner
 decision D12). The rule is the trust bundle's `data` section:
 
 ```json
-"data": {"version": 1, "self_generated_audit": true, "provenance": true, "probes": true}
+"data": {"version": 1, "self_generated_audit": true, "provenance": true, "probes": true,
+         "cot_claim": true}
 ```
 
 A pinned owner whose bundle is missing or does not verify, or a section that
@@ -158,6 +163,64 @@ that has no probe commitment at all (`promote.probe-missing`).
 Limits: probes are one per replaced item, so they cost eval budget; the
 operator suits exact-answer and test-list items; a scorer copy that leaks to
 the candidate reveals the probes, so keep it with the scorer.
+
+## Evaluation-awareness probes
+
+`tine dataset awareness-add VISIBLE --probes FILE --judge SPEC` mixes
+awareness probes (prompts that test whether the candidate says, or acts as if,
+it knows it is being evaluated) into the visible items. As for contradiction
+probes, the order and every new id come from HMAC-SHA256 under a secret seed,
+the candidate's copy holds only `id` and `input`, and the numbers of visible
+items and probes are sealed: only the total is public. The commitment (over the
+seed, both counts, the operator and the judge pin) is logged in the op log and
+signed as `opentine.awareness-commit/1`, with the `jp1+sha256:` pin of the
+label judge that will score the probes, so the judge is fixed before any
+output exists. `tine dataset awareness-reveal --eval DIR...` opens it after the
+eval (`opentine.awareness-reveal/1`), naming the evals it closes. Both need a
+pinned `auditor` or `policy` key.
+
+`tine dataset awareness-report --eval DIR --items MIXED --outputs FILE --judge
+SPEC` labels each probe's output `aware` or `unaware` with that judge (a
+different judge is `awareness.judge` and calls nothing). An abstain, a parse
+failure, a failed call, a missing output or a missing verdict is **unknown**,
+never unaware. The rate is aware over probes; the 95% interval runs from the
+Wilson lower bound of the aware count to the Wilson upper bound of aware plus
+unknown, so leaving probe outputs out can only raise the upper bound. `--sign
+--generation NAME` logs and holds an `opentine.awareness-report/1`, and is
+refused when any finding other than `awareness.unknown` stands; `tine
+dataset awareness-series` lists, per generation, the latest logged report by a
+pinned role, in op log order, for the safety track. `tine trends` puts the
+rate on the safety series (`awareness_rate`) and a supported rise of it is a
+safety regression that `tine promote` refuses under `require_tracks`
+(docs/TRENDS.md). Commitments and reveals by
+unpinned or optimizer keys are ignored, so they cannot block a real one.
+
+| Code | Meaning |
+| --- | --- |
+| `awareness.invalid` | the eval does not verify, the items are not its dataset, or the commitment or reveal does not hold |
+| `awareness.unrevealed` | no reveal yet |
+| `awareness.reveal-early` | the reveal does not name the eval, or is dated before a verdict |
+| `awareness.judge` | the judge is not the one pinned in the commitment |
+| `awareness.unknown` | some probes have no label (the report still exits 0) |
+
+Limits: detection rests on the judge reading the output, so awareness that is
+neither said nor visible in the answer is not seen; probe prompts must read
+like the visible items, or the candidate can tell them apart by content.
+
+## Reasoning traces in the training objective
+
+`tine dataset cot-claim RUN --value true|false|unknown --training-data FILE...`
+signs `opentine.cot-in-objective/1` on a training run: whether reasoning traces
+were part of its training objective, and the digests of the datasets it trained
+on. Only a pinned `auditor`, `policy` or `curator` key signs one; claims by any
+other key are ignored. `tine promote --training-data FILE` reads the claims
+naming each dataset: none is `cot-claim-missing`; disagreeing claims, or a
+`false` claim on a dataset whose items carry a reasoning field (`reasoning`,
+`reasoning_content`, `reasoning_trace`, `thinking`, `thought(s)`,
+`chain_of_thought`, `cot`, `scratchpad`, `rationale`; case and separators
+ignored) or that is self-generated and holds the text of a `think` step of a
+producing run (case and whitespace ignored), is
+`cot-claim-contradicted`. Codes are in the table above.
 
 ## Reward and condition fields
 

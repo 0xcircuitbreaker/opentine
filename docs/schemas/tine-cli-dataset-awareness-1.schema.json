@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-dataset-awareness-1.schema.json",
+  "title": "tine dataset awareness-add|awareness-reveal|awareness-report|awareness-series|cot-claim --json",
+  "description": "Evaluation-awareness probes mixed into an eval and sealed, their rate per generation with a 95% interval in which unlabelled probes count as unknown, and the signed claim of whether reasoning traces were in a training objective. `awareness-report` exits 1 when `ok` is false.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "mixed",
+        "items",
+        "commitment",
+        "judge"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-awareness/1"
+        },
+        "command": {
+          "const": "dataset awareness-add"
+        },
+        "ok": {
+          "const": true
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "mixed": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "commitment": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "judge": {
+          "type": "string",
+          "pattern": "^jp1\\+sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "commit",
+        "probes"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-awareness/1"
+        },
+        "command": {
+          "const": "dataset awareness-reveal"
+        },
+        "ok": {
+          "const": true
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "probes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "report",
+        "record"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-awareness/1"
+        },
+        "command": {
+          "const": "dataset awareness-report"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "report": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dataset",
+            "commit",
+            "reveal",
+            "judge",
+            "probes",
+            "aware",
+            "unaware",
+            "unknown",
+            "rate",
+            "interval",
+            "findings"
+          ],
+          "properties": {
+            "dataset": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "commit": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reveal": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "judge": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^jp1\\+sha256:[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "probes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "aware": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unaware": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rate": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "interval": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "detail"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "detail": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "record": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "series"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-awareness/1"
+        },
+        "command": {
+          "const": "dataset awareness-series"
+        },
+        "ok": {
+          "const": true
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "generation",
+              "record",
+              "probes",
+              "aware",
+              "unknown",
+              "rate",
+              "interval",
+              "findings"
+            ],
+            "properties": {
+              "generation": {
+                "type": "string"
+              },
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "probes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "aware": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unknown": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rate": {
+                "type": "string"
+              },
+              "interval": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "findings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "run",
+        "value",
+        "datasets"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-awareness/1"
+        },
+        "command": {
+          "const": "dataset cot-claim"
+        },
+        "ok": {
+          "const": true
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "run": {
+          "type": "string",
+          "pattern": "^run:sha256:[0-9a-f]{64}$"
+        },
+        "value": {
+          "enum": [
+            "true",
+            "false",
+            "unknown"
+          ]
+        },
+        "datasets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  ]
+}

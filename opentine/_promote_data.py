@@ -3,9 +3,11 @@
 ``tine promote --training-data FILE`` (repeatable) runs the training check of
 :mod:`opentine._data_rules` on each dataset the candidate was trained on, before
 the label can move: a tainted dataset or a failed audit always refuses; a
-self-generated dataset without a counting audit, or one without a pinned
-curator's derivation record, refuses under the rsi profile or the pinned
-``data`` rule and is advisory otherwise (owner decision D12). The probe check
+self-generated dataset without a counting audit, one without a pinned
+curator's derivation record, or one whose reasoning-trace claim
+(:mod:`opentine._cot_claim`, 0.93) is missing, contradicted or unreadable
+refuses under the rsi profile or the pinned ``data`` rule and is advisory
+otherwise (owner decision D12). The probe check
 (:func:`opentine._probe_report.findings`) runs inside the promotion gate.
 """
 
@@ -19,7 +21,7 @@ def training_findings(policy: dict[str, Any], repo_path: Path | None,
                       paths: list[Path]) -> tuple[list, list]:  # fmt: skip
     """``(refusals, advisories)`` of training on the datasets at *paths*."""
     from opentine._data_fingerprint import FingerprintError, describe_file
-    from opentine._data_rules import rules, training
+    from opentine._data_rules import cot, rules, training
     from opentine._data_status import status
 
     if not paths:
@@ -38,6 +40,12 @@ def training_findings(policy: dict[str, Any], repo_path: Path | None,
             refusals.append({"code": "promote.training-data", "detail": f"{path}: {exc}"})
             continue
         judged = training(repo, found, rule)
+        try:
+            claimed = cot(repo, path, found, rule)  # 0.93: reasoning traces in the objective
+        except (OSError, FingerprintError) as exc:
+            claimed = {"refusals": [{"code": "dataset.cot-claim-unreadable",
+                                     "detail": f"{path}: {exc}"}], "advisories": []}  # fmt: skip
+        judged = {k: judged[k] + claimed[k] for k in ("refusals", "advisories")}
         refusals += [{**r, "code": "promote." + r["code"]} for r in judged["refusals"]]
         advisories += [{**a, "code": a["code"].replace("advisory:", "advisory:promote.", 1)}
                        for a in judged["advisories"]]  # fmt: skip

@@ -13,7 +13,9 @@ import re
 TOKEN_SHAPES = re.compile(
     rb"(?i)\b(?:"
     rb"sk-[A-Za-z0-9_-]{16,}"  # OpenAI / Anthropic style
-    rb"|(?:AKIA|ASIA)[0-9A-Z]{16}"  # AWS access key id, long-lived and STS
+    # AWS and Google keys are case-sensitive: under (?i) one random base64 string in
+    # ~25,000 (a signed-note verifier key, a signature) read as a credential (0.93).
+    rb"|(?-i:(?:AKIA|ASIA)[0-9A-Z]{16})"  # AWS access key id, long-lived and STS
     rb"|gh[oprsu]_[A-Za-z0-9]{20,}"  # GitHub tokens
     rb"|github_pat_[A-Za-z0-9_]{22,}"  # GitHub fine-grained PAT
     rb"|xox[baprs]-[A-Za-z0-9-]{10,}"  # Slack tokens
@@ -26,7 +28,7 @@ TOKEN_SHAPES = re.compile(
     rb"|ya29\.[A-Za-z0-9_-]{20,}"  # Google OAuth access token
     rb"|GOCSPX-[A-Za-z0-9_-]{20,}"  # Google OAuth client secret
     rb"|whsec_[A-Za-z0-9+/=_]{20,}"  # Stripe / Svix webhook signing secret
-    rb"|AIza[0-9A-Za-z_-]{30,}"  # Google API key
+    rb"|(?-i:AIza)[0-9A-Za-z_-]{30,}"  # Google API key
     rb"|[rs]k_(?:live|test)_[0-9A-Za-z]{16,}"  # Stripe
     rb"|gl(?:pat|rt|dt|ptt|oas|ft|cbt|soat|imt|agent|ffct)-[0-9A-Za-z_-]{20,}"  # GitLab
     rb"|hf_[A-Za-z0-9]{30,}"  # Hugging Face

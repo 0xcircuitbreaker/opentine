@@ -15,7 +15,7 @@ import pytest
 
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.plan_helpers import items, plan_sha, run, write_plan
-from tests.promote_helpers import AT, EVALER, PROMOTER, RUN_A, RUN_B, fingerprint, key
+from tests.promote_helpers import EVALER, PROMOTER, RUN_A, RUN_B, fingerprint, key
 from tests.selection_helpers import accept, variant_of
 from tests.test_086_promote_plan import Room, _codes, _plan_args
 
@@ -25,7 +25,6 @@ EPOCHS = (lambda i, e: i % 2 == 0, lambda i, e: i % 10 != 0 or e == 0)
 
 @pytest.fixture
 def rsi_room(tmp_path, monkeypatch):
-    from opentine._lineage import record
     from tests.key_roles_helpers import pin_roles
     from tests.regions_helpers import pin_regions, policy_role
     from tests.selection_helpers import selector_role
@@ -44,8 +43,9 @@ def rsi_room(tmp_path, monkeypatch):
     )
     pin_roles(store)
     pin_regions(room.repo)  # 0.87: rsi requires a signed region pin
-    record(key(PROMOTER), run=RUN_B, artifacts={"code_tree": "sha256:" + "1" * 64},
-           store=store / "lineage", parents=["sha256:" + "9" * 64], at=AT)  # fmt: skip
+    from tests.tracks_helpers import tracked
+
+    tracked(room.repo, tmp_path / "tracks", RUN_B)  # 0.93: rsi gates the drift tracks
     return room
 
 

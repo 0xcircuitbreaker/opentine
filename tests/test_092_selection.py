@@ -143,7 +143,9 @@ def test_rsi_needs_an_accepting_record_by_a_pinned_selector(room, capsys):
     _rsi_roles(room)
     plan, reveal = write_plan(room.base, room.rows, max_candidates=2)
     lineage = room.repo / ".tine" / "lineage"
-    found = _variants(lineage, 1, fake_parents=False)
+    from tests.tracks_helpers import tracked
+
+    found = [tracked(room.repo, room.base / "tracks", RUN_B)]  # 0.93: equal drift tracks
     accept(lineage, plan_sha(plan), found, seed=PROMOTER)  # not a selector key
     code, row = _promote(room, capsys, plan, reveal, profile="rsi")
     assert code == 1 and "promote.selection-missing" in _codes(row)

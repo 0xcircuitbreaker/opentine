@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from opentine import _schemas, cli
+from opentine._track_registry import DEFAULT as TRACKS_FILE
 from tests.plan_helpers import items, plan_sha, run, write_plan
 from tests.promote_helpers import (
     APPROVER,
@@ -63,6 +64,10 @@ class Room:
               self.approver.as_posix(), "--out", approval.as_posix(), "--state",
               self.state.as_posix(), "--at", AT, "--json")  # fmt: skip
         pol.setdefault("require_holdout", False)
+        if pol.get("profile") == "rsi" and (self.repo / TRACKS_FILE).is_file():
+            from tests.tracks_helpers import pin  # 0.93: rsi requires the registry pin
+
+            pol.setdefault("track_registry", pin(self.repo))
         return _tine(capsys, "promote", RUN_B, "--baseline", "prod", "--key",
                      self.promoter.as_posix(), "--policy", policy(self.base, **pol).as_posix(),
                      "--state", self.state.as_posix(), "--out", (self.base / "out").as_posix(),
@@ -185,10 +190,9 @@ def test_the_rsi_profile_requires_a_plan_and_pinned_eval_signers(room, capsys):
     code, row = room.promote(capsys, *room.pair(plan=plan), *_plan_args(plan, reveal),
                              profile="rsi")  # fmt: skip
     assert code == 1 and "promote.lineage-missing" in _codes(row)  # no record: fail closed
-    from opentine._lineage import record
+    from tests.tracks_helpers import tracked
 
-    record(key(PROMOTER), run=RUN_B, artifacts={"code_tree": "sha256:" + "1" * 64},
-           store=store / "lineage", parents=["sha256:" + "9" * 64], at=AT)  # fmt: skip
+    tracked(room.repo, room.base / "tracks", RUN_B)  # 0.93: with equal drift tracks
     code, row = room.promote(capsys, *room.pair(plan=plan), *_plan_args(plan, reveal),
                              profile="rsi")  # fmt: skip
     assert code == 1 and "promote.selection-missing" in _codes(row)  # 0.92: fail closed
