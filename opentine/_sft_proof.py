@@ -8,7 +8,9 @@ One function decides, for every candidate item, which categories exclude it:
                   folding (:mod:`opentine._canary_scan`); the proof lists digests only.
 ``holdout``       the item is a verbatim copy of an item of a ``--holdout`` file.
 ``contaminated``  the item is a near-duplicate or a chunked copy of a holdout item
-                  (:mod:`opentine._contamination`, word 5-gram Jaccard and coverage).
+                  (:mod:`opentine._contamination`, word 5-gram Jaccard and coverage),
+                  or its input alone matches a holdout item's input (a new answer
+                  to an eval question still carries the question).
 ``probe``         the item's input matches an input of a ``--probe-set`` file,
                   exactly or as a near-duplicate.
 
@@ -118,6 +120,14 @@ def decide(items: list[dict[str, Any]], *, taint: dict[str, list[str]] | None,
         found = _overlap(holdouts, corpus, threshold)
         hits["holdout"] = {r: k["exact"] for r, k in found.items() if "exact" in k}
         hits["contaminated"] = {r: k["near"] for r, k in found.items() if "near" in k}
+        asked = [(d, [{"input": i["input"]} for i in rows]) for d, rows in holdouts]
+        bare = [(i["run"], {"input": i["input"]}) for i in items]
+        for run, kinds in _overlap(asked, bare, threshold).items():
+            if run not in hits["holdout"]:
+                seen = set(hits["contaminated"].get(run, []))
+                seen |= {d for v in kinds.values() for d in v}
+                hits["contaminated"][run] = sorted(seen)
+        hits["contaminated"] = dict(sorted(hits["contaminated"].items()))
     if probes is not None:
         corpus = [(i["run"], {"input": i["input"]}) for i in items]
         found = _overlap(probes, corpus, threshold)

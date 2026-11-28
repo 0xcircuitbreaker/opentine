@@ -78,7 +78,8 @@ def _row(args: argparse.Namespace) -> tuple[dict[str, Any], list[str], int]:
     report = verify(manifest if isinstance(manifest, dict) else {}, Path(args.sft).read_bytes(),
                     holdouts=[Path(p) for p in args.holdout],
                     probes=[Path(p) for p in args.probe_set],
-                    canary_texts=_canaries(args.canary_file), signer=args.signer)  # fmt: skip
+                    canary_texts=_canaries(args.canary_file), signer=args.signer,
+                    threshold=args.threshold)  # fmt: skip
     blocking = [f for f in report["findings"] if args.strict or f["level"] == "fail"]
     lines = [f"{f['level']}: {f['code']} {f['message']}" for f in report["findings"]]
     lines.append(f"{'OK' if not blocking else 'FAILED'}: {report['lines']} line(s), "

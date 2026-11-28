@@ -6,7 +6,10 @@ from a list of "already alerted" items can hide one:
 
 ``score.regression``          an ingest scoring rule's verdict whose mean falls
                               below the rule's ``floor``, or more than its
-                              ``max_drop`` below the previous verdict's mean; a
+                              ``max_drop`` below the previous verdict's mean, or
+                              that leaves units unscored (a scorer error is never
+                              a quiet way to drop the worst runs); rules are
+                              read from the object store as well as holds; a
                               rule whose verdicts do not verify is a finding too
                               (it cannot be judged, so it is not called healthy).
 ``taint.recorded``            a run the dataset taint filter names
@@ -51,11 +54,17 @@ def _finding(on: str, subject: str, detail: str, record: str, value: float | Non
 
 def regressions(repo: Any) -> list[dict[str, Any]]:
     from opentine import _ingest_rule, _ingest_rule_run
+    from opentine._key_roles_pin import resolve
 
     out = []
-    for rule_id in _ingest_rule.rules(repo):
+    for rule_id in sorted(set(_ingest_rule.rules(repo)) | set(_ingest_rule.stored(repo))):
         try:
-            rule = _ingest_rule.read(repo, rule_id)["claim"]
+            row = _ingest_rule.read(repo, rule_id)
+            if rule_id not in _ingest_rule.rules(repo) and _ingest_rule.judge(
+                row["signer"], resolve(repo.path)
+            ):
+                continue  # an unheld rule that never counted is not a rule
+            rule = row["claim"]
             report = _ingest_rule_run.verify(repo, rule_id)
         except Exception as exc:  # noqa: BLE001 - a rule that cannot be checked is a finding
             out.append(_finding("score.regression", rule_id, f"rule cannot be checked: {exc}",
@@ -69,6 +78,10 @@ def regressions(repo: Any) -> list[dict[str, Any]]:
         last = None
         for point in report["series"]:
             mean = point["mean"]
+            if point.get("unscored"):
+                text = (f"{rule['name']} batch {point['batch_seq']}: {point['unscored']} of "
+                        f"{point['units']} unit(s) unscored")  # fmt: skip
+                out.append(_finding("score.regression", rule_id, text, point["verdict"]))
             if mean is None:
                 continue
             where = f"{rule['name']} batch {point['batch_seq']}: mean {mean:.4g}"

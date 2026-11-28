@@ -35,8 +35,9 @@ VERDICT_VALUE = closed(
 _FINDING = closed(["level", "code", "verdict", "message"], {
     "level": {"enum": ["fail", "advisory"]}, "code": STR, "verdict": opt(_ANN),
     "message": STR})  # fmt: skip
-_POINT = closed(["verdict", "batch_seq", "mean", "units"], {
-    "verdict": _ANN, "batch_seq": INT, "mean": opt(NUM), "units": INT})  # fmt: skip
+_POINT = closed(["verdict", "batch_seq", "mean", "units", "unscored"], {
+    "verdict": _ANN, "batch_seq": INT, "mean": opt(NUM), "units": INT,
+    "unscored": INT})  # fmt: skip
 _REPORT = closed(["rule", "name", "stream", "roles", "batches", "scored", "pending", "series",
                   "ok", "findings"], {
     "rule": _ANN, "name": _STREAM, "stream": _STREAM,

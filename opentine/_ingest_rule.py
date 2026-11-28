@@ -171,6 +171,14 @@ def rules(repo: Any, stream: str | None = None) -> list[str]:
                    if r["target"].startswith(prefix)})  # fmt: skip
 
 
+def stored(repo: Any) -> list[str]:
+    """Every rule id in the object store, held or not (a dropped hold hides none)."""
+    from opentine.repository._objects import iter_typed_object_oids
+
+    return sorted(oid for oid in iter_typed_object_oids(repo.path, {"annotation"}, limit=10**7)
+                  if _ingest_holds.read(repo, oid, CONVENTION) is not None)  # fmt: skip
+
+
 def verdicts(repo: Any, rule: str) -> list[dict[str, Any]]:
     """Every verdict of *rule* in the object store, held or not, by ``(batch_seq, id)``.
 
@@ -192,5 +200,5 @@ def _seq(value: Any) -> int:
 
 
 __all__ = ["CONVENTION", "HOLD_RULE", "HOLD_VERDICT", "VERDICT", "build", "claim", "digest",
-           "judge", "read", "record", "rules", "unit_digest", "unit_of", "units",
+           "judge", "read", "record", "rules", "stored", "unit_digest", "unit_of", "units",
            "verdicts"]  # fmt: skip

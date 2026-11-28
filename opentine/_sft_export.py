@@ -78,8 +78,11 @@ def export(repo: Any, record: str, out: Path, manifest: Path, key: Any, at: str,
     from opentine import _canary
     from opentine import _containment_records as records
     from opentine._codec_io import atomic_write_bytes
+    from opentine._contamination import THRESHOLD
     from opentine._dataset_taint import tainted
 
+    if not 0.0 < threshold <= THRESHOLD:
+        raise ValueError(f"the near-duplicate threshold is in (0, {THRESHOLD}]")
     _signer(repo, key)
     claim, items, withdrawn = _items(repo, record)
     refs = [proof.read_items(Path(p)) for p in holdouts]

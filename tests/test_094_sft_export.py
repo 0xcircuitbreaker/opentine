@@ -144,9 +144,10 @@ def test_an_edited_manifest_fails_its_signature(world):
 
 def test_an_export_that_skipped_the_holdout_is_refuted_by_the_holdout(world):
     _export(world, holdouts=[], probes=[])
-    report = _verify(world)
+    curator = records.fingerprint(CURATOR)
+    report = _verify(world, signer=curator)
     assert {"sft.proof-input", "sft.leak"} <= _codes(report)
-    lean = _verify(world, all_inputs=False)  # nothing given: unchecked, never "clean"
+    lean = _verify(world, all_inputs=False, signer=curator)  # unchecked, never "clean"
     assert lean["ok"] and {f["code"] for f in lean["findings"]} == {"sft.unchecked"}
 
 
@@ -185,7 +186,8 @@ def test_the_cli_exports_and_verifies(world, capsys):
     code, body = _cli(capsys, "dataset", "verify-sft", str(tmp / "c.json"), "--sft",
                       str(tmp / "c.jsonl"), "--holdout", str(files["holdout"]),
                       "--probe-set", str(files["probe"]), "--canary-file",
-                      str(files["canaries"]), "--strict", "--json")  # fmt: skip
+                      str(files["canaries"]), "--signer", records.fingerprint(CURATOR),
+                      "--strict", "--json")  # fmt: skip
     assert code == 0 and body["ok"], body
     Path(tmp / "c.jsonl").write_bytes(b"")
     code, body = _cli(capsys, "dataset", "verify-sft", str(tmp / "c.json"), "--sft",

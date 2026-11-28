@@ -180,7 +180,10 @@ one batch; `ingest.rule-gap`: an unscored batch before a scored one;
 two verdicts reports the lower mean, so a rerun cannot hide a drop.
 
 With `--floor` or `--max-drop`, a verdict whose mean is below the floor, or
-more than `max_drop` below the previous mean, is a score regression: the
+more than `max_drop` below the previous mean, is a score regression, and so
+is a verdict with any unit the scorer left unscored (a scorer error never
+quietly drops the worst runs). Rules are found in the object store as well as
+in holds, so dropping a rule's hold row does not silence it. A regression is the
 `score.regression` trigger of `tine alert scan` (docs/CLI.md) and an
 `ingest:VERDICT` item in the oversight queue; a rule that does not verify opens
 `ingest:RULE`. `--json` prints `tine-cli-ingest-rule/1`.

@@ -62,7 +62,12 @@
   digests and reference file digests checked. `tine dataset verify-sft`
   checks it offline and recomputes the exclusions from the files given
   (`sft.signature`, `sft.manifest`, `sft.digest`, `sft.proof`,
-  `sft.proof-input`, `sft.leak`; `sft.unchecked` is advisory).
+  `sft.proof-input`, `sft.leak`; `sft.unchecked` is advisory). `verify-sft`
+  is never ok without `--signer`, recomputes near-duplicates at its own
+  `--threshold`, and the export refuses a threshold looser than 0.8; a member
+  whose prompt alone matches a holdout input is left out as contaminated.
+- An ingest rule verdict with unscored units is a `score.regression`, and rules
+  are read from the object store as well as holds.
 
 ## 0.93.0 — Drift tracks (2026-11-28)
 

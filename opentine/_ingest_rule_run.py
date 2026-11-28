@@ -161,8 +161,10 @@ def _point(seq: Any, group: list[dict[str, Any]]) -> dict[str, Any]:
     """A batch's point: with two verdicts, the lower mean (a rerun never hides a drop)."""
     means = [r for r in group if isinstance(r["claim"].get("mean"), (int, float))]
     row = min(means, key=lambda r: r["claim"]["mean"]) if means else group[0]
+    runs = [r for r in row["claim"].get("runs") or [] if isinstance(r, dict)]
+    unscored = sum(1 for r in runs if not isinstance(r.get("score"), int | float))
     return {"verdict": row["id"], "batch_seq": seq, "mean": row["claim"].get("mean"),
-            "units": len(row["claim"].get("runs") or [])}  # fmt: skip
+            "units": len(runs), "unscored": unscored}  # fmt: skip
 
 
 def _order(pair: tuple[Any, Any]) -> int:

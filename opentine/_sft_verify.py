@@ -3,8 +3,8 @@
 Needs no repository. ``fail`` codes (command level):
 
 ``sft.signature``    the manifest's Ed25519 signature does not verify, its
-                     ``signer`` is not the key that signed, or it is not the
-                     ``--signer`` fingerprint asked for.
+                     ``signer`` is not the key that signed, it is not the
+                     ``--signer`` fingerprint asked for, or no ``--signer`` was given.
 ``sft.manifest``     the claim is not an ``opentine.sft-export/1`` manifest, or
                      its lists disagree (a run both kept and excluded, a run kept
                      twice, an excluded run without a reason, a line count off).
@@ -12,8 +12,9 @@ Needs no repository. ``fail`` codes (command level):
                      differ from the manifest.
 ``sft.proof``        a kept run is named by the proof's own hits.
 ``sft.proof-input``  a reference file given here (``--holdout``, ``--probe-set``)
-                     is not one the proof lists, or a ``--canary-file`` canary
-                     is not in the proof's canary set: the export never checked it.
+                     is not one the proof lists, a ``--canary-file`` canary
+                     is not in the proof's canary set, or the export's
+                     near-duplicate threshold is looser than ``--threshold``.
 ``sft.leak``         recomputed on the kept lines with the files given here, a
                      canary, holdout, near-duplicate or probe is found.
 
@@ -85,9 +86,18 @@ def _items(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def verify(manifest: dict[str, Any], sft: bytes, *, holdouts: list[Path] = (),
            probes: list[Path] = (), canary_texts: list[str] | None = None,
-           signer: str | None = None) -> dict[str, Any]:  # fmt: skip
-    """The report of one SFT export: ``ok``, findings and what was recomputed."""
+           signer: str | None = None, threshold: float = 0.8) -> dict[str, Any]:  # fmt: skip
+    """The report of one SFT export: ``ok``, findings and what was recomputed.
+
+    With no *signer* the report is never ok: an embedded key proves only that
+    some key signed. Near-duplicates are recomputed at *threshold* (the
+    verifier's, never looser than the manifest's own).
+    """
     findings = _signature(manifest, signer)
+    if signer is None:
+        findings.append(_f("fail", "sft.signature", "no --signer given: any key could sign"))
+    if not (isinstance(threshold, float | int) and 0.0 < threshold <= 1.0):
+        raise ValueError("threshold is in (0, 1]")
     claim = manifest.get("claim") if isinstance(manifest, dict) else None
     keys = ("kept", "excluded", "proof", "lines", "sft_sha256")
     if not (isinstance(claim, dict) and claim.get("convention") == CONVENTION
@@ -117,7 +127,18 @@ def verify(manifest: dict[str, Any], sft: bytes, *, holdouts: list[Path] = (),
         rows_c = proof.canary_rows(canary_texts)
         if {r["canary_sha256"] for r in rows_c} - set(given.get("canary_set") or []):
             findings.append(_f("fail", "sft.proof-input", "a canary the export did not look for"))
-    threshold = float(given.get("threshold") or 0.8)
+    claimed = given.get("threshold")
+    ok = isinstance(claimed, float | int) and not isinstance(claimed, bool)
+    if not (ok and 0.0 < claimed <= threshold):
+        findings.append(
+            _f(
+                "fail",
+                "sft.proof-input",
+                f"the export's threshold {claimed!r} is looser than {threshold}",
+            )
+        )
+    else:
+        threshold = float(claimed)
     found = proof.decide(items, taint=None, canaries=rows_c, holdouts=refs if holdouts else None,
                          probes=probe_refs if probes else None, threshold=threshold)  # fmt: skip
     done = sorted(found["hits"])
