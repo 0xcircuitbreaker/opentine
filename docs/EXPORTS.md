@@ -208,10 +208,8 @@ that signed. `tine verify RUN --model-signature BUNDLE --model MODEL
 ### Certificate OMS verification: `tine export oms verify`
 
 ```text
-tine export oms verify BUNDLE --model PATH
-    (--trusted-root trusted_root.json | --fulcio-root PEM --rekor-key PEM)
-    --cert-oidc-issuer URL (--cert-identity SAN | --cert-identity-regexp RE)
-    [--now YYYY-MM-DDTHH:MM:SSZ] [--json]
+tine export oms verify BUNDLE --model PATH --trusted-root FILE --cert-oidc-issuer URL --cert-identity SAN [--now TIME] [--json]
+tine export oms verify BUNDLE --model PATH --fulcio-root PEM --rekor-key PEM --cert-oidc-issuer URL --cert-identity-regexp RE [--json]
 ```
 
 `tine verify` keeps refusing certificate OMS bundles (`oms.unsupported`, SPEC

@@ -699,8 +699,8 @@ the owner-pinned trust bundle's `trust_policy` names its exact
 
 ```
 tine export oms sign MODEL --key PEM [--out FILE] [--ignore PATH]... [--name NAME] [--force] [--json]
-tine export oms verify BUNDLE --model PATH (--trusted-root FILE | --fulcio-root PEM --rekor-key PEM)
-    --cert-oidc-issuer URL (--cert-identity SAN | --cert-identity-regexp RE) [--now TIME] [--json]
+tine export oms verify BUNDLE --model PATH --trusted-root FILE --cert-oidc-issuer URL --cert-identity SAN [--now TIME] [--json]
+tine export oms verify BUNDLE --model PATH --fulcio-root PEM --rekor-key PEM --cert-oidc-issuer URL --cert-identity-regexp RE [--json]
 ```
 
 `sign` writes an OpenSSF Model Signing bundle over the model's files, signed
