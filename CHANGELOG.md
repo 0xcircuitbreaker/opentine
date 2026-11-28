@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Loop inputs
+## 0.94.0 — Loop inputs (2026-11-28)
 
 - Issue records: `tine issue record --title T` signs `opentine.issue/1`. Its
   evidence comes from `--run`, from a seeded `transcripts cluster` with
