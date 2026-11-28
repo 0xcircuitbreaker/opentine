@@ -9173,4 +9173,61 @@ ROWS: tuple[tuple, ...] = (
         False,
         {"command": "alert", "alert_action": "add", "on": "score.regression"},
     ),  # 0.94
+    (
+        "plain:dataset export-sft V --out s.jsonl --manifest m.json --key k --holdout h.jsonl "
+        "--probe-set p.jsonl",
+        "plain",
+        [
+            "dataset",
+            "export-sft",
+            "V",
+            "--out",
+            "s.jsonl",
+            "--manifest",
+            "m.json",
+            "--key",
+            "k",
+            "--holdout",
+            "h.jsonl",
+            "--probe-set",
+            "p.jsonl",
+        ],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {
+            "command": "dataset",
+            "dataset_command": "export-sft",
+            "record": "V",
+            "holdout": ["h.jsonl"],
+            "probe_set": ["p.jsonl"],
+            "threshold": 0.8,
+        },
+    ),  # 0.94  # fmt: skip
+    (
+        "plain:dataset verify-sft m.json --sft s.jsonl --canary-file c.json --signer F --strict",
+        "plain",
+        [
+            "dataset",
+            "verify-sft",
+            "m.json",
+            "--sft",
+            "s.jsonl",
+            "--canary-file",
+            "c.json",
+            "--signer",
+            "F",
+            "--strict",
+        ],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {
+            "command": "dataset",
+            "dataset_command": "verify-sft",
+            "manifest": "m.json",
+            "sft": "s.jsonl",
+            "canary_file": "c.json",
+            "signer": "F",
+            "strict": True,
+        },
+    ),  # 0.94  # fmt: skip
 )

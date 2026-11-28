@@ -185,6 +185,50 @@ records written through the Python API.
 written by `curate` for each run the previous version held and a withdrawal now
 removes, held as `dataset-record:tombstone:NAME:RUN`.
 
+## SFT export with an exclusion proof (0.94)
+
+```
+tine dataset export-sft VERSION --out SFT.jsonl --manifest M.json --key CURATOR-KEY
+    [--holdout ITEMS.jsonl]... [--probe-set ITEMS.jsonl]... [--threshold 0.8] [--at TIME]
+tine dataset verify-sft M.json --sft SFT.jsonl [--holdout F]... [--probe-set F]...
+    [--canary-file CANARIES.json] [--signer FPR] [--strict]
+```
+
+`export-sft` reads one held dataset version that `tine dataset versions`
+reports `verified` (the gate of `materialize`; withdrawn runs are left out and
+listed) and writes one chat-format line per member,
+`{"messages": [{"role": "user", ...}, {"role": "assistant", ...}], "metadata":
+{"run", "dataset_version", "content"}}` (canonical JSON, `\n` line ends). A
+member is left out, with every reason that applies, when it is:
+
+| Reason | Check |
+| --- | --- |
+| `tainted` | named by the taint filter at export time (held records; an unreadable holds file refuses) |
+| `canary` | its text holds a registered canary, byte-exact or folded (case, whitespace, zero-width, lookalikes); every registration counts here |
+| `holdout` | its prompt and answer are a verbatim copy of a `--holdout` item (`input`, then `expected`) |
+| `contaminated` | a near-duplicate or chunked copy of a holdout item (word 5-gram Jaccard or coverage at `--threshold`) |
+| `probe` | its prompt matches a `--probe-set` input, exactly or as a near-duplicate |
+
+The manifest is the payload of an `opentine.sft-export/1` attestation on the
+version's anchor run (a claim convention, no new kind), held as
+`dataset-record:sft-export:NAME:DIGEST` (never released). It holds the SFT
+file's SHA-256, each kept line's run and SHA-256, the excluded runs with their
+reasons, and the proof: the threshold, the canary digests looked for, the
+SHA-256 and item count of each reference file, and the hits per category. It
+is signed by a pinned `curator` key that is not an `optimizer` key; any other
+key refuses (`sft.signer`) and nothing is written.
+
+`verify-sft` needs no repository. It checks the signature (and `--signer`),
+that the file is the one signed line by line, that no kept run is excluded or
+named by a hit, and then recomputes the canary, holdout, contamination and
+probe checks over the kept lines with the files given. A reference file the
+proof does not list, or a canary outside its canary set, is
+`sft.proof-input`: the export never checked it. A kept line that a recomputed
+check names is `sft.leak`. A category without inputs is
+`advisory: sft.unchecked`, never a pass. Taint is recomputed only by the
+export (it is the repository's held records). `--json` prints
+`tine-cli-dataset-sft/1`.
+
 ## Querying
 
 `tine query` indexes `dataset_versions` and `dataset_members`

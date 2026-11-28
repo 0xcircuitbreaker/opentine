@@ -2,6 +2,7 @@
 containment, weight custody, model-organism, interpretability, uplift, trends,
 transcript-analysis, ingest, scorer-isolation, eval-plan, tripwire, dataset-lineage,
 awareness, issue and ingest-rule areas.
+awareness, ingest-rule and SFT-export areas.
 
 Collected by :mod:`opentine._schemas`.
 """
@@ -58,6 +59,8 @@ from opentine._schema_defs_sabotage import COMMAND_SCHEMAS as _SABOTAGE_COMMANDS
 from opentine._schema_defs_sabotage import SCHEMAS as _SABOTAGE
 from opentine._schema_defs_scorer import COMMAND_SCHEMAS as _SCORER_COMMANDS
 from opentine._schema_defs_scorer import SCHEMAS as _SCORER
+from opentine._schema_defs_sft import COMMAND_SCHEMAS as _SFT_COMMANDS
+from opentine._schema_defs_sft import SCHEMAS as _SFT
 from opentine._schema_defs_transcripts import COMMAND_SCHEMAS as _TRANSCRIPTS_COMMANDS
 from opentine._schema_defs_transcripts import SCHEMAS as _TRANSCRIPTS
 from opentine._schema_defs_trends import COMMAND_SCHEMAS as _TRENDS_COMMANDS
@@ -96,6 +99,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_AWARE,
     **_ISSUE,
     **_RULE,
+    **_SFT,
 }
 COMMAND_SCHEMAS: dict[str, str] = {
     **_QUERY_COMMANDS,
@@ -126,6 +130,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_AWARE_COMMANDS,
     **_ISSUE_COMMANDS,
     **_RULE_COMMANDS,
+    **_SFT_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]
