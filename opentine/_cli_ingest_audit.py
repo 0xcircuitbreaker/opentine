@@ -25,6 +25,13 @@ def add_verbs(verbs: argparse._SubParsersAction) -> list[argparse.ArgumentParser
     seal.add_argument("--stream", required=True, metavar="NAME", help="The ingest stream")
     seal.add_argument("--key", required=True, metavar="KEY", help="A pinned runner-role key")
     seal.add_argument("--through", metavar="BATCH", help="Last batch to seal (default: newest)")
+    for flag, what in (("reward-fn", "reward function"), ("verifier", "verifier"),
+                       ("env-conditions", "environment conditions")):  # fmt: skip
+        seal.add_argument(
+            f"--{flag}",
+            metavar="FILE|DIGEST",
+            help=f"The {what} the episodes ran under (sealed with the root)",
+        )
     audit = verbs.add_parser("audit", help="Sampling audit of a sealed segment")
     audit.add_argument("segment", metavar="SEGMENT", help="Segment attestation id")
     audit.add_argument("--key", required=True, metavar="KEY", help="A pinned auditor-role key")
@@ -44,11 +51,32 @@ def add_verbs(verbs: argparse._SubParsersAction) -> list[argparse.ArgumentParser
     return [seal, audit, prove, segments]
 
 
+def _conditions(args: argparse.Namespace) -> dict[str, str]:
+    """``--reward-fn``/``--verifier``/``--env-conditions``: a digest, or a file's SHA-256."""
+    import hashlib
+    import re
+    from pathlib import Path
+
+    out = {}
+    for attr, field in (("reward_fn", "reward_fn_digest"), ("verifier", "verifier_digest"),
+                        ("env_conditions", "env_conditions_digest")):  # fmt: skip
+        value = getattr(args, attr, None)
+        if value is None:
+            continue
+        if re.fullmatch(r"sha256:[0-9a-f]{64}", value):
+            out[field] = value
+        else:
+            out[field] = "sha256:" + hashlib.sha256(Path(value).read_bytes()).hexdigest()
+    return out
+
+
 def _seal(args: argparse.Namespace, repo: Any, at_ms: int) -> tuple[dict, list[str], int]:
     from opentine._key_hygiene import ed25519_private
     from opentine._rl_segment import seal
 
-    row = seal(repo, args.stream, ed25519_private(args.key), at_ms=at_ms, through=args.through)
+    conditions = _conditions(args)
+    row = seal(repo, args.stream, ed25519_private(args.key), at_ms=at_ms, through=args.through,
+               conditions=conditions or None)  # fmt: skip
     line = (f"segment {row['seq']} of {row['stream']}: {row['episodes']} episodes in "
             f"{len(row['batches'])} batches, root {row['root']} ({row['id']})")  # fmt: skip
     return {"segment": row}, [line], 0

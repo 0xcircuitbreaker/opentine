@@ -14,7 +14,16 @@ anchor blob (no new kind)::
     {"convention": "opentine.ingest-segment/1", "stream": S, "seq": N,
      "previous": SEGMENT-ID | null, "batches": [BATCH-ID, ...],
      "first_index": I, "next_index": J, "episodes": E, "root": "sha256:...",
-     "log": {"origin": "opentine.local/log/op", "index": K}, "sealed_at": RFC3339}
+     "log": {"origin": "opentine.local/log/op", "index": K}, "sealed_at": RFC3339,
+     "conditions": {"reward_fn_digest": D, "verifier_digest": D,
+                    "env_conditions_digest": D}}   # optional (0.92)
+
+``conditions`` (0.92, ``--reward-fn``, ``--verifier``, ``--env-conditions``) names
+the reward function, the verifier and the environment conditions (prompt
+variants, system instructions, tool settings) the episodes ran under, each as a
+``sha256:`` digest. When present it is sealed with the root: the op log note
+ends with `` conditions DIGEST`` (the SHA-256 of the canonical ``conditions``
+object), so conditions cannot be swapped or added after the seal.
 
 Before the segment is written its root is logged in the repository's op log
 (an ``opentine-op/1`` note entry ``ingest seal S #N ROOT through BATCH`` at
@@ -41,8 +50,32 @@ MAX_BATCHES = 65_536
 MAX_EPISODES = 1 << 26
 
 
-def note_text(stream: str, seq: int, root: str, last: str) -> str:
-    return f"ingest seal {stream} #{seq} {root} through {last}"
+CONDITION_FIELDS = ("reward_fn_digest", "verifier_digest", "env_conditions_digest")
+
+
+def check_conditions(value: Any) -> dict[str, str]:
+    """A ``conditions`` object: one to three named ``sha256:`` digests (else raises)."""
+    import re
+
+    if (not isinstance(value, dict) or not value or set(value) - set(CONDITION_FIELDS)
+            or not all(isinstance(v, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", v)
+                       for v in value.values())):  # fmt: skip
+        raise IngestError(f"conditions names {', '.join(CONDITION_FIELDS)} as sha256: digests")
+    return {k: value[k] for k in CONDITION_FIELDS if k in value}
+
+
+def conditions_digest(value: dict[str, str]) -> str:
+    import hashlib
+
+    from opentine.kernel import canonical_json
+
+    return "sha256:" + hashlib.sha256(canonical_json(value)).hexdigest()
+
+
+def note_text(stream: str, seq: int, root: str, last: str,
+              conditions: dict[str, str] | None = None) -> str:  # fmt: skip
+    text = f"ingest seal {stream} #{seq} {root} through {last}"
+    return text + f" conditions {conditions_digest(conditions)}" if conditions else text
 
 
 def _signer_ok(repo: Any, key: Any) -> None:
@@ -120,11 +153,19 @@ def committed_in(entries: list[bytes], claim: dict[str, Any]) -> bool:
         return False
     if not isinstance(batches, list) or not batches:
         return False
+    conditions = claim.get("conditions")
+    if "conditions" in claim:
+        try:
+            if check_conditions(conditions) != conditions:
+                return False
+        except IngestError:
+            return False
     try:
         entry = _json_shallow.loads(entries[index].decode("utf-8"))
     except (UnicodeDecodeError, ValueError, RecursionError):
         return False
-    want = note_text(claim.get("stream"), claim.get("seq"), claim.get("root"), batches[-1])
+    want = note_text(claim.get("stream"), claim.get("seq"), claim.get("root"), batches[-1],
+                     conditions)  # fmt: skip
     return isinstance(entry, dict) and entry.get("note") == want
 
 
@@ -133,9 +174,12 @@ def read(repo: Any, oid: str) -> dict[str, Any] | None:
 
 
 def seal(repo: Any, stream: str, key: Any, *, at_ms: int,
-         through: str | None = None) -> dict[str, Any]:  # fmt: skip
+         through: str | None = None,
+         conditions: dict[str, str] | None = None) -> dict[str, Any]:  # fmt: skip
     """Seal the batches since the previous segment; the segment's ``id`` and claim."""
     from opentine.repository import _oplog, _write_batch
+
+    conditions = check_conditions(conditions) if conditions is not None else None
 
     _ingest_policy.stream_name(stream)
     _signer_ok(repo, key)
@@ -156,14 +200,14 @@ def seal(repo: Any, stream: str, key: Any, *, at_ms: int,
     root = "sha256:" + Tree(found["leaves"]).root().hex()
     seq = prior["claim"]["seq"] + 1 if prior else 0
     entry = _oplog._Op("tine ingest seal", None)
-    entry.note = note_text(stream, seq, root, ids[-1])
+    entry.note = note_text(stream, seq, root, ids[-1], conditions)
     index = _oplog.record(repo.path, entry, [])  # the commitment, before the segment exists
     at = rfc3339_utc(at_ms / 1000)
     claim = {"convention": CONVENTION, "stream": stream, "seq": seq, "previous": previous,
              "batches": ids, "first_index": found["first_index"],
              "next_index": found["next_index"], "episodes": len(found["leaves"]),
              "root": root, "log": {"origin": _oplog.ORIGIN, "index": index},
-             "sealed_at": at}  # fmt: skip
+             "sealed_at": at, **({"conditions": conditions} if conditions else {})}  # fmt: skip
     with _write_batch.batched(repo):
         target = _ingest_policy.anchor(repo, stream)
         oid = _ingest_holds.write(repo, target, claim, key, previous=previous, signed_at=at)
@@ -184,5 +228,6 @@ def chain(repo: Any, stream: str) -> tuple[list[str], str | None]:
     return ids[::-1], None
 
 
-__all__ = ["CONVENTION", "MAX_BATCHES", "batch_range", "chain", "committed_in", "episodes",
-           "note_text", "read", "seal"]  # fmt: skip
+__all__ = ["CONDITION_FIELDS", "CONVENTION", "MAX_BATCHES", "batch_range", "chain",
+           "check_conditions", "committed_in", "conditions_digest", "episodes", "note_text",
+           "read", "seal"]  # fmt: skip

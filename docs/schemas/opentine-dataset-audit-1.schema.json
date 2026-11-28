@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-dataset-audit-1.schema.json",
+  "title": "opentine.dataset-audit/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/DATA-LINEAGE.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "dataset",
+    "count",
+    "reveal",
+    "positions",
+    "rejected",
+    "verdict",
+    "auditor",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.dataset-audit/1"
+    },
+    "dataset": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reveal": {
+      "type": "string",
+      "pattern": "^[0-9a-f]+$"
+    },
+    "positions": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "rejected": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "auditor": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}

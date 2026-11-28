@@ -126,7 +126,7 @@ def findings(policy: dict[str, Any], *, candidate: str, current: str | None, lab
 def gates(policy: dict[str, Any], repo_path: Path | None, candidate: str, current: str | None,
           label: str, lineage: Path | None,
           folders: dict[str, Path] | None = None) -> tuple[list, list, dict | None]:  # fmt: skip
-    """Region pin (0.87), skill label (0.88), judge (0.89), monitor (0.90) findings of promote."""
+    """Region pin (0.87), skill label (0.88), judge (0.89), monitor (0.90), probe (0.92)."""
     from opentine._promote_judges import findings as judges
     from opentine._regions_pin import promote_findings as regions
 
@@ -137,7 +137,10 @@ def gates(policy: dict[str, Any], repo_path: Path | None, candidate: str, curren
     from opentine._promote_monitors import findings as monitors
 
     watched, noted = monitors(policy, repo_path, candidate)  # 0.90: monitor coverage
-    return held + more + judged + watched, advised + advice + told + noted, row
+    from opentine._probe_report import findings as probes
+
+    probed, hinted = probes(policy, repo_path, (folders or {}).get("evals"))  # 0.92
+    return held + more + judged + watched + probed, advised + advice + told + noted + hinted, row
 
 
 __all__ = ["MODES", "PREFIX", "check_policy", "findings", "gates", "trusted_signers"]

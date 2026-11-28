@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-probe-report-1.schema.json",
+  "title": "opentine.probe-report/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/DATA-LINEAGE.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "commit",
+    "reveal",
+    "dataset",
+    "probes",
+    "scored",
+    "passed",
+    "unscored",
+    "rate",
+    "interval",
+    "findings",
+    "reporter",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.probe-report/1"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+    },
+    "reveal": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dataset": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "probes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "scored": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "passed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unscored": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rate": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "interval": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reporter": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}
