@@ -1084,6 +1084,7 @@ components:
                 - "ingest"
                 - "verdict"
                 - "approve"
+                - "feedback"
             state:
               enum:
                 - "active"
@@ -2145,6 +2146,7 @@ components:
                   - "ingest"
                   - "verdict"
                   - "approve"
+                  - "feedback"
               state:
                 enum:
                   - "active"
@@ -2198,6 +2200,7 @@ components:
             - "ingest"
             - "verdict"
             - "approve"
+            - "feedback"
         state:
           enum:
             - "active"
@@ -2235,6 +2238,7 @@ components:
             - "ingest"
             - "verdict"
             - "approve"
+            - "feedback"
         ttl_seconds:
           minimum: 1
           type: "integer"

@@ -64,6 +64,9 @@ def add_dataset_parser(sub: Any) -> None:
     from opentine._cli_dataset_awareness import add_awareness_verbs
 
     add_awareness_verbs(verbs)  # 0.93: awareness probes, reasoning-trace claims
+    from opentine._cli_dataset_sft import add_sft_verbs
+
+    add_sft_verbs(verbs)  # 0.94: SFT export with an exclusion proof
 
 
 def _load_run(name: str, repo: str | None) -> tuple[Any, str]:
@@ -186,6 +189,11 @@ def cmd_dataset(args: argparse.Namespace) -> None:
 
     if verb in AWARENESS_VERBS:
         return cmd_awareness(args)
+    from opentine._cli_dataset_sft import VERBS as SFT_VERBS
+    from opentine._cli_dataset_sft import cmd_sft
+
+    if verb in SFT_VERBS:
+        return cmd_sft(args)
     handler = {"add": _add, "import": _import, "export": _export, "show": _show}[verb]
     try:
         row = handler(args)

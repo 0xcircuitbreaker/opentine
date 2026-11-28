@@ -110,11 +110,12 @@ decision D12). The rule is the trust bundle's `data` section:
 
 ```json
 "data": {"version": 1, "self_generated_audit": true, "provenance": true, "probes": true,
-         "cot_claim": true}
+         "cot_claim": true, "issue_disjoint": true}
 ```
 
 A pinned owner whose bundle is missing or does not verify, or a section that
-does not parse, turns every flag on.
+does not parse, turns every flag on. `issue_disjoint` (0.94) gates the
+disjoint-eval check of `tine promote` (docs/ISSUES.md).
 
 ## Contradiction probes
 

@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-sft-export-1.schema.json",
+  "title": "opentine.sft-export/1 claim",
+  "description": "A signed SFT export manifest: the SFT file digest, the kept lines, the runs left out with their reasons and the proof inputs (canary digests, reference file digests, hits). A claim convention on an existing attestation, not an object kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "dataset_version",
+    "name",
+    "version",
+    "members_digest",
+    "format",
+    "sft_sha256",
+    "lines",
+    "kept",
+    "excluded",
+    "withdrawn",
+    "proof",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.sft-export/1"
+    },
+    "dataset_version": {
+      "type": "string",
+      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "members_digest": {
+      "type": "string"
+    },
+    "format": {
+      "const": "messages/1"
+    },
+    "sft_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "lines": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "kept": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "run",
+          "line_sha256"
+        ],
+        "properties": {
+          "run": {
+            "type": "string",
+            "pattern": "^run:sha256:[0-9a-f]{64}$"
+          },
+          "line_sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "excluded": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "run",
+          "reasons"
+        ],
+        "properties": {
+          "run": {
+            "type": "string",
+            "pattern": "^run:sha256:[0-9a-f]{64}$"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "tainted",
+                "canary",
+                "holdout",
+                "contaminated",
+                "probe"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "withdrawn": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^run:sha256:[0-9a-f]{64}$"
+      }
+    },
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "threshold",
+        "canary_set",
+        "holdouts",
+        "probe_sets",
+        "hits"
+      ],
+      "properties": {
+        "threshold": {
+          "type": "number"
+        },
+        "canary_set": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "holdouts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sha256",
+              "items"
+            ],
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "probe_sets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sha256",
+              "items"
+            ],
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "hits": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "at": {
+      "type": "string",
+      "description": "RFC 3339 UTC timestamp"
+    }
+  }
+}

@@ -88,7 +88,8 @@
             "enum": [
               "ingest",
               "verdict",
-              "approve"
+              "approve",
+              "feedback"
             ]
           },
           "agent": {

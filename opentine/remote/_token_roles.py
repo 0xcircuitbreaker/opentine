@@ -1,4 +1,5 @@
-"""Role-scoped ``tine serve`` tokens: ingest-only, verdict-only, approve-only (0.90).
+"""Role-scoped ``tine serve`` tokens: ingest-only, verdict-only, approve-only (0.90),
+feedback-only (0.94).
 
 A role narrows a scoped token (``_token_scope``) further than read or write. It
 is carried in the token's ``opentine_scope`` claim as ``role`` (and ``agent``,
@@ -13,6 +14,8 @@ role token exactly the actions of :data:`ROLE_ACTIONS` and nothing else:
 - ``approve`` reads and records Review gate decisions. It moves no ref, uploads
   nothing and edits no Review. An approval is refused when any run the decided
   Review covers was authored by the token's own agent id (:func:`self_authored`).
+- ``feedback`` (0.94) posts one end-user rating per run and nothing else
+  (:mod:`opentine.remote._feedback_http`).
 
 Ingest and verdict tokens must name their namespaces (``*`` is refused): a
 role token never moves a ref outside the namespaces it was minted for. Every
@@ -35,7 +38,7 @@ from __future__ import annotations
 import unicodedata
 from typing import Any
 
-ROLES = ("ingest", "verdict", "approve")
+ROLES = ("ingest", "verdict", "approve", "feedback")  # feedback: 0.94
 APPROVE = "approve"
 _S = "@scoped"
 ROLE_ACTIONS: dict[str, frozenset[str]] = {
@@ -48,9 +51,10 @@ ROLE_ACTIONS: dict[str, frozenset[str]] = {
         {"capabilities", "read_ref", "read_ref" + _S, "fetch", "fetch" + _S}
         | {"negotiate", "negotiate" + _S, APPROVE + _S}
     ),
+    "feedback": frozenset({"capabilities", "feedback" + _S}),  # 0.94: _feedback_http
 }
 #: What an action of a role token is asked as of the operator's policy.
-INNER = {APPROVE: "update_ref"}
+INNER = {APPROVE: "update_ref", "feedback": "update_ref"}
 #: Roles whose tokens must name their ref namespaces (no ``*``).
 NEEDS_NAMESPACES = frozenset({"ingest", "verdict"})
 AGENT_MAX = 128

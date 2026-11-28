@@ -16,6 +16,10 @@ the same way with ``tine ingest segments`` (:mod:`opentine._rl_verify`), and
 every ``fail`` finding there (a failed audit, a forged or broken segment)
 opens ``ingest:<segment>`` for the segment the finding names.
 
+From 0.94 every score regression of a held scoring rule
+(:mod:`opentine._alerts_loop`) opens ``ingest:<verdict>``, and a rule whose
+verdicts do not verify opens ``ingest:<rule>``.
+
 Advisory findings (``ingest.duplicate-input``, ``ingest.segment-unaudited``,
 ``ingest.segment-pending``) open nothing (D12). Nothing is
 stored: there is no index to plant or delete items in. An item reaches a tier
@@ -53,6 +57,9 @@ def items(repo: Any) -> list[dict[str, Any]]:
     found: set[str] = set()
     for stream in streams(repo):
         found |= stream_items(repo, stream)
+    from opentine._alerts_loop import regressions
+
+    found |= {f["record"] for f in regressions(repo)}  # 0.94: a scoring rule's regressions
     return [{"item": f"{SOURCE}:{oid}", "source": SOURCE} for oid in sorted(found)]
 
 

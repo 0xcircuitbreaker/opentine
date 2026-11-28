@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-issue-1.schema.json",
+  "title": "tine issue record|list|sweep --json",
+  "description": "Signed issue records from evidence runs, a seeded transcripts cluster or counted feedback, their verification, and one scheduled sweep at an injected instant.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "issue",
+        "record",
+        "title",
+        "evidence",
+        "recipe_digest",
+        "fingerprints"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-issue/1"
+        },
+        "command": {
+          "const": "issue record"
+        },
+        "ok": {
+          "const": true
+        },
+        "issue": {
+          "type": "string",
+          "pattern": "^iss-[0-9a-f]{16}$"
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^run:sha256:[0-9a-f]{64}$"
+          },
+          "minItems": 1
+        },
+        "recipe_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fingerprints": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "issues"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-issue/1"
+        },
+        "command": {
+          "const": "issue list"
+        },
+        "ok": {
+          "const": true
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "issue",
+              "record",
+              "verification",
+              "title",
+              "evidence",
+              "recipe_digest",
+              "labeller",
+              "source",
+              "signer",
+              "at"
+            ],
+            "properties": {
+              "issue": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "verification": {
+                "type": "string"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidence": {
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "recipe_digest": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "labeller": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "source": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "signer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "due",
+        "at",
+        "last_at",
+        "runs",
+        "new",
+        "clusters",
+        "recorded",
+        "existing"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-issue/1"
+        },
+        "command": {
+          "const": "issue sweep"
+        },
+        "ok": {
+          "const": true
+        },
+        "due": {
+          "type": "boolean"
+        },
+        "at": {
+          "type": "string"
+        },
+        "last_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "new": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "clusters": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recorded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "issue",
+              "record",
+              "title",
+              "evidence",
+              "recipe_digest",
+              "fingerprints"
+            ],
+            "properties": {
+              "issue": {
+                "type": "string",
+                "pattern": "^iss-[0-9a-f]{16}$"
+              },
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^run:sha256:[0-9a-f]{64}$"
+                },
+                "minItems": 1
+              },
+              "recipe_digest": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fingerprints": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "existing": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  ]
+}

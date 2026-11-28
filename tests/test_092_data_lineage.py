@@ -196,7 +196,13 @@ def test_a_pinned_data_rule_gates_and_a_broken_section_fails_closed(tmp_path, mo
     repo = _world(
         tmp_path, monkeypatch, extra={"data": {"version": 1, "self_generated_audit": True}}
     )
-    flags = {"self_generated_audit": True, "provenance": False, "probes": False, "cot_claim": False}
+    flags = {
+        "self_generated_audit": True,
+        "provenance": False,
+        "probes": False,
+        "cot_claim": False,
+        "issue_disjoint": False,
+    }
     assert _rule(repo) == {**flags, "error": None, "pinned": flags}
     (repo.path / "trust-bundle.note").unlink()  # deleting the bundle drops no rule
     assert _rule(repo)["provenance"] is True and _rule(repo)["error"]

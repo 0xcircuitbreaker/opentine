@@ -24,7 +24,7 @@ _TOKEN = closed(
         "expires_at": STR,
         "revoked_at": STR,
         "label": STR,
-        "role": {"enum": ["ingest", "verdict", "approve"]},
+        "role": {"enum": ["ingest", "verdict", "approve", "feedback"]},
         "agent": STR,
     },
 )

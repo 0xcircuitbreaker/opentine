@@ -11,6 +11,8 @@ Batched streaming ingest for large episode streams (docs/INGEST.md):
 * ``serve``: the loopback endpoint ``POST /v1/ingest`` (:mod:`opentine._ingest_http`);
 * ``packs``: re-read every pack of a ``tine serve`` pack store
   (``TINE_REMOTE_PACK_STORE``), exit 1 on a bad pack or object;
+* ``rule add|run|verify|list`` (0.94): scoring rules over a stream
+  (:mod:`opentine._cli_ingest_rule`);
 * ``seal``, ``audit``, ``prove``, ``segments`` (0.84): sealed segments and
   sampling audits (:mod:`opentine._cli_ingest_audit`, docs/RL-CAPTURE.md).
 
@@ -62,6 +64,9 @@ def add_ingest_parser(subparsers: argparse._SubParsersAction) -> None:
     from opentine._cli_ingest_audit import add_verbs
 
     audits = add_verbs(verbs)
+    from opentine._cli_ingest_rule import add_rule_parser
+
+    audits += add_rule_parser(verbs)  # 0.94: scoring rules
     for row in (parser, policy, verify, serve, *audits):
         row.add_argument("--repo", default=".", metavar="PATH", help="Repository")
         row.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
@@ -183,8 +188,14 @@ def cmd_ingest(args: argparse.Namespace) -> None:
                 return
             if verb is None and not args.batch:
                 raise ValueError("give --batch FILE or a verb: policy, verify, serve, packs, "
-                                 "seal, audit, prove, segments")  # fmt: skip
-            if verb in _AUDIT_VERBS:
+                                 "seal, audit, prove, segments, rule")  # fmt: skip
+            if verb == "rule":
+                from opentine._cli_ingest_rule import SCHEMA as RULE_SCHEMA
+                from opentine._cli_ingest_rule import handle
+
+                out, lines, code = handle(args, repo, _now(args))
+                out = {"schema": RULE_SCHEMA, "_verb": f"rule {args.rule_command}", **out}
+            elif verb in _AUDIT_VERBS:
                 from opentine._cli_ingest_audit import HANDLERS
 
                 out, lines, code = HANDLERS[verb](args, repo, _now(args))
@@ -194,7 +205,8 @@ def cmd_ingest(args: argparse.Namespace) -> None:
     except (OSError, ValueError, KeyError, IngestError, LogError) as exc:
         raise error(exc, prefix="ingest: ") from exc
     if args.json:
-        emit({"command": "ingest" + (f" {verb}" if verb else " --batch"), "schema": SCHEMA, **out})
+        name = out.pop("_verb", verb)
+        emit({"command": "ingest" + (f" {name}" if name else " --batch"), "schema": SCHEMA, **out})
     else:
         for line in lines:
             console.print(_terminal(line), markup=False)

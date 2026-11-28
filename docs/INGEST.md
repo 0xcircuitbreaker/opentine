@@ -134,6 +134,60 @@ Every `fail` finding of `tine ingest verify` opens an `ingest:` item in the
 oversight queue (docs/OVERSIGHT.md), recomputed on every read; route it with
 `[[route]] source = "ingest"`.
 
+## Scoring rules: `tine ingest rule` (0.94)
+
+```
+tine ingest rule add NAME --stream S --scorer python:FILE.py:FUNC --key POLICY-KEY
+    [--closure sha256:...] [--floor X] [--max-drop X] [--from-start]
+tine ingest rule run RULE --key RUNNER-KEY
+tine ingest rule verify RULE [--strict]
+tine ingest rule list [--stream S]
+```
+
+A rule binds one scorer to one stream. It is an `opentine.ingest-rule/1`
+annotation on the stream's anchor (a claim convention, no new kind), signed by
+a pinned `policy` key that is not an `optimizer` key, and held under
+`ingest-audit:rule:STREAM:NAME` (never released). It pins the stream's current
+signed sampling policy by digest and the first batch it covers (`from_seq`:
+the next batch, or 0 with `--from-start`). It has no seed, rate or run list of
+its own, so it scores what the sampling policy captured and nothing else.
+
+Every captured event belongs to one unit: its `run` string (at most 128
+characters), else `event:INDEX`. `run` scores, in order, every batch with no
+verdict yet; all units of a batch go to the scorer in one isolated batch
+(docs/SCORER-ISOLATION.md: empty environment, no network, closure hashed by the
+parent). The scorer is `score(output, item)` where `output` is the unit's
+events and `item` is `{"id", "run", "stream", "indices"}`. With `--closure`
+the scorer must hash to that closure, else `scorer.closure-mismatch` refuses.
+A batch sampled under another policy than the rule pins refuses
+(`ingest.rule-policy`); sign a new rule after a policy change.
+
+Each scored batch is one `opentine.ingest-rule-verdict/1` annotation on the
+anchor, signed by a pinned `runner` key (never an optimizer key) and held as
+`ingest-audit:rule-verdict:RULE:SEQ`: a score per unit, `units_digest` (SHA-256
+of the canonical JSON of `[[unit, [index, ...]], ...]`), the scorer's closure,
+the mean and the previous verdict.
+
+`verify` recomputes the units of every batch from the signed batch and reads
+every verdict from the object store (held or not). `fail` findings (exit 1):
+`ingest.rule-role` (with `-unsigned`, `-unpinned`, `-optimizer-key`): the rule
+does not count; `ingest.rule-verdict-role`; `ingest.rule-steered`: a verdict
+that does not score exactly the sampled units; `ingest.rule-batch`: a verdict
+naming another batch, policy or rule; `ingest.rule-duplicate`: two verdicts for
+one batch; `ingest.rule-gap`: an unscored batch before a scored one;
+`ingest.rule-closure`: a closure other than the pin, or one that changes.
+`ingest.rule-pending` (batches after the last verdict) is advisory. A batch with
+two verdicts reports the lower mean, so a rerun cannot hide a drop.
+
+With `--floor` or `--max-drop`, a verdict whose mean is below the floor, or
+more than `max_drop` below the previous mean, is a score regression, and so
+is a verdict with any unit the scorer left unscored (a scorer error never
+quietly drops the worst runs). Rules are found in the object store as well as
+in holds, so dropping a rule's hold row does not silence it. A regression is the
+`score.regression` trigger of `tine alert scan` (docs/CLI.md) and an
+`ingest:VERDICT` item in the oversight queue; a rule that does not verify opens
+`ingest:RULE`. `--json` prints `tine-cli-ingest-rule/1`.
+
 ## The loopback endpoint
 
 `tine ingest serve --stream NAME --key KEY` listens on 127.0.0.1 only.

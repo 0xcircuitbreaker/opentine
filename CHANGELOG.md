@@ -1,5 +1,74 @@
 # Changelog
 
+## 0.94.0 — Loop inputs (2026-11-28)
+
+- Issue records: `tine issue record --title T` signs `opentine.issue/1`. Its
+  evidence comes from `--run`, from a seeded `transcripts cluster` with
+  `--cluster --k --seed`, or from counted feedback with `--from-feedback`. The
+  record holds the evidence runs, the cluster recipe digest (corpus digest,
+  backend, `k`, seed and cluster id), the labelling-model provenance and the
+  text fingerprints of the evidence. An optimizer key may not record one.
+  `tine issue list` shows each record's verification.
+- Scheduled clustering: `tine issue sweep --every SECONDS [--now TIME]`
+  records one issue per cluster that holds a run no earlier sweep saw. Its
+  clock is injected, and a clock that moved back or a broken state file is
+  refused. Naming a cluster is a plugin hook (`--labeller MODULE:ATTR`); no
+  model writes labels built in.
+- Feedback: `tine feedback add RUN --rating 1..5` signs
+  `opentine.feedback/1`. Every reader recomputes the identity class (end-user,
+  operator or agent). Agent-class feedback, the optimizer's own included, is
+  listed and never counts. A second rating, a replay or a duplicate by one
+  submitter is refused, and only the first counts.
+- End-user feedback: the new serve token role `feedback`
+  (`tine serve token mint --role feedback`) can make only
+  `POST /v1/tenants/T/feedback`, with one rating per run per token. A
+  duplicate answers `409 feedback.duplicate` and a run the tenant does not
+  hold answers `404`. The server stores and audits the row and signs nothing.
+  `tine feedback import --serve-root` checks each row's token and signs it as
+  end-user feedback with a pinned reviewer or approver key.
+- `tine lineage record --addresses ISSUE` signs an
+  `opentine.lineage-addresses/1` citation on the mutation run. The issue must
+  have a verified record, and the variant record is unchanged.
+- `tine promote` adds the disjoint-eval check `promote.eval-overlaps-issue`.
+  It applies when the candidate cites an issue and an eval it was scored on
+  (main, baseline or holdout) derives from the issue's evidence runs, holds
+  their text by item fingerprint, or cannot be shown disjoint. The check
+  refuses under `profile = "rsi"` or the trust bundle's new
+  `data.issue_disjoint` flag, and is advisory otherwise.
+- `tine ingest rule add|run|verify|list` binds an isolated scorer to an ingest
+  stream (claim conventions `opentine.ingest-rule/1` and
+  `opentine.ingest-rule-verdict/1` on the stream's anchor, held under
+  `ingest-audit:` targets). A rule pins the stream's signed sampling policy by
+  digest and carries no seed, rate or run list of its own; every captured unit
+  (an event's `run`, else `event:INDEX`) of every batch is scored. The rule is
+  signed by a pinned `policy` key and verdicts by a pinned `runner` key, never
+  an optimizer key. `verify` recomputes the units from the signed batches and
+  reads verdicts from the object store; command-level codes
+  `ingest.rule-steered`, `-gap`, `-duplicate`, `-batch`, `-closure`,
+  `-verdict-role` and `-role` fail, `ingest.rule-pending` is advisory, and a
+  batch sampled under another policy refuses `run` (`ingest.rule-policy`).
+- `tine alert` gains the loop triggers `score.regression` (a rule's `--floor`
+  or `--max-drop`, or a rule that does not verify), `taint.recorded`,
+  `monitor.verdict`, `promote.decision` and `protected-surface.failed`,
+  delivered by the new `tine alert scan [--dry-run]` through the existing
+  webhook and OTLP sinks. Findings are recomputed from records on every scan;
+  the delivered ledger is HMAC-keyed, so a forged entry never silences an
+  alert and a deleted ledger re-sends. Score regressions also open
+  `ingest:VERDICT` items in the oversight queue.
+- `tine dataset export-sft VERSION` writes a verified dataset version as a
+  chat-format SFT file in one step and signs an `opentine.sft-export/1`
+  manifest (a pinned `curator` key) whose exclusion proof lists every run left
+  out as tainted, canary, holdout, contaminated or probe, with the canary
+  digests and reference file digests checked. `tine dataset verify-sft`
+  checks it offline and recomputes the exclusions from the files given
+  (`sft.signature`, `sft.manifest`, `sft.digest`, `sft.proof`,
+  `sft.proof-input`, `sft.leak`; `sft.unchecked` is advisory). `verify-sft`
+  is never ok without `--signer`, recomputes near-duplicates at its own
+  `--threshold`, and the export refuses a threshold looser than 0.8; a member
+  whose prompt alone matches a holdout input is left out as contaminated.
+- An ingest rule verdict with unscored units is a `score.regression`, and rules
+  are read from the object store as well as holds.
+
 ## 0.93.0 — Drift tracks (2026-11-28)
 
 - `tine trends --json` gains a `tracks` block: per-variant safety and

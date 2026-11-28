@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-dataset-sft-1.schema.json",
+  "title": "tine dataset export-sft|verify-sft --json",
+  "description": "`export-sft` writes a verified dataset version as chat-format SFT lines, leaves out tainted, canary, holdout, contaminated and probe items, and signs a manifest with the exclusion proof; `verify-sft` checks a manifest and SFT file offline and recomputes what the reference files given allow.",
+  "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "dataset_version",
+        "name",
+        "version",
+        "out",
+        "manifest",
+        "sft_sha256",
+        "lines",
+        "excluded",
+        "withdrawn"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-sft/1"
+        },
+        "command": {
+          "const": "dataset export-sft"
+        },
+        "ok": {
+          "const": true
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "dataset_version": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "out": {
+          "type": "string"
+        },
+        "manifest": {
+          "type": "string"
+        },
+        "sft_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "run",
+              "reasons"
+            ],
+            "properties": {
+              "run": {
+                "type": "string",
+                "pattern": "^run:sha256:[0-9a-f]{64}$"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "tainted",
+                    "canary",
+                    "holdout",
+                    "contaminated",
+                    "probe"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "withdrawn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^run:sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "report"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-sft/1"
+        },
+        "command": {
+          "const": "dataset verify-sft"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "report": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "findings",
+            "lines",
+            "excluded",
+            "recomputed"
+          ],
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "level",
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "fail",
+                      "advisory"
+                    ]
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "lines": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "excluded": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "recomputed": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "tainted",
+                  "canary",
+                  "holdout",
+                  "contaminated",
+                  "probe"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

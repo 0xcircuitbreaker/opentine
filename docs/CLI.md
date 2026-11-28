@@ -280,6 +280,12 @@ the role does not list (the admin surface included) refuses the token. Revocatio
 apply on every request. Every audit row written for a scoped token carries its
 scope (`token_scope`: token id, access, refs, role, agent).
 
+New in 0.94: a `feedback` token (`--role feedback`) makes only `POST
+/v1/tenants/T/feedback` with `{run, rating, note}`: one end-user rating of a run
+the tenant holds, per token. A repeat answers `409` (`feedback.duplicate`) and
+any other token `403` (`feedback.role`); `tine feedback import` signs the stored
+rows (docs/ISSUES.md).
+
 ## Default output format
 
 ```
@@ -835,8 +841,23 @@ tine alert add NAME --on verify.failed|policy.denied|cost.threshold|witness.disa
     [--threshold USD] [--webhook URL] [--otlp ENDPOINT] [--allow-private] [--replace]
 tine alert list | remove NAME
 tine alert test [NAME] [--event FILE] [--always] [--dry-run]
+tine alert scan [--dry-run]
 tine watch [REPO|REMOTE] --alerts
 ```
+
+0.94: `--on` also takes the loop triggers `score.regression`, `taint.recorded`,
+`monitor.verdict`, `promote.decision` and `protected-surface.failed`. They are
+read from the repository's records, not from one event, by `tine alert scan`:
+the regressions and verify failures of every held ingest scoring rule
+(docs/INGEST.md), every run the dataset taint filter names (an unreadable
+holds file is itself a finding), every signed monitor verdict that was not
+`allow` and every signed integrity taint naming
+`fail:protected-surface-modified` (both read from the object store, held or
+not), and every promote or revert in the label state. Each finding is
+delivered once per rule; `.tine/alerts/delivered.json` keeps an HMAC per
+delivered `rule|finding` under a key derived from the alert signing key, so a
+forged entry is ignored and a deleted file re-sends. A failed delivery is not
+recorded and is retried by the next scan.
 
 Rules live in `.tine/alerts/rules.json`. Alerts are evaluated on `tine-event/1`
 events: `op.logged` and `run.created` announce runs, which are loaded from the
@@ -2246,6 +2267,10 @@ convention `opentine.budget-ledger/1`. See docs/BUDGETS.md.
 | `tine ingest audit SEGMENT --key KEY [--confidence C] [--max-bad P] [--checkpoint FILE] [--episodes FILE] [--repo PATH]` | Samples the segment for the stated guarantee (exact hypergeometric size), seeded from the op log tree after the seal; checks each sampled episode by inclusion proof and signs the verdict (`opentine.ingest-audit/1`, a pinned `auditor` key); exits 1 when the verdict is `fail` |
 | `tine ingest prove SEGMENT --index I [--repo PATH]` | Prints a self-contained RFC 9162 inclusion proof of one episode |
 | `tine ingest segments STREAM [--strict] [--repo PATH]` | Re-derives every segment and audit of a stream; exits 1 on a `fail:` finding |
+| `tine ingest rule add NAME --stream S --scorer SPEC --key KEY [--closure D] [--floor X] [--max-drop X] [--from-start]` | (0.94) Signs and holds a scoring rule bound to the stream's signed sampling policy (a pinned `policy` key, never an optimizer key) |
+| `tine ingest rule run RULE --key KEY` | Scores every pending batch's sampled units with the isolated scorer; one verdict per batch, signed by a pinned `runner` key |
+| `tine ingest rule verify RULE [--strict]` | Recomputes each batch's units and checks the verdicts; exits 1 on a `fail` finding |
+| `tine ingest rule list [--stream S]` | The held scoring rules (`--json`: `tine-cli-ingest-rule/1`; docs/INGEST.md) |
 
 `--json` prints `tine-cli-ingest/1`. See docs/RL-CAPTURE.md.
 
@@ -2387,9 +2412,28 @@ conflict toward the side that weakens a hold. `--json` prints
 | `tine lineage bisect GOOD BAD [--metric pass_rate\|score] [--tolerance D] [--promotion-policy TOML] [--dir DIR] --repo PATH` | (0.92) The first variant on the parent path from GOOD to BAD whose metric fell below GOOD's by more than D; exit 1 on `lineage-bisect.not-ancestor`, `gap` or `no-metric` (fail closed) |
 | `tine lineage diff --check FILE [OLD NEW] [--policy FILE]` / `tine lineage diff PATH... --tree` | (0.88) Verify a signed diff and recompute it from the trees (exit 1 on `lineage-diff.bad-signature` or `lineage-diff.mismatch`); without the trees `bound` is `unverified`, refused under an rsi `--policy` / print each path's tree digest |
 
+`lineage record --addresses ISSUE` (0.94, repeatable) also signs an
+`opentine.lineage-addresses/1` citation of each issue on the mutation run, after
+checking that each issue has a verified record (docs/ISSUES.md).
+
 `--json` prints `tine-cli-lineage/1`. Every subcommand but `record` refuses a
 lineage folder over `--max-files` (200000) or `--max-bytes` (1 GiB) before
 reading it. See docs/LINEAGE.md.
+
+## Issues and feedback (0.94)
+
+| Command | What it does |
+| --- | --- |
+| `tine issue record --title T (--run RUN... \| --cluster ID [--k N] [--seed S] [--backend M] \| --from-feedback [--max-rating N]) [--labeller-model NAME --labeller-digest D] --key KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.issue/1` record: the evidence runs, the cluster recipe digest and the labelling provenance; refuses an optimizer key and a repeated issue |
+| `tine issue list [--issue ID] --repo PATH` | Every issue record and its verification |
+| `tine issue sweep --every SECONDS [--now TIME] [--min-size N] [--k N] [--seed S] [--backend M] [--labeller MODULE:ATTR] [--state FILE] --key KEY --repo PATH` | Scheduled clustering: when due at the injected instant, records one issue per cluster that holds a run no earlier sweep saw |
+| `tine feedback add RUN --rating 1..5 [--note T] --key KEY [--at TIME] --repo PATH` | Signs an `opentine.feedback/1` rating with the key's identity class (operator or agent); refuses a second rating of the run by the same key |
+| `tine feedback import --serve-root DIR [--tenant T] --key KEY [--at TIME] --repo PATH` | Signs the end-user rows a `tine serve` root holds, after checking each row's `feedback` token in its token store; the key is a pinned operator key |
+| `tine feedback list [--run RUN] --repo PATH` | Feedback with the recomputed class, whether it counts, and a per-run summary |
+
+They print `tine-cli-issue/1` and `tine-cli-feedback/1` with `--json`.
+`tine serve token mint --role feedback` mints the end-user token for `POST
+/v1/tenants/T/feedback`. See docs/ISSUES.md.
 
 ## Capability trends (0.72)
 
@@ -2458,6 +2502,8 @@ They print `tine-cli-dataset-curate/1` with `--json`. See docs/DATASETS.md.
 | `tine dataset awareness-reveal --secret FILE [--eval DIR]... --key KEY [--at TIME] --repo PATH` | Opens the awareness commitment after the eval (`opentine.awareness-reveal/1`), naming the evals it closes |
 | `tine dataset awareness-report --eval DIR --items MIXED --outputs FILE --judge SPEC [--prompt FILE] [--sign --generation NAME --key KEY] [--at TIME] --repo PATH` | The awareness rate of an eval with a 95% interval in which unlabelled probes count as unknown; exits 1 on `awareness.invalid`, `awareness.unrevealed`, `awareness.reveal-early` or `awareness.judge`; `--sign` logs and holds an `opentine.awareness-report/1` |
 | `tine dataset awareness-series --repo PATH` | The awareness rate per generation from logged reports by pinned roles |
+| `tine dataset export-sft VERSION --out SFT.jsonl --manifest M.json --key KEY [--holdout F]... [--probe-set F]... [--threshold T] [--at TIME] --repo PATH` | (0.94) Writes a verified version as chat-format SFT lines without tainted, canary, holdout, contaminated or probe items and signs the manifest with its exclusion proof (a pinned `curator` key) |
+| `tine dataset verify-sft M.json --sft SFT.jsonl [--holdout F]... [--probe-set F]... [--canary-file F] [--signer FPR] [--strict]` | Checks an SFT export offline and recomputes its exclusions from the files given; exits 1 on a `fail` finding (docs/DATASETS.md) |
 | `tine dataset cot-claim RUN --value true\|false\|unknown --training-data FILE... --key KEY [--at TIME] --repo PATH` | Signs `opentine.cot-in-objective/1` on a training run: whether reasoning traces were in its training objective |
 
 They print `tine-cli-dataset-lineage/1` with `--json`. `tine promote

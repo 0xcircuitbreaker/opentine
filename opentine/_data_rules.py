@@ -4,9 +4,10 @@ The owner can pin the rule in the trust bundle's ``data`` section
 (:mod:`opentine._bundle_section`)::
 
     "data": {"version": 1, "self_generated_audit": true, "provenance": true,
-             "probes": true, "cot_claim": true}
+             "probes": true, "cot_claim": true, "issue_disjoint": true}
 
-Each flag (default ``false``) makes its check refuse instead of advise. The
+Each flag (default ``false``) makes its check refuse instead of advise
+(``issue_disjoint``, 0.94: :mod:`opentine._promote_issues`). The
 ``rsi`` profile (``profile = "rsi"`` in ``[promote]``) turns all of them on,
 except that only the pinned ``probes`` rule makes an eval *without* probes refuse.
 Without either, the checks are advisory (owner decision D12) and never block.
@@ -30,7 +31,7 @@ from __future__ import annotations
 
 from typing import Any
 
-FLAGS = ("self_generated_audit", "provenance", "probes", "cot_claim")
+FLAGS = ("self_generated_audit", "provenance", "probes", "cot_claim", "issue_disjoint")
 
 
 def section_of(doc: Any) -> dict[str, bool] | None:

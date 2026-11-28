@@ -9011,4 +9011,225 @@ ROWS: tuple[tuple, ...] = (
         True,
         {"command": "promote", "training_data": ["t.jsonl"]},
     ),  # 0.92
+    (
+        "plain:lineage record --run R --key k --code-tree D --addresses I",
+        "plain",
+        ["lineage", "record", "--run", "R", "--key", "k", "--code-tree", "D", "--addresses", "I"],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {"command": "lineage", "lineage_command": "record", "addresses": ["I"]},
+    ),  # 0.94
+    (
+        "plain:issue record --title t --run R --key k",
+        "plain",
+        ["issue", "record", "--title", "t", "--run", "R", "--key", "k"],
+        "opentine._cli_issue:cmd_issue",
+        False,
+        {"command": "issue", "issue_command": "record", "title": "t", "run": ["R"], "key": "k"},
+    ),  # 0.94
+    (
+        "plain:issue record --title t --cluster C --k 2 --seed 3 --key k",
+        "plain",
+        [
+            "issue",
+            "record",
+            "--title",
+            "t",
+            "--cluster",
+            "C",
+            "--k",
+            "2",
+            "--seed",
+            "3",
+            "--key",
+            "k",
+        ],
+        "opentine._cli_issue:cmd_issue",
+        False,
+        {"command": "issue", "cluster": "C", "k": 2, "seed": 3},
+    ),  # 0.94
+    (
+        "plain:issue record --title t --from-feedback --max-rating 1 --key k",
+        "plain",
+        ["issue", "record", "--title", "t", "--from-feedback", "--max-rating", "1", "--key", "k"],
+        "opentine._cli_issue:cmd_issue",
+        False,
+        {"command": "issue", "from_feedback": True, "max_rating": 1},
+    ),  # 0.94
+    (
+        "plain:issue list --json",
+        "plain",
+        ["issue", "list", "--json"],
+        "opentine._cli_issue:cmd_issue",
+        False,
+        {"command": "issue", "issue_command": "list", "json": True},
+    ),  # 0.94
+    (
+        "plain:issue sweep --every 3600 --now T --key k --labeller m:f",
+        "plain",
+        ["issue", "sweep", "--every", "3600", "--now", "T", "--key", "k", "--labeller", "m:f"],
+        "opentine._cli_issue:cmd_issue",
+        False,
+        {
+            "command": "issue",
+            "issue_command": "sweep",
+            "every": 3600,
+            "now": "T",
+            "labeller": "m:f",
+        },
+    ),  # 0.94
+    (
+        "plain:feedback add R --rating 2 --key k",
+        "plain",
+        ["feedback", "add", "R", "--rating", "2", "--key", "k"],
+        "opentine._cli_issue:cmd_feedback",
+        False,
+        {"command": "feedback", "feedback_command": "add", "run": "R", "rating": 2},
+    ),  # 0.94
+    (
+        "plain:feedback import --serve-root d --tenant t --key k",
+        "plain",
+        ["feedback", "import", "--serve-root", "d", "--tenant", "t", "--key", "k"],
+        "opentine._cli_issue:cmd_feedback",
+        False,
+        {"command": "feedback", "feedback_command": "import", "serve_root": "d", "tenant": "t"},
+    ),  # 0.94
+    (
+        "plain:feedback list --run R --json",
+        "plain",
+        ["feedback", "list", "--run", "R", "--json"],
+        "opentine._cli_issue:cmd_feedback",
+        False,
+        {"command": "feedback", "feedback_command": "list", "run": "R"},
+    ),  # 0.94
+    (
+        "plain:ingest rule add q --stream rl --scorer python:s.py:f --floor 0.5 --key k --json",
+        "plain",
+        [
+            "ingest",
+            "rule",
+            "add",
+            "q",
+            "--stream",
+            "rl",
+            "--scorer",
+            "python:s.py:f",
+            "--floor",
+            "0.5",
+            "--key",
+            "k",
+            "--json",
+        ],
+        "opentine._cli_ingest:cmd_ingest",
+        False,
+        {
+            "command": "ingest",
+            "ingest_command": "rule",
+            "rule_command": "add",
+            "name": "q",
+            "stream": "rl",
+            "scorer": "python:s.py:f",
+            "floor": 0.5,
+            "max_drop": None,
+            "closure": None,
+            "from_start": False,
+        },
+    ),  # 0.94  # fmt: skip
+    (
+        "plain:ingest rule run R --key k",
+        "plain",
+        ["ingest", "rule", "run", "R", "--key", "k"],
+        "opentine._cli_ingest:cmd_ingest",
+        False,
+        {"command": "ingest", "ingest_command": "rule", "rule_command": "run", "rule": "R"},
+    ),  # 0.94
+    (
+        "plain:ingest rule verify R --strict --json",
+        "plain",
+        ["ingest", "rule", "verify", "R", "--strict", "--json"],
+        "opentine._cli_ingest:cmd_ingest",
+        False,
+        {"command": "ingest", "rule_command": "verify", "rule": "R", "strict": True},
+    ),  # 0.94
+    (
+        "plain:ingest rule list --stream rl",
+        "plain",
+        ["ingest", "rule", "list", "--stream", "rl"],
+        "opentine._cli_ingest:cmd_ingest",
+        False,
+        {"command": "ingest", "rule_command": "list", "stream": "rl"},
+    ),  # 0.94
+    (
+        "plain:alert scan --dry-run --json",
+        "plain",
+        ["alert", "scan", "--dry-run", "--json"],
+        "opentine._cli_alert:cmd_alert",
+        False,
+        {"command": "alert", "alert_action": "scan", "dry_run": True},
+    ),  # 0.94
+    (
+        "plain:alert add reg --on score.regression --otlp http://c:4318",
+        "plain",
+        ["alert", "add", "reg", "--on", "score.regression", "--otlp", "http://c:4318"],
+        "opentine._cli_alert:cmd_alert",
+        False,
+        {"command": "alert", "alert_action": "add", "on": "score.regression"},
+    ),  # 0.94
+    (
+        "plain:dataset export-sft V --out s.jsonl --manifest m.json --key k --holdout h.jsonl "
+        "--probe-set p.jsonl",
+        "plain",
+        [
+            "dataset",
+            "export-sft",
+            "V",
+            "--out",
+            "s.jsonl",
+            "--manifest",
+            "m.json",
+            "--key",
+            "k",
+            "--holdout",
+            "h.jsonl",
+            "--probe-set",
+            "p.jsonl",
+        ],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {
+            "command": "dataset",
+            "dataset_command": "export-sft",
+            "record": "V",
+            "holdout": ["h.jsonl"],
+            "probe_set": ["p.jsonl"],
+            "threshold": 0.8,
+        },
+    ),  # 0.94  # fmt: skip
+    (
+        "plain:dataset verify-sft m.json --sft s.jsonl --canary-file c.json --signer F --strict",
+        "plain",
+        [
+            "dataset",
+            "verify-sft",
+            "m.json",
+            "--sft",
+            "s.jsonl",
+            "--canary-file",
+            "c.json",
+            "--signer",
+            "F",
+            "--strict",
+        ],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {
+            "command": "dataset",
+            "dataset_command": "verify-sft",
+            "manifest": "m.json",
+            "sft": "s.jsonl",
+            "canary_file": "c.json",
+            "signer": "F",
+            "strict": True,
+        },
+    ),  # 0.94  # fmt: skip
 )

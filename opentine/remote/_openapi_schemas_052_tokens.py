@@ -28,7 +28,7 @@ _record = _obj(
     {
         "label": _str,
         "revoked_at": _str,
-        "role": {"enum": ["ingest", "verdict", "approve"]},
+        "role": {"enum": ["ingest", "verdict", "approve", "feedback"]},
         "agent": _str,
     },
 )
@@ -75,7 +75,7 @@ SCHEMAS_052_TOKENS: dict[str, Any] = {
         {
             "ttl_seconds": {"type": "integer", "minimum": 1},
             "label": _str,
-            "role": {"enum": ["ingest", "verdict", "approve"]},
+            "role": {"enum": ["ingest", "verdict", "approve", "feedback"]},
             "agent": _str,
         },  # 0.90
         extra=False,

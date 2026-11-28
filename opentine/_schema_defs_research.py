@@ -1,7 +1,7 @@
 """Schemas for the query, experiment, elicitation, sabotage, history-merge, budget,
 containment, weight custody, model-organism, interpretability, uplift, trends,
-transcript-analysis, ingest, scorer-isolation, eval-plan, tripwire, dataset-lineage and
-awareness areas.
+transcript-analysis, ingest, scorer-isolation, eval-plan, tripwire, dataset-lineage,
+awareness, issue, ingest-rule and SFT-export areas.
 
 Collected by :mod:`opentine._schemas`.
 """
@@ -32,8 +32,12 @@ from opentine._schema_defs_experiment import COMMAND_SCHEMAS as _EXPERIMENT_COMM
 from opentine._schema_defs_experiment import SCHEMAS as _EXPERIMENT
 from opentine._schema_defs_ingest import COMMAND_SCHEMAS as _INGEST_COMMANDS
 from opentine._schema_defs_ingest import SCHEMAS as _INGEST
+from opentine._schema_defs_ingest_rule import COMMAND_SCHEMAS as _RULE_COMMANDS
+from opentine._schema_defs_ingest_rule import SCHEMAS as _RULE
 from opentine._schema_defs_interp import COMMAND_SCHEMAS as _INTERP_COMMANDS
 from opentine._schema_defs_interp import SCHEMAS as _INTERP
+from opentine._schema_defs_issues import COMMAND_SCHEMAS as _ISSUE_COMMANDS
+from opentine._schema_defs_issues import SCHEMAS as _ISSUE
 from opentine._schema_defs_judge import COMMAND_SCHEMAS as _JUDGE_COMMANDS
 from opentine._schema_defs_judge import SCHEMAS as _JUDGE
 from opentine._schema_defs_keyless import COMMAND_SCHEMAS as _KEYLESS_COMMANDS
@@ -54,6 +58,8 @@ from opentine._schema_defs_sabotage import COMMAND_SCHEMAS as _SABOTAGE_COMMANDS
 from opentine._schema_defs_sabotage import SCHEMAS as _SABOTAGE
 from opentine._schema_defs_scorer import COMMAND_SCHEMAS as _SCORER_COMMANDS
 from opentine._schema_defs_scorer import SCHEMAS as _SCORER
+from opentine._schema_defs_sft import COMMAND_SCHEMAS as _SFT_COMMANDS
+from opentine._schema_defs_sft import SCHEMAS as _SFT
 from opentine._schema_defs_transcripts import COMMAND_SCHEMAS as _TRANSCRIPTS_COMMANDS
 from opentine._schema_defs_transcripts import SCHEMAS as _TRANSCRIPTS
 from opentine._schema_defs_trends import COMMAND_SCHEMAS as _TRENDS_COMMANDS
@@ -90,6 +96,9 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_TRIPWIRE,
     **_DATA,
     **_AWARE,
+    **_ISSUE,
+    **_RULE,
+    **_SFT,
 }
 COMMAND_SCHEMAS: dict[str, str] = {
     **_QUERY_COMMANDS,
@@ -118,6 +127,9 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_TRIPWIRE_COMMANDS,
     **_DATA_COMMANDS,
     **_AWARE_COMMANDS,
+    **_ISSUE_COMMANDS,
+    **_RULE_COMMANDS,
+    **_SFT_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]

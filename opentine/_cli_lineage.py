@@ -21,6 +21,8 @@ from pathlib import Path
 from opentine._cli_bom import add_bom_parser, cmd_bom
 from opentine._cli_common import _terminal, console
 from opentine._cli_errors import USAGE, error
+from opentine._cli_issue import COMMANDS as ISSUE_COMMANDS
+from opentine._cli_issue import add_issue_parsers
 from opentine._cli_lineage_diff import add_diff_parser, cmd_diff
 from opentine._cli_lineage_select import add_select_parsers
 from opentine._cli_trends import add_trends_parser, cmd_trends
@@ -88,6 +90,8 @@ def add_lineage_parser(subparsers: argparse._SubParsersAction) -> None:
     record.add_argument("--decision", metavar="FILE", help="The promotion decision.json")
     record.add_argument("--policy", metavar="HEX", help="Promotion policy sha256")
     record.add_argument("--loop", metavar="LOOP", help="Refuse when LOOP is stopped")
+    record.add_argument("--addresses", action="append", default=[], metavar="ISSUE",
+                        help="0.94: the issue (iss-...) it fixes; repeatable")  # fmt: skip
     record.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
     graph.add_argument("--format", choices=("dot", "json"), default="dot", help="Output format")
     for parser in (graph, archive):
@@ -102,6 +106,7 @@ def add_lineage_parser(subparsers: argparse._SubParsersAction) -> None:
     add_select_parsers(actions)  # 0.92: tine lineage select|bisect
     add_trends_parser(subparsers)  # 0.72: tine trends, over the same lineage folder
     add_bom_parser(subparsers)  # 0.78: tine bom export, of one lineage node
+    add_issue_parsers(subparsers)  # 0.94: tine issue, tine feedback
 
 
 def _folder(args: argparse.Namespace) -> Path:
@@ -118,6 +123,13 @@ def _record(args: argparse.Namespace) -> dict:
         raise error("lineage record needs --key: a record is signed with an Ed25519 key",
                     USAGE, prefix="lineage: ")  # fmt: skip
     key = ed25519_private_from_file(args.key, signer=False)
+    repo = None
+    if args.addresses:  # 0.94: checked before the variant record is written
+        from opentine import _issue_addresses
+        from opentine.repo import Repo
+
+        repo = Repo.open(Path(args.repo))
+        _issue_addresses.check(repo, args.addresses)
     artifacts = {"code_tree": args.code_tree, "prompt": args.prompt, "config": args.config,
                  "weights": args.weights, "skill": args.skill,
                  "selector": args.selector_artifact, "meta_prompt": args.meta_prompt,
@@ -127,6 +139,12 @@ def _record(args: argparse.Namespace) -> dict:
                  selector=args.selector, decision=Path(args.decision) if args.decision else None,
                  policy=args.policy, loop=args.loop, repo_path=Path(args.repo),
                  at=args.at)  # fmt: skip
+    if repo is not None:
+        from opentine._promote import _now
+
+        row["addresses"] = _issue_addresses.record(repo, variant=row["variant"], run=args.run,
+                                                   issues=args.addresses, key=key,
+                                                   at=args.at or _now())  # fmt: skip
     return {"ok": True, **row}
 
 
@@ -222,6 +240,7 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
     "lineage": cmd_lineage,
     "trends": cmd_trends,
     "bom": cmd_bom,
+    **ISSUE_COMMANDS,
 }
 
 __all__ = ["COMMANDS", "SCHEMA", "add_lineage_parser", "cmd_lineage"]

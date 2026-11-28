@@ -100,6 +100,19 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.94: issue records, feedback and issue citations
+
+No object kind, wire format, vector family or `tine verify` code was added.
+Issue records, feedback and issue citations are attestations under the claim
+conventions `opentine.issue/1`, `opentine.feedback/1` and
+`opentine.lineage-addresses/1` (published as claim shapes in `docs/schemas`);
+the `opentine.lineage.variant` claim is unchanged. The trust bundle's `data`
+section gains the optional flag `issue_disjoint`; serve tokens gain the role
+`feedback` and the tenant route `POST feedback`. The `tine issue
+record|list|sweep` and `tine feedback add|import|list` verbs and `lineage record
+--addresses` add CLI surface only; `promote.eval-overlaps-issue`,
+`feedback.duplicate`, `feedback.role` and `feedback.self` are command-level codes.
+
 ## 0.93: evaluation-awareness probes and the reasoning-trace claim
 
 No object kind, wire format, vector family or `tine verify` code was added.

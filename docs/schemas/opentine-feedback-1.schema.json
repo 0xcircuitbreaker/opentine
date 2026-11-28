@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-feedback-1.schema.json",
+  "title": "opentine.feedback/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/ISSUES.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "run",
+    "rating",
+    "note",
+    "class",
+    "submitter",
+    "intake",
+    "signer",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.feedback/1"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^run:sha256:[0-9a-f]{64}$"
+    },
+    "rating": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "note": {
+      "type": "string"
+    },
+    "class": {
+      "enum": [
+        "end-user",
+        "operator",
+        "agent"
+      ]
+    },
+    "submitter": {
+      "type": "string"
+    },
+    "intake": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "grant",
+            "agent",
+            "tenant",
+            "intake_sha256",
+            "received_at"
+          ],
+          "properties": {
+            "grant": {
+              "type": "string"
+            },
+            "agent": {
+              "type": "string"
+            },
+            "tenant": {
+              "type": "string"
+            },
+            "intake_sha256": {
+              "type": "string"
+            },
+            "received_at": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "signer": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}

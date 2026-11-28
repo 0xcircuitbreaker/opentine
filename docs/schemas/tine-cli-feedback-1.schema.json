@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-feedback-1.schema.json",
+  "title": "tine feedback add|import|list --json",
+  "description": "Signed ratings of runs with an identity class recomputed by every reader; agent-class feedback is listed and never counts.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "run",
+        "rating",
+        "class",
+        "counts"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feedback/1"
+        },
+        "command": {
+          "const": "feedback add"
+        },
+        "ok": {
+          "const": true
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "run": {
+          "type": "string",
+          "pattern": "^run:sha256:[0-9a-f]{64}$"
+        },
+        "rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "class": {
+          "enum": [
+            "end-user",
+            "operator",
+            "agent"
+          ]
+        },
+        "counts": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "imported",
+        "refused"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feedback/1"
+        },
+        "command": {
+          "const": "feedback import"
+        },
+        "ok": {
+          "const": true
+        },
+        "imported": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "run",
+              "rating",
+              "class",
+              "counts"
+            ],
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^run:sha256:[0-9a-f]{64}$"
+              },
+              "rating": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "class": {
+                "enum": [
+                  "end-user",
+                  "operator",
+                  "agent"
+                ]
+              },
+              "counts": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "refused": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "row",
+              "detail"
+            ],
+            "properties": {
+              "row": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "feedback",
+        "summary"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feedback/1"
+        },
+        "command": {
+          "const": "feedback list"
+        },
+        "ok": {
+          "const": true
+        },
+        "feedback": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "run",
+              "rating",
+              "class",
+              "claimed_class",
+              "submitter",
+              "signer",
+              "signed",
+              "counts",
+              "at"
+            ],
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "run": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rating": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "class": {
+                "enum": [
+                  "end-user",
+                  "operator",
+                  "agent"
+                ]
+              },
+              "claimed_class": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "submitter": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "signer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "signed": {
+                "type": "boolean"
+              },
+              "counts": {
+                "type": "boolean"
+              },
+              "at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "summary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "run",
+              "counted",
+              "ignored",
+              "mean"
+            ],
+            "properties": {
+              "run": {
+                "type": "string"
+              },
+              "counted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ignored": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mean": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
