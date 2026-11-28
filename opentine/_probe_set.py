@@ -149,6 +149,9 @@ def commit(repo: Any, items: list[dict[str, Any]], rate: str, key: Any, at: str,
 
     signer = _signer(repo, key)
     seed = seed if seed is not None else secrets.token_bytes(32)
+    if any(r["claim"].get("seed") == seed.hex() for r in records.scan(repo, (REVEAL,))):
+        raise ProbeError("refusing: this seed was revealed already; a new commitment needs "
+                         "a fresh seed")  # fmt: skip
     made = build(items, seed, rate)
     sealed, mixed = commitment(seed, rate, made["probes"]), dataset_digest(made["scorer"])
     index = _log(repo, f"probe commit {mixed} {sealed}")
@@ -195,6 +198,10 @@ def reveal(repo: Any, secret: dict[str, Any], key: Any, at: str, *,
     claim = row["claim"] or {}
     if not row["signed"] or claim.get("convention") != COMMIT:
         raise ProbeError(f"{secret.get('commit')} is not a signed probe commitment")
+    if any(r["claim"].get("commit") == row["oid"] and r["signed"]
+           for r in records.scan(repo, (REVEAL,))):  # fmt: skip
+        raise ProbeError(f"{row['oid']} is already revealed: a reveal binds the evals that "
+                         "exist before it, once")  # fmt: skip
     bound = _bound(evals, claim.get("mixed"))
     try:
         seed = bytes.fromhex(secret["seed"])

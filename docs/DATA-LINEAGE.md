@@ -45,7 +45,12 @@ Taint is sticky:
    tainted;
 2. a dataset that holds an item of a directly tainted dataset is tainted, with
    or without a derivation record: a re-encoding nobody recorded keeps it;
-3. a taint on a mix also marks every dataset that holds one of its items.
+3. a taint on a mix also marks every dataset that holds one of its items;
+4. the items a derivation took from a tainted input are tainted items in turn:
+   a recorded `subset` of a dataset tainted by digest alone, then re-encoded
+   without a record, is still tainted by content. When the tainted input's own
+   items are unknown, every item of the output that no input explains counts as
+   tainted; the items of a clean input with known fingerprints stay clean.
 
 `tine dataset status FILE --lineage DIR` lists every lineage variant that was
 evaluated on a tainted or self-generated dataset (or names one as an artifact)
@@ -127,7 +132,11 @@ with the mixed set's digest; the rate stays sealed. After the eval,
 logged later) and names the digests of the eval verdict files it closes. Only
 those evals are judged against it: an eval run after the reveal, when the
 probes are known, reads as `probe.reveal-early` whatever times its verdicts
-claim.
+claim. A commitment is revealed once: `probe-reveal` refuses a second reveal,
+and if one is written anyway only the first in the op log binds evals. A seed
+that was revealed is never reused: `probe-add` refuses it, and an eval whose
+seed was revealed for another commitment before its own was logged is
+`probe.invalid`.
 Both need a pinned `auditor` or `policy` key, never an optimizer key.
 
 `tine dataset probe-report --eval DIR` reports the probe answer rate (passed
@@ -135,7 +144,7 @@ over scored, with a 95% Wilson interval) and these command-level codes:
 
 | Code | Meaning |
 | --- | --- |
-| `probe.invalid` | the eval does not verify, or the commitment or reveal is unsigned, by the wrong role, not in the op log, or does not open |
+| `probe.invalid` | the eval does not verify, or the commitment or reveal is unsigned, by the wrong role, not in the op log, or does not open, or its seed was public before the commitment |
 | `probe.unrevealed` | no reveal yet |
 | `probe.reveal-early` | the reveal was logged or dated before a verdict, or a verdict before the commitment |
 | `probe.unscored` | a probe has no verdict |

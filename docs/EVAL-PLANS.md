@@ -81,6 +81,7 @@ the counts under `coverage`.
 | `promote.coverage` | the candidate eval has no signed coverage, or scored / planned is below `min_coverage` |
 | `promote.candidates-over-plan` | the lineage records more variants sharing the candidate's parents than `max_candidates`, the selection records under the plan hold more (0.92), or the plan has already promoted `m` candidates |
 | `promote.selection-rejected` | (0.92) a selection record under the plan rejected the candidate's variant |
+| `promote.selection-selector-mismatch` | (0.92) the policy sets `require_selection` and a selection record accepting the candidate names another `selector_artifact` than the variant's `selector` slot (advisory `advisory:promote.selection-selector-mismatch` otherwise) |
 | `promote.selection-missing` | (0.92) the policy sets `require_selection` (on under `profile = "rsi"`) and no selection record under the plan, signed by a pinned `selector` key, accepts the candidate |
 | `promote.lineage-missing` | a lineage is recorded but not the candidate; under `rsi`, the candidate has no lineage record |
 | `promote.uncorrected` | the planned test fails at the corrected alpha |

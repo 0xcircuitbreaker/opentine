@@ -59,7 +59,7 @@ def _select(args: argparse.Namespace) -> dict:
     from opentine import _json_shallow
     from opentine._cli_errors import USAGE, error
     from opentine._lineage import read_folder
-    from opentine._lineage_selection import opened, record
+    from opentine._lineage_selection import in_log_order, opened, record
     from opentine._promote_selection import rule_changes
     from opentine._signing_keys import ed25519_private_from_file
 
@@ -80,6 +80,7 @@ def _select(args: argparse.Namespace) -> dict:
                  at=args.at)  # fmt: skip
     loop = args.loop
     mine = [r for r in opened(read_folder(_folder(args))) if r["claim"]["loop"] == loop]
+    mine = in_log_order(mine, Path(args.repo) / ".tine")
     advisories = [a for a in rule_changes(mine) if row["selection"][:12] in a["detail"]]
     return {"ok": True, **row, "plan_sha256": plan, "advisories": advisories}
 

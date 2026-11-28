@@ -7,7 +7,9 @@ so no item file is trusted. Findings (command-level codes):
 
 ``probe.invalid``     the eval does not verify, mixes datasets, or the commitment
                       or reveal is unsigned, by a key without a pinned auditor or
-                      policy role, not in the op log, or does not open;
+                      policy role, not in the op log, or does not open, or its
+                      seed was revealed for another commitment before this one was
+                      logged (only the first reveal in the op log binds evals);
 ``probe.unrevealed``  no reveal yet;
 ``probe.reveal-early`` the reveal does not name the eval (an eval run after the
                       reveal, whatever its verdicts claim), was logged or dated
@@ -67,6 +69,27 @@ def _role_ok(repo: Any, signer: Any) -> bool:
     return any(records.role_state(repo, signer, r) == "verified" for r in ps.ROLES)
 
 
+def _log_index(row: dict[str, Any]) -> int:
+    index = (row["claim"].get("log") or {}).get("index")
+    return index if type(index) is int else 1 << 62
+
+
+def _opens(repo: Any, c: dict[str, Any], r: dict[str, Any], entries: list[bytes]) -> bool:
+    """Whether the reveal *r* is signed by a pinned role, logged, and opens *c*."""
+    claim = r["claim"]
+    try:
+        seed = bytes.fromhex(claim["seed"])
+        opens = ps.commitment(seed, claim["rate"], claim["probes"]) == c["claim"][
+            "commitment"] and 1 <= claim["probes"] <= c["claim"]["items"]  # fmt: skip
+    except (KeyError, TypeError, ValueError):
+        return False
+    evals = claim.get("evals")
+    return bool(opens and r["signed"] and _role_ok(repo, r["signer"])
+                and isinstance(evals, list) and all(isinstance(e, str) for e in evals)
+                and _logged(entries, (claim.get("log") or {}).get("index"),
+                            ps.reveal_note(c["oid"], evals)))  # fmt: skip
+
+
 def evaluate(repo: Any, folder: Path) -> dict[str, Any]:
     """``{"dataset", "commit", "reveal", "probes", "scored", "passed", "rate", "interval",
     "findings"}`` for the eval in *folder*; ``commit`` is ``None`` with no commitment."""
@@ -109,23 +132,21 @@ def evaluate(repo: Any, folder: Path) -> dict[str, Any]:
                and r["claim"].get("commit") == c["oid"]]  # fmt: skip
     if not reveals:
         return bad("probe.unrevealed", f"the probe commitment {c['oid']} is not revealed yet")
-    r = reveals[0]
-    try:
-        seed = bytes.fromhex(r["claim"]["seed"])
-        opens = ps.commitment(seed, r["claim"]["rate"], r["claim"]["probes"]) == c["claim"][
-            "commitment"] and 1 <= r["claim"]["probes"] <= c["claim"]["items"]  # fmt: skip
-    except (KeyError, TypeError, ValueError):
-        opens = False
-    r_index, c_index = (r["claim"].get("log") or {}).get("index"), c["claim"]["log"]["index"]
-    if not (
-        opens
-        and r["signed"]
-        and _role_ok(repo, r["signer"])
-        and isinstance(r["claim"].get("evals"), list)
-        and all(isinstance(e, str) for e in r["claim"]["evals"])
-        and _logged(entries, r_index, ps.reveal_note(c["oid"], r["claim"]["evals"]))
-    ):
+    valid = sorted(
+        (r for r in reveals if _opens(repo, c, r, entries)),
+        key=lambda r: r["claim"]["log"]["index"],
+    )  # the first reveal binds
+    if not valid:
         return bad("probe.invalid", f"the reveal of {c['oid']} does not open it")
+    r = valid[0]
+    seed = bytes.fromhex(r["claim"]["seed"])
+    r_index, c_index = r["claim"]["log"]["index"], c["claim"]["log"]["index"]
+    if any(o["claim"]["convention"] == ps.REVEAL and o["claim"].get("seed") == r["claim"]["seed"]
+           and o["claim"].get("commit") != c["oid"] and _log_index(o) < c_index
+           and _logged(entries, _log_index(o), ps.reveal_note(str(o["claim"].get("commit")),
+                                                              o["claim"].get("evals") or []))
+           for o in scan):  # fmt: skip
+        return bad("probe.invalid", f"the seed of {c['oid']} was public before its commitment")
     out["reveal"] = r["oid"]
     times = [_time(row.get("created_at")) for row in rows]
     first, last = _time(c["claim"].get("at")), _time(r["claim"].get("at"))

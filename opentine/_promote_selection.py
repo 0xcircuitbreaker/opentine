@@ -18,10 +18,17 @@ Refusals (command-level codes):
 ``promote.selection-missing``    (``require_selection``; on under ``profile = "rsi"``)
                                  no selection record under the plan, signed by a
                                  pinned ``selector`` key that is not an optimizer
-                                 key, accepts the candidate's variant.
+                                 key, accepts the candidate's variant with the
+                                 variant's own selector slot;
+``promote.selection-selector-mismatch`` (``require_selection``; advisory otherwise)
+                                 a record accepting the candidate's variant names
+                                 another ``selector_artifact`` than the variant's
+                                 ``selector`` slot (either one absent counts).
 
 ``advisory:selection.rule-changed`` reports a loop whose stage thresholds,
-metrics, comparators or selector artifact changed between selection records; it
+metrics, comparators or selector artifact changed between consecutive selection
+records, in op log order (``tine lineage select --repo`` logs each record; the
+signer's ``signed_at`` orders nothing, and unlogged records follow, by id); it
 never blocks (owner decision D12).
 """
 
@@ -66,10 +73,11 @@ def rule_changes(records: list[dict[str, Any]]) -> list[dict[str, str]]:
     return out
 
 
-def _variants(files: dict[str, bytes], run: str) -> set[str]:
+def _variants(files: dict[str, bytes], run: str) -> dict[str, str | None]:
+    """``{variant: its selector slot}`` of the candidate run's signed variant records."""
     from opentine import _lineage
 
-    out = set()
+    out: dict[str, str | None] = {}
     for name, raw in files.items():
         if not name.startswith("variants/"):
             continue
@@ -79,7 +87,8 @@ def _variants(files: dict[str, bytes], run: str) -> set[str]:
             continue
         claim = doc.get("claim") if isinstance(doc, dict) else None
         if isinstance(claim, dict) and claim.get("mutation_run") == run and _lineage.signed(doc):
-            out.add(claim.get("variant"))
+            arts = claim.get("artifacts") if isinstance(claim.get("artifacts"), dict) else {}
+            out[claim.get("variant")] = arts.get("selector")
     return out
 
 
@@ -103,7 +112,7 @@ def check(policy: dict[str, Any], *, plan: dict[str, Any], candidate: str,
           lineage: Path | None, store: Path | None) -> tuple[int | None, list, list]:  # fmt: skip
     """``(selection count, refusals, advisories)`` for *candidate* under *plan*."""
     from opentine._lineage import read_folder
-    from opentine._lineage_selection import opened
+    from opentine._lineage_selection import in_log_order, opened
 
     folder = Path(lineage) if lineage is not None else None
     files = read_folder(folder) if folder is not None and folder.is_dir() else {}
@@ -119,15 +128,31 @@ def check(policy: dict[str, Any], *, plan: dict[str, Any], candidate: str,
         if cand["verdict"] == "rejected":
             out.append(refusal("promote.selection-rejected", f"selection {row['id'][:12]} "
                                f"rejected {cand['variant']}: {cand['reason']}"))  # fmt: skip
-    if policy.get("require_selection"):
+    strict, advisories, matched = bool(policy.get("require_selection")), [], []
+    for row, cand in verdicts:
+        used, slot = row["claim"]["selector_artifact"], mine[cand["variant"]]
+        if cand["verdict"] != "accepted":
+            continue
+        if used == slot:
+            matched.append(row)
+            continue
+        detail = (f"selection {row['id'][:12]} ran selector artifact {used}; variant "
+                  f"{cand['variant']} records selector {slot}")  # fmt: skip
+        if strict:
+            out.append(refusal("promote.selection-selector-mismatch", detail))
+        else:
+            advisories.append({"code": "advisory:promote.selection-selector-mismatch",
+                               "detail": detail})  # fmt: skip
+    if strict:
         from opentine._key_roles_pin import granting
 
         keys, why = granting(store, "selector")
-        if not any(c["verdict"] == "accepted" and r["signer"] in keys for r, c in verdicts):
+        if not any(r["signer"] in keys for r in matched):
             why = f"no selection record under the plan accepts the candidate ({why})"
             out.append(refusal("promote.selection-missing", why))
     loops = {r["claim"]["loop"] for r in records}
-    advisories = rule_changes([r for r in opened(files) if r["claim"]["loop"] in loops])
+    mine_loops = [r for r in opened(files) if r["claim"]["loop"] in loops]
+    advisories += rule_changes(in_log_order(mine_loops, store))
     return found, out, advisories
 
 

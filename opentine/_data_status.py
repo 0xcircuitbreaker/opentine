@@ -60,6 +60,22 @@ def _direct(g: dict[str, Any], digest: str, derivs: list[dict[str, Any]]) -> lis
     return sorted(set(why))
 
 
+def _tainted_items(
+    n: str,
+    ins: set[str],
+    prints: dict[str, set[str]],
+    tfps: dict[str, set[str]],
+    out: dict[str, Any],
+) -> set[str]:
+    """The items of *n* that came from a tainted input: those the input's tainted items
+    name, and, when a tainted input's items are unknown, every item no input explains."""
+    bad = {i for i in ins if out[i]["taint"]}
+    found = prints[n] & set().union(*(tfps.get(i, set()) for i in bad))
+    if any(not prints[i] for i in bad):
+        found |= prints[n] - set().union(*(prints[i] for i in ins))
+    return found
+
+
 def closure(g: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """``{digest: {"taint": [...], "self_generated": [run], "via": [...]}}`` to a fixpoint."""
     by_out: dict[str, list[dict[str, Any]]] = {}
@@ -81,22 +97,24 @@ def closure(g: dict[str, Any]) -> dict[str, dict[str, Any]]:
         if runs:
             gen[n] = runs
             out[n]["self_generated"] |= runs
-    owners: dict[str, set[str]] = {}
-    for n in origin_taint | set(gen):
-        for fp in prints[n]:
-            owners.setdefault(fp, set()).add(n)
-    for n in names:  # content: holding an item of a directly tainted or generated dataset
-        for src in {o for fp in prints[n] for o in owners.get(fp, ()) if o != n}:
-            if src in origin_taint:
-                out[n]["taint"].add(f"content of tainted {src}")
-            if src in gen:
-                out[n]["self_generated"] |= gen[src]
-                out[n]["via"].add(f"content of {src}")
+    tfps = {n: set(prints[n]) for n in origin_taint}  # fingerprints of tainted items
+    for n in names:  # content: holding an item of a generated dataset
+        srcs = {o for o in gen if o != n and prints[n] & prints[o]}
+        for src in srcs:
+            out[n]["self_generated"] |= gen[src]
+            out[n]["via"].add(f"content of {src}")
     changed = True
-    while changed:  # derivation inputs, to a fixpoint (monotone, so it ends)
+    while changed:  # content and derivation inputs, to a fixpoint (monotone, so it ends)
         changed = False
+        for n in names:
+            for src in sorted(o for o, fps in tfps.items() if o != n and prints[n] & fps):
+                why = f"content of tainted {src}"
+                if why not in out[n]["taint"]:
+                    out[n]["taint"].add(why)
+                    changed = True
         for n, ds in by_out.items():
-            for i in {i for d in ds for i in d["inputs"]}:
+            ins = {i for d in ds for i in d["inputs"]}
+            for i in ins:
                 m, src = out[n], out[i]
                 add_t = {f"input {i}"} if src["taint"] and f"input {i}" not in m["taint"] else set()
                 add_g = src["self_generated"] - m["self_generated"]
@@ -105,6 +123,10 @@ def closure(g: dict[str, Any]) -> dict[str, dict[str, Any]]:
                     m["self_generated"] |= add_g
                     m["via"] |= {f"input {i}"} if add_g else set()
                     changed = True
+            new = _tainted_items(n, ins, prints, tfps, out) - tfps.get(n, set())
+            if new:
+                tfps.setdefault(n, set()).update(new)
+                changed = True
     return {n: {k: sorted(v) for k, v in m.items()} for n, m in out.items()}
 
 

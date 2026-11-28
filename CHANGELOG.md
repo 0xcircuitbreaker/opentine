@@ -30,6 +30,12 @@
   recorded count, so a later record repeating its root with a smaller count
   does not lower m; bisect leaves a variant unscored (`no-metric`) when any
   verdict's score is not a finite number instead of skipping or failing on it.
+- Review: a selection record's `selector_artifact` is checked against the
+  accepted variant's `selector` slot (`promote.selection-selector-mismatch`,
+  refusing under `require_selection`, advisory otherwise; a mismatched record
+  does not satisfy `promote.selection-missing`); `advisory:selection.rule-changed`
+  orders a loop's records by op log position (`lineage select --repo` logs
+  each), not by the signer's own `signed_at`.
 
 - Dataset taint sources: `tine dataset taint --run|--dataset|--external`
   signs an `opentine.dataset-taint/1` on a run, a dataset digest or an
@@ -60,6 +66,11 @@
   reveal names the evals it closes (`--eval`, by verdict-file digest), so an
   eval run after the reveal cannot backdate itself into the window; a
   `--dataset FILE` taint carries item fingerprints for content matching.
+- Review: items a derivation took from a tainted input are tainted items, so a
+  recorded subset of a dataset tainted by digest alone stays tainted through an
+  unrecorded re-encoding; a probe commitment is revealed once (only the first
+  reveal in the op log binds evals) and a revealed seed cannot be committed
+  again (`probe.invalid` if it was).
 - RL segments: `tine ingest seal --reward-fn --verifier --env-conditions`
   records the reward function, verifier and environment conditions digests in
   the segment, sealed with its Merkle root in the op log note.

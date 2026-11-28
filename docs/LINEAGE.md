@@ -272,9 +272,12 @@ the claim shape `opentine-lineage-selection-1`), filed as
 The candidates file is read through the shallow JSON reader and must hold
 `candidates` and optionally `stages` and `rejects_segment`. A key the pinned
 trust bundle names as `optimizer` may not sign a selection. When the stages or
-the selector artifact of a loop change between two of its records, `select`
+the selector artifact of a loop change between two consecutive records, `select`
 and `promote --plan` report `advisory:selection.rule-changed`; it does not
-block (owner decision D12).
+block (owner decision D12). Records are ordered by their position in the op log
+(`select --repo` logs `lineage select ID` when it files a record), never by the
+signer's own `signed_at`, so a backdated record cannot reorder the change;
+records the op log does not hold follow, by id.
 
 `tine promote --plan` counts every candidate in the intact selection records
 that cite the plan, accepted and rejected, plus each distinct rejects
@@ -285,7 +288,12 @@ m. The refusals are `promote.candidates-over-plan`, `promote.selection-rejected`
 (a record under the plan rejected the candidate) and, with `require_selection`
 (on under `profile = "rsi"`), `promote.selection-missing`: no record under the
 plan, signed by a pinned `selector` key that is not an optimizer key, accepts
-the candidate. These are command-level codes.
+the candidate with the variant's own selector slot. A record accepting the
+candidate whose `selector_artifact` is not the variant's `selector` slot (or
+names one where the other is absent) is refused as
+`promote.selection-selector-mismatch` under `require_selection` and reported as
+`advisory:promote.selection-selector-mismatch` otherwise. These are
+command-level codes.
 
 ## Bisect (0.92)
 

@@ -120,6 +120,46 @@ def check_claim(claim: Any) -> dict[str, Any]:
     return claim
 
 
+def log_note(ident: str) -> str:
+    return f"lineage select {ident}"
+
+
+def log(base: Path, ident: str) -> int:
+    """Log the record in the op log: its position orders it, not its claimed time."""
+    from opentine.repository import _oplog
+
+    entry = _oplog._Op("tine lineage select", None)
+    entry.note = log_note(ident)
+    return _oplog.record(base, entry, [])
+
+
+def positions(base: Path | None) -> dict[str, int]:
+    """``{selection id: op log index}`` of the logged records (none without a log)."""
+    from opentine import _json_shallow
+    from opentine.repository import _oplog, _tlog_note
+
+    try:
+        entries = _tlog_note.verify_log(_oplog.log_root(Path(base)), _oplog.ORIGIN)
+    except Exception:  # noqa: BLE001 - no or no readable op log: nothing is ordered by it
+        return {}
+    out: dict[str, int] = {}
+    for index, raw in enumerate(entries):
+        try:
+            note = _json_shallow.loads(raw.decode("utf-8")).get("note")
+        except (UnicodeDecodeError, ValueError, RecursionError, AttributeError):
+            continue
+        if isinstance(note, str) and note.startswith("lineage select "):
+            out.setdefault(note.removeprefix("lineage select "), index)
+    return out
+
+
+def in_log_order(rows: list[dict[str, Any]], base: Path | None) -> list[dict[str, Any]]:
+    """*rows* by op log position; records the log does not hold follow, by id.
+    The signer's ``signed_at`` is a claim and orders nothing."""
+    where = positions(base) if base is not None else {}
+    return sorted(rows, key=lambda r: (where.get(r["id"], 1 << 62), r["id"]))
+
+
 def selection_id(claim: dict[str, Any]) -> str:
     return hashlib.sha256(canonical_json(claim)).hexdigest()
 
@@ -156,6 +196,8 @@ def record(key: Any, *, run: str, body: dict[str, Any], store: Path, parents: li
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.is_file():
         path.write_bytes((json.dumps(signed_doc, indent=2, sort_keys=True) + "\n").encode())
+        if repo_path is not None and (Path(repo_path) / ".tine").is_dir():
+            log(Path(repo_path) / ".tine", ident)
     rejected = sum(1 for c in claim["candidates"] if c["verdict"] == "rejected")
     segment = claim["rejects_segment"]
     return {"selection": ident, "record": path.as_posix(),
@@ -164,7 +206,8 @@ def record(key: Any, *, run: str, body: dict[str, Any], store: Path, parents: li
 
 
 def opened(files: dict[str, bytes]) -> list[dict[str, Any]]:
-    """Every intact selection record: ``{id, signer, signed_at, claim}``, in signing order.
+    """Every intact selection record: ``{id, signer, signed_at, claim}``, by id
+    (:func:`in_log_order` orders them).
 
     A record that does not parse, verify, or follow the convention, or is filed
     under another name than its claim's digest, is left out.
@@ -183,7 +226,8 @@ def opened(files: dict[str, bytes]) -> list[dict[str, Any]]:
         when = doc["signature"].get("signed_at", "")
         out.append({"id": selection_id(claim), "signer": doc["signer"], "signed_at": when,
                     "claim": claim})  # fmt: skip
-    return sorted(out, key=lambda r: (r["signed_at"], r["id"]))
+    return sorted(out, key=lambda r: r["id"])
 
 
-__all__ = ["CONVENTION", "SelectionError", "check_claim", "opened", "record", "selection_id"]
+__all__ = ["CONVENTION", "SelectionError", "check_claim", "in_log_order", "log", "log_note",
+           "opened", "positions", "record", "selection_id"]  # fmt: skip
