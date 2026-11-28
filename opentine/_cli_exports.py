@@ -36,7 +36,8 @@ def _signed(verb: argparse.ArgumentParser) -> None:
     verb.add_argument("--key", metavar="KEY", help="Ed25519 private key that signs the export")
     verb.add_argument("--output", metavar="PATH", help="Write the envelope here, not stdout")
     verb.add_argument("--force", action="store_true", help="Replace an existing --output")
-    verb.add_argument("--verify", metavar="FILE", help="Check this envelope instead of signing")
+    verb.add_argument("--verify", dest="verify_file", metavar="FILE",
+                      help="Check this envelope instead of signing")  # fmt: skip
 
 
 def add_exports_parser(subparsers: argparse._SubParsersAction) -> None:
@@ -59,7 +60,7 @@ def add_exports_parser(subparsers: argparse._SubParsersAction) -> None:
     for verb in (slsa, result, svr):
         _signed(verb)
     for verb in (result, svr):
-        verb.add_argument("--pin", action="append", default=[], metavar="FPR",
+        verb.add_argument("--pin", action="append", metavar="FPR",
                           help="With --verify: a trusted signer fingerprint")  # fmt: skip
     up = verbs.add_parser("upstream", help="Pin a grader/harness/scorer with upstream provenance")
     up.add_argument("--role", choices=("grader", "harness", "scorer"), help="What is pinned")
@@ -137,7 +138,7 @@ def _verify(args: argparse.Namespace, repo: Any, build: Callable) -> dict[str, A
     from opentine import _slsa_provenance as slsa
     from opentine._export_dsse import open_envelope, read_envelope, same_statement
 
-    envelope = read_envelope(args.verify)
+    envelope = read_envelope(args.verify_file)
     store = repo.path if repo is not None else None
     if args.exports_command == "slsa":
         return {"verified": True, **slsa.verify(envelope, store, build)}
@@ -206,9 +207,9 @@ def cmd_exports(args: argparse.Namespace) -> None:
             row = _upstream(args, repo)
         else:
             build = _builder(args, repo)
-            row = _verify(args, repo, build) if args.verify else _sign(args, repo, build)
+            row = _verify(args, repo, build) if args.verify_file else _sign(args, repo, build)
     except ExportError as exc:
-        code = VERIFICATION_FAILED if getattr(args, "verify", None) else 1
+        code = VERIFICATION_FAILED if getattr(args, "verify_file", None) else 1
         raise error(str(exc), code, prefix=f"{command}: ", extra={"reason": exc.code}) from exc
     except (PassphraseUnavailable, SignatureError, OSError, ValueError, KeyError) as exc:
         raise error(exc, prefix=f"{command}: ") from exc
@@ -220,7 +221,7 @@ def cmd_exports(args: argparse.Namespace) -> None:
                  f"{p['pin']['status'] if p['pin'] else 'unreadable'}" for p in row["pins"]] \
             if args.list else [f"pinned {row['pin']['role']} {row['pin']['name']}: "
                                f"{row['pin']['status']}", *row["advisories"]]  # fmt: skip
-    elif args.verify:
+    elif args.verify_file:
         lines = [f"verified: signed by {row['signer']}, statement recomputes"]
     elif "output" in row:
         lines = [f"wrote {row['predicate_type']} for {row['subject']['name']}: {row['output']}"]

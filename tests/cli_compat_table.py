@@ -9270,7 +9270,7 @@ ROWS: tuple[tuple, ...] = (
             "command": "exports",
             "exports_command": "slsa",
             "target": "V",
-            "verify": "f",
+            "verify_file": "f",
             "lineage": "L",
         },
     ),  # 0.95  # fmt: skip
@@ -9299,7 +9299,7 @@ ROWS: tuple[tuple, ...] = (
             "exports_command": "svr",
             "decision": "d.json",
             "eval": ["e"],
-            "verify": "f",
+            "verify_file": "f",
             "pin": ["F"],
         },
     ),  # 0.95  # fmt: skip
