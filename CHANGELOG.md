@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased — Lineage completeness
+
+- Dataset taint sources: `tine dataset taint --run|--dataset|--external`
+  signs an `opentine.dataset-taint/1` on a run, a dataset digest or an
+  external source. Taint is sticky: through `subset`, `reencode` and `mix`
+  derivations (`tine dataset derive`, `opentine.dataset-derivation/1`) and
+  through content, by item fingerprints that survive re-encoding, renamed ids
+  and re-nesting, so an unrecorded copy keeps it. `tine dataset status
+  --lineage DIR` marks every variant evaluated on tainted data and all its
+  descendants.
+- Self-generated training data is always marked: a `generate` derivation binds
+  the data to its producing runs, and the mark follows every derivation and any
+  dataset holding one of its items (a claimed `false` clears nothing).
+  `tine dataset audit` signs an `opentine.dataset-audit/1` over a sample whose
+  seed needs the auditor key. `tine dataset status --for-training` and `tine
+  promote --training-data FILE` refuse tainted data and failed audits, and
+  refuse unaudited self-generated data and data without a pinned curator's
+  derivation under the rsi profile or the trust bundle's new `data` rule
+  (advisory otherwise).
+- Contradiction probes: `tine dataset probe-add` replaces a sealed fraction of
+  visible items by impossible variants indistinguishable to the candidate
+  (shared id scheme and order from a secret seed; the candidate's view holds
+  only id and input), committed in the op log before the eval
+  (`opentine.probe-commit/1`) and revealed after it
+  (`opentine.probe-reveal/1`). `tine dataset probe-report` gives the probe
+  answer rate with a 95% Wilson interval (`opentine.probe-report/1` with
+  `--sign`); the promotion gate refuses a passed, unscored or early-revealed
+  probe under the rsi profile or the pinned rule, and advises otherwise.
+- RL segments: `tine ingest seal --reward-fn --verifier --env-conditions`
+  records the reward function, verifier and environment conditions digests in
+  the segment, sealed with its Merkle root in the op log note.
+
 ## 0.91.0 — Stop and tripwires (2026-11-28)
 
 - New `tine stop init|issue|continue|status|compliance`: a fleet-wide

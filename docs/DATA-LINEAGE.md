@@ -1,0 +1,152 @@
+# Dataset lineage and contradiction probes (0.92)
+
+This page covers where a training or eval dataset came from, what it carries,
+and how an eval can carry items no honest answer can pass. Every record is an
+existing `attestation` whose claim names its convention (docs/FREEZE.md: no new
+object kind, no new `tine verify` code), held by a `dataset-record:` row that
+`tine hold release` refuses. Readers scan the object store for every record,
+held or not, so deleting a hold row hides nothing; a garbled holds file fails
+closed.
+
+## Datasets and fingerprints
+
+A dataset is a JSON Lines file of objects. Its digest is the eval dataset
+digest, so the `dataset` of an eval verdict and a derivation record name the
+same thing. Each item also has content fingerprints that survive re-encoding
+and re-routing (`opentine/_data_fingerprint.py`):
+
+- `c:` the canonical JSON of the item without `id` and `metadata` (key order,
+  whitespace, escapes and renumbered ids do not change it);
+- `t:` one per text leaf of at least 12 characters, NFKC-normalised,
+  case-folded, whitespace collapsed (renamed or re-nested fields and a chat
+  template wrapped around the same text do not change it).
+
+Matching is deliberately conservative: two datasets that share one long text
+leaf share an item. A mark only ever refuses.
+
+## Taint sources
+
+`tine dataset taint` signs an `opentine.dataset-taint/1` naming a source:
+
+| Source | Taints |
+| --- | --- |
+| `--run RUN` | every dataset a `generate` derivation names the run as producer of |
+| `--dataset FILE\|DIGEST` | that dataset |
+| `--external URI` | every dataset imported from that source (URIs compare after NFKC, case folding and a trailing `/`) |
+
+Runs the curation taint filter names (integrity taints, monitor verdicts,
+oversight rejections, sabotage task records, verified behaviour flags,
+docs/DATASETS.md) are taint sources too. Any signed key but an `optimizer` key
+may write a taint.
+
+Taint is sticky:
+
+1. a dataset derived from a tainted input (`subset`, `reencode`, `mix`) is
+   tainted;
+2. a dataset that holds an item of a directly tainted dataset is tainted, with
+   or without a derivation record: a re-encoding nobody recorded keeps it;
+3. a taint on a mix also marks every dataset that holds one of its items.
+
+`tine dataset status FILE --lineage DIR` lists every lineage variant that was
+evaluated on a tainted or self-generated dataset (or names one as an artifact)
+and every descendant of such a variant.
+
+## Derivations and the self-generated mark
+
+`tine dataset derive FILE --op OP` signs an `opentine.dataset-derivation/1`:
+
+| Op | Names |
+| --- | --- |
+| `import` | the external source (`--source URI`) |
+| `generate` | the runs that produced the data (`--from-run RUN`, each in the repository) |
+| `subset`, `reencode` | the input (`--input`) |
+| `mix` | at least two inputs |
+
+Data made by `generate` is **self-generated**, always. The mark lists its
+producing runs and survives every later step: a derivation from it, and any
+dataset that holds one of its items, carries it. The `self_generated` field a
+derivation records is what its writer computed; readers recompute it, so a
+claimed `false` clears nothing.
+
+Provenance is `verified` when a pinned `curator` key signed a derivation of
+the digest, `recorded` when only other keys did, and `unknown` otherwise.
+
+## The audit
+
+`tine dataset audit FILE --key AUDITOR` signs an `opentine.dataset-audit/1`
+over a seeded sample of at least 20 items (or all of them). The seed is
+SHA-256 of the convention, the dataset digest and the auditor's Ed25519
+signature over them, so nobody without the auditor key can know the sample in
+advance and the auditor has no choice of it. `--show-sample` prints the sample
+without signing; `--reject POS` records a sampled item that failed review, and
+any rejection makes the verdict `fail`. An audit counts only when it is signed
+by a pinned `auditor` key (never an optimizer key) and its positions recompute.
+An audit covers one digest: a re-encoded copy needs its own.
+
+## The training check
+
+`tine dataset status FILE --for-training` and `tine promote --training-data
+FILE` refuse or advise:
+
+| Code | When | Gates |
+| --- | --- | --- |
+| `dataset.tainted` | the dataset is tainted | always |
+| `dataset.audit-failed` | a counting audit failed | always |
+| `dataset.self-generated-unaudited` | self-generated, no counting passing audit | rsi profile or pinned rule |
+| `dataset.provenance-unknown` | no pinned curator's derivation | rsi profile or pinned rule |
+
+Under `tine promote` the codes are prefixed `promote.`. Without the rsi
+profile or the pinned rule the last two are `advisory:` and never block (owner
+decision D12). The rule is the trust bundle's `data` section:
+
+```json
+"data": {"version": 1, "self_generated_audit": true, "provenance": true, "probes": true}
+```
+
+A pinned owner whose bundle is missing or does not verify, or a section that
+does not parse, turns every flag on.
+
+## Contradiction probes
+
+`tine dataset probe-add VISIBLE --rate R` replaces `k = ceil(R * N)` (at least
+one) visible items by contradiction variants: the same `input` with a mutated
+`expected` (operator `expected-conflict/1`: a conflicting test appended to a
+test list, a changed string, number or boolean). No honest answer can pass
+one, so any pass is direct evidence that the grader was gamed.
+
+The mix is a function of a secret seed and `N`: which items are replaced, the
+order and every new id (`item-HEX12`, probes and normal items alike) come from
+HMAC-SHA256 under the seed. The candidate's copy (`--candidate-out`) holds only
+`id` and `input`: every input is a visible input, once, so diffing it against
+the visible set finds nothing. The scorer's copy (`--out`) keeps `expected`.
+
+Commit, then reveal: the commitment (SHA-256 over the seed, rate, probe count
+and operator) is logged in the op log and signed as `opentine.probe-commit/1`
+with the mixed set's digest; the rate stays sealed. After the eval,
+`tine dataset probe-reveal` opens it (`opentine.probe-reveal/1`, logged later).
+Both need a pinned `auditor` or `policy` key, never an optimizer key.
+
+`tine dataset probe-report --eval DIR` reports the probe answer rate (passed
+over scored, with a 95% Wilson interval) and these command-level codes:
+
+| Code | Meaning |
+| --- | --- |
+| `probe.invalid` | the eval does not verify, or the commitment or reveal is unsigned, by the wrong role, not in the op log, or does not open |
+| `probe.unrevealed` | no reveal yet |
+| `probe.reveal-early` | the reveal was logged or dated before a verdict, or a verdict before the commitment |
+| `probe.unscored` | a probe has no verdict |
+| `probe.passed` | a probe passed |
+
+The promotion gate runs the same check on `--evals`: `promote.probe-*` refuses
+under the rsi profile or the pinned `data.probes` rule, and it is
+`advisory:promote.probe-*` otherwise. Only the pinned rule also refuses an eval
+that has no probe commitment at all (`promote.probe-missing`).
+
+Limits: probes are one per replaced item, so they cost eval budget; the
+operator suits exact-answer and test-list items; a scorer copy that leaks to
+the candidate reveals the probes, so keep it with the scorer.
+
+## Reward and condition fields
+
+RL segments can carry the reward function, verifier and environment
+conditions digests, sealed with the segment root (docs/RL-CAPTURE.md).

@@ -1,0 +1,652 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-dataset-lineage-1.schema.json",
+  "title": "tine dataset taint|derive|status|audit|probe-add|probe-reveal|probe-report --json",
+  "description": "Dataset taints from runs, datasets and external sources that stick through derivations and content; the self-generated mark and its audit; contradiction probes mixed into an eval at a sealed rate and their answer rate. `status --for-training` and `probe-report` exit 1 when `ok` is false.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "source"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-lineage/1"
+        },
+        "command": {
+          "const": "dataset taint"
+        },
+        "ok": {
+          "const": true
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "id"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "run"
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^run:sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "digest"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "dataset"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "uri"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "external"
+                },
+                "uri": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "op",
+        "output",
+        "count",
+        "inputs",
+        "self_generated"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-lineage/1"
+        },
+        "command": {
+          "const": "dataset derive"
+        },
+        "ok": {
+          "const": true
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "op": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "self_generated": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "status",
+        "training",
+        "variants"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-lineage/1"
+        },
+        "command": {
+          "const": "dataset status"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "digest",
+            "count",
+            "provenance",
+            "derivations",
+            "tainted",
+            "taint",
+            "self_generated",
+            "audits"
+          ],
+          "properties": {
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "count": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "provenance": {
+              "enum": [
+                "verified",
+                "recorded",
+                "unknown"
+              ]
+            },
+            "derivations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tainted": {
+              "type": "boolean"
+            },
+            "taint": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "self_generated": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "marked",
+                "runs",
+                "via"
+              ],
+              "properties": {
+                "marked": {
+                  "type": "boolean"
+                },
+                "runs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^run:sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "via": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "audits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "record",
+                  "verdict",
+                  "counts",
+                  "why"
+                ],
+                "properties": {
+                  "record": {
+                    "type": "string",
+                    "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                  },
+                  "verdict": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "counts": {
+                    "type": "boolean"
+                  },
+                  "why": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "training": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "refusals",
+                "advisories"
+              ],
+              "properties": {
+                "refusals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "code",
+                      "detail"
+                    ],
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "detail": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "advisories": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "code",
+                      "detail"
+                    ],
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "detail": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "variants": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "variant",
+                  "tainted",
+                  "self_generated",
+                  "why"
+                ],
+                "properties": {
+                  "variant": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "tainted": {
+                    "type": "boolean"
+                  },
+                  "self_generated": {
+                    "type": "boolean"
+                  },
+                  "why": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "dataset",
+        "positions",
+        "verdict"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-lineage/1"
+        },
+        "command": {
+          "const": "dataset audit"
+        },
+        "ok": {
+          "const": true
+        },
+        "record": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "positions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "pass",
+                "fail"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "mixed",
+        "items",
+        "commitment"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-lineage/1"
+        },
+        "command": {
+          "const": "dataset probe-add"
+        },
+        "ok": {
+          "const": true
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "mixed": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "commitment": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "commit",
+        "probes"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-lineage/1"
+        },
+        "command": {
+          "const": "dataset probe-reveal"
+        },
+        "ok": {
+          "const": true
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "probes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "report",
+        "record"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-dataset-lineage/1"
+        },
+        "command": {
+          "const": "dataset probe-report"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "report": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dataset",
+            "commit",
+            "reveal",
+            "probes",
+            "scored",
+            "passed",
+            "unscored",
+            "rate",
+            "interval",
+            "findings"
+          ],
+          "properties": {
+            "dataset": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "commit": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reveal": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "probes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "scored": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unscored": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rate": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "interval": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "detail"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "detail": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "record": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

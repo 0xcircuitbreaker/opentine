@@ -100,6 +100,21 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.92: dataset lineage and contradiction probes
+
+No object kind, wire format, vector family or `tine verify` code was added.
+Dataset taints, derivations and audits, and probe commitments, reveals and
+reports are attestations under the claim conventions
+`opentine.dataset-taint/1`, `opentine.dataset-derivation/1`,
+`opentine.dataset-audit/1`, `opentine.probe-commit/1`,
+`opentine.probe-reveal/1` and `opentine.probe-report/1` (published as claim
+shapes in `docs/schemas`). `opentine.ingest-segment/1` gains the optional
+`conditions` claim field. The trust bundle gains the optional section `data`.
+The `tine dataset taint|derive|status|audit|probe-add|probe-reveal|probe-report`
+verbs, `tine ingest seal --reward-fn|--verifier|--env-conditions` and `tine
+promote --training-data` add CLI surface only; `dataset.*`, `probe.*` and
+`promote.probe-*`/`promote.dataset.*` are command-level codes.
+
 ## 0.91: tripwires and custody quorum
 
 No object kind, wire format, vector family or `tine verify` code was added.

@@ -48,6 +48,9 @@ def add_signed_promote_args(p: Any) -> None:
     p.add_argument("--reveal", metavar="FILE", help="The plan's seed reveal (tine eval reveal)")
     p.add_argument("--lineage", metavar="DIR",
                    help="Lineage folder that counts candidates (REPO/.tine/lineage)")  # fmt: skip
+    p.add_argument("--training-data", action="append", default=[], metavar="FILE",
+                   help="A dataset the candidate was trained on: checked for taint, the "
+                   "self-generated audit and provenance (0.92); repeatable")  # fmt: skip
     p.add_argument("--state", metavar="DIR", help="Label state (default REPO/.tine/promotion)")
     p.add_argument("--out", metavar="DIR", help="Where decisions go (a FILE for --approve)")
     p.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
@@ -111,7 +114,13 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
         budget=args.admission_budget,
     ):  # fmt: skip
         raise PromotionRefused(not_admitted)  # before the gate can move the label
-    return promotion.promote(key, policy, args.target, args.baseline,
+    from opentine._promote_data import training_findings
+
+    trained, advice = training_findings(policy, Path(args.repo),
+                                        [Path(p) for p in args.training_data])  # fmt: skip
+    if trained:
+        raise PromotionRefused(trained)  # 0.92: tainted or unaudited training data
+    result = promotion.promote(key, policy, args.target, args.baseline,
                              baseline=Path(args.baseline_evals), evals=Path(args.evals),
                              holdout=holdout, approvals=[Path(a) for a in args.approval],
                              spent=args.spent, repo_path=Path(args.repo),
@@ -120,6 +129,8 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
                              sealed_holdouts=[Path(d) for d in args.sealed_holdout],
                              canary_lengths=Path(args.canary_lengths) if args.canary_lengths
                              else None, **_plan_args(args))  # fmt: skip
+    result["advisories"] = result.get("advisories", []) + advice
+    return result
 
 
 def _plan_args(args: argparse.Namespace) -> dict[str, Path | None]:

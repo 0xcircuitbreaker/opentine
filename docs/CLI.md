@@ -2242,7 +2242,7 @@ convention `opentine.budget-ledger/1`. See docs/BUDGETS.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine ingest seal --stream NAME --key KEY [--through BATCH] [--repo PATH]` | Seals the batches since the last segment into one segment (`opentine.ingest-segment/1`): an RFC 6962 Merkle root over the episodes, logged in the op log first, signed by a pinned `runner` key (never an optimizer key) |
+| `tine ingest seal --stream NAME --key KEY [--through BATCH] [--reward-fn FILE\|DIGEST] [--verifier FILE\|DIGEST] [--env-conditions FILE\|DIGEST] [--repo PATH]` | Seals the batches since the last segment into one segment (`opentine.ingest-segment/1`): an RFC 6962 Merkle root over the episodes, logged in the op log first, signed by a pinned `runner` key (never an optimizer key); the optional conditions (0.92) are sealed with the root |
 | `tine ingest audit SEGMENT --key KEY [--confidence C] [--max-bad P] [--checkpoint FILE] [--episodes FILE] [--repo PATH]` | Samples the segment for the stated guarantee (exact hypergeometric size), seeded from the op log tree after the seal; checks each sampled episode by inclusion proof and signs the verdict (`opentine.ingest-audit/1`, a pinned `auditor` key); exits 1 when the verdict is `fail` |
 | `tine ingest prove SEGMENT --index I [--repo PATH]` | Prints a self-contained RFC 9162 inclusion proof of one episode |
 | `tine ingest segments STREAM [--strict] [--repo PATH]` | Re-derives every segment and audit of a stream; exits 1 on a `fail:` finding |
@@ -2441,6 +2441,23 @@ The `dataset` verbs print `tine-cli-canary/1` and `scan` prints
 | `tine dataset materialize ID --out DATASET.jsonl --repo PATH` | Writes a `verified` version's members as eval items (prompt as `input`, last answer as `output`, the version and member content digest in `metadata`) for `tine eval`, `tine dataset show` and `tine dataset seal`; refuses an unverified version (fail closed) and leaves out runs withdrawn since curation |
 
 They print `tine-cli-dataset-curate/1` with `--json`. See docs/DATASETS.md.
+## Dataset lineage and contradiction probes (0.92)
+
+| Command | What it does |
+| --- | --- |
+| `tine dataset taint (--run RUN \| --dataset FILE\|DIGEST \| --external URI) --reason TEXT --key KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.dataset-taint/1` on a run, a dataset or an external source (any key but an optimizer key; a taint only refuses) |
+| `tine dataset derive FILE --op import\|generate\|subset\|reencode\|mix [--input FILE\|DIGEST]... [--from-run RUN]... [--source URI] --key KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.dataset-derivation/1`: the dataset's digest, item fingerprints, inputs, producing runs (generate) or external source (import), and the computed self-generated mark |
+| `tine dataset status FILE [--for-training] [--policy P] [--lineage DIR] --repo PATH` | Reports the dataset's taint (sticky through derivations and content), self-generated mark, audits and provenance; `--for-training` exits 1 when training on it is refused; `--lineage` lists the marked variants and their descendants |
+| `tine dataset audit FILE --key KEY [--size N] [--show-sample] [--reject POS]... [--at TIME] --repo PATH` | Signs an `opentine.dataset-audit/1` over the seeded sample (at least 20 items) of a dataset; the seed needs the auditor key; `--show-sample` lists it and signs nothing |
+| `tine dataset probe-add VISIBLE --rate R --out MIXED --candidate-out VIEW --secret FILE --key KEY [--at TIME] --repo PATH` | Replaces `ceil(R * N)` visible items by contradiction variants, writes the scorer's copy and the candidate's view (id and input only) and logs and signs an `opentine.probe-commit/1` that seals the seed and rate |
+| `tine dataset probe-reveal --secret FILE --key KEY [--at TIME] --repo PATH` | Opens the commitment after the eval (`opentine.probe-reveal/1`, logged after the commit) |
+| `tine dataset probe-report --eval DIR [--sign --key KEY] [--at TIME] --repo PATH` | The probe answer rate of an eval with a 95% Wilson interval; exits 1 on `probe.passed`, `probe.unscored`, `probe.reveal-early`, `probe.unrevealed` or `probe.invalid`; `--sign` holds an `opentine.probe-report/1` |
+
+They print `tine-cli-dataset-lineage/1` with `--json`. `tine promote
+--training-data FILE` (repeatable) runs the training check before the label
+moves, and the promotion gate runs the probe check on `--evals`. See
+docs/DATA-LINEAGE.md.
+
 ## Contributing runs to an open dataset (0.75)
 
 | Command | What it does |
