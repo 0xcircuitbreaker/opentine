@@ -6,6 +6,10 @@
   the proxy, the recorder or a witness server was already listening on, so a
   local process could share or hijack its traffic. These servers now bind with
   `SO_EXCLUSIVEADDRUSE` on Windows. Test servers are now closed after use.
+- A mirror fetch stopped at its size limit now waits until the kill has
+  actually ended every process git started (such as the one writing the
+  pack), not just git itself; under load a pack writer could still be running
+  when the fetch reported the mirror removed.
 
 ## 0.91.0 — Stop and tripwires (2026-11-28)
 
