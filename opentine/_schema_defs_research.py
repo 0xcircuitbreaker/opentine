@@ -1,8 +1,7 @@
 """Schemas for the query, experiment, elicitation, sabotage, history-merge, budget,
 containment, weight custody, model-organism, interpretability, uplift, trends,
 transcript-analysis, ingest, scorer-isolation, eval-plan, tripwire, dataset-lineage,
-awareness, issue and ingest-rule areas.
-awareness, ingest-rule and SFT-export areas.
+awareness, issue, ingest-rule and SFT-export areas.
 
 Collected by :mod:`opentine._schemas`.
 """
