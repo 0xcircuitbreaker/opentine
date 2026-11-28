@@ -30,7 +30,7 @@ def add_token_parser(actions: Any) -> argparse.ArgumentParser:
     mint.add_argument("--label", default="", help="A note shown by list")
     mint.add_argument(
         "--role",
-        choices=("ingest", "verdict", "approve"),
+        choices=("ingest", "verdict", "approve", "feedback"),
         default=None,
         help="0.90: narrow the token to one role (implies write access)",
     )

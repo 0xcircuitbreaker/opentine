@@ -143,7 +143,7 @@ def promote(key: Any, policy: dict[str, Any], candidate: str, label: str, *, sta
                        policy=policy, advisories=evidence["advisories"])  # fmt: skip
     refusals += late(repo_path, candidate, label, record, evals)  # 0.61 memory, 0.64 oversight
     held, advised, skills = gates(policy, repo_path, candidate, record["current"], label, lineage,
-                                  {"baseline": baseline, "evals": evals})  # fmt: skip
+                                  {"baseline": baseline, "evals": evals}, holdout)  # fmt: skip
     refusals += held  # 0.87: EVOLVE-BLOCK region pins; 0.88: skill labels; 0.89: judges
     evidence["advisories"] += advised
     more, advice, plan_row = planned(policy, record, candidate, baseline, evals, holdout, plan,

@@ -280,6 +280,12 @@ the role does not list (the admin surface included) refuses the token. Revocatio
 apply on every request. Every audit row written for a scoped token carries its
 scope (`token_scope`: token id, access, refs, role, agent).
 
+New in 0.94: a `feedback` token (`--role feedback`) makes only `POST
+/v1/tenants/T/feedback` with `{run, rating, note}`: one end-user rating of a run
+the tenant holds, per token. A repeat answers `409` (`feedback.duplicate`) and
+any other token `403` (`feedback.role`); `tine feedback import` signs the stored
+rows (docs/ISSUES.md).
+
 ## Default output format
 
 ```
@@ -2387,9 +2393,28 @@ conflict toward the side that weakens a hold. `--json` prints
 | `tine lineage bisect GOOD BAD [--metric pass_rate\|score] [--tolerance D] [--promotion-policy TOML] [--dir DIR] --repo PATH` | (0.92) The first variant on the parent path from GOOD to BAD whose metric fell below GOOD's by more than D; exit 1 on `lineage-bisect.not-ancestor`, `gap` or `no-metric` (fail closed) |
 | `tine lineage diff --check FILE [OLD NEW] [--policy FILE]` / `tine lineage diff PATH... --tree` | (0.88) Verify a signed diff and recompute it from the trees (exit 1 on `lineage-diff.bad-signature` or `lineage-diff.mismatch`); without the trees `bound` is `unverified`, refused under an rsi `--policy` / print each path's tree digest |
 
+`lineage record --addresses ISSUE` (0.94, repeatable) also signs an
+`opentine.lineage-addresses/1` citation of each issue on the mutation run, after
+checking that each issue has a verified record (docs/ISSUES.md).
+
 `--json` prints `tine-cli-lineage/1`. Every subcommand but `record` refuses a
 lineage folder over `--max-files` (200000) or `--max-bytes` (1 GiB) before
 reading it. See docs/LINEAGE.md.
+
+## Issues and feedback (0.94)
+
+| Command | What it does |
+| --- | --- |
+| `tine issue record --title T (--run RUN... \| --cluster ID [--k N] [--seed S] [--backend M] \| --from-feedback [--max-rating N]) [--labeller-model NAME --labeller-digest D] --key KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.issue/1` record: the evidence runs, the cluster recipe digest and the labelling provenance; refuses an optimizer key and a repeated issue |
+| `tine issue list [--issue ID] --repo PATH` | Every issue record and its verification |
+| `tine issue sweep --every SECONDS [--now TIME] [--min-size N] [--k N] [--seed S] [--backend M] [--labeller MODULE:ATTR] [--state FILE] --key KEY --repo PATH` | Scheduled clustering: when due at the injected instant, records one issue per cluster that holds a run no earlier sweep saw |
+| `tine feedback add RUN --rating 1..5 [--note T] --key KEY [--at TIME] --repo PATH` | Signs an `opentine.feedback/1` rating with the key's identity class (operator or agent); refuses a second rating of the run by the same key |
+| `tine feedback import --serve-root DIR [--tenant T] --key KEY [--at TIME] --repo PATH` | Signs the end-user rows a `tine serve` root holds, after checking each row's `feedback` token in its token store; the key is a pinned operator key |
+| `tine feedback list [--run RUN] --repo PATH` | Feedback with the recomputed class, whether it counts, and a per-run summary |
+
+They print `tine-cli-issue/1` and `tine-cli-feedback/1` with `--json`.
+`tine serve token mint --role feedback` mints the end-user token for `POST
+/v1/tenants/T/feedback`. See docs/ISSUES.md.
 
 ## Capability trends (0.72)
 

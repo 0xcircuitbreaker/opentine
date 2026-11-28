@@ -236,7 +236,12 @@ def test_the_scope_is_in_every_audit_row_of_a_token(app, tmp_path):
 
 
 def test_capabilities_http_mint_and_the_cli(app, tmp_path, monkeypatch, capsys):
-    assert app.service.capabilities()["scoped_tokens"]["roles"] == ["ingest", "verdict", "approve"]
+    assert app.service.capabilities()["scoped_tokens"]["roles"] == [
+        "ingest",
+        "verdict",
+        "approve",
+        "feedback",
+    ]
     body = {"access": "write", "refs": ["*"], "role": "approve", "agent": "a1"}
     minted = call(app, "POST", T + "/tokens", body)
     assert minted[0] == 201 and json.loads(minted[2])["role"] == "approve"

@@ -522,6 +522,8 @@ DRIVEN = (
         "tine-cli-dataset-lineage-1",
     ),
     (("dataset", "awareness-series", "--repo", "repo", "--json"), "tine-cli-dataset-awareness-1"),
+    (("issue", "list", "--repo", "repo", "--json"), "tine-cli-issue-1"),  # 0.94
+    (("feedback", "list", "--repo", "repo", "--json"), "tine-cli-feedback-1"),  # 0.94
     (("tripwire", "check", "--now-ms", "0", "--repo", "repo", "--json"), "tine-cli-tripwire-1"),
     (
         ("custody", "approvals", "--operation", "copy", "--digest", "sha256:" + "a" * 64)

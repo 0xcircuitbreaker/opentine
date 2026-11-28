@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-lineage-addresses-1.schema.json",
+  "title": "opentine.lineage-addresses/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/ISSUES.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "variant",
+    "issue",
+    "mutation_run",
+    "signer",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.lineage-addresses/1"
+    },
+    "variant": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "issue": {
+      "type": "string",
+      "pattern": "^iss-[0-9a-f]{16}$"
+    },
+    "mutation_run": {
+      "type": "string",
+      "pattern": "^run:sha256:[0-9a-f]{64}$"
+    },
+    "signer": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}

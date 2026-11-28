@@ -81,6 +81,26 @@
               "type": "null"
             }
           ]
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "issue",
+              "record"
+            ],
+            "properties": {
+              "issue": {
+                "type": "string",
+                "pattern": "^iss-[0-9a-f]{16}$"
+              },
+              "record": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },

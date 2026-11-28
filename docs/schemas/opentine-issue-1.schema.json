@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-issue-1.schema.json",
+  "title": "opentine.issue/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/ISSUES.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "issue",
+    "title",
+    "evidence",
+    "recipe",
+    "recipe_digest",
+    "labeller",
+    "fingerprints",
+    "source",
+    "recorder",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.issue/1"
+    },
+    "issue": {
+      "type": "string",
+      "pattern": "^iss-[0-9a-f]{16}$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^run:sha256:[0-9a-f]{64}$"
+      },
+      "minItems": 1
+    },
+    "recipe": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "corpus_digest",
+            "backend",
+            "k",
+            "seed",
+            "cluster"
+          ],
+          "properties": {
+            "corpus_digest": {
+              "type": "string"
+            },
+            "backend": {
+              "type": "object"
+            },
+            "k": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cluster": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recipe_digest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "labeller": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "model",
+            "digest",
+            "plugin"
+          ],
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "digest": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "plugin": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fingerprints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source": {
+      "enum": [
+        "runs",
+        "cluster",
+        "feedback",
+        "sweep"
+      ]
+    },
+    "recorder": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}

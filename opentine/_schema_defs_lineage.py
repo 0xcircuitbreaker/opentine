@@ -45,7 +45,10 @@ _RECORD = closed(["command", "schema", "ok", "variant", "record", "parents", "ev
                   "decision"], {
     **_HEAD, "command": {"const": "lineage record"}, "ok": {"const": True}, "variant": _SHA,
     "record": STR, "parents": _SHAS, "evals": {"type": "array", "items": _EVAL},
-    "decision": opt(closed(["sha256"], {"sha256": _HEX}))})  # fmt: skip
+    "decision": opt(closed(["sha256"], {"sha256": _HEX})),
+    "addresses": {"type": "array", "items": closed(["issue", "record"], {  # 0.94
+        "issue": {"type": "string", "pattern": "^iss-[0-9a-f]{16}$"},
+        "record": STR})}})  # fmt: skip
 _CHECK = closed(["command", "schema", "ok", "variant", "signers", "ancestors", "findings"], {
     **_HEAD, "command": {"const": "lineage check"}, "ok": BOOL, "variant": _SHA,
     "signers": _SIGNERS,

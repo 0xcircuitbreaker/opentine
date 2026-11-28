@@ -9011,4 +9011,95 @@ ROWS: tuple[tuple, ...] = (
         True,
         {"command": "promote", "training_data": ["t.jsonl"]},
     ),  # 0.92
+    (
+        "plain:lineage record --run R --key k --code-tree D --addresses I",
+        "plain",
+        ["lineage", "record", "--run", "R", "--key", "k", "--code-tree", "D", "--addresses", "I"],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {"command": "lineage", "lineage_command": "record", "addresses": ["I"]},
+    ),  # 0.94
+    (
+        "plain:issue record --title t --run R --key k",
+        "plain",
+        ["issue", "record", "--title", "t", "--run", "R", "--key", "k"],
+        "opentine._cli_issue:cmd_issue",
+        False,
+        {"command": "issue", "issue_command": "record", "title": "t", "run": ["R"], "key": "k"},
+    ),  # 0.94
+    (
+        "plain:issue record --title t --cluster C --k 2 --seed 3 --key k",
+        "plain",
+        [
+            "issue",
+            "record",
+            "--title",
+            "t",
+            "--cluster",
+            "C",
+            "--k",
+            "2",
+            "--seed",
+            "3",
+            "--key",
+            "k",
+        ],
+        "opentine._cli_issue:cmd_issue",
+        False,
+        {"command": "issue", "cluster": "C", "k": 2, "seed": 3},
+    ),  # 0.94
+    (
+        "plain:issue record --title t --from-feedback --max-rating 1 --key k",
+        "plain",
+        ["issue", "record", "--title", "t", "--from-feedback", "--max-rating", "1", "--key", "k"],
+        "opentine._cli_issue:cmd_issue",
+        False,
+        {"command": "issue", "from_feedback": True, "max_rating": 1},
+    ),  # 0.94
+    (
+        "plain:issue list --json",
+        "plain",
+        ["issue", "list", "--json"],
+        "opentine._cli_issue:cmd_issue",
+        False,
+        {"command": "issue", "issue_command": "list", "json": True},
+    ),  # 0.94
+    (
+        "plain:issue sweep --every 3600 --now T --key k --labeller m:f",
+        "plain",
+        ["issue", "sweep", "--every", "3600", "--now", "T", "--key", "k", "--labeller", "m:f"],
+        "opentine._cli_issue:cmd_issue",
+        False,
+        {
+            "command": "issue",
+            "issue_command": "sweep",
+            "every": 3600,
+            "now": "T",
+            "labeller": "m:f",
+        },
+    ),  # 0.94
+    (
+        "plain:feedback add R --rating 2 --key k",
+        "plain",
+        ["feedback", "add", "R", "--rating", "2", "--key", "k"],
+        "opentine._cli_issue:cmd_feedback",
+        False,
+        {"command": "feedback", "feedback_command": "add", "run": "R", "rating": 2},
+    ),  # 0.94
+    (
+        "plain:feedback import --serve-root d --tenant t --key k",
+        "plain",
+        ["feedback", "import", "--serve-root", "d", "--tenant", "t", "--key", "k"],
+        "opentine._cli_issue:cmd_feedback",
+        False,
+        {"command": "feedback", "feedback_command": "import", "serve_root": "d", "tenant": "t"},
+    ),  # 0.94
+    (
+        "plain:feedback list --run R --json",
+        "plain",
+        ["feedback", "list", "--run", "R", "--json"],
+        "opentine._cli_issue:cmd_feedback",
+        False,
+        {"command": "feedback", "feedback_command": "list", "run": "R"},
+    ),  # 0.94
 )
