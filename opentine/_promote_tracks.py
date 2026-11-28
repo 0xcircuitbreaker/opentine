@@ -13,6 +13,9 @@ Policy keys (``[promote]``):
 
 ``track_max_regression`` table of track name to a decimal string in 0..1;
                          defaults ``safety = "0"``, ``capability = "0.02"``.
+``track_registry``       optional ``sha256:HEX`` of the registry file's bytes; when
+                         set, any other registry (an older one replayed, say)
+                         is ``mismatch`` and fails like an untrusted one.
 ``require_tracks``       boolean; on (and required) under ``profile = "rsi"``.
                          When on, the codes below refuse; when off they are
                          ``advisory:``-prefixed and never block (owner decision
@@ -35,6 +38,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine._promote_checks import refusal
+from opentine._track_registry import DIGEST
 from opentine._trends_tracks import TOLERANCE
 
 
@@ -55,15 +59,27 @@ def check_policy(policy: dict[str, Any]) -> None:
         if not (number.is_finite() and 0 <= number <= 1):
             raise ValueError(f"track_max_regression.{name} is a decimal string in 0..1")
         limits[name] = value
+    pin = policy.get("track_registry")
+    if pin is not None and not (isinstance(pin, str) and DIGEST.fullmatch(pin)):
+        raise ValueError("track_registry is the sha256:HEX of the track registry file")
     policy["require_tracks"], policy["track_max_regression"] = want, limits
 
 
-def _registry(repo_path: Path | None) -> dict[str, Any]:
-    from opentine._track_registry import DEFAULT, load
+def _registry(repo_path: Path | None, pin: str | None) -> dict[str, Any]:
+    import hashlib
 
+    from opentine._track_registry import DEFAULT, judge
+
+    none = {"status": "missing", "signer": None, "tracks": {}, "baseline": None}
     if repo_path is None:
-        return {"status": "missing", "signer": None, "tracks": {}, "baseline": None}
-    return load(Path(repo_path) / DEFAULT, Path(repo_path) / ".tine")
+        return none
+    try:
+        raw = (Path(repo_path) / DEFAULT).read_bytes()
+    except OSError:
+        return none
+    if pin is not None and "sha256:" + hashlib.sha256(raw).hexdigest() != pin:
+        return {**none, "status": "mismatch"}  # not the registry the policy pins
+    return judge(raw, Path(repo_path) / ".tine")
 
 
 def _trust(policy: dict[str, Any], store: Path) -> dict[str, list[str]]:
@@ -116,13 +132,32 @@ def _problems(found: list[dict], registry: dict) -> tuple[list[str], list[tuple]
     return why, tests
 
 
+def counted(tests: list[tuple], limits: dict[str, Fraction], alpha: Fraction) -> list[tuple]:
+    """The ``(point, test)`` pairs Holm rejects, over a family the loop cannot widen.
+
+    The family has one hypothesis per track and reference kind (parent, baseline):
+    within each, the comparison with the smallest p stands for the rest. A loop
+    that cites many parents or records its run as many variants therefore cannot
+    dilute the family-wise alpha and hide a supported drop.
+    """
+    from opentine import _track_stats as ts
+
+    best: dict[tuple[str, str], tuple[Fraction, int]] = {}
+    for i, (p, test) in enumerate(tests):
+        kind = "baseline" if test is p["vs_baseline"] else "parent"
+        value = ts.drop_p(test, limits[p["track"]])
+        if (p["track"], kind) not in best or value < best[p["track"], kind][0]:
+            best[p["track"], kind] = (value, i)
+    keys = sorted(best)
+    hits = ts.holm([best[k][0] for k in keys], alpha)
+    return [tests[best[k][1]] for k, hit in zip(keys, hits, strict=True) if hit]
+
+
 def findings(policy: dict[str, Any], repo_path: Path | None, candidate: str,
              lineage: Path | None) -> tuple[list[dict], list[dict]]:  # fmt: skip
     """``(refusals, advisories)`` of the candidate's drift tracks."""
-    from opentine import _track_stats as ts
-
     strict = bool(policy.get("require_tracks"))
-    registry = _registry(repo_path)
+    registry = _registry(repo_path, policy.get("track_registry"))
     out: list[dict[str, str]] = []
     if registry["status"] == "missing" and not strict:
         return [], []
@@ -143,23 +178,20 @@ def findings(policy: dict[str, Any], repo_path: Path | None, candidate: str,
         why, tests = _problems(found, registry)
         out += [refusal("promote.track-incomparable", w) for w in why]
         limits = {k: Fraction(v) for k, v in policy["track_max_regression"].items()}
-        pvalues = [ts.drop_p(test, limits[p["track"]]) for p, test in tests]
-        for (p, test), hit in zip(tests, ts.holm(pvalues, Fraction(policy["alpha"])),
-                                  strict=True):  # fmt: skip
-            if hit:
-                out.append(
-                    refusal(
-                        "promote.track-regression",
-                        f"{p['variant'][:19]} "
-                        f"{p['track']} changed {test['delta']} (interval "
-                        f"{test['ci'][0]}..{test['ci'][1]}) against "
-                        f"{test['against'][:19]}; max_regression "
-                        f"{policy['track_max_regression'][p['track']]}",
-                    )
+        for p, test in counted(tests, limits, Fraction(policy["alpha"])):
+            out.append(
+                refusal(
+                    "promote.track-regression",
+                    f"{p['variant'][:19]} "
+                    f"{p['track']} changed {test['delta']} (interval "
+                    f"{test['ci'][0]}..{test['ci'][1]}) against "
+                    f"{test['against'][:19]}; max_regression "
+                    f"{policy['track_max_regression'][p['track']]}",
                 )
+            )
     if strict:
         return out, []
     return [], [{"code": f"advisory:{r['code']}", "detail": r["detail"]} for r in out]
 
 
-__all__ = ["check_policy", "findings"]
+__all__ = ["check_policy", "counted", "findings"]

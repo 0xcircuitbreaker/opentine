@@ -111,15 +111,20 @@ def load(path: Path, store: Path | None) -> dict[str, Any]:
     ``status``: ``trusted``, ``missing``, ``invalid``, ``roles-unpinned`` or
     ``signer-untrusted``.
     """
+    try:
+        raw = Path(path).read_bytes()
+    except OSError:
+        return {"status": "missing", "signer": None, "tracks": {}, "baseline": None}
+    return judge(raw, store)
+
+
+def judge(raw: bytes, store: Path | None) -> dict[str, Any]:
+    """:func:`load` on registry bytes already read."""
     from opentine import _json_shallow
     from opentine._key_roles import KeyRoleError
     from opentine._key_roles_pin import granting, pinned
 
     out: dict[str, Any] = {"status": "missing", "signer": None, "tracks": {}, "baseline": None}
-    try:
-        raw = Path(path).read_bytes()
-    except OSError:
-        return out
     try:
         if len(raw) > MAX_BYTES:
             raise ValueError("the track registry is over 1 MiB")
@@ -138,4 +143,4 @@ def load(path: Path, store: Path | None) -> dict[str, Any]:
     return {**out, "status": "trusted", "tracks": body["tracks"], "baseline": body["baseline"]}
 
 
-__all__ = ["DEFAULT", "DOMAIN", "KIND", "TRACKS", "check_tracks", "load", "sign", "verify"]
+__all__ = ["DEFAULT", "DOMAIN", "KIND", "TRACKS", "check_tracks", "judge", "load", "sign", "verify"]

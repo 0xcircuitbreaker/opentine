@@ -218,9 +218,15 @@ file the block is empty and nothing fails (advisory, D12).
 `safety = "0"`, `capability = "0.02"`) and `require_tracks` (boolean; on and
 required under `profile = "rsi"`) apply. Each of the candidate's track
 comparisons (parent and baseline) gets a one-sided bootstrap p for "the drop
-exceeds `max_regression`"; Holm's step-down over all of them at the policy
-`alpha` decides which count as `promote.track-regression`, so only a
-statistically supported drop refuses. With `require_tracks` an unusable
+exceeds `max_regression`". The family has one hypothesis per track and
+reference kind (parent, baseline), each taking the smallest p of its kind, so
+citing many parents or recording a run as many variants cannot widen it;
+Holm's step-down over that family at the policy `alpha` decides which count as
+`promote.track-regression`, so only a statistically supported drop refuses.
+The optional key `track_registry = "sha256:HEX"` pins the registry file's bytes:
+any other registry, such as an older one still validly signed, is `mismatch`
+and refuses like an untrusted one under `require_tracks`. Without the pin an
+older registry signed by a `policy` key is accepted. With `require_tracks` an unusable
 registry (`promote.track-registry`), an unrecorded candidate
 (`promote.track-unrecorded`) or any non-`ok` point or comparison
 (`promote.track-incomparable`) refuses: fail closed. Without it the same
