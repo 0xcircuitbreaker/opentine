@@ -16,7 +16,10 @@
 ``promote.coverage``          no signed coverage, or scored/planned below the floor;
 ``promote.candidates-over-plan`` the lineage records more sibling candidates than the
                               plan's ``max_candidates``, or the plan has already
-                              promoted that many (Holm never steps past ``m``);
+                              promoted that many (Holm never steps past ``m``); 0.92: or
+                              its selection records hold more
+                              (:mod:`opentine._promote_selection`, which also adds
+                              ``promote.selection-rejected`` and ``-missing``);
 ``promote.lineage-missing``  a lineage is recorded but not the candidate (or, under the
                               rsi profile, the candidate has no lineage record at all);
 ``promote.uncorrected``       the planned test fails at the corrected alpha;
@@ -181,7 +184,12 @@ def check(policy: dict[str, Any], *, candidate: str, history: list[dict[str, Any
                            f"candidates; the plan allows {claim['max_candidates']}"))  # fmt: skip
     if found == 0 or (found is None and policy.get("require_lineage")):
         out.append(refusal("promote.lineage-missing", "the lineage does not record the candidate"))
-    m = max(claim["max_candidates"], found or 0)
+    from opentine import _promote_selection as selection
+
+    chosen, held, advised = selection.check(policy, plan=plan, candidate=candidate,
+                                            lineage=lineage, store=store)  # fmt: skip
+    out += held  # 0.92: selection records, rejects included, count toward m
+    m = max(claim["max_candidates"], found or 0, chosen or 0)
     done = [h for h in history if h.get("action") == "promote"]
     rank = 1 + sum(1 for h in done if h.get("plan_sha256") == plan["sha256"])
     if rank > m:
@@ -189,7 +197,7 @@ def check(policy: dict[str, Any], *, candidate: str, history: list[dict[str, Any
                            f"of its {m} candidates"))  # fmt: skip
     alpha = corrected_alpha(claim["alpha"], claim["correction"], m, rank)
     if out:
-        return out, [], None
+        return out, advised, None
     row = analyse(rows_b, rows_c, claim, seed=seed, alpha=alpha, clusters=cov_c["clusters"])
     if not row["passed"]:
         out.append(refusal("promote.uncorrected", f"{claim['metric']} delta {row['delta']} "
@@ -197,12 +205,13 @@ def check(policy: dict[str, Any], *, candidate: str, history: list[dict[str, Any
                            f"{alpha} (m={m}, step {rank})"
                            + ("" if row["resolved"] else "; too few resamples")))  # fmt: skip
     evidence = {"plan_sha256": plan["sha256"], "plan_signer": plan["signer"], "seed": seed,
-                "candidates": m, "lineage_candidates": found, "step": rank,
+                "candidates": m, "lineage_candidates": found,
+                "selection_candidates": chosen, "step": rank,
                 "correction": claim["correction"], "alpha": claim["alpha"],
                 "corrected_alpha": alpha, "analysis": row,
                 "coverage": {k: cov_c[k] for k in ("planned", "scored", "skipped",
                                                    "errored")}}  # fmt: skip
-    return out, [], evidence
+    return out, advised, evidence
 
 
 def planned(policy: dict[str, Any], record: dict[str, Any], candidate: str, baseline: Path,

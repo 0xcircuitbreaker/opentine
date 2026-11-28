@@ -16,6 +16,7 @@ import pytest
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.plan_helpers import items, plan_sha, run, write_plan
 from tests.promote_helpers import AT, EVALER, PROMOTER, RUN_A, RUN_B, fingerprint, key
+from tests.selection_helpers import accept, variant_of
 from tests.test_086_promote_plan import Room, _codes, _plan_args
 
 pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")
@@ -27,6 +28,7 @@ def rsi_room(tmp_path, monkeypatch):
     from opentine._lineage import record
     from tests.key_roles_helpers import pin_roles
     from tests.regions_helpers import pin_regions, policy_role
+    from tests.selection_helpers import selector_role
 
     monkeypatch.setenv("XDG_CONFIG_HOME", (tmp_path / "config").as_posix())
     monkeypatch.delenv("OPENTINE_TRUST_OWNER", raising=False)
@@ -37,7 +39,7 @@ def rsi_room(tmp_path, monkeypatch):
     (store / "key-roles.toml").write_bytes(
         (
             f'version = 1\n[roles]\nscorer = ["{fingerprint(EVALER)}"]\n'
-            f'runner = ["{fingerprint(PROMOTER)}"]\n' + policy_role()
+            f'runner = ["{fingerprint(PROMOTER)}"]\n' + policy_role() + selector_role()
         ).encode()  # signs lineage
     )
     pin_roles(store)
@@ -53,6 +55,8 @@ def test_a_planned_candidate_promotes_with_its_analysis_signed(rsi_room, capsys,
     plan, reveal = write_plan(room.base, room.rows, epochs=3, reducer="pass^k",
                               cluster_key="family", max_candidates=3, correction=correction,
                               resamples=2000)  # fmt: skip
+    lineage = room.repo / ".tine" / "lineage"
+    accept(lineage, plan_sha(plan), [variant_of(lineage, RUN_B)])  # 0.92: rsi needs it
     shape = {"epochs": 3, "cluster_key": "family"}
     base = run(room.base / "base", room.rows, RUN_A, EPOCHS[0], **shape)
     cand = run(room.base / "cand", room.rows, RUN_B, EPOCHS[1], plan=plan, **shape)

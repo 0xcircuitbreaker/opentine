@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://opentine.com/schemas/tine-cli-lineage-1.schema.json",
-  "title": "tine lineage record|check|graph|why|archive|index --json",
-  "description": "The self-modification lineage of a self-improving agent loop. `record` names the variant id it signed (claim convention `opentine.lineage.variant`), the record file, its parents, justifying evals and cited decision. `check` walks the variant's ancestry over the lineage folder: `ancestors` in depth-first order, `findings` each a `lineage.*` code about one variant; `ok` only when there is none (exit 1 otherwise). `signers` is `pinned` when `.tine/key-roles.toml` or a promotion policy pins eval signers (an untrusted one is `lineage.signer-untrusted`) and `unpinned` otherwise: a warning that signers are proven, not trusted. `graph`, `why`, `archive` and `index` read the derived index `LINEAGE_FOLDER/index/lineage.sqlite` (rebuildable, never authoritative): `graph` lists variants and parent edges with `graph_sha256`, equal for equal graphs; `why` walks one variant to every ancestor and its evidence (evals, judges, dataset commitments, approvers, policies, decisions), reporting the index rows `visited`, and carries `check`'s `ok` and `findings` (exit 1 when not ok); `archive` summarises a population with non-linear parents; `index` builds it.",
+  "title": "tine lineage record|check|graph|why|archive|index|select|bisect --json",
+  "description": "The self-modification lineage of a self-improving agent loop. `record` names the variant id it signed (claim convention `opentine.lineage.variant`), the record file, its parents, justifying evals and cited decision. `check` walks the variant's ancestry over the lineage folder: `ancestors` in depth-first order, `findings` each a `lineage.*` code about one variant; `ok` only when there is none (exit 1 otherwise). `signers` is `pinned` when `.tine/key-roles.toml` or a promotion policy pins eval signers (an untrusted one is `lineage.signer-untrusted`) and `unpinned` otherwise: a warning that signers are proven, not trusted. `graph`, `why`, `archive` and `index` read the derived index `LINEAGE_FOLDER/index/lineage.sqlite` (rebuildable, never authoritative): `graph` lists variants and parent edges with `graph_sha256`, equal for equal graphs; `why` walks one variant to every ancestor and its evidence (evals, judges, dataset commitments, approvers, policies, decisions), reporting the index rows `visited`, and carries `check`'s `ok` and `findings` (exit 1 when not ok); `archive` summarises a population with non-linear parents; `index` builds it. `select` (0.92) names the selection record it signed (claim convention `opentine.lineage.selection`: every candidate considered, accepted and rejected, and the cascade stages) and any `advisory:selection.rule-changed`; `bisect` (0.92) names the first variant on the path from GOOD to BAD whose metric fell below GOOD's by more than `tolerance`, and is not `ok` (exit 1) when a record or eval on the path is missing.",
   "oneOf": [
     {
       "type": "object",
@@ -582,6 +582,206 @@
         },
         "path": {
           "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "selection",
+        "record",
+        "candidates",
+        "rejected",
+        "plan_sha256",
+        "advisories"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-lineage/1"
+        },
+        "command": {
+          "const": "lineage select"
+        },
+        "ok": {
+          "const": true
+        },
+        "selection": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "record": {
+          "type": "string"
+        },
+        "candidates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plan_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "advisories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "detail"
+            ],
+            "properties": {
+              "code": {
+                "const": "advisory:selection.rule-changed"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "good",
+        "bad",
+        "metric",
+        "tolerance",
+        "baseline",
+        "path",
+        "first_regressed",
+        "findings"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-lineage/1"
+        },
+        "command": {
+          "const": "lineage bisect"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "good": {
+          "type": "string"
+        },
+        "bad": {
+          "type": "string"
+        },
+        "metric": {
+          "enum": [
+            "pass_rate",
+            "score"
+          ]
+        },
+        "tolerance": {
+          "type": "string"
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "variant",
+              "value",
+              "regressed"
+            ],
+            "properties": {
+              "variant": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "regressed": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "first_regressed": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "variant",
+              "detail"
+            ],
+            "properties": {
+              "code": {
+                "enum": [
+                  "lineage-bisect.not-ancestor",
+                  "lineage-bisect.gap",
+                  "lineage-bisect.no-metric"
+                ]
+              },
+              "variant": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     }

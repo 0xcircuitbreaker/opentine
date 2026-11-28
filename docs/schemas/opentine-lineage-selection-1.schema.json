@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-lineage-selection-1.schema.json",
+  "title": "opentine.lineage.selection claim",
+  "description": "The claim of an attestation recording one selection step (0.92): every candidate considered, accepted and rejected with a reason and the cascade stage that dropped it, the stages' metrics and thresholds, the selector artifact, the eval plan it is under and, for bulk rejects, a Merkle root and count.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "selection_run",
+    "parents",
+    "generation",
+    "loop",
+    "plan_sha256",
+    "selector_artifact",
+    "stages",
+    "candidates",
+    "rejects_segment"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.lineage.selection"
+    },
+    "selection_run": {
+      "type": "string",
+      "pattern": "^run:sha256:[0-9a-f]{64}$"
+    },
+    "parents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "generation": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "loop": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "plan_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "selector_artifact": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "metric",
+          "comparator",
+          "threshold"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "comparator": {
+            "enum": [
+              ">=",
+              ">",
+              "<=",
+              "<"
+            ]
+          },
+          "threshold": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "variant",
+          "verdict",
+          "stage",
+          "reason"
+        ],
+        "properties": {
+          "variant": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "verdict": {
+            "enum": [
+              "accepted",
+              "rejected"
+            ]
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rejects_segment": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "root",
+            "count"
+          ],
+          "properties": {
+            "root": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}
