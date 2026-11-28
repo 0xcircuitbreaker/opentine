@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-incident-1.schema.json",
+  "title": "opentine.incident/1 claim",
+  "description": "The claim of an attestation recording an incident: a signed UTC discovered_at, severity, categories, linked evidence and the deadline profiles; a revision above 0 amends the previous one and repeats its discovered_at.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "incident",
+    "revision",
+    "discovered_at",
+    "recorded_at",
+    "severity",
+    "categories",
+    "summary",
+    "evidence",
+    "profiles",
+    "amends",
+    "previous_discovered_at",
+    "reason"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.incident/1"
+    },
+    "incident": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "discovered_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "recorded_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "critical-safety-incident",
+          "imminent-risk-of-death-or-serious-injury",
+          "critical-infrastructure-disruption",
+          "serious-cybersecurity-breach",
+          "death",
+          "serious-harm"
+        ]
+      }
+    },
+    "summary": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "amends": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "previous_discovered_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reason": {
+      "type": "string"
+    }
+  }
+}

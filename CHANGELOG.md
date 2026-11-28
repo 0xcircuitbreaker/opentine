@@ -30,6 +30,26 @@
 - The reference loop has a sample case (`examples/reference_loop/case.py`) that
   verifies, and a planted threshold crossing invalidates it. See
   docs/SAFETY-CASES.md.
+- Incident records: `tine incident record|amend|status|list|rules` signs an
+  `opentine.incident/1` record (pinned `policy` key, never an `optimizer` key;
+  held under `incident:`, never released) with a UTC `discovered_at`,
+  severity, categories and linked evidence. Deadline clocks are computed per
+  jurisdiction from data files (`sb-53` 15 days / 24 hours, `raise` 72 hours /
+  24 hours from 2027-01-01, `gpai-cop` Measure 9.3) with effective dates
+  honoured and an injected `--at`. `discovered_at` changes only through a
+  signed amendment that keeps both values, and clocks count from the earliest
+  signed value. A broken record chain or a missing rules file exits 4 and shows
+  no clock. Nothing is filed (docs/INCIDENTS.md).
+- Seeded report samples: `tine compliance sample commit|draw|verify` commits to
+  the SHA-256 of a fresh seed before the draw; the seed then ranks every run of
+  the population, and `verify` recomputes the selection offline so a sample
+  cannot be cherry-picked or re-rolled.
+- Compliance profiles `gpai-cop-ss` (GPAI Code of Practice, Safety and
+  Security), `iso-42001` and `nist-ai-600-1` map controls to OpenTine records,
+  with the new facts `incident.records` and `report.sample`. Every profile and
+  report carries "draft — not legal advice, pending counsel review". ISO/IEC
+  24970 is deferred. The `eu-ai-act` profile's application dates are marked
+  unconfirmed: no source recorded in the repository confirms them.
 
 ## 0.95.0 — Standard exports (2026-11-28)
 

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-report-sample-1.schema.json",
+  "title": "opentine.report-sample document",
+  "description": "A drawn report sample: the revealed seed, the sorted population and the runs the seed selects, recomputable offline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "notice",
+    "counsel_review",
+    "sample",
+    "commitment",
+    "seed",
+    "seed_sha256",
+    "size",
+    "population_sha256",
+    "population",
+    "selected"
+  ],
+  "properties": {
+    "kind": {
+      "const": "opentine.report-sample"
+    },
+    "notice": {
+      "const": "draft — not legal advice, pending counsel review"
+    },
+    "counsel_review": {
+      "const": "outstanding"
+    },
+    "sample": {
+      "type": "string"
+    },
+    "commitment": {
+      "type": "string",
+      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+    },
+    "seed": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{2})+$"
+    },
+    "seed_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "population_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "population": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "selected": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

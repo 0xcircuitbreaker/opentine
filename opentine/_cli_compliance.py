@@ -40,6 +40,9 @@ def add_compliance_parser(sub: Any) -> None:
     check.add_argument("--proxy-pubkey", action="append", metavar="FILE", help="Proxy witness key")
     check.add_argument("--strict", action="store_true", help="Exit 4 if any requirement is missing")
     check.add_argument("--json", action="store_true", help="Print a JSON object")
+    from opentine._cli_report_sample import add_sample_parser
+
+    add_sample_parser(verbs)  # 0.96: tine compliance sample commit|draw|verify
 
 
 def _verify_args(args: argparse.Namespace, path: str) -> argparse.Namespace:
@@ -86,6 +89,10 @@ def cmd_compliance(args: argparse.Namespace) -> None:
     from opentine import _compliance
     from opentine._cli_json import emit
 
+    if args.compliance_command == "sample":
+        from opentine._cli_report_sample import run
+
+        return run(args)
     try:
         if args.compliance_command == "list":
             rows = [_row(name, _compliance.load(name)) for name in _compliance.available()]

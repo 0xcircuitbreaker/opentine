@@ -43,8 +43,7 @@ OVERSIGHT_DECISION = "oversight-decision:"
 AUDIT_GAME = "audit-game:"
 #: 0.68: a sabotage task record (opentine._sabotage): never released.
 SABOTAGE_TASK = "sabotage-task:"
-#: 0.69: a signed history-merge record (opentine._history_merge_repo): never released.
-HISTORY_MERGE = "history-merge:"
+HISTORY_MERGE = "history-merge:"  # 0.69: opentine._history_merge_repo, never released
 #: 0.69: rows that keep budget-ledger entries and the flags routed to oversight
 #: (opentine._budget_ledger): released never, so a loop cannot delete its own spend.
 BUDGET_LEDGER, BUDGET_FLAG = "budget-ledger:", "budget-flag:"
@@ -81,6 +80,7 @@ MONITOR_VALIDATION = "monitor-validation:"
 STOP_POLICY, FLEET_STOP, STOP_COMPLIANCE = "stop-policy:", "fleet-stop:", "stop-compliance:"
 TRIPWIRE, CUSTODY_QUORUM = "tripwire:", "custody:quorum:"  # 0.91: _tripwire_*, _custody_quorum
 GOVERNANCE = "governance:"  # 0.96: safety cases, thresholds, continue decisions
+INCIDENT, REPORT_SAMPLE = "incident:", "report-sample:"  # 0.96: _incident, _report_sample
 _NEVER_RELEASED = (
     ((MEMORY_QUARANTINE,), "a memory quarantine"),
     ((MONITOR_VERDICT, MONITOR_STOP), "a monitor verdict or stop token"),
@@ -108,6 +108,7 @@ _NEVER_RELEASED = (
     ((STOP_POLICY, FLEET_STOP, STOP_COMPLIANCE), "a stop policy, fleet stop or compliance record"),
     ((TRIPWIRE, CUSTODY_QUORUM), "a tripwire or custody quorum record"),
     ((GOVERNANCE,), "a safety case, threshold or continue-decision record"),
+    ((INCIDENT, REPORT_SAMPLE), "an incident or report-sample record"),
 )
 MAX_HOLDS_BYTES = 4 * 1024 * 1024
 

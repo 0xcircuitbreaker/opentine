@@ -1,0 +1,25 @@
+# OpenTine compliance profile: NIST AI 600-1 (Generative AI Profile of the AI RMF 1.0).
+# Draft, not legal advice, pending counsel review: a mapping aid, not legal compliance.
+# Written in YAML's JSON-compatible flow style so the standard library reads it (SPEC 12.5).
+# Long-term timestamp renewal before 1.1 (RFC 4998 deferred, decision D2):
+# up to 16 root-bound tokens; not a hash-tree renewal; does not survive a SHA-256 break.
+# Subcategory numbers are those of AI RMF 1.0 as the profile uses them; not re-checked against it.
+{
+  "profile": "nist-ai-600-1",
+  "profile_version": 1,
+  "title": "NIST AI 600-1 Generative AI Profile: measurement records, incidents and documentation",
+  "jurisdiction": "United States (voluntary framework)",
+  "notice": "draft — not legal advice, pending counsel review",
+  "counsel_review": "outstanding",
+  "sources": [
+    {"id": "nist-ai-600-1", "title": "NIST AI 600-1, Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile (July 2024)", "url": "https://doi.org/10.6028/NIST.AI.600-1"}
+  ],
+  "requirements": [
+    {"id": "gv1.6.inventory", "cite": "AI RMF GOVERN 1.6", "text": "Mechanisms are in place to inventory AI systems.", "scope": "in", "evidence": ["integrity", "custody"], "note": "A repository's runs and custody log are an inventory of what ran; the inventory policy is organisational."},
+    {"id": "ms2.3.measurement-records", "cite": "AI RMF MEASURE 2.3", "text": "Performance or assurance criteria are measured and demonstrated under conditions like deployment, and documented.", "scope": "in", "evidence": ["log.events", "integrity", "signature.authenticated"]},
+    {"id": "ms4.2.representative-sample", "cite": "AI RMF MEASURE 4.2", "text": "Measurement results about trustworthiness are informed by input from relevant actors and validated.", "scope": "in", "evidence": ["report.sample"], "note": "A seeded sample keeps a reviewed set of runs from being cherry-picked."},
+    {"id": "mg4.3.incidents", "cite": "AI RMF MANAGE 4.3", "text": "Incidents and errors are communicated to relevant actors, and processes for tracking and responding to them are followed and documented.", "scope": "in", "evidence": ["incident.records"], "note": "Signed incident records and their deadline clocks; communicating them is organisational."},
+    {"id": "gv1.5.monitoring", "cite": "AI RMF GOVERN 1.5", "text": "Ongoing monitoring and periodic review of the risk management process are planned, with roles defined.", "scope": "in", "evidence": ["log.events", "log.period", "timestamp"]},
+    {"id": "gv2-6.organisational", "cite": "AI RMF GOVERN 2-6", "text": "Accountability structures, workforce, culture, stakeholder engagement and third-party risk.", "scope": "out", "evidence": [], "note": "Organisational."}
+  ]
+}

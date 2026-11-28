@@ -115,6 +115,21 @@ verbs add CLI surface only; `case.signer`, `threshold.signer`,
 `threshold.entry`, `continue.approver`, `continue.self-approval`,
 `continue.binding`, `continue.stale`, `continue.duplicate` and
 `promote.continue-decision` are command-level codes.
+## 0.96: incident records, report samples and governance profiles
+
+No object kind, wire format, vector family or `tine verify` code was added.
+Incident records and report-sample seed commitments are attestations under the
+claim conventions `opentine.incident/1` and `opentine.report-sample-commit/1`
+(published as claim shapes in `docs/schemas`); incident deadline rules are a
+data file convention (`opentine-incident-rules/1`, shipped in
+`opentine/data/incident-rules`) and a drawn sample is a document convention
+(`opentine.report-sample`). Both records are held under the never-released
+prefixes `incident:` and `report-sample:`. The compliance profiles
+`gpai-cop-ss`, `iso-42001` and `nist-ai-600-1` are data; the profile format is
+unchanged apart from the two facts `incident.records` and `report.sample`. The
+`tine incident record|amend|status|list|rules` and `tine compliance sample
+commit|draw|verify` verbs add CLI surface only; their exit codes are
+command-level.
 
 ## 0.95: standard exports
 

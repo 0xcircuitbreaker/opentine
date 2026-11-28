@@ -17,7 +17,10 @@ from opentine.core import Run, RunStatus, StepKind
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = ROOT / "docs" / "compliance"
 #: A citation names an article, rule or point number, never just a title.
-_CITE = re.compile(r"(Art\. \d+|FRE \d{3}\(|Rule \d{3})")
+_CITE = re.compile(
+    r"(Art\. \d+|FRE \d{3}\(|Rule \d{3}|Measure \d+\.\d+|Commitments \d|"
+    r"clauses? \d+|A\.\d+|(GOVERN|MEASURE|MANAGE) \d)"
+)
 
 
 def _tine(monkeypatch, capsys, *argv: str) -> tuple[int, str]:
@@ -46,7 +49,7 @@ def room(monkeypatch, tmp_path: Path) -> Path:
 
 def test_every_profile_is_valid_cites_numbers_and_carries_the_draft_notice():
     names = sorted(p.stem for p in PROFILES.glob("*.yaml"))
-    assert names == ["eidas", "eu-ai-act", "fre-902"]
+    assert names == ["eidas", "eu-ai-act", "fre-902", "gpai-cop-ss", "iso-42001", "nist-ai-600-1"]
     for path in PROFILES.glob("*.yaml"):
         profile = _compliance.parse(path.read_text("utf-8"), path.name)
         assert _schemas.validate(profile, "opentine-compliance-profile-1")[1] == []
@@ -143,7 +146,14 @@ def test_list_json_and_an_unknown_profile(room, monkeypatch, capsys):
     code, out = _tine(monkeypatch, capsys, "compliance", "list", "--json")
     doc = json.loads(out)
     assert code == 0 and _schemas.validate_output(doc) == []
-    assert [p["name"] for p in doc["profiles"]] == ["eidas", "eu-ai-act", "fre-902"]
+    assert [p["name"] for p in doc["profiles"]] == [
+        "eidas",
+        "eu-ai-act",
+        "fre-902",
+        "gpai-cop-ss",
+        "iso-42001",
+        "nist-ai-600-1",
+    ]
     code, _ = _tine(monkeypatch, capsys, "compliance", "check", "run.tine", "--profile", "nope")
     assert code == 2
 

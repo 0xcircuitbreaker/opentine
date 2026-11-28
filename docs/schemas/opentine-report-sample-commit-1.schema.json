@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-report-sample-commit-1.schema.json",
+  "title": "opentine.report-sample-commit/1 claim",
+  "description": "The claim of an attestation committing to the SHA-256 of a report-sample seed before the sample is drawn.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "sample",
+    "seed_sha256",
+    "size",
+    "population",
+    "committed_at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.report-sample-commit/1"
+    },
+    "sample": {
+      "type": "string"
+    },
+    "seed_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "population": {
+      "type": "string"
+    },
+    "committed_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    }
+  }
+}

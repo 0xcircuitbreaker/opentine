@@ -3,6 +3,9 @@
 # JSON-compatible flow style so the standard library reads it (SPEC 12.5).
 # Long-term timestamp renewal before 1.1 (RFC 4998 deferred, decision D2):
 # up to 16 root-bound tokens; not a hash-tree renewal; does not survive a SHA-256 break.
+# Application dates: this profile states none. The date from which Art. 12, 19 and 26 apply
+# to high-risk systems, and any later change to that timetable, is unconfirmed: no source
+# recorded in this repository confirms it (see README.md, "Application dates").
 {
   "profile": "eu-ai-act",
   "profile_version": 1,

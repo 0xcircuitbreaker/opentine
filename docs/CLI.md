@@ -780,8 +780,9 @@ tine compliance check RUN --profile NAME|FILE [--repo DIR] [--pubkey FILE] [--pi
 ```
 
 Profiles are data in [`docs/compliance/`](compliance/): `fre-902` (US FRE
-902(13)/(14)), `eu-ai-act` (EU AI Act Art. 12, 19, 26) and `eidas` (eIDAS as
-amended by 2024/1183). Each requirement cites its article or rule and lists the
+902(13)/(14)), `eu-ai-act` (EU AI Act Art. 12, 19, 26), `eidas` (eIDAS as
+amended by 2024/1183) and, from 0.96, `gpai-cop-ss`, `iso-42001` and
+`nist-ai-600-1`. Each requirement cites its article or rule and lists the
 OpenTine evidence that shows it. `check` runs the offline verifier with the
 given keys and roots, reads `--repo`'s `retention.toml` and custody log, and
 reports every requirement as `evidenced`, `missing` (with the fact that is
@@ -789,6 +790,22 @@ missing and why) or `out-of-scope` (organisational duties, qualified trust
 services). It exits 0 whatever the result; `--strict` exits 4 when anything in
 scope is missing. `--json` writes `tine-cli-compliance-check-1` and `list
 --json` `tine-cli-compliance-list-1`.
+
+## Incident records and report samples (0.96)
+
+| Command | What it does |
+| --- | --- |
+| `tine incident record --id ID --discovered-at TIME --severity S --category C... --profile NAME... [--summary T] [--evidence OID]... --key KEY [--at TIME] --repo PATH` | Signs an incident record with a pinned policy key and holds it; files nothing |
+| `tine incident amend --id ID --discovered-at TIME --reason T --key KEY [--at TIME] --repo PATH` | Signs a revision that moves `discovered_at` and keeps the old value |
+| `tine incident status --id ID [--at TIME] [--strict] --repo PATH` | History and deadline clocks; exit 4 when the records do not verify, 1 for an elapsed deadline only with `--strict` |
+| `tine incident list [--at TIME] --repo PATH` | Every incident held here with its open and elapsed clocks |
+| `tine incident rules` | The jurisdiction deadline rules shipped |
+| `tine compliance sample commit --id S --size K --population T --key KEY --seed-out FILE` | Commits to a fresh seed by signing its SHA-256 |
+| `tine compliance sample draw --id S --seed FILE --runs LIST [--out FILE]` | Reveals the seed and selects the sample |
+| `tine compliance sample verify DOC [--runs LIST]` | Recomputes a sample offline; exit 4 when it is not the committed one |
+
+`--json` prints `tine-cli-incident/1` and `tine-cli-report-sample/1`. Draft —
+not legal advice, pending counsel review. See [INCIDENTS.md](INCIDENTS.md).
 
 ## Air-gapped audit kit: `tine audit-kit` (0.49)
 

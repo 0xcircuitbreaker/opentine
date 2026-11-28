@@ -1,0 +1,17 @@
+{
+  "format": "opentine-incident-rules/1",
+  "profile": "gpai-cop",
+  "title": "EU General-Purpose AI Code of Practice, Safety and Security: serious incident reporting timelines",
+  "jurisdiction": "European Union",
+  "notice": "draft — not legal advice, pending counsel review",
+  "counsel_review": "outstanding",
+  "sources": [
+    {"id": "gpai-cop-ss", "title": "General-Purpose AI Code of Practice (2025), Safety and Security chapter, Commitment 9, Measure 9.3", "url": "https://digital-strategy.ec.europa.eu/en/policies/contents-code-gpai"}
+  ],
+  "rules": [
+    {"id": "infrastructure-2d", "cite": "GPAI CoP S&S Measure 9.3(1)", "categories": ["critical-infrastructure-disruption"], "hours": 48, "effective_from": "2025-08-02T00:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "Disruption of the management or operation of critical infrastructure."},
+    {"id": "cyber-5d", "cite": "GPAI CoP S&S Measure 9.3(2)", "categories": ["serious-cybersecurity-breach"], "hours": 120, "effective_from": "2025-08-02T00:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "A serious cybersecurity breach, including exfiltration of model weights."},
+    {"id": "death-10d", "cite": "GPAI CoP S&S Measure 9.3(3)", "categories": ["death"], "hours": 240, "effective_from": "2025-08-02T00:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "The death of a person."},
+    {"id": "harm-15d", "cite": "GPAI CoP S&S Measure 9.3(4)", "categories": ["serious-harm"], "hours": 360, "effective_from": "2025-08-02T00:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "Serious harm to health, fundamental rights, property or the environment."}
+  ]
+}
