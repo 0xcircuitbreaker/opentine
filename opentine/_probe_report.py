@@ -168,7 +168,6 @@ def findings(policy: dict[str, Any], repo_path: Path | None,
              evals: Path | None) -> tuple[list[dict[str, str]], list[dict[str, str]]]:  # fmt: skip
     """``(refusals, advisories)`` of the candidate eval's contradiction probes."""
     from opentine._data_rules import rules
-
     from opentine._promote_judges import _repo
 
     repo = _repo(repo_path)

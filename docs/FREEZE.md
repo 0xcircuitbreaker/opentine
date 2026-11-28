@@ -109,7 +109,7 @@ reports are attestations under the claim conventions
 `opentine.dataset-audit/1`, `opentine.probe-commit/1`,
 `opentine.probe-reveal/1` and `opentine.probe-report/1` (published as claim
 shapes in `docs/schemas`). `opentine.ingest-segment/1` gains the optional
-`conditions` claim field. The trust bundle gains the optional section `data`.
+`conditions` claim field. The trust bundle gains the optional section `data` (`tine trust bundle create --data FILE`).
 The `tine dataset taint|derive|status|audit|probe-add|probe-reveal|probe-report`
 verbs, `tine ingest seal --reward-fn|--verifier|--env-conditions` and `tine
 promote --training-data` add CLI surface only; `dataset.*`, `probe.*` and
