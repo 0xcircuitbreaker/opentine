@@ -244,7 +244,7 @@ def _stderr(proc: subprocess.Popen) -> str:
     return Path(proc.log.name).read_text(errors="replace")  # type: ignore[attr-defined]
 
 
-def test_a_writer_killed_before_its_replace_never_wedges_the_queue(tmp_path):
+def test_a_writer_killed_before_its_replace_never_wedges_the_queue(tmp_path, monkeypatch):
     """The crash window behind the Windows chaos hang: a writer killed after
     creating a ref's ``<ref>..lock`` staging file and before replacing the ref
     (its fsync is slow on Windows) left it behind, and ``O_EXCL`` on it then
@@ -253,6 +253,8 @@ def test_a_writer_killed_before_its_replace_never_wedges_the_queue(tmp_path):
     queue.init(repo, "main", "heads/main")
     for run in runs:
         queue.enqueue(repo, "main", run, "ci")
+    start = queue.now_ms()
+    monkeypatch.setattr(queue, "now_ms", lambda: start)  # a slow runner never expires the lease
     refs = Path(repo.path) / "refs"
     for ref in ("heads/main", "coord/merge-queue/main"):  # both refs a landing moves
         (refs / f"{ref}..lock").write_bytes(b"0" * 10)  # torn: killed mid-write
