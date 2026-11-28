@@ -119,7 +119,10 @@ def test_lineage_completeness_end_to_end(tmp_path, monkeypatch, capsys):
         producing_runs=[anchor(repo, "producer", "a generating run")],
     )
     refused, _ = training_findings({"profile": "rsi"}, repo.path, [train])
-    assert [x["code"] for x in refused] == ["promote.dataset.self-generated-unaudited"]
+    assert [x["code"] for x in refused] == [
+        "promote.dataset.self-generated-unaudited",
+        "promote.dataset.cot-claim-missing",  # 0.93: no reasoning-trace claim names it
+    ]
     from opentine._data_status import status
 
     copy = describe([{**i, "id": "copy-" + i["id"]} for i in items])

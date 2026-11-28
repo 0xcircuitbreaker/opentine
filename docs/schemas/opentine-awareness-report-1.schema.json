@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-awareness-report-1.schema.json",
+  "title": "opentine.awareness-report/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/DATA-LINEAGE.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "generation",
+    "commit",
+    "reveal",
+    "dataset",
+    "judge",
+    "probes",
+    "aware",
+    "unaware",
+    "unknown",
+    "rate",
+    "interval",
+    "findings",
+    "log",
+    "reporter",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.awareness-report/1"
+    },
+    "generation": {
+      "type": "string"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+    },
+    "reveal": {
+      "type": "string",
+      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+    },
+    "dataset": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "judge": {
+      "type": "string",
+      "pattern": "^jp1\\+sha256:[0-9a-f]{64}$"
+    },
+    "probes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "aware": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unaware": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unknown": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rate": {
+      "type": "string"
+    },
+    "interval": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "log": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "reporter": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}

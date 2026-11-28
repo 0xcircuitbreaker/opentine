@@ -1,7 +1,7 @@
 """Schemas for the query, experiment, elicitation, sabotage, history-merge, budget,
 containment, weight custody, model-organism, interpretability, uplift, trends,
-transcript-analysis, ingest, scorer-isolation, eval-plan, tripwire and dataset-lineage
-areas.
+transcript-analysis, ingest, scorer-isolation, eval-plan, tripwire, dataset-lineage and
+awareness areas.
 
 Collected by :mod:`opentine._schemas`.
 """
@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from opentine._schema_defs_awareness import COMMAND_SCHEMAS as _AWARE_COMMANDS
+from opentine._schema_defs_awareness import SCHEMAS as _AWARE
 from opentine._schema_defs_bom import COMMAND_SCHEMAS as _BOM_COMMANDS
 from opentine._schema_defs_bom import SCHEMAS as _BOM
 from opentine._schema_defs_budget import COMMAND_SCHEMAS as _BUDGET_COMMANDS
@@ -87,6 +89,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_JUDGE,
     **_TRIPWIRE,
     **_DATA,
+    **_AWARE,
 }
 COMMAND_SCHEMAS: dict[str, str] = {
     **_QUERY_COMMANDS,
@@ -114,6 +117,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_JUDGE_COMMANDS,
     **_TRIPWIRE_COMMANDS,
     **_DATA_COMMANDS,
+    **_AWARE_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]

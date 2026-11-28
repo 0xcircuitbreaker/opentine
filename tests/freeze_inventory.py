@@ -172,6 +172,9 @@ NOT_KINDS = (
     # 0.92: attestation claims (dataset taints, derivations, audits; probe records)
     "opentine-dataset-taint-1", "opentine-dataset-derivation-1", "opentine-dataset-audit-1",
     "opentine-probe-commit-1", "opentine-probe-reveal-1", "opentine-probe-report-1",
+    # 0.93: attestation claims (awareness probe records, the reasoning-trace claim)
+    "opentine-awareness-commit-1", "opentine-awareness-reveal-1", "opentine-awareness-report-1",
+    "opentine-cot-in-objective-1",
 )  # fmt: skip
 DEFERRED_SCHEMAS: dict[str, str] = {}
 #: Backticked SPEC heading words that are not kinds (capabilities, commands, fields).

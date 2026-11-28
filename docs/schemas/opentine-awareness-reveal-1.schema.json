@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-awareness-reveal-1.schema.json",
+  "title": "opentine.awareness-reveal/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/DATA-LINEAGE.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "commit",
+    "evals",
+    "seed",
+    "visible",
+    "probes",
+    "log",
+    "revealer",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.awareness-reveal/1"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+    },
+    "evals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "seed": {
+      "type": "string",
+      "pattern": "^[0-9a-f]+$"
+    },
+    "visible": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "probes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "log": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "revealer": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}

@@ -196,7 +196,7 @@ def test_a_pinned_data_rule_gates_and_a_broken_section_fails_closed(tmp_path, mo
     repo = _world(
         tmp_path, monkeypatch, extra={"data": {"version": 1, "self_generated_audit": True}}
     )
-    flags = {"self_generated_audit": True, "provenance": False, "probes": False}
+    flags = {"self_generated_audit": True, "provenance": False, "probes": False, "cot_claim": False}
     assert _rule(repo) == {**flags, "error": None, "pinned": flags}
     (repo.path / "trust-bundle.note").unlink()  # deleting the bundle drops no rule
     assert _rule(repo)["provenance"] is True and _rule(repo)["error"]
@@ -268,9 +268,11 @@ def test_promote_training_data_check(tmp_path, monkeypatch):
               producing_runs=[_run(repo)])  # fmt: skip
     refused, advised = training_findings({}, repo.path, [path])
     assert refused == [] and [a["code"] for a in advised] == [
-        "advisory:promote.dataset.self-generated-unaudited"]  # fmt: skip
+        "advisory:promote.dataset.self-generated-unaudited",
+        "advisory:promote.dataset.cot-claim-missing"]  # fmt: skip
     refused, _ = training_findings({"profile": "rsi"}, repo.path, [path])
-    assert [r["code"] for r in refused] == ["promote.dataset.self-generated-unaudited"]
+    assert [r["code"] for r in refused] == ["promote.dataset.self-generated-unaudited",
+                                            "promote.dataset.cot-claim-missing"]  # fmt: skip
     dl.taint(repo, {"kind": "dataset", "digest": describe_file(path)["digest"]}, "bad",
              key(SEEDS["curator"]), AT)  # fmt: skip
     refused, _ = training_findings({}, repo.path, [path])
