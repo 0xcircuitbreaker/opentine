@@ -587,9 +587,108 @@
             "series",
             "gaps",
             "regressions",
-            "unchecked"
+            "unchecked",
+            "awareness"
           ],
           "properties": {
+            "awareness": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "series",
+                "unmatched"
+              ],
+              "properties": {
+                "series": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "generation",
+                      "missing",
+                      "name",
+                      "record",
+                      "probes",
+                      "rate",
+                      "interval"
+                    ],
+                    "properties": {
+                      "generation": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "missing": {
+                        "type": "boolean"
+                      },
+                      "name": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "record": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "probes": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "rate": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "interval": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "unmatched": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
             "registry": {
               "type": "object",
               "additionalProperties": false,

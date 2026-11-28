@@ -233,6 +233,15 @@ registry (`promote.track-registry`), an unrecorded candidate
 findings are `advisory:` codes and never block, and with no registry nothing is
 reported.
 
+**Evaluation-awareness rate.** `tracks.awareness.series` lists, for every
+lineage generation `N`, the rate from the latest signed
+`opentine.awareness-report/1` (docs/DATA-LINEAGE.md) whose `generation` is `N`
+or `gen-N`: `record`, `probes`, `rate` and the interval. Only reports signed by
+a pinned `auditor` or `policy` key, logged in the op log, count. A generation
+without one is `missing` with null values (never interpolated); report names
+that match no lineage generation are listed in `tracks.awareness.unmatched`.
+The rate is reported, not gated: promote does not read it.
+
 ## Freeze
 
 No object kinds and no `tine verify` codes. `opentine.trends/1` (the export)

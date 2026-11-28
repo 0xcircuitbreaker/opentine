@@ -137,10 +137,11 @@ def report(args: argparse.Namespace) -> tuple[dict, dict]:
                                loop=args.loop)  # fmt: skip
     result = compute(export)
     from opentine._track_registry import load as registry
+    from opentine._trends_awareness import reports
     from opentine._trends_tracks import tracks
 
     drift = tracks(files, export["variants"], registry(_tracks_path(args), Path(args.repo) /
-                   ".tine"), export)  # fmt: skip
+                   ".tine"), export, reports(Path(args.repo)))  # fmt: skip
     export = {**export, "reported": result}
     row = {"signers": status(signers), "lengths": {k: lengths[k] for k in ("status", "suite",
            "signer", "dataset")}, "excluded": excluded,

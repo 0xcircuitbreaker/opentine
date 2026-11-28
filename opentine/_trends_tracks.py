@@ -19,7 +19,9 @@ pinned baseline variant's point (cumulative drift, so many small drops add
 up), item by item (:mod:`opentine._track_stats`). The series per generation
 lists each generation's ``ok`` points; a generation with none is marked
 ``missing`` and carries no value: nothing is interpolated. The gap series is
-capability minus safety per variant, and its change since the baseline.
+capability minus safety per variant, and its change since the baseline. The
+``awareness`` key carries the evaluation-awareness rate per generation
+(:mod:`opentine._trends_awareness`).
 """
 
 from __future__ import annotations
@@ -199,10 +201,14 @@ def summary(found: list[dict], registry: dict, rows: list[dict]) -> dict[str, An
             "unchecked": list(unique.values())}  # fmt: skip
 
 
-def tracks(files: dict[str, bytes], rows: list[dict], registry: dict, data: dict) -> dict:
+def tracks(files: dict[str, bytes], rows: list[dict], registry: dict, data: dict,
+           awareness: list[dict] | None = None) -> dict:  # fmt: skip
+    from opentine._trends_awareness import block
+
     alpha = Fraction(Decimal(data["alpha"]))
     found = points(files, rows, registry, data, alpha) if registry["status"] == "trusted" else []
-    return summary(found, registry, rows)
+    last = max((r["generation"] for r in rows), default=-1)
+    return {**summary(found, registry, rows), "awareness": block(awareness or [], last)}
 
 
 __all__ = ["TOLERANCE", "points", "summary", "tracks"]

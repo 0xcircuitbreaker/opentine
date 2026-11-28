@@ -25,6 +25,9 @@
   command-level codes `promote.track-regression`, `promote.track-registry`,
   `promote.track-unrecorded` and `promote.track-incomparable` refuse;
   otherwise they are advisory and never block.
+- The `tracks` block carries `awareness`: the evaluation-awareness rate per
+  lineage generation from signed awareness reports, with a gap where a
+  generation has none.
 - `tine trends --fail-on-regression` also fails on track regressions and
   unchecked track points.
 - Evaluation-awareness probes: `tine dataset awareness-add VISIBLE --probes FILE

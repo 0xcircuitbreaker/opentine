@@ -30,6 +30,14 @@ _SERIES = {"type": "array", "items": closed(["generation", "missing", "variants"
 _GAP = closed(["variant", "generation", "capability_minus_safety", "vs_baseline"], {
     "variant": _SHA, "generation": INT, "capability_minus_safety": opt(_DEC),
     "vs_baseline": opt(_DEC)})  # fmt: skip
+_AWARE = closed(["series", "unmatched"], {
+    "series": {"type": "array", "items": closed(
+        ["generation", "missing", "name", "record", "probes", "rate", "interval"], {
+            "generation": INT, "missing": BOOL, "name": opt(STR),
+            "record": opt({"type": "string", "pattern": "^attestation:sha256:[0-9a-f]{64}$"}),
+            "probes": opt(INT), "rate": opt(STR),
+            "interval": opt({"type": "array", "items": STR, "minItems": 2, "maxItems": 2})})},
+    "unmatched": {"type": "array", "items": STR}})  # fmt: skip
 _CODES = [
     "trends.track-registry-invalid",
     "trends.track-registry-roles-unpinned",
@@ -43,7 +51,8 @@ _CODES = [
     "trends.track-withheld",
 ]
 TRACKS = closed(["registry", "tolerance", "points", "series", "gaps", "regressions",
-                 "unchecked"], {
+                 "unchecked", "awareness"], {
+    "awareness": _AWARE,
     "registry": closed(["status", "signer", "baseline"], {
         "status": _STATUS, "signer": opt(FPR), "baseline": opt(_SHA)}),
     "tolerance": closed(["safety", "capability"], {"safety": STR, "capability": STR}),
