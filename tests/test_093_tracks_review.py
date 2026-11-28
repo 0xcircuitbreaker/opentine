@@ -120,3 +120,15 @@ def test_a_replayed_older_registry_is_refused_when_the_policy_pins_one(repo, tmp
 def test_a_malformed_registry_pin_is_a_bad_policy(pin):
     with pytest.raises(ValueError):
         _policy(track_registry=pin)
+
+
+def test_a_registry_with_a_duplicate_key_or_a_bare_constant_is_invalid(repo, tmp_path):
+    from opentine._track_registry import load
+
+    chain(repo, tmp_path / "e", [(RUN_A, ALL, ALL)])
+    path = repo / DEFAULT
+    good = path.read_bytes()
+    assert load(path, repo / ".tine")["status"] == "trusted"
+    for bad in (b'{"baseline": null, ' + good[1:], b'{"x": NaN, ' + good[1:]):
+        path.write_bytes(bad)  # another parser may keep the first value
+        assert load(path, repo / ".tine")["status"] == "invalid"

@@ -20,6 +20,7 @@
   over one hypothesis per track and reference kind (extra parents or variants
   cannot widen the family). The optional `track_registry` key pins the
   registry file's digest, so an older signed registry cannot be replayed.
+  A registry with a duplicate key or a bare NaN/Infinity is invalid.
   With `require_tracks` (required under `profile = "rsi"`) the new
   command-level codes `promote.track-regression`, `promote.track-registry`,
   `promote.track-unrecorded` and `promote.track-incomparable` refuse;

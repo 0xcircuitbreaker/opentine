@@ -41,6 +41,10 @@ MAX_BYTES = 1 << 20
 ENTRY = ("dataset", "scorer", "scorer_version")
 
 
+def _constant(name: str) -> Any:
+    raise ValueError(f"{name} is not JSON")
+
+
 def _bad(detail: str) -> sr.RecordError:
     return sr.RecordError("trends-tracks.malformed", detail)
 
@@ -128,7 +132,11 @@ def judge(raw: bytes, store: Path | None) -> dict[str, Any]:
     try:
         if len(raw) > MAX_BYTES:
             raise ValueError("the track registry is over 1 MiB")
-        body = verify(_json_shallow.loads(raw))
+        body = verify(
+            _json_shallow.loads(
+                raw, object_pairs_hook=_json_shallow.unique_pairs, parse_constant=_constant
+            )
+        )
     except (sr.RecordError, ValueError, UnicodeDecodeError, RecursionError):
         return {**out, "status": "invalid"}
     out["signer"] = body["signer"]
