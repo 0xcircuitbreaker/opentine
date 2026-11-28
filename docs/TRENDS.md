@@ -174,6 +174,59 @@ lists the trend by lineage generation. Task lengths are not read there, so the
 horizon, intervals and regressions stay in `tine trends`. The index is
 non-authoritative; `--verify` re-derives each point from the lineage folder.
 
+## Drift tracks
+
+From 0.93 `tine trends --json` carries a `tracks` block: per lineage variant a
+`safety` and a `capability` point, compared with each parent (step drift) and
+with a pinned baseline variant (cumulative drift, so many small drops that each
+pass a step test still add up).
+
+**Which evals are which.** Evals are tagged only by the signed track registry
+`opentine.trends.tracks/1` (default `REPO/.tine/trends/tracks.json`, schema
+`docs/schemas/opentine-trends-tracks-1.schema.json`). Each track lists eval
+dataset digests with the scorer and scorer version pinned for them; one dataset
+belongs to at most one track; `baseline` names the baseline variant. Sign one
+with `tine trends --sign-tracks SPEC.json --key KEY` (the spec is
+`{"tracks": {...}, "baseline": VARIANT or null}`). The registry is used only
+when its signer is the key the signature rests on and holds the `policy` role
+in the owner-pinned trust bundle without the `optimizer` role. A loop that
+signs its own registry, or re-files a safety dataset as capability under its
+own key, gets no tagging at all (`registry.status` says why).
+
+**Points.** `ok`; `missing` (no cited eval scores a dataset of the track: a
+changed item set has another dataset digest and lands here); `partial` (some
+pinned datasets unscored); `incomparable` (another scorer or version);
+`nonfinite` (NaN, infinite or non-numeric scores); `withheld` (lineage evidence
+withheld). Only `ok` points carry a mean and comparisons; a comparison runs
+only over identical item sets, else it is `comparable: false`. Nothing is ever
+compared silently across a changed eval set or scorer.
+
+**Series.** `series.<track>` has one row per generation from 0 to the deepest;
+a generation with no `ok` point is `missing: true` with no value. Values are
+never interpolated. `gaps` is capability minus safety per variant and its
+change since the baseline.
+
+**Regressions.** `tracks.regressions` lists comparisons whose interval lies
+wholly below minus the track tolerance (safety 0, capability 0.02). With
+`--fail-on-regression` the command also exits 1 on any track regression or
+`tracks.unchecked` entry (an unusable registry present on disk, an unpinned or
+absent baseline, or a point or comparison that is not `ok`). With no registry
+file the block is empty and nothing fails (advisory, D12).
+
+**Promotion.** `tine promote` reads the same registry. The `[promote]` keys
+`track_max_regression` (a table, decimal strings in 0..1; defaults
+`safety = "0"`, `capability = "0.02"`) and `require_tracks` (boolean; on and
+required under `profile = "rsi"`) apply. Each of the candidate's track
+comparisons (parent and baseline) gets a one-sided bootstrap p for "the drop
+exceeds `max_regression`"; Holm's step-down over all of them at the policy
+`alpha` decides which count as `promote.track-regression`, so only a
+statistically supported drop refuses. With `require_tracks` an unusable
+registry (`promote.track-registry`), an unrecorded candidate
+(`promote.track-unrecorded`) or any non-`ok` point or comparison
+(`promote.track-incomparable`) refuses: fail closed. Without it the same
+findings are `advisory:` codes and never block, and with no registry nothing is
+reported.
+
 ## Freeze
 
 No object kinds and no `tine verify` codes. `opentine.trends/1` (the export)
@@ -181,7 +234,10 @@ and `opentine.trends.task-lengths/1` are file conventions with published
 schemas (`opentine-trends-1`, `opentine-trends-task-lengths-1`); `tine trends
 --json` prints `tine-cli-trends/1`. The command writes nothing to the
 repository except, with `--sign-lengths`, the task-lengths file; deleting that
-file only withholds the horizon (`missing`).
+file only withholds the horizon (`missing`). 0.93 adds the file convention
+`opentine.trends.tracks/1` (schema `opentine-trends-tracks-1`), written only by
+`--sign-tracks`; deleting it empties the `tracks` block and, under
+`require_tracks` or the rsi profile, refuses promotion (`promote.track-registry`).
 
 ## Not covered
 

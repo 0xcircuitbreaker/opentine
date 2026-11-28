@@ -147,7 +147,7 @@ NOT_KINDS = (
     # 0.75 (release 0.74.0): a policy file and an attestation claim (admission records)
     "opentine-policy-1", "opentine-policy-admission-1",
     # 0.72: file conventions (the trends export and signed task lengths)
-    "opentine-trends-1", "opentine-trends-task-lengths-1",
+    "opentine-trends-1", "opentine-trends-task-lengths-1", "opentine-trends-tracks-1",
     # 0.78 (release 0.75.0): attestation claims (dataset licences, withdrawals), a manifest file
     "opentine-dataset-licence-1", "opentine-dataset-withdraw-1", "opentine-dataset-tombstones-1",
     # 0.77: annotation values (ingest sampling policies and signed batches)

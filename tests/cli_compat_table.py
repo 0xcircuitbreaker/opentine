@@ -7408,6 +7408,14 @@ ROWS: tuple[tuple, ...] = (
         },  # fmt: skip
     ),
     (
+        "plain:trends --sign-tracks t.json --key k --tracks r.json",
+        "plain",
+        ["trends", "--sign-tracks", "t.json", "--key", "k", "--tracks", "r.json"],
+        "opentine._cli_trends:cmd_trends",
+        False,
+        {"command": "trends", "sign_tracks": "t.json", "key": "k", "tracks": "r.json"},
+    ),
+    (
         "plain:dataset curate --select all --out t --key k --include-tainted --justification j",
         "plain",
         [

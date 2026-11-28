@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — Drift tracks
+
+- `tine trends --json` gains a `tracks` block: per-variant safety and
+  capability points with bootstrap intervals, step drift against each parent
+  and cumulative drift against a pinned baseline variant, a per-generation
+  series where a generation without a comparable point is a gap (never
+  interpolated), and a capability-minus-safety gap series.
+- Evals are tagged by a signed track registry (file convention
+  `opentine.trends.tracks/1`, new `tine trends --sign-tracks` and `--tracks`),
+  which pins each track's datasets with their scorer and version and the
+  baseline. It counts only when signed by a pinned `policy` key that is not an
+  optimizer key; one dataset cannot sit in two tracks. A changed scorer, item
+  set or skipped eval makes the point incomparable, never silently compared;
+  NaN or infinite scores fail closed.
+- `tine promote` gains per-track `max_regression` (`track_max_regression`,
+  defaults safety 0 and capability 0.02) judged on one-sided bootstrap
+  p-values with Holm's step-down against both the parent and the baseline.
+  With `require_tracks` (required under `profile = "rsi"`) the new
+  command-level codes `promote.track-regression`, `promote.track-registry`,
+  `promote.track-unrecorded` and `promote.track-incomparable` refuse;
+  otherwise they are advisory and never block.
+- `tine trends --fail-on-regression` also fails on track regressions and
+  unchecked track points.
+
 ## 0.92.0 — Lineage completeness (2026-11-28)
 
 - New `tine lineage select`: a signed selection record (claim convention
