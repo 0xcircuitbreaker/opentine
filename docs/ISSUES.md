@@ -37,7 +37,9 @@ dropping a hold row hides nothing.
 * An optimizer key may not record an issue, and an unreadable key-role policy
   counts as one. A reader marks a record `verified` only when its signature
   verifies, the payload signer is the key that signed (`used_key_fingerprint`),
-  and that key is not a pinned optimizer key.
+  and that key holds a pinned `reviewer` or `approver` role and is not a
+  pinned optimizer key. A record by any other key (including a fresh key a
+  loop made for itself) is listed as `recorded` and cannot be cited.
 
 `tine issue record --title T` takes its evidence from one of these:
 
@@ -109,7 +111,9 @@ The response codes are:
 
 * `404` when the tenant does not hold the run;
 * `409 {"code": "feedback.duplicate"}` when the token already rated the run;
-* `403 {"code": "feedback.role"}` for any token that is not a feedback token.
+* `403 {"code": "feedback.role"}` for any token that is not a feedback token;
+* `403 {"code": "feedback.self"}` when the token's agent id authored the run
+  (compared as approve tokens compare them), so a loop cannot rate its own runs.
 
 The server signs nothing. It stores the row under
 `<objects root>/.feedback/<tenant>/`, with a name derived from the token id and
@@ -144,8 +148,8 @@ evidence. This covers the main, baseline and holdout sides.
   every recorded derivation, and content, through the self-generated closure
   of docs/DATA-LINEAGE.md.
 * No item may hold the text of an evidence run. The check compares the item
-  fingerprints in derivation records signed by a key that is not an optimizer
-  key with the issue's fingerprints and with the evidence runs' own prompts
+  fingerprints in derivation records signed by a pinned `curator` key (never
+  an optimizer key, nor a key pinned to no role) with the issue's fingerprints and with the evidence runs' own prompts
   and final answers.
 
 `promote.eval-overlaps-issue` is a command-level code. It is reported when

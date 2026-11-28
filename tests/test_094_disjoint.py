@@ -51,8 +51,8 @@ def test_a_disjoint_eval_passes_and_an_unrecorded_one_cannot_be_shown(tmp_path, 
     folders = _eval(tmp_path, candidate, "fresh-set")
     refused, _ = findings({}, repo.path, candidate, folders)
     assert _codes(refused) == [CODE] and "cannot be shown" in refused[0]["detail"]
-    # a derivation by a key that is not an optimizer key carries the item fingerprints
-    dl.derive(repo, "import", describe(eval_items("fresh-set")), key(SEEDS["stranger"]), AT,
+    # a derivation by a pinned curator key carries the item fingerprints
+    dl.derive(repo, "import", describe(eval_items("fresh-set")), key(SEEDS["curator"]), AT,
               source="https://example.invalid/fresh")  # fmt: skip
     assert findings({}, repo.path, candidate, folders) == ([], [])
 
@@ -70,7 +70,7 @@ def test_an_optimizer_derivation_does_not_show_disjointness(tmp_path, monkeypatc
     records.record(repo, put_run(repo, "anchor"), claim, key(SEEDS["optimizer"]),
                    "dataset-record:forged")  # fmt: skip
     refused, _ = findings({}, repo.path, candidate, folders)
-    assert _codes(refused) == [CODE] and "non-optimizer" in refused[0]["detail"]
+    assert _codes(refused) == [CODE] and "pinned curator" in refused[0]["detail"]
 
 
 def test_an_eval_generated_from_evidence_runs_overlaps(tmp_path, monkeypatch):

@@ -6,7 +6,9 @@ call and nothing else (it reads nothing, uploads nothing and moves no ref)::
     POST /v1/tenants/T/feedback  {"run": "run:sha256:HEX", "rating": 1..5, "note": "..."}
 
 The run must be held by the tenant; otherwise the answer is the uniform
-``404``. One token rates one run once: the row is stored under a name derived
+``404``. A token whose agent id authored the run (compared as approve tokens
+compare it: the run's author fields and the token store's authorship rows) answers ``403 {"code":
+"feedback.self"}``. One token rates one run once: the row is stored under a name derived
 from the token id and the run, published with a hard link that fails when the
 name exists, so a replay or a duplicate answers ``409 {"code":
 "feedback.duplicate"}`` and stores nothing. Any other identity answers ``403
@@ -79,6 +81,14 @@ def _held(app: Any, tenant: str, run: str) -> bool:
     return True
 
 
+def _own_run(service: Any, identity: Any, tenant: str, run: str) -> bool:
+    ids = roles._payload_ids(service, tenant, run) or set()
+    lookup = getattr(service, "authors_of", None)
+    if callable(lookup):
+        ids |= lookup(tenant, run)
+    return bool({roles.same_id(item) for item in ids} & roles.own_ids(identity))
+
+
 def feedback_route(app: Any, identity, tenant: str, environ, sr):
     from opentine._utc import rfc3339_utc
     from opentine.remote._review_store import _create
@@ -100,6 +110,9 @@ def feedback_route(app: Any, identity, tenant: str, environ, sr):
         return app._json_response(sr, "400 Bad Request", {"error": str(exc)})
     if not _held(app, tenant, run):
         return app._json_response(sr, "404 Not Found", {"error": "not found"})
+    if _own_run(app.service, identity, tenant, run):
+        body = {"error": "this token's agent id authored the run", "code": "feedback.self"}
+        return app._json_response(sr, "403 Forbidden", body)
     scope = (identity.claims or {}).get(SCOPE_CLAIM) or {}
     token = str(scope.get("token") or "")
     if not token:

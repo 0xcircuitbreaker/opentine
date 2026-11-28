@@ -111,7 +111,7 @@ section gains the optional flag `issue_disjoint`; serve tokens gain the role
 `feedback` and the tenant route `POST feedback`. The `tine issue
 record|list|sweep` and `tine feedback add|import|list` verbs and `lineage record
 --addresses` add CLI surface only; `promote.eval-overlaps-issue`,
-`feedback.duplicate` and `feedback.role` are command-level codes.
+`feedback.duplicate`, `feedback.role` and `feedback.self` are command-level codes.
 
 ## 0.93: evaluation-awareness probes and the reasoning-trace claim
 

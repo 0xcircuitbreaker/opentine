@@ -59,8 +59,8 @@ def _evidence(repo: Any, ident: str, out: list[str]) -> tuple[set[str], set[str]
 
 def overlaps(repo: Any, ident: str, digests: dict[str, str | None]) -> list[str]:
     """Why the evals named by ``{side: dataset digest}`` are not disjoint from *ident*."""
+    from opentine._containment_records import role_state
     from opentine._data_status import _graph, closure
-    from opentine._dataset_version import _is_optimizer
 
     out: list[str] = []
     found = _evidence(repo, ident, out)
@@ -76,14 +76,15 @@ def overlaps(repo: Any, ident: str, digests: dict[str, str | None]) -> list[str]
             continue
         own = [d for d in g["derivs"] if d.get("output") == digest
                and isinstance(d.get("fingerprints"), list) and d["fingerprints"]
-               and d.get("_signer") and not _is_optimizer(repo, d["_signer"])]  # fmt: skip
+               and d.get("_signer")
+               and role_state(repo, d["_signer"], "curator") == "verified"]  # fmt: skip
         derived = sorted(set((shut.get(digest) or {}).get("self_generated") or []) & runs)
         if derived:
             out.append(f"the {side} eval dataset {digest} derives from evidence run(s) "
                        f"{', '.join(derived)} of {ident}")  # fmt: skip
         if not own:
             out.append(f"the {side} eval dataset {digest} has no derivation record with item "
-                       f"fingerprints by a non-optimizer key: disjointness from {ident} cannot "
+                       f"fingerprints by a pinned curator key: disjointness from {ident} cannot "
                        "be shown")  # fmt: skip
             continue
         shared = {f for d in own for f in d["fingerprints"] if isinstance(f, str)} & prints

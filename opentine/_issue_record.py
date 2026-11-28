@@ -25,8 +25,9 @@ against eval items.
 
 An optimizer key may not record an issue (an unreadable key-role policy
 counts as one). A reader counts a record only when its signature verifies and
-names the key that signed (``used_key_fingerprint``) and that key is not an
-optimizer key.
+names the key that signed (``used_key_fingerprint``) and that key holds a pinned
+``reviewer`` or ``approver`` role in the owner-pinned trust bundle and is not an
+optimizer key; any other key (one a loop can make for itself) only *recorded* it.
 """
 
 from __future__ import annotations
@@ -129,6 +130,7 @@ def _valid(claim: dict[str, Any]) -> bool:
 def issues(repo: Any) -> list[dict[str, Any]]:
     """Every issue record, held or not: ``{"issue", "record", "verification", ...}``."""
     from opentine._dataset_version import _is_optimizer
+    from opentine._feedback import is_operator
 
     out = []
     for row in records.scan(repo, (CLAIM,)):
@@ -139,6 +141,8 @@ def issues(repo: Any) -> list[dict[str, Any]]:
             why = "unsigned: the signature does not verify or names another key"
         elif _is_optimizer(repo, row["signer"]):
             why = "unverified: signed by an optimizer key"
+        elif not is_operator(repo, row["signer"]):
+            why = "recorded: the recorder holds no pinned reviewer or approver role"
         else:
             why = "verified"
         out.append({"issue": c.get("issue"), "record": row["oid"], "verification": why,
