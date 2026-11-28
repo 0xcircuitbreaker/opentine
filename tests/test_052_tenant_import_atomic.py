@@ -116,6 +116,7 @@ def test_a_faulted_import_leaves_the_target_unchanged_or_fully_imported(
             assert _state(app) == full, seed
         finally:
             httpd.shutdown()
+            httpd.server_close()
     if SEEDS >= 12:
         assert outcomes == {"full", "unchanged"}, outcomes
 

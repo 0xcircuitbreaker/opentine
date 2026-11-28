@@ -72,6 +72,42 @@ def _kill_tree(process: subprocess.Popen) -> None:
                 raise
     process.kill()
     process.wait()
+    if os.name != "nt":
+        _await_group_gone(process.pid)
+
+
+def _group_has_live_member(pgid: int) -> bool:
+    """Whether a process of group *pgid* is still running (a zombie is not)."""
+    try:
+        entries = os.listdir("/proc")
+    except OSError:  # no procfs: a signal-0 probe (zombies count, so it is conservative)
+        try:
+            os.killpg(pgid, 0)
+        except OSError:
+            return False
+        return True
+    for entry in entries:
+        try:
+            with open(f"/proc/{entry}/stat", encoding="ascii", errors="replace") as handle:
+                fields = handle.read().rsplit(")", 1)[1].split()
+        except (OSError, IndexError):
+            continue
+        if fields[2] == str(pgid) and fields[0] != "Z":
+            return True
+    return False
+
+
+def _await_group_gone(pgid: int, *, limit: float = 10.0) -> None:
+    """Wait until SIGKILL has actually ended every process of group *pgid*.
+
+    ``killpg`` only queues the signal: a descendant (``index-pack`` writing the
+    pack) that the leader started dies when the scheduler next runs it, which
+    under load is after the leader has been reaped. Bounded, so a process stuck
+    in an uninterruptible wait cannot hang the caller.
+    """
+    deadline = time.monotonic() + limit
+    while _group_has_live_member(pgid) and time.monotonic() < deadline:
+        time.sleep(0.005)
 
 
 def remove_tree(path: Path) -> None:
