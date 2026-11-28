@@ -5418,6 +5418,49 @@ ROWS: tuple[tuple, ...] = (
         },
     ),  # 0.88
     (
+        "plain:lineage select --run R --key k --candidates c.json --plan p.json --json",
+        "plain",
+        [
+            "lineage",
+            "select",
+            "--run",
+            "R",
+            "--key",
+            "k",
+            "--candidates",
+            "c.json",
+            "--plan",
+            "p.json",
+            "--json",
+        ],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {
+            "command": "lineage",
+            "lineage_command": "select",
+            "run": "R",
+            "key": "k",
+            "candidates": "c.json",
+            "plan": "p.json",
+            "json": True,
+        },
+    ),  # 0.92
+    (
+        "plain:lineage bisect G B --metric score --tolerance 0.1",
+        "plain",
+        ["lineage", "bisect", "G", "B", "--metric", "score", "--tolerance", "0.1"],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {
+            "command": "lineage",
+            "lineage_command": "bisect",
+            "good": "G",
+            "bad": "B",
+            "metric": "score",
+            "tolerance": "0.1",
+        },
+    ),  # 0.92
+    (
         "plain:lineage record --run R --key k --skill D",
         "plain",
         ["lineage", "record", "--run", "R", "--key", "k", "--skill", "D"],
@@ -8787,4 +8830,103 @@ ROWS: tuple[tuple, ...] = (
         False,
         {"command": "interp", "requester_key": "k"},
     ),  # 0.91
+    (
+        "plain:dataset taint --run R --reason r --key k",
+        "plain",
+        ["dataset", "taint", "--run", "R", "--reason", "r", "--key", "k"],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "taint", "run": "R", "reason": "r"},
+    ),  # 0.92
+    (
+        "plain:dataset derive d.jsonl --op generate --from-run R --key k",
+        "plain",
+        ["dataset", "derive", "d.jsonl", "--op", "generate", "--from-run", "R", "--key", "k"],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "derive", "op": "generate", "from_run": ["R"]},
+    ),  # 0.92
+    (
+        "plain:dataset status d.jsonl --for-training --json",
+        "plain",
+        ["dataset", "status", "d.jsonl", "--for-training", "--json"],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "status", "for_training": True, "json": True},
+    ),  # 0.92
+    (
+        "plain:dataset audit d.jsonl --key k --reject 3",
+        "plain",
+        ["dataset", "audit", "d.jsonl", "--key", "k", "--reject", "3"],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "audit", "reject": [3], "size": 20},
+    ),  # 0.92
+    (
+        "plain:dataset probe-add v.jsonl --rate 0.1 --out m --candidate-out c --secret s --key k",
+        "plain",
+        [
+            "dataset",
+            "probe-add",
+            "v.jsonl",
+            "--rate",
+            "0.1",
+            "--out",
+            "m",
+            "--candidate-out",
+            "c",
+            "--secret",
+            "s",
+            "--key",
+            "k",
+        ],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "probe-add", "rate": "0.1", "secret": "s"},
+    ),  # 0.92
+    (
+        "plain:dataset probe-reveal --secret s --key k",
+        "plain",
+        ["dataset", "probe-reveal", "--secret", "s", "--key", "k"],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "probe-reveal", "secret": "s"},
+    ),  # 0.92
+    (
+        "plain:dataset probe-report --eval e --json",
+        "plain",
+        ["dataset", "probe-report", "--eval", "e", "--json"],
+        "opentine._cli_dataset:cmd_dataset",
+        False,
+        {"command": "dataset", "dataset_command": "probe-report", "eval": "e", "sign": False},
+    ),  # 0.92
+    (
+        "plain:ingest seal --stream s --key k --reward-fn R --verifier V --env-conditions E",
+        "plain",
+        [
+            "ingest",
+            "seal",
+            "--stream",
+            "s",
+            "--key",
+            "k",
+            "--reward-fn",
+            "R",
+            "--verifier",
+            "V",
+            "--env-conditions",
+            "E",
+        ],
+        "opentine._cli_ingest:cmd_ingest",
+        False,
+        {"command": "ingest", "reward_fn": "R", "verifier": "V", "env_conditions": "E"},
+    ),  # 0.92
+    (
+        "plain:promote R --baseline L --training-data t.jsonl",
+        "plain",
+        ["promote", "R", "--baseline", "L", "--training-data", "t.jsonl"],
+        "opentine._repo_cli_write:cmd_promote",
+        True,
+        {"command": "promote", "training_data": ["t.jsonl"]},
+    ),  # 0.92
 )

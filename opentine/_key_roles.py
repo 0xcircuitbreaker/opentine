@@ -62,6 +62,7 @@ GUARDED = (
     "runner",
     "reviewer",  # 0.89: signs human rubric labels (_label_queue)
     "custodian",  # 0.91: approves custody exports and copies (_custody_quorum)
+    "selector",  # 0.92: signs selection records (_lineage_selection)
 )
 AUDITOR = "auditor"
 CURATOR = "curator"

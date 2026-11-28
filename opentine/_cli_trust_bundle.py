@@ -2,8 +2,7 @@
 
 ``create --key KEY --name NAME --serial N [--policy NAME | --pin FP...]
 [--witnesses FILE] [--log-vkey V]... [--admission NAME=FILE]... [--key-roles FILE]
-[--expires T]
-[--out FILE]`` signs a bundle (``_trust_bundle``) from existing documents: a
+[--expires T] [--out FILE]`` signs a bundle (``_trust_bundle``) from existing documents: a
 named trust policy's portable fields or ``--pin`` fingerprints, an
 ``opentine-witness-network/1`` registry, signed-note log keys and
 ``opentine.admission-policy`` files, and (0.59) the key roles of a
@@ -12,7 +11,7 @@ named trust policy's portable fields or ``--pin`` fingerprints, an
 ``oversight.toml``: its sha256 and routed sources) pin the oversight policy so
 an older signed copy cannot be put back. 0.90: ``--monitors FILE`` (a JSON
 section) binds monitor ids to signer keys (:mod:`opentine._monitor_binding`).
-0.91: ``--tripwires FILE`` and ``--custody FILE`` pin those two rules.
+0.91: ``--tripwires FILE`` and ``--custody FILE`` pin those rules; 0.92: ``--data FILE``.
 ``verify FILE --owner-vkey V [--min-serial N]`` checks one against the owner
 key pinned out of band and exits 4 when it does not hold. Both take ``--json``
 (``tine-cli-trust-bundle/1``).
@@ -68,7 +67,8 @@ def add_bundle_parser(group_sub: argparse._SubParsersAction) -> None:
         metavar="FILE",
         help="Bind monitor ids to signer keys (JSON: signers, required)",
     )
-    for name, what in (("tripwires", "required, min_serial"), ("custody", "k")):  # 0.91
+    for name, what in (("tripwires", "required, min_serial"), ("custody", "k"),  # 0.91
+                       ("data", "self_generated_audit, provenance, probes")):  # fmt: skip
         create.add_argument(f"--{name}", metavar="FILE", help=f"The {name} rule (JSON: {what})")
     create.add_argument("--expires", metavar="TIME", help="RFC 3339 expiry time")
     create.add_argument("--out", metavar="FILE", help="Write the bundle here (else stdout)")
@@ -138,7 +138,7 @@ def _payload(args: argparse.Namespace) -> dict[str, Any]:
         payload["key_roles"] = {"version": 1, "roles": {r: k for r, k in roles.items() if k}}
     if args.oversight or args.oversight_policy:
         payload["oversight"] = _oversight(args)
-    sections = ("monitors", "tripwires", "custody")  # 0.91: the tripwire and custody rules
+    sections = ("monitors", "tripwires", "custody", "data")  # 0.91 tripwire/custody, 0.92 data
     payload.update({n: json.loads(_read(getattr(args, n))) for n in sections if getattr(args, n)})
     return payload
 

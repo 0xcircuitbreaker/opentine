@@ -58,6 +58,9 @@ def add_dataset_parser(sub: Any) -> None:
     from opentine._cli_dataset_contrib import add_contrib_verbs
 
     add_contrib_verbs(verbs)  # 0.75: contributor tooling for open run datasets
+    from opentine._cli_dataset_lineage import add_lineage_verbs
+
+    add_lineage_verbs(verbs)  # 0.92: taints, derivations, audits, contradiction probes
 
 
 def _load_run(name: str, repo: str | None) -> tuple[Any, str]:
@@ -170,6 +173,11 @@ def cmd_dataset(args: argparse.Namespace) -> None:
 
     if verb in CURATE_VERBS:
         return cmd_curate(args)
+    from opentine._cli_dataset_lineage import VERBS as LINEAGE_VERBS
+    from opentine._cli_dataset_lineage import cmd_lineage
+
+    if verb in LINEAGE_VERBS:
+        return cmd_lineage(args)
     handler = {"add": _add, "import": _import, "export": _export, "show": _show}[verb]
     try:
         row = handler(args)

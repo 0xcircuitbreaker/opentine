@@ -245,3 +245,16 @@ reference-machine number. Tests never assert it.
 `--json` prints `tine-cli-ingest/1` (commands `ingest seal`, `ingest audit`,
 `ingest prove`, `ingest segments`). The claim values follow
 `opentine-ingest-segment-1` and `opentine-ingest-audit-1` in docs/schemas/.
+
+## Reward and condition fields (0.92)
+
+`tine ingest seal --reward-fn FILE|DIGEST --verifier FILE|DIGEST
+--env-conditions FILE|DIGEST` records what the episodes of a segment ran under:
+the reward function, the verifier and the environment conditions (prompt
+variants, system instructions, tool settings), each as a `sha256:` digest (a
+file is hashed). They are the optional `conditions` object of
+`opentine.ingest-segment/1` and are sealed with the root: the op log note of
+the seal ends with ` conditions DIGEST`, the SHA-256 of the canonical
+`conditions` object, so `tine ingest segments` reports
+`ingest.segment-log` when conditions are swapped, added or removed after the
+seal. A segment without conditions keeps the 0.84 note.

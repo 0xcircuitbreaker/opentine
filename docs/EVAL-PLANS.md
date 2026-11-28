@@ -79,7 +79,10 @@ the counts under `coverage`.
 | `promote.plan-after-outputs` | the plan's signing time is after the earliest candidate verdict |
 | `promote.seed-not-committed` | no `--reveal`, or a reveal that names another plan, another signer, or a secret that does not open the commitment, or a reveal signed before the latest candidate verdict |
 | `promote.coverage` | the candidate eval has no signed coverage, or scored / planned is below `min_coverage` |
-| `promote.candidates-over-plan` | the lineage records more variants sharing the candidate's parents than `max_candidates`, or the plan has already promoted `m` candidates |
+| `promote.candidates-over-plan` | the lineage records more variants sharing the candidate's parents than `max_candidates`, the selection records under the plan hold more (0.92), or the plan has already promoted `m` candidates |
+| `promote.selection-rejected` | (0.92) a selection record under the plan rejected the candidate's variant |
+| `promote.selection-selector-mismatch` | (0.92) the policy sets `require_selection` and a selection record accepting the candidate names another `selector_artifact` than the variant's `selector` slot (advisory `advisory:promote.selection-selector-mismatch` otherwise) |
+| `promote.selection-missing` | (0.92) the policy sets `require_selection` (on under `profile = "rsi"`) and no selection record under the plan, signed by a pinned `selector` key, accepts the candidate |
 | `promote.lineage-missing` | a lineage is recorded but not the candidate; under `rsi`, the candidate has no lineage record |
 | `promote.uncorrected` | the planned test fails at the corrected alpha |
 | `promote.eval-signer-role` | under `rsi`, a verdict signer on any side holds no pinned `scorer` role in the owner trust bundle, or is an optimizer key |
@@ -94,7 +97,11 @@ The candidate count is m = max(`max_candidates`, the lineage count), where
 the lineage count is the number of recorded variants (`tine lineage record`)
 whose parent set equals the candidate's. A loop that records more siblings
 than it planned is refused; one that hides siblings cannot go below the
-committed count. Bonferroni tests at alpha / m. Holm tests the k-th promotion
+committed count. From 0.92 the selection records under the plan
+(docs/LINEAGE.md) also count: every candidate they name, accepted or rejected,
+plus their rejects segments, so a loop cannot spread candidates over invented
+parent sets or keep rejects out of the lineage to lower m; the decision signs
+`selection_candidates` beside `lineage_candidates`. Bonferroni tests at alpha / m. Holm tests the k-th promotion
 under the same plan (counted from the label history) at alpha / (m - k + 1).
 
 A bootstrap interval at alpha needs at least 2 / alpha resamples to resolve
@@ -130,8 +137,10 @@ signer to hold a pinned `scorer` role from the owner-signed trust bundle
   run to a plan written later; outside it, the eval signer is trusted not to.
   Outputs that were produced and discarded before the plan existed are not
   seen.
-- The lineage count only sees recorded variants; `max_candidates` is the
-  committed floor.
+- The lineage and selection counts only see recorded candidates;
+  `max_candidates` is the committed floor. Under the `rsi` profile a pinned
+  `selector` key must accept the candidate in a record under the plan, so the
+  optimizer alone cannot choose what is counted.
 - Holm across promotions is applied in promotion order, not by sorting every
   candidate's p-value, so it is conservative only when the strongest
   candidate is promoted first.

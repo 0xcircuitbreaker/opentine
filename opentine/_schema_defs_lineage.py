@@ -1,4 +1,4 @@
-"""JSON Schema for ``tine lineage record|check|graph|why|archive|index --json`` (0.58).
+"""JSON Schema for ``tine lineage record|check|graph|why|archive|index|select|bisect --json``.
 
 A CLI output, not an object kind: lineage records are existing attestations
 whose claim follows the ``opentine.lineage.variant`` convention (docs/LINEAGE.md).
@@ -73,10 +73,52 @@ _ARCHIVE = closed(["command", "schema", "loop", "signed_only", "totals", "member
 _INDEX = closed(["command", "schema", "variants", "edges", "graph_sha256", "path"], {
     **_HEAD, "command": {"const": "lineage index"}, "variants": INT, "edges": INT,
     "graph_sha256": _HEX, "path": STR})  # fmt: skip
+_ADVICE = closed(["code", "detail"], {"code": {"const": "advisory:selection.rule-changed"},
+                                       "detail": STR})  # fmt: skip
+_SELECT = closed(["command", "schema", "ok", "selection", "record", "candidates", "rejected",
+                  "plan_sha256", "advisories"], {
+    **_HEAD, "command": {"const": "lineage select"}, "ok": {"const": True}, "selection": _HEX,
+    "record": STR, "candidates": INT, "rejected": INT, "plan_sha256": opt(_HEX),
+    "advisories": {"type": "array", "items": _ADVICE}})  # fmt: skip
+_STEP = closed(["variant", "value", "regressed"],
+               {"variant": _SHA, "value": opt(STR), "regressed": opt(BOOL)})  # fmt: skip
+_BISECT_CODES = ("not-ancestor", "gap", "no-metric")
+_BFINDING = closed(["code", "variant", "detail"], {
+    "code": {"enum": [f"lineage-bisect.{c}" for c in _BISECT_CODES]}, "variant": STR,
+    "detail": STR})  # fmt: skip
+_BISECT = closed(["command", "schema", "ok", "good", "bad", "metric", "tolerance", "baseline",
+                  "path", "first_regressed", "findings"], {
+    **_HEAD, "command": {"const": "lineage bisect"}, "ok": BOOL, "good": STR, "bad": STR,
+    "metric": {"enum": ["pass_rate", "score"]}, "tolerance": STR, "baseline": opt(STR),
+    "path": {"type": "array", "items": _STEP}, "first_regressed": opt(_SHA),
+    "findings": {"type": "array", "items": _BFINDING}})  # fmt: skip
+
+_STAGE = closed(["name", "metric", "comparator", "threshold"], {
+    "name": STR, "metric": STR, "comparator": {"enum": [">=", ">", "<=", "<"]},
+    "threshold": STR})  # fmt: skip
+_CANDIDATE = closed(["variant", "verdict", "stage", "reason"], {
+    "variant": _SHA, "verdict": {"enum": ["accepted", "rejected"]}, "stage": opt(STR),
+    "reason": STR})  # fmt: skip
+_SELECTION = closed(["convention", "selection_run", "parents", "generation", "loop",
+                     "plan_sha256", "selector_artifact", "stages", "candidates",
+                     "rejects_segment"], {
+    "convention": {"const": "opentine.lineage.selection"},
+    "selection_run": {"type": "string", "pattern": "^run:sha256:[0-9a-f]{64}$"},
+    "parents": _SHAS, "generation": opt(STR), "loop": opt(STR), "plan_sha256": opt(_HEX),
+    "selector_artifact": opt(_SHA), "stages": {"type": "array", "items": _STAGE},
+    "candidates": {"type": "array", "minItems": 1, "items": _CANDIDATE},
+    "rejects_segment": opt(closed(["root", "count"], {"root": _HEX, "count": INT}))})  # fmt: skip
 
 SCHEMAS: dict[str, dict[str, Any]] = {
+    "opentine-lineage-selection-1": doc("opentine-lineage-selection-1",
+        "opentine.lineage.selection claim",
+        "The claim of an attestation recording one selection step (0.92): every candidate "
+        "considered, accepted and rejected with a reason and the cascade stage that dropped "
+        "it, the stages' metrics and thresholds, the selector artifact, the eval plan it is "
+        "under and, for bulk rejects, a Merkle root and count.",
+        _SELECTION),
     "tine-cli-lineage-1": doc("tine-cli-lineage-1",
-        "tine lineage record|check|graph|why|archive|index --json",
+        "tine lineage record|check|graph|why|archive|index|select|bisect --json",
         "The self-modification lineage of a self-improving agent loop. `record` names the "
         "variant id it signed (claim convention `opentine.lineage.variant`), the record file, "
         "its parents, justifying evals and cited decision. `check` walks the variant's "
@@ -91,13 +133,19 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "walks one variant to every ancestor and its evidence (evals, judges, dataset "
         "commitments, approvers, policies, decisions), reporting the index rows `visited`, "
         "and carries `check`'s `ok` and `findings` (exit 1 when not ok); `archive` "
-        "summarises a population with non-linear parents; `index` builds it.",
-        {"oneOf": [_RECORD, _CHECK, _GRAPH, _WHY, _ARCHIVE, _INDEX]}),
+        "summarises a population with non-linear parents; `index` builds it. `select` "
+        "(0.92) names the selection record it signed (claim convention "
+        "`opentine.lineage.selection`: every candidate considered, accepted and rejected, "
+        "and the cascade stages) and any `advisory:selection.rule-changed`; `bisect` (0.92) "
+        "names the first variant on the path from GOOD to BAD whose metric fell below GOOD's "
+        "by more than `tolerance`, and is not `ok` (exit 1) when a record or eval on the "
+        "path is missing.",
+        {"oneOf": [_RECORD, _CHECK, _GRAPH, _WHY, _ARCHIVE, _INDEX, _SELECT, _BISECT]}),
 }  # fmt: skip
 SCHEMAS.update(DIFF_SCHEMAS)  # 0.88: tine lineage diff
 COMMAND_SCHEMAS: dict[str, str] = {
     f"lineage {name}": "tine-cli-lineage-1"
-    for name in ("record", "check", "graph", "why", "archive", "index")
+    for name in ("record", "check", "graph", "why", "archive", "index", "select", "bisect")
 }
 COMMAND_SCHEMAS["lineage diff"] = "tine-cli-lineage-diff-1"
 

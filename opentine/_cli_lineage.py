@@ -1,4 +1,4 @@
-"""``tine lineage record|check|graph|why|archive|index|diff`` (0.58): self-modification lineage.
+"""``tine lineage record|check|graph|why|archive|index|diff|select|bisect``: lineage (0.58).
 
 ``lineage record --run RUN --key KEY --code-tree D ...`` signs an attestation
 whose claim follows ``opentine.lineage.variant`` and files it, with the evals
@@ -7,7 +7,8 @@ and promotion decision it cites, in the lineage folder (:mod:`opentine._lineage`
 and exits 1 on any ``lineage.*`` finding (:mod:`opentine._lineage_check`).
 ``graph``, ``why``, ``archive`` and ``index`` read the derived, rebuildable
 index over the same folder (:mod:`opentine._cli_lineage_graph`); ``why`` exits 1
-when the check refuses the variant. ``diff`` (0.88) is :mod:`opentine._cli_lineage_diff`.
+when the check refuses the variant. ``diff`` (0.88) is :mod:`opentine._cli_lineage_diff`;
+``select`` and ``bisect`` (0.92) are :mod:`opentine._cli_lineage_select`.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from opentine._cli_bom import add_bom_parser, cmd_bom
 from opentine._cli_common import _terminal, console
 from opentine._cli_errors import USAGE, error
 from opentine._cli_lineage_diff import add_diff_parser, cmd_diff
+from opentine._cli_lineage_select import add_select_parsers
 from opentine._cli_trends import add_trends_parser, cmd_trends
 from opentine._lineage import MAX_BYTES, MAX_FILES
 
@@ -67,7 +69,16 @@ def add_lineage_parser(subparsers: argparse._SubParsersAction) -> None:
     check.add_argument("variant", help="The variant id (sha256:HEX)")
     record.add_argument("--run", required=True, metavar="RUN", help="The mutation run")
     record.add_argument("--key", metavar="KEY", help="Ed25519 private key that signs")
-    for name in ("code-tree", "prompt", "config", "weights", "skill"):
+    for name in (
+        "code-tree",
+        "prompt",
+        "config",
+        "weights",
+        "skill",
+        "selector-artifact",
+        "meta-prompt",
+        "reward-fn",
+    ):  # 0.92: meta-level slots
         record.add_argument(f"--{name}", metavar="DIGEST", help=f"The variant's {name} sha256:")
     record.add_argument("--parent", action="append", default=[], metavar="VARIANT",
                         help="A parent variant id; repeatable")  # fmt: skip
@@ -88,6 +99,7 @@ def add_lineage_parser(subparsers: argparse._SubParsersAction) -> None:
     archive.add_argument("--signed", action="store_true", help="Only verified records")
     index.add_argument("--rebuild", action="store_true", help="Delete and rebuild the index")
     add_diff_parser(actions)  # 0.88: tine lineage diff
+    add_select_parsers(actions)  # 0.92: tine lineage select|bisect
     add_trends_parser(subparsers)  # 0.72: tine trends, over the same lineage folder
     add_bom_parser(subparsers)  # 0.78: tine bom export, of one lineage node
 
@@ -107,7 +119,9 @@ def _record(args: argparse.Namespace) -> dict:
                     USAGE, prefix="lineage: ")  # fmt: skip
     key = ed25519_private_from_file(args.key, signer=False)
     artifacts = {"code_tree": args.code_tree, "prompt": args.prompt, "config": args.config,
-                 "weights": args.weights, "skill": args.skill}  # fmt: skip
+                 "weights": args.weights, "skill": args.skill,
+                 "selector": args.selector_artifact, "meta_prompt": args.meta_prompt,
+                 "reward_fn": args.reward_fn}  # fmt: skip
     row = record(key, run=args.run, artifacts=artifacts, store=_folder(args),
                  parents=args.parent, evals=[Path(e) for e in args.eval],
                  selector=args.selector, decision=Path(args.decision) if args.decision else None,
@@ -130,6 +144,10 @@ def _row(args: argparse.Namespace) -> dict:
 
     if args.lineage_command == "record":
         return _record(args)
+    if args.lineage_command in ("select", "bisect"):
+        from opentine._cli_lineage_select import body as selection
+
+        return selection(args)
     files = read_folder(_folder(args), max_files=args.max_files, max_bytes=args.max_bytes)
     if args.lineage_command == "check":
         return tainted(args, files, check(files, args.variant, trust(args)))
@@ -159,6 +177,10 @@ def _print(args: argparse.Namespace, row: dict) -> None:
         from opentine._lineage_index import dot
 
         sys.stdout.write(dot(row))
+    elif command in ("select", "bisect"):
+        from opentine._cli_lineage_select import text as selection
+
+        console.print(_terminal(selection(row)), markup=False)
     elif command == "record":
         console.print(_terminal(f"RECORDED {row['variant']} {row['record']}"), markup=False)
     elif command == "check":

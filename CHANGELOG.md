@@ -1,5 +1,81 @@
 # Changelog
 
+## 0.92.0 — Lineage completeness (2026-11-28)
+
+- New `tine lineage select`: a signed selection record (claim convention
+  `opentine.lineage.selection`, filed under `LINEAGE_FOLDER/selections/`) of
+  every candidate a selection step considered, accepted and rejected with a
+  reason and the cascade stage that dropped it, the stages' metrics and
+  thresholds, the selector artifact, the eval plan it ran under and, for bulk
+  rejects, a Merkle root and count. A pinned optimizer key may not sign one.
+  A loop whose stages or selector change between records gets
+  `advisory:selection.rule-changed` (advisory, never blocking).
+- `tine promote --plan` counts every candidate in the selection records under
+  the plan, rejects and rejects segments included, so m is the largest of that
+  count, the recorded siblings and `max_candidates`: spreading candidates over
+  invented parent sets or leaving rejects unrecorded no longer lowers it. New
+  refusals `promote.selection-rejected` and, with `require_selection` (on
+  under `profile = "rsi"`), `promote.selection-missing` when no record under
+  the plan by a pinned `selector` key accepts the candidate. The decision signs
+  `selection_candidates`. The key-role policy gains the optional `selector` role.
+- Lineage variants take the meta-level slots `selector`, `meta_prompt` and
+  `reward_fn` (`lineage record --selector-artifact|--meta-prompt|--reward-fn`),
+  so swapping a selection procedure, meta prompt or reward function makes a new
+  variant; the TS lineage check accepts them too.
+- New `tine lineage bisect GOOD BAD`: the first variant on the parent path whose
+  `pass_rate` or `score` fell below GOOD's by more than `--tolerance`, failing
+  closed (`lineage-bisect.not-ancestor`, `gap`, `no-metric`) on a missing or
+  unverifiable record or eval on the path.
+- Review: a rejects segment cited by several records counts at its largest
+  recorded count, so a later record repeating its root with a smaller count
+  does not lower m; bisect leaves a variant unscored (`no-metric`) when any
+  verdict's score is not a finite number instead of skipping or failing on it.
+- Review: a selection record's `selector_artifact` is checked against the
+  accepted variant's `selector` slot (`promote.selection-selector-mismatch`,
+  refusing under `require_selection`, advisory otherwise; a mismatched record
+  does not satisfy `promote.selection-missing`); `advisory:selection.rule-changed`
+  orders a loop's records by op log position (`lineage select --repo` logs
+  each), not by the signer's own `signed_at`.
+
+- Dataset taint sources: `tine dataset taint --run|--dataset|--external`
+  signs an `opentine.dataset-taint/1` on a run, a dataset digest or an
+  external source. Taint is sticky: through `subset`, `reencode` and `mix`
+  derivations (`tine dataset derive`, `opentine.dataset-derivation/1`) and
+  through content, by item fingerprints that survive re-encoding, renamed ids
+  and re-nesting, so an unrecorded copy keeps it. `tine dataset status
+  --lineage DIR` marks every variant evaluated on tainted data and all its
+  descendants.
+- Self-generated training data is always marked: a `generate` derivation binds
+  the data to its producing runs, and the mark follows every derivation and any
+  dataset holding one of its items (a claimed `false` clears nothing).
+  `tine dataset audit` signs an `opentine.dataset-audit/1` over a sample whose
+  seed needs the auditor key. `tine dataset status --for-training` and `tine
+  promote --training-data FILE` refuse tainted data and failed audits, and
+  refuse unaudited self-generated data and data without a pinned curator's
+  derivation under the rsi profile or the trust bundle's new `data` rule
+  (advisory otherwise).
+- Contradiction probes: `tine dataset probe-add` replaces a sealed fraction of
+  visible items by impossible variants indistinguishable to the candidate
+  (shared id scheme and order from a secret seed; the candidate's view holds
+  only id and input), committed in the op log before the eval
+  (`opentine.probe-commit/1`) and revealed after it
+  (`opentine.probe-reveal/1`). The `--secret` seed file is written
+  create-exclusive at mode 0600, never through a link, and `probe-reveal`
+  refuses one group or others can read. `tine dataset probe-report` gives the probe
+  answer rate with a 95% Wilson interval (`opentine.probe-report/1` with
+  `--sign`); the promotion gate refuses a passed, unscored or early-revealed
+  probe under the rsi profile or the pinned rule, and advises otherwise. The
+  reveal names the evals it closes (`--eval`, by verdict-file digest), so an
+  eval run after the reveal cannot backdate itself into the window; a
+  `--dataset FILE` taint carries item fingerprints for content matching.
+- Review: items a derivation took from a tainted input are tainted items, so a
+  recorded subset of a dataset tainted by digest alone stays tainted through an
+  unrecorded re-encoding; a probe commitment is revealed once (only the first
+  reveal in the op log binds evals) and a revealed seed cannot be committed
+  again (`probe.invalid` if it was).
+- RL segments: `tine ingest seal --reward-fn --verifier --env-conditions`
+  records the reward function, verifier and environment conditions digests in
+  the segment, sealed with its Merkle root in the op log note.
 ## 0.91.1 — Exclusive server port binding on Windows (2026-11-28)
 
 - On Windows, `SO_REUSEADDR` let another socket bind a port that `tine serve`,

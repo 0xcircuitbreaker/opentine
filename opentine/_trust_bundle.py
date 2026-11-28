@@ -20,7 +20,8 @@ and whose payload holds only existing documents::
      # 0.85: oversight may add "routes": [source] and "policy_sha256": hex
      ["monitors": {"version": 1, "signers": {id: [pin]}, "required": [id]}]  # 0.90
      ["tripwires": {"version": 1, "required": bool, "min_serial": N}]  # 0.91
-     ["custody": {"version": 1, "k": N}]}  # 0.91: custody export/copy quorum
+     ["custody": {"version": 1, "k": N}]  # 0.91: custody export/copy quorum
+     ["data": {"version": 1, FLAG: bool}]}  # 0.92: opentine._data_rules
 
 Every part is checked by the validator of its own format. Path fields of a
 trust policy (``pubkey``, ``rekor_key``, ...) name local files and are
@@ -58,12 +59,14 @@ _TOP = {
     "monitors",
     "tripwires",
     "custody",
+    "data",
 }
 _SECTIONS = {
     "monitors": ("opentine._monitor_binding", "{version: 1, signers: {id: [pin]}, "
                  "required: [bound id]}, each pin bound to one id"),
     "tripwires": ("opentine._tripwire_registry", "{version: 1, required: bool, min_serial: N}"),
     "custody": ("opentine._custody_quorum", "{version: 1, k: N} with 2 <= k <= 256"),
+    "data": ("opentine._data_rules", "{version: 1, self_generated_audit|provenance|probes: bool}"),
 }  # fmt: skip
 #: Trust-policy fields a bundle may carry: no local paths.
 PORTABLE = ("pin", "require_receipt", "cert_identity", "cert_oidc_issuer", "require_sct",
@@ -137,12 +140,8 @@ def _admission(value: Any) -> dict[str, Any]:
 def validate(payload: Any) -> dict[str, Any]:
     """*payload* if every part passes its own format's validator; BundleError otherwise."""
     version = payload.get("trust_bundle") if isinstance(payload, dict) else None
-    if (
-        not isinstance(payload, dict)
-        or set(payload) - _TOP
-        or type(version) is not int
-        or version != 1
-    ):
+    if (not isinstance(payload, dict) or set(payload) - _TOP or type(version) is not int
+            or version != 1):  # fmt: skip
         raise BundleError("not a trust bundle payload (trust_bundle: 1)")
     serial = payload.get("serial")
     if not isinstance(serial, int) or isinstance(serial, bool) or not 1 <= serial < 2**53:

@@ -517,6 +517,10 @@ DRIVEN = (
         "tine-cli-stop-1",
     ),
     (("tripwire", "list", "--repo", "repo", "--json"), "tine-cli-tripwire-1"),  # 0.91
+    (
+        ("dataset", "status", "repo/d.jsonl", "--repo", "repo", "--json"),
+        "tine-cli-dataset-lineage-1",
+    ),
     (("tripwire", "check", "--now-ms", "0", "--repo", "repo", "--json"), "tine-cli-tripwire-1"),
     (
         ("custody", "approvals", "--operation", "copy", "--digest", "sha256:" + "a" * 64)
