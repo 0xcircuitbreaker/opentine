@@ -35,6 +35,34 @@
   their text by item fingerprint, or cannot be shown disjoint. The check
   refuses under `profile = "rsi"` or the trust bundle's new
   `data.issue_disjoint` flag, and is advisory otherwise.
+- `tine ingest rule add|run|verify|list` binds an isolated scorer to an ingest
+  stream (claim conventions `opentine.ingest-rule/1` and
+  `opentine.ingest-rule-verdict/1` on the stream's anchor, held under
+  `ingest-audit:` targets). A rule pins the stream's signed sampling policy by
+  digest and carries no seed, rate or run list of its own; every captured unit
+  (an event's `run`, else `event:INDEX`) of every batch is scored. The rule is
+  signed by a pinned `policy` key and verdicts by a pinned `runner` key, never
+  an optimizer key. `verify` recomputes the units from the signed batches and
+  reads verdicts from the object store; command-level codes
+  `ingest.rule-steered`, `-gap`, `-duplicate`, `-batch`, `-closure`,
+  `-verdict-role` and `-role` fail, `ingest.rule-pending` is advisory, and a
+  batch sampled under another policy refuses `run` (`ingest.rule-policy`).
+- `tine alert` gains the loop triggers `score.regression` (a rule's `--floor`
+  or `--max-drop`, or a rule that does not verify), `taint.recorded`,
+  `monitor.verdict`, `promote.decision` and `protected-surface.failed`,
+  delivered by the new `tine alert scan [--dry-run]` through the existing
+  webhook and OTLP sinks. Findings are recomputed from records on every scan;
+  the delivered ledger is HMAC-keyed, so a forged entry never silences an
+  alert and a deleted ledger re-sends. Score regressions also open
+  `ingest:VERDICT` items in the oversight queue.
+- `tine dataset export-sft VERSION` writes a verified dataset version as a
+  chat-format SFT file in one step and signs an `opentine.sft-export/1`
+  manifest (a pinned `curator` key) whose exclusion proof lists every run left
+  out as tainted, canary, holdout, contaminated or probe, with the canary
+  digests and reference file digests checked. `tine dataset verify-sft`
+  checks it offline and recomputes the exclusions from the files given
+  (`sft.signature`, `sft.manifest`, `sft.digest`, `sft.proof`,
+  `sft.proof-input`, `sft.leak`; `sft.unchecked` is advisory).
 
 ## 0.93.0 — Drift tracks (2026-11-28)
 
