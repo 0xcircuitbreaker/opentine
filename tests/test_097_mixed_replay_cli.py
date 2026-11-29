@@ -37,7 +37,8 @@ def _tine(capsys, *argv: str) -> tuple[int, str]:
         code = 0
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    return code, captured.out if "--json" in argv else captured.out + captured.err
 
 
 def _json(capsys, *argv: str) -> tuple[int, dict]:

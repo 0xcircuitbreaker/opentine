@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 from opentine._cli_common import BRAND, _find_run, _runs_dir, _terminal, console
 from opentine._cli_flags import _require_output_slot, refuse_unhonoured
@@ -55,9 +55,10 @@ def wanted(args: argparse.Namespace) -> bool:
     return any(flags) or getattr(args, "check_mixed", None) is not None
 
 
-def _fail(message: str) -> None:
-    console.print(f"[red]{_terminal(message)}[/]")
-    raise SystemExit(1)
+def _fail(message: str) -> NoReturn:
+    from opentine._cli_errors import fail
+
+    fail(message)
 
 
 def _seed_source(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:

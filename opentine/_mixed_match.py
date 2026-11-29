@@ -41,7 +41,10 @@ def _walk(value: Any, ids: dict[str, str], depth: int) -> Any:
                 out[key] = _walk(item, ids, depth + 1)
         return out
     if isinstance(value, (list, tuple)):
-        return [_walk(item, ids, depth + 1) for item in value]
+        items = []
+        for item in value:  # a statement loop: recursion never inside a comprehension
+            items.append(_walk(item, ids, depth + 1))
+        return items
     return value
 
 
