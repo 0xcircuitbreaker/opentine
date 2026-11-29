@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Verified-results feed and hub
+## 0.99.0 — Verified-results feed and hub (2026-11-29)
 
 - Verified-results feed: `tine feed publish` appends existing Ed25519-signed
   attestations (signer bound to the signing key, no duplicates) to a feed on
