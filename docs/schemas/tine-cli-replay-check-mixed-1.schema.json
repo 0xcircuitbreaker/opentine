@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-replay-check-mixed-1.schema.json",
+  "title": "tine replay --check-mixed --json",
+  "description": "A mixed run re-checked against its source: ok, and every problem found.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "schema",
+    "run",
+    "source",
+    "ok",
+    "problems"
+  ],
+  "properties": {
+    "command": {
+      "const": "replay-check-mixed"
+    },
+    "schema": {
+      "const": "tine-cli-replay-check-mixed/1"
+    },
+    "run": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

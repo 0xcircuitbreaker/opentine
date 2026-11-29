@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-replay-mixed-1.schema.json",
+  "title": "tine replay --serve-recorded --json",
+  "description": "The new mixed run written: its id and path, the source run, the cut, how many steps were served from the recording and which faults were injected.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "schema",
+    "run",
+    "source",
+    "status",
+    "path",
+    "cut",
+    "served",
+    "faults",
+    "steps"
+  ],
+  "properties": {
+    "command": {
+      "const": "replay-mixed"
+    },
+    "schema": {
+      "const": "tine-cli-replay-mixed/1"
+    },
+    "run": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "failed"
+      ]
+    },
+    "path": {
+      "type": "string"
+    },
+    "cut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "serve",
+        "live"
+      ],
+      "properties": {
+        "serve": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "live": {
+          "const": [
+            "code"
+          ]
+        }
+      }
+    },
+    "served": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "faults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "call",
+          "tool",
+          "kind"
+        ],
+        "properties": {
+          "call": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tool": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "timeout",
+              "rate-limit",
+              "partial",
+              "schema-drift"
+            ]
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

@@ -98,6 +98,15 @@ FLAG_DEFAULTS: dict[str, tuple[str, object]] = {
     "witnesses": ("--witnesses", None),
     "witness_vkey": ("--witness-vkey", None),
     "log_vkey": ("--log-vkey", None),
+    # 0.97 mixed replay (opentine._cli_replay_mixed)
+    "inspect": ("--inspect", False),
+    "dry_run": ("--dry-run", False),
+    "from_step": ("--from-step", None),
+    "serve_recorded": ("--serve-recorded", None),
+    "live": ("--live", None),
+    "inject": ("--inject", []),
+    "seed": ("--seed", None),
+    "seed_manifest": ("--seed-manifest", None),
 }
 
 AUTOSAVE_FLAGS = ("autosave", "autosave_interval", "autosave_seconds")

@@ -118,6 +118,9 @@ def _add_harness_args(parser: argparse.ArgumentParser, *, replay: bool = False) 
         from opentine._intoto_replay import add_replay_attest_args
 
         add_replay_attest_args(parser)
+        from opentine._cli_replay_mixed import add_mixed_args
+
+        add_mixed_args(parser)
     parser.add_argument("--cwd")
     parser.add_argument("--harness-command")
     parser.add_argument("--harness-arg", action="append", default=[])
