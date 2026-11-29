@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 import tarfile
+import zipfile
 
 import pytest
 
@@ -119,3 +120,11 @@ def test_directory_entries_count_against_the_member_cap(tmp_path, monkeypatch):
         entries.append(info)
     with pytest.raises(ArchiveError, match="over 3 members"):
         read(write_tar(tmp_path / "dirs.tar", [("a.json", b"{}"), *entries]))
+
+
+def test_a_backslash_member_is_refused_where_zipfile_rewrites_separators(tmp_path, monkeypatch):
+    # On Windows zipfile turns "a\\b.json" into "a/b.json"; the raw name must be checked.
+    archive = write_zip(tmp_path / "w.zip", [("ok.json", b"{}"), ("a\\b.json", b"{}")])
+    monkeypatch.setattr(zipfile.os, "sep", "\\")
+    with pytest.raises(ArchiveError, match="unsafe member path"):
+        read(archive)

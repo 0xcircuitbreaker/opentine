@@ -94,14 +94,15 @@ def _directory(root: Path, out: _Budget) -> None:
 def _zip(path: Path, out: _Budget) -> None:
     with zipfile.ZipFile(path) as archive:
         for info in archive.infolist():
+            raw = info.orig_filename  # the stored name: Windows zipfile rewrites a backslash
             mode = info.external_attr >> 16
             if stat.S_ISLNK(mode) or (stat.S_IFMT(mode) not in (0, stat.S_IFREG, stat.S_IFDIR)):
                 raise ArchiveError(f"member {info.filename!r} is not a regular file")
             if info.is_dir():
-                out.entry(info.filename)
+                out.entry(raw)
                 continue
             with archive.open(info) as handle:
-                out.add(info.filename, info.file_size, handle.read)
+                out.add(raw, info.file_size, handle.read)
 
 
 def _tar(path: Path, out: _Budget) -> None:
