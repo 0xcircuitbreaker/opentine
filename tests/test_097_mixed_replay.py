@@ -77,7 +77,8 @@ def test_an_unserved_model_is_refused_and_an_unserved_tool_needs_code(source, tm
     with pytest.raises(MixedReplayError, match="no implementation"):
         run_mixed(source, FIXED, ["model"])
     live = FIXED.read_text(encoding="utf-8").replace(
-        'call["arguments"])', 'call["arguments"], impl=lambda a: {"prices": "3.5,4"})')
+        'call["arguments"])', 'call["arguments"], impl=lambda a: {"prices": "3.5,4"})'
+    )
     mixed = run_mixed(source, write_code(tmp_path / "live.py", live), ["model"])
     tool = [s for s in mixed.steps if s.kind == StepKind.tool][0]
     assert tool.tool_info.get("live") is True and SERVED not in tool.tool_info
@@ -131,8 +132,11 @@ def test_a_collision_served_out_of_order_or_twice_is_a_finding(tmp_path):
     assert any("recorded order" in p for p in check(rebuild(mixed, swap), source))
 
     def twice(i, f):
-        return {**f, "outputs": tools[0].outputs, "tool_info": dict(tools[0].tool_info)} if (
-            f["kind"] == StepKind.tool) else f
+        return (
+            {**f, "outputs": tools[0].outputs, "tool_info": dict(tools[0].tool_info)}
+            if (f["kind"] == StepKind.tool)
+            else f
+        )
 
     assert any("served twice" in p for p in check(rebuild(mixed, twice), source))
 

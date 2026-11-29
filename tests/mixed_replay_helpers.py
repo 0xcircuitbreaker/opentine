@@ -63,7 +63,7 @@ def chain_source(path: Path, calls: int) -> Run:
     return run
 
 
-CHAIN_CODE = '''
+CHAIN_CODE = """
 from opentine._mixed_faults import InjectedFault
 
 
@@ -77,7 +77,7 @@ def run(boundary):
         except KeyError:
             seen.append("drifted")
     return {"seen": seen}
-'''
+"""
 
 
 def chain_code(path: Path, calls: int) -> Path:

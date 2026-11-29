@@ -10,8 +10,12 @@ def run(boundary):
     call = first["tool_calls"][0]
     result = boundary.tool(call["name"], call["arguments"])
     total = parse_prices(result["prices"])
-    reply = boundary.model({"messages": [
-        {"role": "user", "content": "total the cart"},
-        {"role": "tool", "tool_use_id": "call_live_1", "content": result["prices"]},
-    ]})
+    reply = boundary.model(
+        {
+            "messages": [
+                {"role": "user", "content": "total the cart"},
+                {"role": "tool", "tool_use_id": "call_live_1", "content": result["prices"]},
+            ]
+        }
+    )
     return {"ok": abs(total - 7.5) < 1e-9, "total": total, "reply": reply["text"]}

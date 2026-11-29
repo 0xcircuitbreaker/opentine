@@ -490,6 +490,31 @@ ROWS: tuple[tuple, ...] = (
         {"command": "replay", "verify": True, "ignore_cost_drift": True, "json": True},
     ),
     (
+        "plain:replay r1 --serve-recorded model,tool:t --live code:c.py --inject timeout@tool:t"
+        " --seed 7 --seed-manifest m.json",
+        "plain",
+        ["replay", "r1", "--serve-recorded", "model,tool:t", "--live", "code:c.py"]
+        + ["--inject", "timeout@tool:t", "--seed", "7", "--seed-manifest", "m.json"],
+        "opentine._cli_replay:cmd_replay",
+        False,
+        {
+            "command": "replay",
+            "serve_recorded": "model,tool:t",
+            "live": "code:c.py",
+            "inject": ["timeout@tool:t"],
+            "fault_seed": 7,
+            "seed_manifest": "m.json",
+        },
+    ),  # 0.97  # fmt: skip
+    (
+        "plain:replay r1 --check-mixed src.tine",
+        "plain",
+        ["replay", "r1", "--check-mixed", "src.tine"],
+        "opentine._cli_replay:cmd_replay",
+        False,
+        {"command": "replay", "check_mixed": "src.tine"},
+    ),  # 0.97
+    (
         "plain:diff a b",
         "plain",
         ["diff", "a", "b"],

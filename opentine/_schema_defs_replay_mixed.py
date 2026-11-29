@@ -15,15 +15,25 @@ from typing import Any
 from opentine._schema_defs import BOOL, INT, STR, closed, doc, strs
 
 _HEX = {"type": "string", "pattern": "^[0-9a-f]{64}$"}
-_FAULT = closed(["call", "tool", "kind"], {
-    "call": INT, "tool": STR,
-    "kind": {"enum": ["timeout", "rate-limit", "partial", "schema-drift"]}})
+_FAULT = closed(
+    ["call", "tool", "kind"],
+    {
+        "call": INT,
+        "tool": STR,
+        "kind": {"enum": ["timeout", "rate-limit", "partial", "schema-drift"]},
+    },
+)
 _SPEC = closed(["kind", "tool", "p"], {"kind": STR, "tool": STR, "p": STR})
 _CUT = closed(["serve", "live"], {"serve": strs(), "live": {"const": ["code"]}})
-_INJECT = closed(["specs", "seed", "commitment", "seed_source"], {
-    "specs": {"type": "array", "items": _SPEC}, "seed": INT,
-    "commitment": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
-    "seed_source": {"type": "object"}})
+_INJECT = closed(
+    ["specs", "seed", "commitment", "seed_source"],
+    {
+        "specs": {"type": "array", "items": _SPEC},
+        "seed": INT,
+        "commitment": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "seed_source": {"type": "object"},
+    },
+)
 
 SCHEMAS: dict[str, dict[str, Any]] = {
     "opentine-replay-mixed-1": doc("opentine-replay-mixed-1", "opentine.replay.mixed record",

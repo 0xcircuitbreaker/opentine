@@ -25,6 +25,7 @@ from tests.monitor_fixture import SPEC, record_online, trajectories
 _R1 = "sha256:26f3cfc4e47f703666721413ce07c50f3565672f4aecc104a59835e7fc70b52e"  # label_helpers R1
 
 ROOT = Path(__file__).resolve().parents[1]
+MIXED_CODE = (ROOT / "tests" / "fixtures" / "mixed_replay" / "incident_fixed.py").as_posix()
 GOLDEN = ROOT / "tests" / "fixtures" / "compat" / "v0_5_0" / "repo"
 REPORT_VECTORS = ROOT / "tests" / "fixtures" / "redaction_report" / "vectors.json"
 
@@ -547,11 +548,23 @@ DRIVEN = (
     (("case", "list", "--repo", "repo", "--json"), "tine-cli-case-1"),  # 0.96
     (("threshold", "list", "--repo", "repo", "--json"), "tine-cli-threshold-1"),  # 0.96
     (
+        ("replay", "mixed-src.tine", "--serve-recorded", "model,tool:prices", "--live")
+        + (f"code:{MIXED_CODE}", "--save", "mixed.tine", "--json"),
+        "tine-cli-replay-mixed-1",
+    ),  # 0.97  # fmt: skip
+    (
+        ("replay", "mixed.tine", "--check-mixed", "mixed-src.tine", "--json"),
+        "tine-cli-replay-check-mixed-1",
+    ),  # 0.97  # fmt: skip
+    (
         ("custody", "approvals", "--operation", "copy", "--digest", "sha256:" + "a" * 64)
         + ("--requester", "sha256:" + "b" * 64, "--repo", "repo", "--json"),
         "tine-cli-custody-quorum-1",
     ),
 )
+
+
+DRIVEN_MIXED = next(a for a, e in DRIVEN if e == "tine-cli-replay-mixed-1")
 
 
 @pytest.mark.parametrize(("argv", "expected"), DRIVEN, ids=[" ".join(a) for a, _ in DRIVEN])
@@ -632,6 +645,12 @@ def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, exp
         (room / "f.pem").write_bytes(FakeFulcio().roots_pem())
         (room / "r.pem").write_bytes(FakeLog().public_pem())
         (room / "b.json").write_bytes(b"{}\n")
+    if argv[0] == "replay" and argv[1].startswith("mixed"):  # 0.97: a recorded incident
+        from tests.mixed_replay_helpers import incident
+
+        incident(room / "mixed-src.tine")
+        if argv[1] == "mixed.tine":
+            _tine(monkeypatch, capsys, *DRIVEN_MIXED[:-1])
     if argv[:2] == ("compliance", "sample"):  # 0.96: a document to recompute
         (room / "s.json").write_bytes(b"{}\n")
     _code, out = _tine(monkeypatch, capsys, *argv)

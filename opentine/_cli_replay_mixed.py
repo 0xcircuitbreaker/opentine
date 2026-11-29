@@ -18,21 +18,34 @@ from typing import Any
 from opentine._cli_common import BRAND, _find_run, _runs_dir, _terminal, console
 from opentine._cli_flags import _require_output_slot, refuse_unhonoured
 
-_MIXED = ("serve_recorded", "live", "inject", "seed", "seed_manifest")
-_NOT_MIXED = ("verify", "harness", "inspect", "dry_run", "compare", "from_step", "prompt",
+_MIXED = ("serve_recorded", "live", "inject", "fault_seed", "seed_manifest")
+_NOT_MIXED = ("verify", "harness", "inspect", "dry_run", "compare", "prompt",
               "trust_recorded_prompt", "attest", "attest_key", "ignore_cost_drift",
               "min_fidelity")  # fmt: skip
 
 
 def add_mixed_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--serve-recorded", metavar="BOUNDARIES",
-                        help="Serve model and/or tool:NAME from the recording (a new run)")
+    parser.add_argument(
+        "--serve-recorded",
+        metavar="BOUNDARIES",
+        help="Serve model and/or tool:NAME from the recording (a new run)",
+    )
     parser.add_argument("--live", metavar="code:PATH", help="Run PATH's run(boundary) live")
-    parser.add_argument("--inject", action="append", default=[], metavar="FAULT",
-                        help="KIND@tool:NAME[~P]: timeout, rate-limit, partial, schema-drift")
-    parser.add_argument("--seed", type=int, help="Fault seed, fixed before the run")
-    parser.add_argument("--seed-manifest", metavar="FILE",
-                        help="Signed experiment manifest whose seeds commit --seed")
+    parser.add_argument(
+        "--inject",
+        action="append",
+        default=[],
+        metavar="FAULT",
+        help="KIND@tool:NAME[~P]: timeout, rate-limit, partial, schema-drift",
+    )
+    parser.add_argument(
+        "--seed", type=int, dest="fault_seed", help="Fault seed, fixed before the run"
+    )
+    parser.add_argument(
+        "--seed-manifest",
+        metavar="FILE",
+        help="Signed experiment manifest whose seeds commit --seed",
+    )
     parser.add_argument("--check-mixed", nargs="?", const="", default=None, metavar="SOURCE",
                         help="Re-check a mixed run against its source")  # fmt: skip
 
@@ -49,9 +62,9 @@ def _fail(message: str) -> None:
 
 def _seed_source(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     if not args.seed_manifest:
-        if args.seed is None:
+        if args.fault_seed is None:
             _fail("--inject needs a committed seed: pass --seed N or --seed-manifest FILE")
-        return args.seed, {"kind": "flag"}
+        return args.fault_seed, {"kind": "flag"}
     from opentine import _experiment, _json_shallow
 
     try:
@@ -64,7 +77,7 @@ def _seed_source(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     if reason is not None:
         _fail(f"--seed-manifest does not verify: {reason}")
     seeds = doc.get("seeds") if isinstance(doc.get("seeds"), list) else []
-    seed = args.seed if args.seed is not None else (seeds[0] if seeds else None)
+    seed = args.fault_seed if args.fault_seed is not None else (seeds[0] if seeds else None)
     if seed is None or seed not in seeds or isinstance(seed, bool):
         _fail("the seed is not one the manifest commits")
     return seed, {"kind": "manifest", "digest": _experiment.digest(doc), "signer": doc["signer"]}
@@ -74,7 +87,7 @@ def _inject(args: argparse.Namespace) -> dict[str, Any] | None:
     from opentine import _mixed_faults as faults
 
     if not args.inject:
-        refuse_unhonoured(args, ("seed", "seed_manifest"), mode="without --inject",
+        refuse_unhonoured(args, ("fault_seed", "seed_manifest"), mode="without --inject",
                           hint="The seed only decides injected faults.")  # fmt: skip
         return None
     try:
@@ -122,6 +135,8 @@ def cmd_replay_mixed(args: argparse.Namespace) -> None:
 
     refuse_unhonoured(args, _NOT_MIXED, mode="with a mixed replay",
                       hint="A mixed run is a new run, never a replay to verify.")  # fmt: skip
+    if args.from_step is not None:
+        _fail("--from-step has no effect with a mixed replay: the cut is its served boundaries")
     if args.check_mixed is not None:
         refuse_unhonoured(args, _MIXED, mode="with --check-mixed", hint="It only reads.")
         _check(args)
@@ -152,7 +167,8 @@ def _report(args: argparse.Namespace, mixed: Any, output: Path) -> None:
     if getattr(args, "json", False):
         from opentine._cli_json import emit
 
-        emit({"command": "replay-mixed", "schema": "tine-cli-replay-mixed/1", "run": mixed.id, "source": record["source_run"],
+        emit({"command": "replay-mixed", "schema": "tine-cli-replay-mixed/1", "run": mixed.id,
+              "source": record["source_run"],
               "status": mixed.status.value, "path": output.as_posix(), "cut": record["cut"],
               "served": record["served"], "faults": record["faults"],
               "steps": len(mixed.steps)})  # fmt: skip
