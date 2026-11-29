@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Mixed replay
+## 0.97.0 — Mixed replay (2026-11-29)
 
 - Review fixes: an `id` in tool arguments or a message is data, not a tool-call
   id, so two requests for different records no longer match; a model step with
