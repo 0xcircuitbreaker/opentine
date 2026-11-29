@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-lineage-import-1.schema.json",
+  "title": "tine lineage import|checkpoint|resume-check --json",
+  "description": "Experimental optimizer adapters (0.98). `import` names the held import record, the selection record, the variants and candidates it recorded and whether the same state was already imported (`duplicate`); `checkpoint` names the held checkpoint, its sequence number and the previous one; `resume-check` compares the run directory with the newest checkpoint and is `ok` only with no `resume.*` finding. A refusal is `ok: false` with `lineage.*` or `resume.*` findings (exit 1); these codes are command-level.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "experimental",
+        "ok",
+        "duplicate",
+        "import",
+        "selection",
+        "variants",
+        "candidates",
+        "rejected",
+        "source_run_id",
+        "advisories"
+      ],
+      "properties": {
+        "command": {
+          "enum": [
+            "lineage import",
+            "lineage checkpoint",
+            "lineage resume-check"
+          ]
+        },
+        "schema": {
+          "const": "tine-cli-lineage-import/1"
+        },
+        "experimental": {
+          "const": true
+        },
+        "ok": {
+          "const": true
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "import": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "selection": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "variants": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "advisories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "detail"
+            ],
+            "properties": {
+              "code": {
+                "pattern": "^advisory:lineage\\.[a-z-]+$"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "experimental",
+        "ok",
+        "checkpoint",
+        "seq",
+        "previous",
+        "source_run_id",
+        "files",
+        "signer"
+      ],
+      "properties": {
+        "command": {
+          "enum": [
+            "lineage import",
+            "lineage checkpoint",
+            "lineage resume-check"
+          ]
+        },
+        "schema": {
+          "const": "tine-cli-lineage-import/1"
+        },
+        "experimental": {
+          "const": true
+        },
+        "ok": {
+          "const": true
+        },
+        "checkpoint": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_run_id": {
+          "type": "string"
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signer": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "experimental",
+        "ok",
+        "checkpoint",
+        "seq",
+        "signer",
+        "source_run_id",
+        "files",
+        "findings"
+      ],
+      "properties": {
+        "command": {
+          "enum": [
+            "lineage import",
+            "lineage checkpoint",
+            "lineage resume-check"
+          ]
+        },
+        "schema": {
+          "const": "tine-cli-lineage-import/1"
+        },
+        "experimental": {
+          "const": true
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "checkpoint": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seq": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "signer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "detail"
+            ],
+            "properties": {
+              "code": {
+                "pattern": "^(lineage|resume)\\.[a-z-]+$"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "experimental",
+        "ok",
+        "findings"
+      ],
+      "properties": {
+        "command": {
+          "enum": [
+            "lineage import",
+            "lineage checkpoint",
+            "lineage resume-check"
+          ]
+        },
+        "schema": {
+          "const": "tine-cli-lineage-import/1"
+        },
+        "experimental": {
+          "const": true
+        },
+        "ok": {
+          "const": false
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "detail"
+            ],
+            "properties": {
+              "code": {
+                "pattern": "^(lineage|resume)\\.[a-z-]+$"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 # Plugins and `tine experts`
 
-0.47 adds an entry-point plugin API for four extension points, and
+0.47 adds an entry-point plugin API for four extension points (0.98 adds a fifth), and
 `tine experts PATH`. The normative rules are [SPEC §8.21](SPEC.md#s-8.21).
 
 ## Writing a plugin
 
 A plugin is an ordinary Python distribution that declares an entry point in
-one of four groups:
+one of five groups:
 
 | kind       | group                 | the loaded object provides                              |
 |------------|-----------------------|---------------------------------------------------------|
@@ -14,6 +14,7 @@ one of four groups:
 | `signer`   | `opentine.signers`    | `sign(payload: bytes) -> bytes`, `public_key() -> str`   |
 | `scorer`   | `opentine.scorers`    | `score(output, item) -> bool \| float in 0..1 \| {"score": n}` |
 | `snapshot` | `opentine.snapshots`  | `snapshot(path) -> dict`, `restore(snapshot, path)`      |
+| `optimizer` | `opentine.optimizers` | `read(run_dir) -> dict`, `pinned`, `state_globs` (0.98, experimental; [OPTIMIZER-ADAPTERS.md](OPTIMIZER-ADAPTERS.md)) |
 
 ```toml
 # pyproject.toml of acme-scorers

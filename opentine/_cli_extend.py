@@ -21,7 +21,7 @@ from rich.markup import escape
 from opentine._cli_common import console
 from opentine._cli_errors import NOT_FOUND, USAGE, fail
 
-KINDS = ("importer", "signer", "scorer", "snapshot")
+KINDS = ("importer", "signer", "scorer", "snapshot", "optimizer")  # optimizer: 0.98
 
 
 def add_extend_parsers(sub: Any) -> None:

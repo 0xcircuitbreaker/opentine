@@ -191,6 +191,8 @@ NOT_KINDS = (
     "opentine-replay-mixed-1", "opentine-replay-served-1",
     # 0.97: a signed file convention (harness A/B), attestation claims (sandbox violations)
     "opentine-harness-ab-1", "opentine-sandbox-violation-1", "opentine-sandbox-violation-import-1",
+    # 0.98: attestation claims (experimental optimizer imports and checkpoints)
+    "opentine-lineage-import-1", "opentine-lineage-checkpoint-1",
 )  # fmt: skip
 DEFERRED_SCHEMAS: dict[str, str] = {}
 #: Backticked SPEC heading words that are not kinds (capabilities, commands, fields).

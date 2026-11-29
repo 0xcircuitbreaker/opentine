@@ -9798,4 +9798,75 @@ ROWS: tuple[tuple, ...] = (
             "json": True,
         },
     ),  # 0.97  # fmt: skip
+    (
+        "plain:lineage import --from gepa D --run R --key k --loop L --json",
+        "plain",
+        ["lineage", "import", "--from", "gepa", "D", "--run", "R", "--key", "k", "--loop", "L"]
+        + ["--json"],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {
+            "command": "lineage",
+            "lineage_command": "import",
+            "adapter": "gepa",
+            "run_dir": "D",
+            "run": "R",
+            "key": "k",
+            "loop": "L",
+            "dir": None,
+            "at": None,
+            "repo": ".",
+            "json": True,
+        },
+    ),  # 0.98  # fmt: skip
+    (
+        "plain:lineage checkpoint --from dspy D --run R --key k --label L",
+        "plain",
+        [
+            "lineage",
+            "checkpoint",
+            "--from",
+            "dspy",
+            "D",
+            "--run",
+            "R",
+            "--key",
+            "k",
+            "--label",
+            "L",
+        ],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {
+            "command": "lineage",
+            "lineage_command": "checkpoint",
+            "adapter": "dspy",
+            "run_dir": "D",
+            "run": "R",
+            "key": "k",
+            "label": "L",
+            "at": None,
+            "repo": ".",
+            "json": False,
+        },
+    ),  # 0.98  # fmt: skip
+    (
+        "plain:lineage resume-check --from gepa D --run R --checkpoint C --signer S --json",
+        "plain",
+        ["lineage", "resume-check", "--from", "gepa", "D", "--run", "R", "--checkpoint", "C"]
+        + ["--signer", "S", "--json"],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {
+            "command": "lineage",
+            "lineage_command": "resume-check",
+            "adapter": "gepa",
+            "run_dir": "D",
+            "run": "R",
+            "checkpoint": "C",
+            "signer": "S",
+            "repo": ".",
+            "json": True,
+        },
+    ),  # 0.98  # fmt: skip
 )

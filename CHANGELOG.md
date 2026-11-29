@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — Optimizer adapters
+
+- Prompt-optimizer adapters (experimental): `tine lineage import --from
+  gepa|dspy RUN_DIR --run RUN --key KEY` maps a GEPA run directory
+  (`candidates.json`, `run_log.json`; written against gepa 0.1.4) or a DSPy
+  one (a `dspy.GEPA` log directory, or MIPROv2's `evaluated_programs/` plus a
+  `trial_logs.json` dump; written against dspy 3.5.0) to lineage variant
+  records and one RSI-11 selection record. Rejected candidates are recorded
+  with their reason and stage, and proposals the framework kept no text for
+  become `rejects_segment`. A held `opentine.lineage.import` attestation binds
+  the state files, candidates, parents and optimizer-reported scores. No
+  pickle is ever loaded. Importing the same state again is a no-op
+  (`duplicate: true`); other state under an imported run, or the same state
+  under another run, is refused.
+- Signed resume: `tine lineage checkpoint` signs and holds a chain of
+  snapshots of an optimizer's saved state (the state file, the candidate pool
+  and the score log, by sha256). `tine lineage resume-check` compares the run
+  directory with the newest snapshot before the framework resumes, and exits 1
+  on an edited score, a swapped candidate, a deleted or added file, another
+  run's directory, a rollback, a fork or another signer. It also fails closed
+  with no checkpoint. When a run has checkpoints, the import applies the same
+  check.
+- Adapters share one small interface (`opentine/_optimizer_adapters.py`). A
+  third-party adapter is an `opentine.optimizers` entry point, loaded only
+  after `tine plugins allow optimizer NAME`. The tests use committed,
+  hand-made fixtures only. See docs/OPTIMIZER-ADAPTERS.md.
+
 ## 0.97.0 — Mixed replay (2026-11-29)
 
 - Review fixes: an `id` in tool arguments or a message is data, not a tool-call

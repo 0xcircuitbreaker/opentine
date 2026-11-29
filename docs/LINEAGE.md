@@ -307,6 +307,19 @@ the path fails `tine lineage check`, and `lineage-bisect.no-metric` when one
 has no verdicts to score. `--promotion-policy` pins eval signers as in
 `check`.
 
+## Optimizer imports and checkpoints (0.98, experimental)
+
+`tine lineage import --from gepa|dspy RUN_DIR --run RUN --key KEY` records an
+optimizer run as variant records and one selection record. Its rejects go in
+the selection record too, and proposals the framework kept no text for become
+`rejects_segment`. A held `opentine.lineage.import` attestation binds the
+state files, the candidates and the scores the optimizer reported. `tine
+lineage checkpoint` signs a chain of snapshots of the saved state, and `tine
+lineage resume-check` refuses an altered one before the optimizer resumes.
+Imported scores are not signed evals, so `lineage check` reports
+`lineage.evidence-missing` on a derived variant until one is recorded. See
+[OPTIMIZER-ADAPTERS.md](OPTIMIZER-ADAPTERS.md).
+
 ## Not yet
 
 The Tineyard view of the graph comes later. Record signers are proven, not

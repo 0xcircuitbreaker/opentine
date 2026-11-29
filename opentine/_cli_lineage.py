@@ -1,14 +1,12 @@
-"""``tine lineage record|check|graph|why|archive|index|diff|select|bisect``: lineage (0.58).
+"""``tine lineage record|check|graph|why|archive|index|diff|select|bisect|import``: lineage (0.58).
 
 ``lineage record --run RUN --key KEY --code-tree D ...`` signs an attestation
 whose claim follows ``opentine.lineage.variant`` and files it, with the evals
 and promotion decision it cites, in the lineage folder (:mod:`opentine._lineage`).
 ``lineage check VARIANT`` walks the variant's ancestry over that folder alone
 and exits 1 on any ``lineage.*`` finding (:mod:`opentine._lineage_check`).
-``graph``, ``why``, ``archive`` and ``index`` read the derived, rebuildable
-index over the same folder (:mod:`opentine._cli_lineage_graph`); ``why`` exits 1
-when the check refuses the variant. ``diff`` (0.88) is :mod:`opentine._cli_lineage_diff`;
-``select`` and ``bisect`` (0.92) are :mod:`opentine._cli_lineage_select`.
+``graph``, ``why``, ``archive``, ``index`` read the derived index; ``diff`` (0.88),
+``select``/``bisect`` (0.92), ``import``/``checkpoint``/``resume-check`` (0.98): own modules.
 """
 
 from __future__ import annotations
@@ -26,6 +24,7 @@ from opentine._cli_exports import add_exports_parser
 from opentine._cli_issue import COMMANDS as ISSUE_COMMANDS
 from opentine._cli_issue import add_issue_parsers
 from opentine._cli_lineage_diff import add_diff_parser, cmd_diff
+from opentine._cli_lineage_import import VERBS, add_import_parsers, cmd_import
 from opentine._cli_lineage_select import add_select_parsers
 from opentine._cli_trends import add_trends_parser, cmd_trends
 from opentine._lineage import MAX_BYTES, MAX_FILES
@@ -106,6 +105,7 @@ def add_lineage_parser(subparsers: argparse._SubParsersAction) -> None:
     index.add_argument("--rebuild", action="store_true", help="Delete and rebuild the index")
     add_diff_parser(actions)  # 0.88: tine lineage diff
     add_select_parsers(actions)  # 0.92: tine lineage select|bisect
+    add_import_parsers(actions)  # 0.98: tine lineage import|checkpoint|resume-check
     add_trends_parser(subparsers)  # 0.72: tine trends, over the same lineage folder
     add_bom_parser(subparsers)  # 0.78: tine bom export, of one lineage node
     add_issue_parsers(subparsers)  # 0.94: tine issue, tine feedback
@@ -222,8 +222,8 @@ def cmd_lineage(args: argparse.Namespace) -> None:
     from opentine._key_store import PassphraseUnavailable
     from opentine._signing_keys import SignatureError
 
-    if args.lineage_command == "diff":
-        return cmd_diff(args)
+    if args.lineage_command in ("diff", *VERBS):
+        return cmd_diff(args) if args.lineage_command == "diff" else cmd_import(args)
     try:
         row = _row(args)
     except (PassphraseUnavailable, SignatureError, OSError, ValueError, KeyError) as exc:

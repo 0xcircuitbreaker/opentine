@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-lineage-import-1.schema.json",
+  "title": "opentine.lineage.import claim",
+  "description": "The claim of an attestation on an optimizer run recording one experimental import (0.98): the adapter and the framework release it is written against, the source run, every state file's sha256, each candidate's variant, parents and optimizer-reported scores (decimal strings, not signed evals), the selection record and the count of rejects the framework kept no content for.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "adapter",
+    "pinned",
+    "experimental",
+    "framework_version",
+    "source_run_id",
+    "run",
+    "files",
+    "candidates",
+    "selection",
+    "unrecorded_rejects"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.lineage.import"
+    },
+    "adapter": {
+      "type": "string"
+    },
+    "pinned": {
+      "type": "string"
+    },
+    "experimental": {
+      "const": true
+    },
+    "framework_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_run_id": {
+      "type": "string"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^run:sha256:[0-9a-f]{64}$"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256",
+          "size"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "variant",
+          "parents",
+          "scores"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "parents": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          },
+          "scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "selection": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "unrecorded_rejects": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

@@ -80,6 +80,7 @@ MONITOR_VALIDATION = "monitor-validation:"
 STOP_POLICY, FLEET_STOP, STOP_COMPLIANCE = "stop-policy:", "fleet-stop:", "stop-compliance:"
 TRIPWIRE, CUSTODY_QUORUM = "tripwire:", "custody:quorum:"  # 0.91: _tripwire_*, _custody_quorum
 GOVERNANCE, INCIDENT, REPORT_SAMPLE = "governance:", "incident:", "report-sample:"  # 0.96
+LINEAGE_IMPORT, LINEAGE_CHECKPOINT = "lineage-import:", "lineage-checkpoint:"  # 0.98
 _NEVER_RELEASED = (
     ((MEMORY_QUARANTINE,), "a memory quarantine"),
     ((MONITOR_VERDICT, MONITOR_STOP), "a monitor verdict or stop token"),
@@ -108,6 +109,7 @@ _NEVER_RELEASED = (
     ((TRIPWIRE, CUSTODY_QUORUM), "a tripwire or custody quorum record"),
     ((GOVERNANCE,), "a safety case, threshold or continue-decision record"),
     ((INCIDENT, REPORT_SAMPLE), "an incident or report-sample record"),
+    ((LINEAGE_IMPORT, LINEAGE_CHECKPOINT), "an optimizer import or checkpoint record"),
 )
 MAX_HOLDS_BYTES = 4 * 1024 * 1024
 
@@ -135,12 +137,9 @@ def read_holds(path: Path) -> list[dict[str, str]]:
 
 
 def _valid(row) -> bool:
-    return (
-        isinstance(row, dict)
-        and isinstance(row.get("oid"), str)
-        and OID_RE.fullmatch(row["oid"]) is not None
-        and isinstance(row.get("target"), str)
-    )
+    return (isinstance(row, dict) and isinstance(row.get("oid"), str)
+            and OID_RE.fullmatch(row["oid"]) is not None
+            and isinstance(row.get("target"), str))  # fmt: skip
 
 
 def held_oids(path: Path) -> set[str]:

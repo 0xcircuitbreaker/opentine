@@ -13,7 +13,7 @@ from typing import Any
 
 from opentine._schema_defs import BOOL, INT, NUM, STR, closed, doc, open_
 
-_KIND = {"enum": ["importer", "signer", "scorer", "snapshot"]}
+_KIND = {"enum": ["importer", "signer", "scorer", "snapshot", "optimizer"]}
 _PLAIN = {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"}
 _VERSION = {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,63}$"}
 _CANDIDATE = closed(["kind", "name", "value", "distribution", "version", "allowed", "reason"], {
