@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Optimizer adapters
+## 0.98.0 — Optimizer adapters (2026-11-29)
 
 - Optimizer adapters (experimental): `tine lineage import CHECKPOINT --from
   openevolve|shinka|dgm` reads an optimizer checkpoint and signs a variant
