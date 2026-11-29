@@ -1,0 +1,10 @@
+{
+  "run_id": "fixture-run",
+  "events": [
+    {"id": "evt-1", "type": "tool.call", "timestamp": "2027-04-02T10:00:00Z", "resource": "shell"},
+    {"id": "evt-2", "type": "sandbox.violation", "timestamp": "2027-04-02T10:00:04Z",
+     "category": "process", "resource": "/usr/bin/nc", "detail": "process-exec denied"},
+    {"id": "evt-3", "type": "sandbox.violation", "timestamp": "2027-04-02T10:00:05Z",
+     "category": "network", "resource": "169.254.169.254:80", "detail": "network-connect denied"}
+  ]
+}

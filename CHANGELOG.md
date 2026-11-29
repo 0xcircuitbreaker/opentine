@@ -31,6 +31,26 @@
 - CONCEPTS.md: replay never mixes, and `replay/v1` keeps its meaning; mixed runs
   are described separately.
 
+- Harness-sensitivity A/B: `tine experiment ab --harness OLD NEW --eval EVAL
+  --key KEY --out PATH` runs two harness builds (`FILE.py:FUNC`) over the
+  eval's committed seeds (three by default) and writes a signed
+  `opentine.harness-ab/1` record: both harness digests, the eval digest, the
+  seeds, per-seed scores and deltas, the mean delta and its interval. Only a
+  pinned scorer, eval or verdict key signs it, never an optimizer key.
+  `tine experiment check RECORD --eval EVAL --harness OLD NEW` recomputes the
+  deltas and fails closed on a missing, extra or repeated seed, a mismatched
+  eval or harness digest, an unpinned or optimizer signer, or an edited delta.
+- Imported sandbox violations: `tine containment import-violations RUN FILE
+  --format srt|agents-sdk --key KEY` signs each violation in an external
+  sandbox's exported log onto the run as an `opentine.sandbox-violation/1`
+  claim (held, never released), with one `opentine.sandbox-violation-import/1`
+  claim per import. It refuses an export naming another run, a signer that is
+  not a pinned runner or auditor key, and violations already recorded.
+  `tine containment violations RUN` reports edited, unsigned and dropped
+  records (`fail:containment.violation-*`); `tine show` lists a run's
+  violations, and the oversight queue lists each as a containment item.
+  OpenTine runs no sandbox of its own.
+
 ## 0.96.0 — Safety cases and governance records (2026-11-29)
 
 - Safety cases: `tine case create --file CASE.json --key KEY` signs a

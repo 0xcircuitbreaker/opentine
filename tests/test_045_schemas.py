@@ -322,6 +322,10 @@ DRIVEN = (
     (("trends", "--repo", "repo", "--json"), "tine-cli-trends-1"),  # 0.72
     (("ingest", "verify", "rl", "--repo", "repo", "--json"), "tine-cli-ingest-1"),  # 0.77
     (("containment", "check", "heads/main", "--repo", "repo", "--json"), "tine-cli-containment-1"),
+    (
+        ("containment", "violations", "heads/main", "--repo", "repo", "--json"),
+        "tine-cli-containment-1",
+    ),  # 0.97
     (("custody", "check", "ckpt", "--repo", "repo", "--json"), "tine-cli-custody-weights-1"),
     (("organism", "status", "--repo", "repo", "--json"), "tine-cli-organism-1"),  # 0.72
     (("interp", "list", "--repo", "repo", "--json"), "tine-cli-interp-1"),  # 0.83

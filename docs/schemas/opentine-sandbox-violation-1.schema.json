@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-sandbox-violation-1.schema.json",
+  "title": "opentine.sandbox-violation/1 claim",
+  "description": "One violation an external sandbox exported, imported onto the run. A claim convention on an existing attestation, not an object kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "run",
+    "run_id",
+    "violation",
+    "mark",
+    "imported_at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.sandbox-violation/1"
+    },
+    "run": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "violation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "event",
+        "at",
+        "category",
+        "operation",
+        "resource",
+        "source_digest"
+      ],
+      "properties": {
+        "format": {
+          "enum": [
+            "srt",
+            "agents-sdk"
+          ]
+        },
+        "event": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "network",
+            "filesystem",
+            "process",
+            "other"
+          ]
+        },
+        "operation": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "source_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "mark": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "imported_at": {
+      "type": "string"
+    }
+  }
+}

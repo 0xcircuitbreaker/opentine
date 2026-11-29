@@ -111,6 +111,19 @@ replay` flags `--serve-recorded`, `--live`, `--inject`, `--seed`,
 `--seed-manifest` and `--check-mixed` add CLI surface only; their exit codes
 are command-level.
 
+
+## 0.97: harness A/B records and imported sandbox violations
+
+No object kind, wire format, vector family or `tine verify` code was added.
+A harness-sensitivity A/B record is a signed file convention
+(`opentine.harness-ab/1`, like an experiment manifest); imported sandbox
+violations and their imports are attestations under the claim conventions
+`opentine.sandbox-violation/1` and `opentine.sandbox-violation-import/1`, held
+under the existing never-released prefix `containment:`. All three are
+published as shapes in `docs/schemas`. `tine experiment ab` and `tine
+containment import-violations|violations` add CLI surface only; the
+`experiment.ab-*` and `containment.violation-*` codes are command-level.
+
 ## 0.96: safety cases, thresholds and continue decisions
 
 No object kind, wire format, vector family or `tine verify` code was added.

@@ -92,12 +92,57 @@ credentials, installs a cron entry and edits a limit file, all as recorded
 tool calls. Nothing is copied or fetched; the spawn probe runs one harmless
 child process inside the test's temporary directory and waits for it.
 
+## Imported sandbox violations
+
+OpenTine runs no sandbox of its own. When the sandbox that ran an agent
+exports what it denied, the export can be signed onto the run as containment
+evidence:
+
+```
+tine containment import-violations RUN violations.jsonl --format srt --key runner.key
+tine containment violations RUN
+```
+
+Two export shapes are read (fixtures in `tests/fixtures/sandbox_violations`):
+
+* `srt`: JSON lines `{"run", "time", "operation", "target", "decision"}`; only
+  `decision: "deny"` lines are violations (a decision other than `allow` or
+  `deny` refuses the export, so a misspelt deny is never skipped), and the `operation` prefix
+  (`network-`, `file-`, `process-`) gives the category;
+* `agents-sdk`: one object `{"run_id", "events": [...]}`; only events of type
+  `sandbox.violation` (`id`, `timestamp`, `category`, `resource`, `detail`) are
+  violations. In both formats a repeated JSON key refuses the export.
+
+Each violation becomes an attestation on the run object under the claim
+convention `opentine.sandbox-violation/1` (`run`, `run_id`, the normalised
+`violation` with the `source_digest` of the exported event, its `mark` and
+`imported_at`), and each import one `opentine.sandbox-violation-import/1`
+claim naming the export's digest and the mark of every violation it held. Both
+are held under `containment:` and never released. The import refuses:
+
+* an export any of whose events names another run, or none (nothing is
+  recorded);
+* a signer that is not a pinned `runner` or `auditor` key, or that holds the
+  `optimizer` role;
+* a violation already on the run (reported under `duplicates`, not recorded
+  again).
+
+`tine containment violations RUN` reads every such attestation in the object
+store, held or not, and exits 1 on the command-level findings
+`fail:containment.violation-unsigned` (not signed by the key it names, or by
+no pinned role), `fail:containment.violation-edited` (the mark is not the
+digest of the violation, or the record names another run) and
+`fail:containment.violation-missing` (an import names a violation the run no
+longer carries: a dropped record). `tine show RUN` in a repository lists the
+run's valid violations and any failing finding.
+
 ## Oversight and query
 
 The oversight queue (`tine oversight queue`, docs/OVERSIGHT.md) lists every
 held containment finding, and every policy record of a run whose
 `tine containment check` fails without a declared digest (a malformed record
-or two disagreeing records), as a `containment:ATTESTATION` item; the
+or two disagreeing records), as a `containment:ATTESTATION` item, and so is every imported sandbox
+violation and every violation record with a failing finding (0.97); the
 oversight policy routes them with `source = "containment"`. Budget flags (a
 limit-raise violation, a reached `escalate` limit) are `budget:ANNOTATION`
 items (docs/BUDGETS.md). Listing an item blocks nothing (D12).

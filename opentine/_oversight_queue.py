@@ -30,8 +30,9 @@ STATES = ("pending", "approved", "rejected", "unrouted")
 def _sources(repo: Any) -> list[dict[str, Any]]:
     """Items the repository holds for review: flagged monitor verdicts, taints, budget
     flags (0.69), containment evidence (0.69: held findings and policy records of a
-    run whose ``tine containment check`` fails) and custody gaps and refused tagged
-    loads (0.72, :mod:`opentine._weight_custody_review`), and behaviour flags and
+    run whose ``tine containment check`` fails; 0.97: imported sandbox violations) and
+    custody gaps and refused tagged loads (0.72, :mod:`opentine._weight_custody_review`),
+    and behaviour flags and
     similar-to-known-bad runs (0.74, :mod:`opentine._transcript_oversight`), and
     ingest gaps and policy violations (0.77, :mod:`opentine._ingest_oversight`), and failed
     collusion protocols (0.83, :mod:`opentine._collusion_record`), and cumulative-suspicion
@@ -93,7 +94,19 @@ def _containment(repo: Any) -> list[dict[str, Any]]:
         if not _containment.check(repo, run, None)["ok"]:
             found += [{"item": f"containment:{p['oid']}", "source": "containment"}
                       for p in _containment.recorded(repo, run)]  # fmt: skip
-    return found
+    return found + _violations(repo)
+
+
+def _violations(repo: Any) -> list[dict[str, Any]]:
+    """0.97: every imported sandbox violation, and every failing violation record."""
+    from opentine import _sandbox_violation_records as sv
+    from opentine._containment_records import scan
+
+    oids: set[str] = set()
+    for run in sorted({r["target"] for r in scan(repo, (sv.CONVENTION, sv.IMPORT))}):
+        body = sv.listing(repo, run)
+        oids |= {v["record"] for v in body["violations"]} | {f["record"] for f in body["findings"]}
+    return [{"item": f"containment:{oid}", "source": "containment"} for oid in sorted(oids)]
 
 
 def _bind(repo: Any, info: dict[str, Any], rows: list[dict[str, Any]]) -> tuple[dict, Any]:

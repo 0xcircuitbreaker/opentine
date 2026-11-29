@@ -6,7 +6,10 @@ draft (:mod:`opentine._experiment`); ``experiment check FILE`` judges a manifest
 ``fail:`` finding (``--strict``: on an advisory too). ``reproduce MANIFEST
 --sample K`` reruns a seeded sample through a runner and writes a signed
 ``opentine.reproduce-report/1`` (:mod:`opentine._reproduce`); it exits 1 when
-any sampled row disagrees beyond ``--tolerance``.
+any sampled row disagrees beyond ``--tolerance``. ``experiment ab --harness OLD
+NEW --eval EVAL`` (0.97) runs two harness builds over the eval's committed seeds
+and writes a signed ``opentine.harness-ab/1`` record (:mod:`opentine._harness_ab`);
+``experiment check`` judges one with ``--eval`` and ``--harness``.
 """
 
 from __future__ import annotations
@@ -37,7 +40,25 @@ def add_experiment_parser(subparsers: argparse._SubParsersAction) -> None:
     check.add_argument("--strict", action="store_true", help="Advisory findings block too")
     check.add_argument("--manifest", dest="against", metavar="PATH",
                        help="For a reproduce report: the manifest it reproduces")  # fmt: skip
-    for verb in (sign, check):
+    check.add_argument("--eval", dest="eval_path", metavar="EVAL",
+                       help="For a harness A/B record: the eval it ran")  # fmt: skip
+    check.add_argument("--harness", nargs=2, metavar=("OLD", "NEW"),
+                       help="For a harness A/B record: both harness files")  # fmt: skip
+    ab = verbs.add_parser("ab", help="Signed harness-sensitivity A/B over committed seeds")
+    ab.add_argument("--harness", nargs=2, required=True, metavar=("OLD", "NEW"),
+                    help="Two harness builds, each FILE.py:FUNC")  # fmt: skip
+    ab.add_argument(
+        "--eval",
+        dest="eval_path",
+        required=True,
+        metavar="EVAL",
+        help="Eval JSON; its seeds list is the committed seeds (default 0,1,2)",
+    )
+    ab.add_argument("--key", required=True, metavar="KEY", help="Pinned scorer/eval/verdict key")
+    ab.add_argument("--repo", default=".", metavar="PATH", help="Repository whose roles apply")
+    ab.add_argument("--out", required=True, metavar="PATH", help="Write the signed record here")
+    ab.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default now)")
+    for verb in (sign, check, ab):
         verb.add_argument("--json", action="store_true", help="Print a JSON object")
     rep = subparsers.add_parser("reproduce", help="Rerun a seeded sample of an experiment")
     rep.add_argument("manifest", metavar="EXPERIMENT", help="Signed experiment manifest")
@@ -68,10 +89,12 @@ def _sign(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
 
 def _check(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
     from opentine import _experiment as exp
-    from opentine import _reproduce
+    from opentine import _harness_ab, _reproduce
     from opentine._experiment_check import check
 
     doc = exp.load(args.manifest)
+    if doc.get("convention") == _harness_ab.CONVENTION:
+        return _check_ab(args, doc)
     if doc.get("convention") == _reproduce.CONVENTION:
         from opentine._experiment_check import roles
         from opentine._reproduce_check import check_report
@@ -89,6 +112,50 @@ def _check(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
     head = f"{'ok' if body['ok'] else 'FAIL':4} {body['kind']} {body['experiment']}"
     lines = [head] + [f"{f['code']} {f['row'] or '-'}: {f['message']}" for f in body["findings"]]
     return body, lines
+
+
+def _ab(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
+    from opentine import _experiment as exp
+    from opentine import _harness_ab as ab
+    from opentine._experiment_check import VERDICT_ROLES, roles
+    from opentine._key_hygiene import ed25519_private
+    from opentine._signing_keys import load_ed25519_private
+    from opentine._signing_pins import key_fingerprint
+
+    key = ed25519_private(args.key)
+    signer = key_fingerprint(load_ed25519_private(key).public_key().public_bytes_raw())
+    pinned = roles(args.repo)
+    keys = pinned["roles"]
+    if signer in keys.get("optimizer", []) or not any(signer in keys.get(r, [])
+                                                      for r in VERDICT_ROLES):  # fmt: skip
+        raise PermissionError("refusing: a harness A/B record is signed by a pinned scorer, "
+                              "eval or verdict key, never an optimizer key")  # fmt: skip
+    doc = ab.sign(ab.run(args.harness[0], args.harness[1], args.eval_path), key, at=args.at)
+    out = Path(args.out)
+    out.write_bytes(exp.dump(doc))
+    lines = [f"seed {r['seed']}: old {r['old']} new {r['new']} delta {r['delta']}"
+             for r in doc["rows"]]  # fmt: skip
+    lines.append(
+        f"delta {doc['delta']} in [{doc['interval']['low']}, "
+        f"{doc['interval']['high']}] over {len(doc['rows'])} seeds -> {out.as_posix()}"
+    )
+    return {"record": doc, "digest": exp.digest(doc, ab.DOMAIN), "path": out.as_posix()}, lines
+
+
+def _check_ab(args: argparse.Namespace, doc: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    from opentine import _experiment as exp
+    from opentine import _harness_ab as ab
+    from opentine._experiment_check import roles
+    from opentine._harness_ab_check import check
+
+    found = check(doc, eval_path=args.eval_path, harness=args.harness, pinned=roles(args.repo))
+    rows = doc.get("rows")
+    body = {"ok": not found, "experiment": None, "manifest": exp.digest(doc, ab.DOMAIN),
+            "signer": doc.get("signer") if isinstance(doc.get("signer"), str) else None,
+            "rows": len(rows) if isinstance(rows, list) else 0, "findings": found,
+            "kind": "harness-ab", "verdict": None}  # fmt: skip
+    lines = [f"{'ok' if body['ok'] else 'FAIL':4} harness-ab {body['manifest']}"]
+    return body, lines + [f"{f['code']} {f['row'] or '-'}: {f['message']}" for f in found]
 
 
 def _reproduce_body(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
@@ -133,7 +200,8 @@ def _run(name: str, schema: str, handler: Callable, args: argparse.Namespace) ->
 
 def cmd_experiment(args: argparse.Namespace) -> None:
     verb = args.experiment_command
-    body = _run(f"experiment {verb}", SCHEMA, {"sign": _sign, "check": _check}[verb], args)
+    handler = {"sign": _sign, "check": _check, "ab": _ab}[verb]
+    body = _run(f"experiment {verb}", SCHEMA, handler, args)
     if verb == "check" and not body["ok"]:
         raise SystemExit(1)
 

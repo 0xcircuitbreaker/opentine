@@ -5,7 +5,11 @@
 the recorded digest with the declared one and exits 1 on
 ``sandbox-policy-mismatch``; ``scan RUN [--key KEY]`` runs the advisory
 detectors over the run's recorded steps and, with a key, signs and holds each
-new finding (:mod:`opentine._containment_detect`). Budgets are ``tine budget``
+new finding (:mod:`opentine._containment_detect`). ``import-violations RUN
+FILE --format srt|agents-sdk --key KEY`` (0.97) signs an exported sandbox log's
+violations onto the run and ``violations RUN`` lists them, exiting 1 on an
+edited, unsigned or dropped record (:mod:`opentine._sandbox_violation_records`).
+OpenTine runs no sandbox itself. Budgets are ``tine budget``
 (:mod:`opentine._cli_budget`).
 """
 
@@ -69,12 +73,18 @@ def add_containment_parser(subparsers: argparse._SubParsersAction) -> None:
     which.add_argument("--digest", metavar="DIGEST", help="The pinned sha256: policy digest")
     scan = verbs.add_parser("scan", help="Advisory detectors over a run's recorded steps")
     scan.add_argument("--key", metavar="KEY", help="Sign and hold each new finding")
-    for verb in (rec, check, scan):
+    imp = verbs.add_parser("import-violations", help="Sign a sandbox's exported violations")
+    imp.add_argument("--format", required=True, choices=("srt", "agents-sdk"), dest="fmt")
+    imp.add_argument("--key", required=True, metavar="KEY", help="Pinned runner/auditor key")
+    imp.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default now)")
+    seen = verbs.add_parser("violations", help="List a run's imported sandbox violations")
+    for verb in (rec, check, scan, imp, seen):
         verb.add_argument("run", metavar="RUN", help="The run (id or ref)")
+    imp.add_argument("file", metavar="FILE", help="The exported sandbox log")
     for verb in (check, scan):
         verb.add_argument("--strict", action="store_true", help="Advisory findings block too")
     rec.add_argument("--key", required=True, metavar="KEY", help="Ed25519 private key")
-    for verb in (rec, check, scan):
+    for verb in (rec, check, scan, imp, seen):
         verb.add_argument("--repo", default=".", metavar="PATH", help="Repository")
         verb.add_argument("--json", action="store_true", help="Print a JSON object")
 
@@ -134,12 +144,30 @@ def _scan(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str
     return body, lines or ["no containment findings"]
 
 
+def _import(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
+    from opentine._sandbox_violation_records import import_file
+
+    run = resolve_run(repo, args.run)
+    body = import_file(repo, run, args.fmt, Path(args.file).read_bytes(), _key(args.key),
+                       at=args.at)  # fmt: skip
+    return body, [f"{run}: {len(body['recorded'])} recorded, {len(body['duplicates'])} "
+                  f"already on the run, of {body['violations']} violations"]  # fmt: skip
+
+
+def _violations(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
+    from opentine._sandbox_violation_records import lines, listing
+
+    run = resolve_run(repo, args.run)
+    return listing(repo, run), lines(repo, run) or ["no sandbox violations imported"]
+
+
 def cmd_containment(args: argparse.Namespace) -> None:
     from opentine._cli_json import emit
     from opentine.repo import Repo
 
     verb = args.containment_command
-    handler = {"record": _record, "check": _check, "scan": _scan}[verb]
+    handler = {"record": _record, "check": _check, "scan": _scan,
+               "import-violations": _import, "violations": _violations}[verb]  # fmt: skip
     try:
         repo = Repo.open(args.repo)
         body, lines = handler(args, repo)
@@ -150,7 +178,7 @@ def cmd_containment(args: argparse.Namespace) -> None:
     else:
         for line in lines:
             console.print(_terminal(line), markup=False)
-    if verb in ("check", "scan") and not body["ok"]:
+    if verb in ("check", "scan", "violations") and not body["ok"]:
         raise SystemExit(1)
 
 

@@ -31,7 +31,28 @@ _FINDING = closed(["code", "category", "step", "detail", "evidence_digest"], {
 _CHECK = closed(["code", "record", "message"], {
     "code": {"enum": ["fail:sandbox-policy-mismatch", "advisory:containment.runner-unpinned"]},
     "record": opt(_ATT), "message": STR})  # fmt: skip
+VIOLATION = closed(["format", "event", "at", "category", "operation", "resource",
+                    "source_digest"], {
+    "format": {"enum": ["srt", "agents-sdk"]}, "event": STR, "at": STR,
+    "category": {"enum": ["network", "filesystem", "process", "other"]}, "operation": STR,
+    "resource": STR, "source_digest": _DIGEST})  # fmt: skip
+_VFINDING = closed(["code", "record", "message"], {
+    "code": {"enum": ["fail:containment.violation-unsigned", "fail:containment.violation-edited",
+                      "fail:containment.violation-missing"]},
+    "record": _ATT, "message": STR})  # fmt: skip
 _SHAPES = [
+    closed(["command", "schema", "run", "format", "file_digest", "violations", "recorded",
+            "duplicates", "import"], {
+        **_HEAD, "command": {"const": "containment import-violations"}, "run": STR,
+        "format": {"enum": ["srt", "agents-sdk"]}, "file_digest": _DIGEST, "violations": INT,
+        "recorded": {"type": "array", "items": _ATT},
+        "duplicates": {"type": "array", "items": _DIGEST}, "import": opt(_ATT)}),
+    closed(["command", "schema", "ok", "run", "violations", "imports", "findings"], {
+        **_HEAD, "command": {"const": "containment violations"}, "ok": BOOL, "run": STR,
+        "violations": {"type": "array", "items": closed(["record", "mark", "valid", "violation"], {
+            "record": _ATT, "mark": {}, "valid": BOOL, "violation": {}})},
+        "imports": {"type": "array", "items": _ATT},
+        "findings": {"type": "array", "items": _VFINDING}}),
     closed(["command", "schema", "run", "record", "policy_digest"], {
         **_HEAD, "command": {"const": "containment record"}, "run": STR, "record": _ATT,
         "policy_digest": _DIGEST}),
@@ -53,7 +74,9 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     "tine-cli-containment-1": doc("tine-cli-containment-1", "tine containment ... --json",
         "Sandbox policy evidence. `check` fails with `sandbox-policy-mismatch` "
         "(a command-level code) when the recorded policy digest differs from the declared "
-        "one; `scan` findings are advisory.", {"anyOf": _SHAPES}),
+        "one; `scan` findings are advisory; `import-violations` (0.97) signs an external "
+        "sandbox's exported violations onto the run and `violations` lists them with "
+        "command-level `fail:containment.violation-*` findings.", {"anyOf": _SHAPES}),
     "opentine-sandbox-policy-1": doc("opentine-sandbox-policy-1",
         "opentine.sandbox-policy/1 claim", "The sandbox a run was given. " + _CLAIM,
         closed(["convention", "policy", "policy_digest", "recorded_at"], {
@@ -66,9 +89,23 @@ SCHEMAS: dict[str, dict[str, Any]] = {
             "convention": {"const": "opentine.containment-finding/1"}, "run": STR,
             "category": _CATEGORY, "step": INT, "detail": STR, "evidence_digest": _DIGEST,
             "found_at": STR})),
+    "opentine-sandbox-violation-1": doc("opentine-sandbox-violation-1",
+        "opentine.sandbox-violation/1 claim",
+        "One violation an external sandbox exported, imported onto the run. " + _CLAIM,
+        closed(["convention", "run", "run_id", "violation", "mark", "imported_at"], {
+            "convention": {"const": "opentine.sandbox-violation/1"}, "run": STR,
+            "run_id": STR, "violation": VIOLATION, "mark": _DIGEST, "imported_at": STR})),
+    "opentine-sandbox-violation-import-1": doc("opentine-sandbox-violation-import-1",
+        "opentine.sandbox-violation-import/1 claim",
+        "One import of a sandbox export: its digest and every violation mark. " + _CLAIM,
+        closed(["convention", "run", "format", "file_digest", "marks", "imported_at"], {
+            "convention": {"const": "opentine.sandbox-violation-import/1"}, "run": STR,
+            "format": {"enum": ["srt", "agents-sdk"]}, "file_digest": _DIGEST,
+            "marks": {"type": "array", "items": _DIGEST}, "imported_at": STR})),
 }  # fmt: skip
 COMMAND_SCHEMAS: dict[str, str] = {
-    f"containment {verb}": "tine-cli-containment-1" for verb in ("record", "check", "scan")
+    f"containment {verb}": "tine-cli-containment-1"
+    for verb in ("record", "check", "scan", "import-violations", "violations")
 }
 
-__all__ = ["COMMAND_SCHEMAS", "POLICY", "SCHEMAS"]
+__all__ = ["COMMAND_SCHEMAS", "POLICY", "SCHEMAS", "VIOLATION"]
