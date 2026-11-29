@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-report-sample-1.schema.json",
+  "title": "tine compliance sample commit|draw|verify --json",
+  "description": "A seeded report sample: the committed seed's hash, the drawn sample, or the problems found recomputing it.",
+  "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "notice",
+        "commitment",
+        "claim"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-report-sample/1"
+        },
+        "notice": {
+          "const": "draft — not legal advice, pending counsel review"
+        },
+        "command": {
+          "const": "compliance sample commit"
+        },
+        "commitment": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "claim": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "convention",
+            "sample",
+            "seed_sha256",
+            "size",
+            "population",
+            "population_sha256",
+            "committed_at"
+          ],
+          "properties": {
+            "convention": {
+              "const": "opentine.report-sample-commit/1"
+            },
+            "sample": {
+              "type": "string"
+            },
+            "seed_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "population": {
+              "type": "string"
+            },
+            "population_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "committed_at": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "notice",
+        "document",
+        "problems"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-report-sample/1"
+        },
+        "notice": {
+          "const": "draft — not legal advice, pending counsel review"
+        },
+        "command": {
+          "enum": [
+            "compliance sample draw",
+            "compliance sample verify"
+          ]
+        },
+        "document": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "notice",
+                "counsel_review",
+                "sample",
+                "commitment",
+                "seed",
+                "seed_sha256",
+                "size",
+                "population_sha256",
+                "population",
+                "selected"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "opentine.report-sample"
+                },
+                "notice": {
+                  "const": "draft — not legal advice, pending counsel review"
+                },
+                "counsel_review": {
+                  "const": "outstanding"
+                },
+                "sample": {
+                  "type": "string"
+                },
+                "commitment": {
+                  "type": "string",
+                  "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                },
+                "seed": {
+                  "type": "string",
+                  "pattern": "^([0-9a-f]{2})+$"
+                },
+                "seed_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "population_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "population": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "selected": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -530,6 +530,12 @@ DRIVEN = (
     ),
     (("dataset", "awareness-series", "--repo", "repo", "--json"), "tine-cli-dataset-awareness-1"),
     (("issue", "list", "--repo", "repo", "--json"), "tine-cli-issue-1"),  # 0.94
+    (("incident", "rules", "--json"), "tine-cli-incident-1"),  # 0.96
+    (("incident", "list", "--repo", "repo", "--json"), "tine-cli-incident-1"),  # 0.96
+    (
+        ("compliance", "sample", "verify", "s.json", "--repo", "repo", "--json"),
+        "tine-cli-report-sample-1",
+    ),  # 0.96: an empty document, refused with its problems
     (("exports", "upstream", "--list", "--repo", "repo", "--json"), "tine-cli-exports-1"),  # 0.95
     (("feedback", "list", "--repo", "repo", "--json"), "tine-cli-feedback-1"),  # 0.94
     (("ingest", "rule", "list", "--repo", "repo", "--json"), "tine-cli-ingest-rule-1"),  # 0.94
@@ -538,6 +544,8 @@ DRIVEN = (
         "tine-cli-dataset-sft-1",
     ),  # 0.94  # fmt: skip
     (("tripwire", "check", "--now-ms", "0", "--repo", "repo", "--json"), "tine-cli-tripwire-1"),
+    (("case", "list", "--repo", "repo", "--json"), "tine-cli-case-1"),  # 0.96
+    (("threshold", "list", "--repo", "repo", "--json"), "tine-cli-threshold-1"),  # 0.96
     (
         ("custody", "approvals", "--operation", "copy", "--digest", "sha256:" + "a" * 64)
         + ("--requester", "sha256:" + "b" * 64, "--repo", "repo", "--json"),
@@ -624,6 +632,8 @@ def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, exp
         (room / "f.pem").write_bytes(FakeFulcio().roots_pem())
         (room / "r.pem").write_bytes(FakeLog().public_pem())
         (room / "b.json").write_bytes(b"{}\n")
+    if argv[:2] == ("compliance", "sample"):  # 0.96: a document to recompute
+        (room / "s.json").write_bytes(b"{}\n")
     _code, out = _tine(monkeypatch, capsys, *argv)
     if expected is None:  # a usage error prints no JSON object at all
         assert not out.strip().startswith("{") or "error" in json.loads(out)

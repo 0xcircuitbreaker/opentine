@@ -1,0 +1,469 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-case-1.schema.json",
+  "title": "tine case VERB --json",
+  "description": "Signed safety cases, their offline re-check (leaves, defeaters, update clock) and k-of-n continue decisions; verified means the argument re-checks against its evidence, not a finding about the system's behaviour.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "digest"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-case/1"
+        },
+        "command": {
+          "const": "case create"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "cases"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-case/1"
+        },
+        "command": {
+          "const": "case list"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "signer",
+              "signed",
+              "digest",
+              "title"
+            ],
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "signer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "signed": {
+                "type": "boolean"
+              },
+              "digest": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "case",
+        "digest",
+        "signer",
+        "binds",
+        "structure",
+        "leaves",
+        "defeaters",
+        "status",
+        "clock",
+        "note"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-case/1"
+        },
+        "command": {
+          "const": "case verify"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "case": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "signer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "binds": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "structure": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "leaves": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "node",
+              "record",
+              "signer",
+              "convention",
+              "ok",
+              "why",
+              "binding"
+            ],
+            "properties": {
+              "node": {
+                "type": "string"
+              },
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "signer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "convention": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "why": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "binding": {
+                "enum": [
+                  "confirmed",
+                  "declared"
+                ]
+              }
+            }
+          }
+        },
+        "defeaters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "state",
+              "detail",
+              "since"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "threshold",
+                  "monitor-fnr",
+                  "coverage",
+                  "generation",
+                  "drift"
+                ]
+              },
+              "state": {
+                "enum": [
+                  "clear",
+                  "defeated",
+                  "unevaluable"
+                ]
+              },
+              "detail": {
+                "type": "string"
+              },
+              "since": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "status": {
+          "enum": [
+            "verified",
+            "invalid"
+          ]
+        },
+        "clock": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "started_at",
+                "due_at",
+                "hours",
+                "overdue",
+                "remaining_s"
+              ],
+              "properties": {
+                "started_at": {
+                  "type": "string"
+                },
+                "due_at": {
+                  "type": "string"
+                },
+                "hours": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "overdue": {
+                  "type": "boolean"
+                },
+                "remaining_s": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "case"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-case/1"
+        },
+        "command": {
+          "const": "case continue"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "case": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "lineage",
+        "generation",
+        "case",
+        "case_status",
+        "k",
+        "counted",
+        "decisions"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-case/1"
+        },
+        "command": {
+          "const": "case decisions"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "lineage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "generation": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "case": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "case_status": {
+          "enum": [
+            "verified",
+            "invalid"
+          ]
+        },
+        "k": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "signer",
+              "counted",
+              "why"
+            ],
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "signer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "counted": {
+                "type": "boolean"
+              },
+              "why": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

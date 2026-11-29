@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-safety-case-1.schema.json",
+  "title": "opentine.safety-case/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/SAFETY-CASES.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "case",
+    "digest",
+    "signer",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.safety-case/1"
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "title",
+        "binds",
+        "nodes",
+        "defeaters",
+        "update_within_hours"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "binds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lineage",
+            "generation",
+            "variant"
+          ],
+          "properties": {
+            "lineage": {
+              "type": "string"
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "variant": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "defeaters": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "update_within_hours": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "signer": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}

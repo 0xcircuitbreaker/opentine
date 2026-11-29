@@ -1,7 +1,7 @@
 """Schemas for the query, experiment, elicitation, sabotage, history-merge, budget,
 containment, weight custody, model-organism, interpretability, uplift, trends,
 transcript-analysis, ingest, scorer-isolation, eval-plan, tripwire, dataset-lineage,
-awareness, issue, ingest-rule and SFT-export areas.
+awareness, issue, ingest-rule, SFT-export and governance areas.
 
 Collected by :mod:`opentine._schemas`.
 """
@@ -32,6 +32,8 @@ from opentine._schema_defs_experiment import COMMAND_SCHEMAS as _EXPERIMENT_COMM
 from opentine._schema_defs_experiment import SCHEMAS as _EXPERIMENT
 from opentine._schema_defs_exports import COMMAND_SCHEMAS as _EXPORTS_COMMANDS
 from opentine._schema_defs_exports import SCHEMAS as _EXPORTS
+from opentine._schema_defs_governance import COMMAND_SCHEMAS as _GOV_COMMANDS
+from opentine._schema_defs_governance import SCHEMAS as _GOV
 from opentine._schema_defs_ingest import COMMAND_SCHEMAS as _INGEST_COMMANDS
 from opentine._schema_defs_ingest import SCHEMAS as _INGEST
 from opentine._schema_defs_ingest_rule import COMMAND_SCHEMAS as _RULE_COMMANDS
@@ -105,6 +107,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_RULE,
     **_SFT,
     **_EXPORTS,
+    **_GOV,
 }
 COMMAND_SCHEMAS: dict[str, str] = {
     **_QUERY_COMMANDS,
@@ -138,6 +141,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_EXPORTS_COMMANDS,
     **_RULE_COMMANDS,
     **_SFT_COMMANDS,
+    **_GOV_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]

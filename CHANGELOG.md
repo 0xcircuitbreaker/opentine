@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.96.0 — Safety cases and governance records (2026-11-29)
+
+- Safety cases: `tine case create --file CASE.json --key KEY` signs a
+  claims-arguments-evidence document (an `opentine.safety-case/1` attestation
+  by a pinned policy key, content-addressed by its digest) whose evidence
+  leaves name signed records by id and the variant and generation they bind
+  to. `tine case verify CASE --now TIME` re-checks it offline: every leaf must
+  verify, be signed by the key it names, hold a pinned non-optimizer role and
+  bind the case's own generation (a stale leaf is refused), and every defeater
+  must be clear. Defeaters are machine-checkable: a threshold crossed, a
+  monitor miss-rate bound above a maximum, coverage below a minimum, a later
+  lineage generation, or a drift-track regression; one that cannot be evaluated
+  fails closed. An invalid case reports an update clock from the defeating
+  record's date. A verified case is reported as `verified`, an argument that
+  re-checks against its evidence, never as an assurance.
+- Threshold registry: `tine threshold add` signs versioned entries (framework,
+  version, tier, limit eval) and `tine threshold determine` signed
+  determinations for one variant, both by pinned policy keys; readers recompute
+  whether a determination crossed, also against the current entry, and
+  conflicting entries at one revision leave no current entry.
+- Continue decisions: `tine case continue CASE` signs a k-of-n decision bound to
+  (lineage, generation, case digest) by a pinned approver key, with the quorum
+  from the trust bundle's new optional `governance` section (default 2).
+  Self-approval, duplicates, another binding and decisions over a case that no
+  longer verifies are refused or not counted. `tine promote` requires a quorum
+  for generation N before generation N+1 under `profile = "rsi"`
+  (`promote.continue-decision`) and is advisory otherwise.
+- The reference loop has a sample case (`examples/reference_loop/case.py`) that
+  verifies, and a planted threshold crossing invalidates it. See
+  docs/SAFETY-CASES.md.
+- Incident records: `tine incident record|amend|status|list|rules` signs an
+  `opentine.incident/1` record (pinned `policy` key, never an `optimizer` key;
+  held under `incident:`, never released) with a UTC `discovered_at`,
+  severity, categories and linked evidence. Deadline clocks are computed per
+  jurisdiction from data files (`sb-53` 15 days / 24 hours, `raise` 72 hours /
+  24 hours from 2027-01-01, `gpai-cop` Measure 9.3) with effective dates
+  honoured at local midnight in each jurisdiction and an injected `--at`.
+  Clocks run under every profile and category any revision named, so an
+  amendment cannot drop one. `discovered_at` changes only through a
+  signed amendment that keeps both values, and clocks count from the earliest
+  signed value. A broken record chain or a missing rules file exits 4 and shows
+  no clock. Nothing is filed (docs/INCIDENTS.md).
+- Seeded report samples: `tine compliance sample commit|draw|verify` commits to
+  the SHA-256 of a fresh seed and of the population (`--runs`) before the
+  draw, so a run cannot be dropped once the seed is known; the seed then ranks every run of
+  the population, and `verify` recomputes the selection offline so a sample
+  cannot be cherry-picked or re-rolled.
+- Compliance profiles `gpai-cop-ss` (GPAI Code of Practice, Safety and
+  Security), `iso-42001` and `nist-ai-600-1` map controls to OpenTine records,
+  with the new facts `incident.records` and `report.sample`. Every profile and
+  report carries "draft — not legal advice, pending counsel review". ISO/IEC
+  24970 is deferred. The `eu-ai-act` profile's application dates are marked
+  unconfirmed: no source recorded in the repository confirms them.
+
 ## 0.95.0 — Standard exports (2026-11-28)
 
 - SLSA provenance: `tine exports slsa RUN|VARIANT --key KEY` (also `tine export

@@ -1,0 +1,26 @@
+# OpenTine compliance profile: ISO/IEC 42001 AI management system, logging and record clauses.
+# Draft, not legal advice, pending counsel review: a mapping aid, not legal compliance.
+# Written in YAML's JSON-compatible flow style so the standard library reads it (SPEC 12.5).
+# Long-term timestamp renewal before 1.1 (RFC 4998 deferred, decision D2):
+# up to 16 root-bound tokens; not a hash-tree renewal; does not survive a SHA-256 break.
+# Clause and Annex A control numbers follow the 2023 edition and have not been re-checked against it.
+{
+  "profile": "iso-42001",
+  "profile_version": 1,
+  "title": "ISO/IEC 42001:2023: documented information, monitoring, event logs and incidents",
+  "jurisdiction": "International standard",
+  "notice": "draft — not legal advice, pending counsel review",
+  "counsel_review": "outstanding",
+  "sources": [
+    {"id": "iso-42001", "title": "ISO/IEC 42001:2023 Information technology — Artificial intelligence — Management system, clauses 7.5, 9.1, 10.2 and Annex A", "url": "https://www.iso.org/standard/81230.html"}
+  ],
+  "requirements": [
+    {"id": "c7.5.documented-information", "cite": "ISO/IEC 42001:2023 clause 7.5", "text": "Documented information required by the management system is controlled, protected from loss and unintended alteration, and retained.", "scope": "in", "evidence": ["integrity", "signature.authenticated", "custody"]},
+    {"id": "c9.1.monitoring", "cite": "ISO/IEC 42001:2023 clause 9.1", "text": "The organisation monitors and measures the AI management system and retains documented evidence of the results.", "scope": "in", "evidence": ["log.events", "log.period", "integrity"]},
+    {"id": "c9.2.internal-audit", "cite": "ISO/IEC 42001:2023 clause 9.2", "text": "Internal audits are planned and their results retained as evidence.", "scope": "in", "evidence": ["report.sample", "integrity"], "note": "A seeded sample shows which runs an audit examined were not hand-picked; the audit programme is organisational."},
+    {"id": "c10.2.nonconformity", "cite": "ISO/IEC 42001:2023 clause 10.2", "text": "Nonconformities and the corrective actions taken are retained as documented information.", "scope": "in", "evidence": ["incident.records"]},
+    {"id": "a6.2.8.event-logs", "cite": "ISO/IEC 42001:2023 Annex A control A.6.2.8", "text": "The phases of the AI system life cycle at which event logs are recorded are determined, and the logs kept.", "scope": "in", "evidence": ["log.events", "log.period", "retention.six-months"], "note": "Which phases log is the organisation's choice; the six-month check is OpenTine's own floor, not a requirement of the standard."},
+    {"id": "a8.4.incident-communication", "cite": "ISO/IEC 42001:2023 Annex A control A.8.4", "text": "A plan for communicating incidents to users of the AI system is determined and documented.", "scope": "in", "evidence": ["incident.records"], "note": "The plan is organisational; OpenTine records the incidents it covers."},
+    {"id": "c4-6.context-leadership-planning", "cite": "ISO/IEC 42001:2023 clauses 4-6", "text": "Context of the organisation, leadership, AI policy, risk assessment and impact assessment.", "scope": "out", "evidence": [], "note": "Organisational."}
+  ]
+}

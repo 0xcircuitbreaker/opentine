@@ -13,6 +13,8 @@ from typing import Any
 from opentine._compliance import NOTICE, STATUSES
 from opentine._compliance_facts import FACTS
 from opentine._schema_defs import INT, STR, closed, doc
+from opentine._schema_defs_incident import COMMAND_SCHEMAS as _INCIDENT_COMMANDS
+from opentine._schema_defs_incident import SCHEMAS as _INCIDENT
 
 _NOTICE = {"const": NOTICE}
 _REVIEW = {"enum": ["outstanding", "recorded"]}
@@ -66,11 +68,13 @@ SCHEMAS: dict[str, dict[str, Any]] = {
                 ["name", "title", "profile_version", "requirements", "counsel_review"], {
                     "name": STR, "title": STR, "profile_version": INT, "requirements": INT,
                     "counsel_review": _REVIEW})}})),
+    **_INCIDENT,  # 0.96: tine incident, tine compliance sample and their conventions
 }  # fmt: skip
 
 COMMAND_SCHEMAS: dict[str, str] = {
     "compliance-check": "tine-cli-compliance-check-1",
     "compliance-list": "tine-cli-compliance-list-1",
+    **_INCIDENT_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]

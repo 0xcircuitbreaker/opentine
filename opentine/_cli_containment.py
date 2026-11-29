@@ -17,6 +17,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine._cli_case import COMMANDS as CASE_COMMANDS
+from opentine._cli_case import add_case_parsers
 from opentine._cli_common import _terminal, console, resolve_run
 from opentine._cli_errors import error
 from opentine._cli_ingest import COMMANDS as INGEST_COMMANDS
@@ -56,6 +58,7 @@ def add_containment_parser(subparsers: argparse._SubParsersAction) -> None:
     add_policy_parser(subparsers)  # 0.75 (release 0.74.0): tine policy check|list|show
     add_judge_parser(subparsers)  # 0.89: tine judge classify|label|queue|agreement|validate|...
     add_tripwire_parser(subparsers)  # 0.91: tine tripwire add|remove|list|check|trips
+    add_case_parsers(subparsers)  # 0.96: tine case, tine threshold
     parser = subparsers.add_parser("containment", help="Sandbox policy and containment evidence")
     verbs = parser.add_subparsers(dest="containment_command", required=True)
     rec = verbs.add_parser("record", help="Sign and hold a run's sandbox policy")
@@ -163,4 +166,5 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
     **INGEST_COMMANDS,
     **JUDGE_COMMANDS,
     **TRIPWIRE_COMMANDS,
+    **CASE_COMMANDS,
 }

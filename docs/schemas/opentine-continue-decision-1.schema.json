@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-continue-decision-1.schema.json",
+  "title": "opentine.continue-decision/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/SAFETY-CASES.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "lineage",
+    "generation",
+    "case",
+    "case_digest",
+    "requester",
+    "signer",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.continue-decision/1"
+    },
+    "lineage": {
+      "type": "string"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "case": {
+      "type": "string",
+      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+    },
+    "case_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "requester": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "signer": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}

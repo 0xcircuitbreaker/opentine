@@ -1,0 +1,565 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-incident-1.schema.json",
+  "title": "tine incident record|amend|status|list|rules --json",
+  "description": "Signed incident records and the deadline clocks each jurisdiction profile computes from the earliest signed discovered_at. Nothing is filed. Draft: not legal advice, pending counsel review.",
+  "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "notice",
+        "record",
+        "claim"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-incident/1"
+        },
+        "notice": {
+          "const": "draft — not legal advice, pending counsel review"
+        },
+        "command": {
+          "enum": [
+            "incident record",
+            "incident amend"
+          ]
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "claim": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "convention",
+            "incident",
+            "revision",
+            "discovered_at",
+            "recorded_at",
+            "severity",
+            "categories",
+            "summary",
+            "evidence",
+            "profiles",
+            "amends",
+            "previous_discovered_at",
+            "reason"
+          ],
+          "properties": {
+            "convention": {
+              "const": "opentine.incident/1"
+            },
+            "incident": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "discovered_at": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+            },
+            "recorded_at": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+            },
+            "severity": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ]
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "critical-safety-incident",
+                  "imminent-risk-of-death-or-serious-injury",
+                  "critical-infrastructure-disruption",
+                  "serious-cybersecurity-breach",
+                  "death",
+                  "serious-harm"
+                ]
+              }
+            },
+            "summary": {
+              "type": "string"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "profiles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "amends": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "previous_discovered_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "notice",
+        "incident",
+        "ok",
+        "problems",
+        "clocks_from",
+        "now",
+        "files_nothing",
+        "revisions",
+        "clocks"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-incident/1"
+        },
+        "notice": {
+          "const": "draft — not legal advice, pending counsel review"
+        },
+        "command": {
+          "const": "incident status"
+        },
+        "incident": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "clocks_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "now": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "files_nothing": {
+          "const": true
+        },
+        "revisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "convention",
+              "incident",
+              "revision",
+              "discovered_at",
+              "recorded_at",
+              "severity",
+              "categories",
+              "summary",
+              "evidence",
+              "profiles",
+              "amends",
+              "previous_discovered_at",
+              "reason"
+            ],
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "convention": {
+                "const": "opentine.incident/1"
+              },
+              "incident": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "discovered_at": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "recorded_at": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "severity": {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "critical"
+                ]
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "critical-safety-incident",
+                    "imminent-risk-of-death-or-serious-injury",
+                    "critical-infrastructure-disruption",
+                    "serious-cybersecurity-breach",
+                    "death",
+                    "serious-harm"
+                  ]
+                }
+              },
+              "summary": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "profiles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "amends": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "previous_discovered_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "clocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "profile",
+              "rule",
+              "cite",
+              "hours",
+              "effective_from",
+              "effective_until",
+              "date_status",
+              "deadline",
+              "remaining_s",
+              "status"
+            ],
+            "properties": {
+              "profile": {
+                "type": "string"
+              },
+              "rule": {
+                "type": "string"
+              },
+              "cite": {
+                "type": "string"
+              },
+              "hours": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "effective_from": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "effective_until": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "date_status": {
+                "type": "string"
+              },
+              "deadline": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "remaining_s": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "enum": [
+                  "open",
+                  "elapsed",
+                  "not-in-effect"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "notice",
+        "incidents"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-incident/1"
+        },
+        "notice": {
+          "const": "draft — not legal advice, pending counsel review"
+        },
+        "command": {
+          "const": "incident list"
+        },
+        "incidents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "incident",
+              "ok",
+              "revisions",
+              "clocks_from",
+              "open",
+              "elapsed"
+            ],
+            "properties": {
+              "incident": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revisions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "clocks_from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "open": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "elapsed": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "notice",
+        "profiles"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-incident/1"
+        },
+        "notice": {
+          "const": "draft — not legal advice, pending counsel review"
+        },
+        "command": {
+          "const": "incident rules"
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "profile",
+              "title",
+              "counsel_review",
+              "rules"
+            ],
+            "properties": {
+              "profile": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "counsel_review": {
+                "enum": [
+                  "outstanding",
+                  "recorded"
+                ]
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "cite",
+                    "categories",
+                    "hours",
+                    "effective_from",
+                    "effective_until",
+                    "date_status",
+                    "note"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "cite": {
+                      "type": "string"
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "critical-safety-incident",
+                          "imminent-risk-of-death-or-serious-injury",
+                          "critical-infrastructure-disruption",
+                          "serious-cybersecurity-breach",
+                          "death",
+                          "serious-harm"
+                        ]
+                      }
+                    },
+                    "hours": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "effective_from": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                    },
+                    "effective_until": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "date_status": {
+                      "enum": [
+                        "confirmed",
+                        "unconfirmed"
+                      ]
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

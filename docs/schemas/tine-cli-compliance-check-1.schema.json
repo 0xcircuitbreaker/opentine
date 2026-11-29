@@ -152,7 +152,9 @@
                     "log.events",
                     "log.period",
                     "retention.six-months",
-                    "custody"
+                    "custody",
+                    "incident.records",
+                    "report.sample"
                   ]
                 },
                 "status": {
@@ -347,6 +349,44 @@
           }
         },
         "custody": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "detail"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "evidenced",
+                "missing"
+              ]
+            },
+            "detail": {
+              "type": "string"
+            }
+          }
+        },
+        "incident.records": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "detail"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "evidenced",
+                "missing"
+              ]
+            },
+            "detail": {
+              "type": "string"
+            }
+          }
+        },
+        "report.sample": {
           "type": "object",
           "additionalProperties": false,
           "required": [

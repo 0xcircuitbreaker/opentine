@@ -780,8 +780,9 @@ tine compliance check RUN --profile NAME|FILE [--repo DIR] [--pubkey FILE] [--pi
 ```
 
 Profiles are data in [`docs/compliance/`](compliance/): `fre-902` (US FRE
-902(13)/(14)), `eu-ai-act` (EU AI Act Art. 12, 19, 26) and `eidas` (eIDAS as
-amended by 2024/1183). Each requirement cites its article or rule and lists the
+902(13)/(14)), `eu-ai-act` (EU AI Act Art. 12, 19, 26), `eidas` (eIDAS as
+amended by 2024/1183) and, from 0.96, `gpai-cop-ss`, `iso-42001` and
+`nist-ai-600-1`. Each requirement cites its article or rule and lists the
 OpenTine evidence that shows it. `check` runs the offline verifier with the
 given keys and roots, reads `--repo`'s `retention.toml` and custody log, and
 reports every requirement as `evidenced`, `missing` (with the fact that is
@@ -789,6 +790,22 @@ missing and why) or `out-of-scope` (organisational duties, qualified trust
 services). It exits 0 whatever the result; `--strict` exits 4 when anything in
 scope is missing. `--json` writes `tine-cli-compliance-check-1` and `list
 --json` `tine-cli-compliance-list-1`.
+
+## Incident records and report samples (0.96)
+
+| Command | What it does |
+| --- | --- |
+| `tine incident record --id ID --discovered-at TIME --severity S --category C... --profile NAME... [--summary T] [--evidence OID]... --key KEY [--at TIME] --repo PATH` | Signs an incident record with a pinned policy key and holds it; files nothing |
+| `tine incident amend --id ID --discovered-at TIME --reason T --key KEY [--at TIME] --repo PATH` | Signs a revision that moves `discovered_at` and keeps the old value |
+| `tine incident status --id ID [--at TIME] [--strict] --repo PATH` | History and deadline clocks; exit 4 when the records do not verify, 1 for an elapsed deadline only with `--strict` |
+| `tine incident list [--at TIME] --repo PATH` | Every incident held here with its open and elapsed clocks |
+| `tine incident rules` | The jurisdiction deadline rules shipped |
+| `tine compliance sample commit --id S --size K --population T --runs LIST --key KEY --seed-out FILE` | Commits to a fresh seed and the population by signing their SHA-256s |
+| `tine compliance sample draw --id S --seed FILE --runs LIST [--out FILE]` | Reveals the seed and selects the sample |
+| `tine compliance sample verify DOC [--runs LIST]` | Recomputes a sample offline; exit 4 when it is not the committed one |
+
+`--json` prints `tine-cli-incident/1` and `tine-cli-report-sample/1`. Draft —
+not legal advice, pending counsel review. See [INCIDENTS.md](INCIDENTS.md).
 
 ## Air-gapped audit kit: `tine audit-kit` (0.49)
 
@@ -2450,6 +2467,23 @@ reading it. See docs/LINEAGE.md.
 They print `tine-cli-issue/1` and `tine-cli-feedback/1` with `--json`.
 `tine serve token mint --role feedback` mints the end-user token for `POST
 /v1/tenants/T/feedback`. See docs/ISSUES.md.
+
+## Safety cases and thresholds (0.96)
+
+| Command | What it does |
+| --- | --- |
+| `tine case create --file CASE.json --key KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.safety-case/1` record (a pinned policy key) |
+| `tine case verify CASE [--now TIME] [--lineage-dir DIR] --repo PATH` | Re-checks every leaf and defeater offline; exits 1 when the case is invalid and reports its update clock |
+| `tine case list --repo PATH` | The case records |
+| `tine case continue CASE [--requester FPR] --key KEY [--at TIME] --repo PATH` | Signs a continue decision for the case's lineage and generation (a pinned approver key); refuses a duplicate, a self-approval, another binding and a case that does not verify |
+| `tine case decisions CASE [--now TIME] --repo PATH` | Counts the continue decisions; exits 1 below the quorum |
+| `tine threshold add ID --revision N --framework F --version V --tier T --eval E --metric M --op OP --value X --key KEY --repo PATH` | Signs a threshold registry entry (a pinned policy key) |
+| `tine threshold determine ID --variant D --lineage L --generation N --observed X [--evidence REC...] --key KEY --repo PATH` | Signs a determination against the current entry |
+| `tine threshold list [ID] --repo PATH` | Entries and determinations, with whether each counts and whether it crosses the current entry |
+
+They print `tine-cli-case/1` and `tine-cli-threshold/1` with `--json`. A
+verified case is an argument that re-checks against its evidence, not a finding
+about the system's behaviour. See docs/SAFETY-CASES.md.
 
 ## Capability trends (0.72)
 

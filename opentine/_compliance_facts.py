@@ -15,6 +15,8 @@ read from a verifier OpenTine already ships, never re-derived here:
 ``retention.six-months``  ``--repo``'s ``retention.toml`` keeps objects at least
                           183 days, or holds this run (``legal_hold``).
 ``custody``               ``--repo``'s custody log verifies and is not empty.
+``incident.records``      0.96: ``--repo`` holds incident records and every chain verifies.
+``report.sample``         0.96: ``--repo`` holds a seeded report-sample commitment that verifies.
 
 A fact that cannot be checked (no key, no roots, no repository) is
 ``missing`` with the reason, never ``evidenced``: absence of proof is not proof.
@@ -37,6 +39,8 @@ FACTS = (
     "log.period",
     "retention.six-months",
     "custody",
+    "incident.records",
+    "report.sample",
 )
 SIX_MONTHS_DAYS = 183.0
 _CHECK_FACTS = {
@@ -101,16 +105,39 @@ def from_report(
 def repo_facts(repo_path: str | None, run_digest: str | None) -> dict[str, dict[str, str]]:
     """``retention.six-months`` and ``custody`` for ``--repo`` (missing without one)."""
     if not repo_path:
-        why = "no --repo: no retention policy or custody log was examined"
-        return {"retention.six-months": _fact(False, why), "custody": _fact(False, why)}
+        why = "no --repo: no retention policy, custody log or governance record was examined"
+        return {name: _fact(False, why) for name in _REPO_FACTS}
     from opentine._cli_du import _repo
 
     try:
         repo = _repo(repo_path)
     except (KeyError, OSError, ValueError) as exc:
         why = f"--repo unreadable: {exc}"
-        return {"retention.six-months": _fact(False, why), "custody": _fact(False, why)}
-    return {"retention.six-months": _retention(repo, run_digest), "custody": _custody(repo)}
+        return {name: _fact(False, why) for name in _REPO_FACTS}
+    return {"retention.six-months": _retention(repo, run_digest), "custody": _custody(repo),
+            **_governance(repo)}  # fmt: skip
+
+
+_REPO_FACTS = ("retention.six-months", "custody", "incident.records", "report.sample")
+
+
+def _governance(repo: Any) -> dict[str, dict[str, str]]:
+    """``incident.records`` and ``report.sample``: held 0.96 records that verify."""
+    from opentine import _incident, _report_sample
+
+    try:
+        names = list(_incident.held(repo))
+        bad = [n for n in names if _incident.chain(repo, n)[1]]
+        samples = list(_report_sample.held(repo))
+        good = [s for s in samples if _report_sample.commitment(repo, s)[2] is None]
+    except Exception as exc:  # noqa: BLE001 - an unreadable holds file is "missing"
+        why = f"governance records unreadable: {exc}"
+        return {"incident.records": _fact(False, why), "report.sample": _fact(False, why)}
+    incidents = _fact(bool(names) and not bad,
+                      f"{len(names)} incident(s), {len(bad)} not verifying" if names
+                      else "no incident record is held")  # fmt: skip
+    sample = _fact(bool(good), f"{len(good)} of {len(samples)} sample commitment(s) verify")
+    return {"incident.records": incidents, "report.sample": sample}
 
 
 def _retention(repo: Any, run_digest: str | None) -> dict[str, str]:

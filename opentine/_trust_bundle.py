@@ -46,21 +46,10 @@ from opentine.kernel import _parse_int, canonical_json
 MAX_BYTES = 1 << 20
 _DASH = "— "
 _TOP = {
-    "trust_bundle",
-    "serial",
-    "issued_at",
-    "expires_at",
-    "trust_policy",
-    "witness_network",
-    "log_keys",
-    "admission_policies",
-    "key_roles",
-    "oversight",
-    "monitors",
-    "tripwires",
-    "custody",
-    "data",
-}
+    "trust_bundle", "serial", "issued_at", "expires_at", "trust_policy", "witness_network",
+    "log_keys", "admission_policies", "key_roles", "oversight", "monitors", "tripwires",
+    "custody", "data", "governance",
+}  # fmt: skip
 _SECTIONS = {
     "monitors": ("opentine._monitor_binding", "{version: 1, signers: {id: [pin]}, "
                  "required: [bound id]}, each pin bound to one id"),
@@ -68,6 +57,7 @@ _SECTIONS = {
     "custody": ("opentine._custody_quorum", "{version: 1, k: N} with 2 <= k <= 256"),
     "data": ("opentine._data_rules",
              "{version: 1, FLAG: bool} (FLAG: opentine._data_rules.FLAGS)"),
+    "governance": ("opentine._continue_decision", "{version: 1, k: N} with 2 <= k <= 256"),
 }  # fmt: skip
 #: Trust-policy fields a bundle may carry: no local paths.
 PORTABLE = ("pin", "require_receipt", "cert_identity", "cert_oidc_issuer", "require_sct",

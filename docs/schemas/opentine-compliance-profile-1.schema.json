@@ -105,7 +105,9 @@
                 "log.events",
                 "log.period",
                 "retention.six-months",
-                "custody"
+                "custody",
+                "incident.records",
+                "report.sample"
               ]
             }
           },

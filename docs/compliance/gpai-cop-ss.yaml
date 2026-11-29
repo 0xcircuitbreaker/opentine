@@ -1,0 +1,26 @@
+# OpenTine compliance profile: EU General-Purpose AI Code of Practice, Safety and Security chapter.
+# Draft, not legal advice, pending counsel review: a mapping aid, not legal compliance.
+# Written in YAML's JSON-compatible flow style so the standard library reads it (SPEC 12.5).
+# Long-term timestamp renewal before 1.1 (RFC 4998 deferred, decision D2):
+# up to 16 root-bound tokens; not a hash-tree renewal; does not survive a SHA-256 break.
+# Measure numbers have not been re-checked against the final published text.
+{
+  "profile": "gpai-cop-ss",
+  "profile_version": 1,
+  "title": "GPAI Code of Practice, Safety and Security: model reports, incidents and documentation",
+  "jurisdiction": "European Union",
+  "notice": "draft — not legal advice, pending counsel review",
+  "counsel_review": "outstanding",
+  "sources": [
+    {"id": "gpai-cop-ss", "title": "General-Purpose AI Code of Practice (2025), Safety and Security chapter, Commitments 7, 9 and 10", "url": "https://digital-strategy.ec.europa.eu/en/policies/contents-code-gpai"}
+  ],
+  "requirements": [
+    {"id": "m7.model-report-evidence", "cite": "GPAI CoP S&S Measure 7.1", "text": "A model report describes the evaluations and risk analysis behind a release decision.", "scope": "in", "evidence": ["log.events", "integrity", "signature.authenticated"], "note": "OpenTine shows that the runs a report cites are intact and signed; the report's reasoning is the provider's."},
+    {"id": "m7.3.report-sample", "cite": "GPAI CoP S&S Measure 7.3", "text": "Examples or samples presented in a model report are representative rather than selected to flatter.", "scope": "in", "evidence": ["report.sample"], "note": "A committed seed selects the sampled runs (tine compliance sample); whether the population is the right one is for the provider."},
+    {"id": "m9.1.incident-tracking", "cite": "GPAI CoP S&S Measure 9.1", "text": "Serious incidents are identified and tracked, with the relevant information recorded.", "scope": "in", "evidence": ["incident.records"], "note": "Signed incident records (tine incident) with linked evidence; identification itself is organisational."},
+    {"id": "m9.3.reporting-timelines", "cite": "GPAI CoP S&S Measure 9.3", "text": "Serious incidents are reported within timelines that depend on the kind of harm, counted from awareness.", "scope": "in", "evidence": ["incident.records"], "note": "tine incident status computes the deadlines from the gpai-cop rules; OpenTine files nothing, and the report itself is the provider's act."},
+    {"id": "m9.4.incident-retention", "cite": "GPAI CoP S&S Measure 9.4", "text": "Documentation relating to serious incidents is kept for a defined period.", "scope": "in", "evidence": ["incident.records", "retention.six-months", "custody"], "note": "Incident records are held and never released; the period the measure sets is longer than the six-month check and is not verified here."},
+    {"id": "m10.1.documentation", "cite": "GPAI CoP S&S Measure 10.1", "text": "The provider keeps documentation of its safety and security process and makes it available on request.", "scope": "in", "evidence": ["integrity", "timestamp", "custody"]},
+    {"id": "c1-6.framework", "cite": "GPAI CoP S&S Commitments 1-6", "text": "Adopting a safety and security framework, systemic risk identification, analysis, acceptance and mitigations.", "scope": "out", "evidence": [], "note": "Organisational decisions; OpenTine records evidence they may cite but cannot show them."}
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-threshold-determination-1.schema.json",
+  "title": "opentine.threshold-determination/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/SAFETY-CASES.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "threshold",
+    "entry",
+    "lineage",
+    "generation",
+    "variant",
+    "observed",
+    "crossed",
+    "evidence",
+    "signer",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.threshold-determination/1"
+    },
+    "threshold": {
+      "type": "string"
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+    },
+    "lineage": {
+      "type": "string"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "variant": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "observed": {
+      "type": "string",
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+    },
+    "crossed": {
+      "type": "boolean"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+      }
+    },
+    "signer": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}
