@@ -54,7 +54,9 @@ def write_tree(root: Path, files: dict[str, bytes]) -> Path:
 def write_zip(path: Path, files: list[tuple[str, bytes]]) -> Path:
     with zipfile.ZipFile(path, "w") as archive:
         for name, data in files:
-            archive.writestr(name, data)
+            info = zipfile.ZipInfo(name)
+            info.filename = name  # keep the raw name: on Windows ZipInfo turns a backslash into "/"
+            archive.writestr(info, data)
     return path
 
 

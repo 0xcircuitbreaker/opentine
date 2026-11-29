@@ -124,7 +124,7 @@ def test_directory_entries_count_against_the_member_cap(tmp_path, monkeypatch):
 
 def test_a_backslash_member_is_refused_where_zipfile_rewrites_separators(tmp_path, monkeypatch):
     # On Windows zipfile turns "a\\b.json" into "a/b.json"; the raw name must be checked.
-    archive = write_zip(tmp_path / "w.zip", [("ok.json", b"{}"), ("a\\b.json", b"{}")])
     monkeypatch.setattr(zipfile.os, "sep", "\\")
+    archive = write_zip(tmp_path / "w.zip", [("ok.json", b"{}"), ("a\\b.json", b"{}")])
     with pytest.raises(ArchiveError, match="unsafe member path"):
         read(archive)
