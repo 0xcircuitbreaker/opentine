@@ -118,7 +118,7 @@ The import refuses, with exit 1 and command-level `lineage.*` codes:
 |------|------|
 | (none, `duplicate: true`) | the same state was already imported under RUN: nothing is written |
 | `lineage.import-conflict` | RUN already holds an import of other state (a continued run is imported under a new run) |
-| `lineage.import-duplicate` | the same state is already imported under another run |
+| `lineage.import-duplicate` | the same state (source run and state-file digests) is already imported under another run, through any adapter |
 | `lineage.optimizer-signer` | KEY is an optimizer key in the trust bundle |
 | `resume.*` | RUN has checkpoints and the directory is not the newest one (below) |
 
@@ -150,7 +150,7 @@ command-level:
 | `resume.chain-broken` | a link changes signer, skips a number, or names a missing record |
 | `resume.not-head` | `--checkpoint` is not the newest (a rollback to older state) |
 | `resume.signer-mismatch` | the chain's signer is not `--signer` |
-| `resume.optimizer-signer` | the chain's signer is an optimizer key |
+| `resume.optimizer-signer` | the chain's signer is an optimizer key (checked by `import` too) |
 | `resume.adapter-mismatch` | the checkpoint was taken by another adapter |
 | `resume.wrong-run` | the directory belongs to another source run |
 | `resume.file-missing`, `resume.file-added`, `resume.file-altered` | a state file differs (an edited score, a swapped candidate) |
@@ -159,3 +159,12 @@ command-level:
 Only signed records count. An unsigned record, or one whose signer is not the
 key that signed it, is ignored. A record signed by another key cannot extend
 the chain: it either forks it or breaks it, and either one is a finding.
+
+## Parsing limits
+
+A score is a finite decimal of at most 34 significant digits with an adjusted
+exponent between -100 and 100; anything else (NaN, infinity, a bool, a huge
+exponent) refuses the read. Sums and differences of scores are computed
+exactly or refused, never rounded. A signed checkpoint record whose `seq`,
+`previous` or `files` is malformed makes the chain `resume.chain-broken`:
+it is never skipped.

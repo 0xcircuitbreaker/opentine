@@ -99,8 +99,8 @@ def _prior(repo: Any, run: str, adapter: str, source: str, files: list) -> dict 
         claim = row["claim"] or {}
         if not row["signed"] or not isinstance(claim, dict):
             continue
-        same = (claim.get("adapter"), claim.get("source_run_id"), claim.get("files")) == (
-            adapter, source, files)  # fmt: skip
+        # the state decides, not the adapter that read it: dspy reads a gepa directory too
+        same = (claim.get("source_run_id"), claim.get("files")) == (source, files)
         if claim.get("run") == run:
             if same:
                 return row
@@ -121,6 +121,10 @@ def _gate(repo: Any, run: str, adapter: Any, source: str, files: list) -> list[d
                            "signed snapshot"}]  # fmt: skip
     head, found = ckpt.chain(rows)
     if head is not None:
+        try:
+            ckpt.refuse_optimizer(repo, head["signer"], "a checkpoint")
+        except ckpt.CheckpointError as exc:
+            found.append({"code": "resume.optimizer-signer", "detail": str(exc).split(": ", 1)[1]})
         found += ckpt.compare(head["claim"], adapter, source, files)
     if found:
         raise ImportRefused(found)

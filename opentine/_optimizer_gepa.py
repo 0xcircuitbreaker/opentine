@@ -24,11 +24,11 @@ The run is named by its seed: ``seed:`` and the sha256 of program 0.
 from __future__ import annotations
 
 import hashlib
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from pathlib import Path
 from typing import Any
 
-from opentine._optimizer_adapters import Adapter, AdapterError, decimal, read_json
+from opentine._optimizer_adapters import Adapter, AdapterError, decimal, exact, read_json
 from opentine.kernel import canonical_json
 
 PINNED = "gepa==0.1.4"
@@ -50,7 +50,8 @@ def _sum(values: Any, what: str) -> str | None:
         return None
     if not isinstance(values, list):
         raise AdapterError(f"{what} is not a list of scores")
-    return str(sum((Decimal(decimal(v, what)) for v in values), Decimal(0)))
+    with localcontext(exact()):
+        return str(sum((Decimal(decimal(v, what)) for v in values), Decimal(0)))
 
 
 def _index(value: Any, below: int, what: str) -> int:
@@ -86,7 +87,8 @@ def _entry(entry: Any, size: int) -> tuple[list[int], list[int], dict[str, str]]
     if before is not None:
         scores["parent_subsample_score"] = before
         if after is not None:
-            scores["subsample_score_gain"] = str(Decimal(after) - Decimal(before))
+            with localcontext(exact()):
+                scores["subsample_score_gain"] = str(Decimal(after) - Decimal(before))
     return new, list(dict.fromkeys(parents)), scores
 
 

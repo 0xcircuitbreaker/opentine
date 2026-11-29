@@ -76,11 +76,23 @@ def _finding(code: str, detail: str) -> dict[str, str]:
     return {"code": f"resume.{code}", "detail": detail}
 
 
+def _well_typed(claim: dict[str, Any]) -> bool:
+    files = claim["files"]
+    return (type(claim["seq"]) is int and claim["seq"] >= 1
+            and (claim["previous"] is None or isinstance(claim["previous"], str))
+            and isinstance(files, list) and all(
+                isinstance(f, dict) and isinstance(f.get("path"), str)
+                and isinstance(f.get("sha256"), str) for f in files))  # fmt: skip
+
+
 def chain(rows: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, list[dict[str, str]]]:
     """``(head, findings)`` of a run's checkpoint records: one root, no fork, one signer."""
     rows = [r for r in rows if set(r["claim"]) == set(_KEYS)]
     if not rows:
         return None, [_finding("no-checkpoint", "no signed checkpoint names this run")]
+    bad = sorted(r["oid"] for r in rows if not _well_typed(r["claim"]))
+    if bad:  # fails closed: a malformed signed record is never skipped
+        return None, [_finding("chain-broken", f"{bad[0]} is not a well-formed checkpoint")]
     by_oid = {r["oid"]: r for r in rows}
     named = {r["claim"]["previous"] for r in rows}
     heads = sorted(r["oid"] for r in rows if r["oid"] not in named)

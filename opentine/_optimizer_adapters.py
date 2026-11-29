@@ -40,6 +40,8 @@ MAX_STATE_FILES = 10_000  # files one checkpoint covers
 MAX_STATE_BYTES = 1 << 30  # bytes one checkpoint covers
 MAX_CANDIDATES = 100_000
 SLOTS = ("prompt", "code_tree", "config")
+MAX_DIGITS = 34  # significant digits of one score
+MAX_EXPONENT = 100  # |adjusted exponent| of one score: sums of them stay exact (_exact)
 
 
 class AdapterError(ValueError):
@@ -106,7 +108,18 @@ def decimal(value: Any, what: str) -> str:
         raise AdapterError(f"{what} is not a number") from exc
     if not found.is_finite():
         raise AdapterError(f"{what} is not finite")
+    if found and (len(found.as_tuple().digits) > MAX_DIGITS
+                  or abs(found.adjusted()) > MAX_EXPONENT):  # fmt: skip
+        raise AdapterError(f"{what} is out of range ({MAX_DIGITS} digits, exponent "
+                           f"{MAX_EXPONENT})")  # fmt: skip
     return str(found)
+
+
+def exact() -> Any:
+    """A decimal context in which sums of :func:`decimal` scores are exact or raise."""
+    from decimal import Context, Inexact, Overflow, Rounded
+
+    return Context(prec=1000, Emax=10_000, Emin=-10_000, traps=[Inexact, Overflow, Rounded])
 
 
 def state_files(adapter: Adapter, run_dir: Path, *, empty: bool = False) -> list[dict[str, Any]]:
@@ -198,4 +211,4 @@ def checked(shape: Any, name: str) -> dict[str, Any]:
 
 
 __all__ = ["BUILTIN", "MAX_FILE_BYTES", "SLOTS", "Adapter", "AdapterError", "checked",
-           "decimal", "read_json", "resolve", "state_files"]  # fmt: skip
+           "decimal", "exact", "read_json", "resolve", "state_files"]  # fmt: skip
