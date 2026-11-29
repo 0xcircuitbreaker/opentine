@@ -100,6 +100,17 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.97: mixed replay
+
+No object kind, wire format, vector family or `tine verify` code was added, and
+`replay/v1` is not reinterpreted: a replay still never mixes. A mixed run is an
+ordinary run whose claims follow the conventions `opentine.replay.mixed` (run
+metadata), `opentine.replay.served` and `opentine.replay.fault` (step
+`tool_info`), published as claim shapes in `docs/schemas`. The new `tine
+replay` flags `--serve-recorded`, `--live`, `--inject`, `--seed`,
+`--seed-manifest` and `--check-mixed` add CLI surface only; their exit codes
+are command-level.
+
 ## 0.96: safety cases, thresholds and continue decisions
 
 No object kind, wire format, vector family or `tine verify` code was added.

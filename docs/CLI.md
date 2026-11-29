@@ -465,6 +465,27 @@ Writes the verdict as an in-toto `replay/v1` DSSE envelope, predicate type
 `--verify`; `--attest` needs `--attest-key`.
 
 ```
+tine replay SOURCE --serve-recorded model,tool:NAME[,...] --live code:PATH
+    [--inject KIND@tool:NAME[~P] ... (--seed N | --seed-manifest FILE [--seed N])]
+    [--save OUT] [--force] [--json]
+tine replay MIXED --check-mixed [SOURCE] [--json]
+```
+
+Writes a **mixed run** (0.97, docs/CONCEPTS.md "Mixed runs"): PATH's
+`run(boundary)` runs live while the served boundaries are answered from
+SOURCE's recording, matched by normalised request. The result is a new run, not
+a replay; `--verify`, `--harness`, `--from-step`, `--compare`, `--inspect`,
+`--dry-run`, `--prompt` and the attestation flags are refused with it. Exit 0
+when the live code completes, 1 when it fails (the run is still written), and 1
+with nothing written when a request has no recorded match. `--inject` kinds are
+`timeout`, `rate-limit`, `partial` and `schema-drift`; `P` is a decimal in
+(0, 1], default 1. A seed is required with `--inject`; `--seed-manifest` takes
+it from a signed experiment manifest's `seeds` and refuses a seed the manifest
+does not list. `--check-mixed` re-checks the run against SOURCE (default: the
+source run it names) and exits 1 on any finding. JSON: `tine-cli-replay-mixed-1`
+and `tine-cli-replay-check-mixed-1`.
+
+```
 tine custody record ACTION SUBJECT --sign-key KEY [--actor A] [--note N] [--repo R]
 tine custody record timestamp SIG_BOUND --token T.tsr --sign-key KEY
 tine custody log [--json]

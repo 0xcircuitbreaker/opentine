@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — Mixed replay
+
+- Mixed runs: `tine replay SOURCE --serve-recorded model,tool:NAME --live
+  code:PATH` runs new code live while the chosen boundaries are answered from
+  the recording, matched by normalised request (tool-call ids renumbered by
+  first appearance, nothing else). Recorded steps with the same request are
+  served in recorded order, each once; an unmatched request is refused and
+  nothing is written. The result is a new run, never a `replay/v1` replay of
+  the source: its metadata holds an `opentine.replay.mixed` record (source run,
+  cut, live code digest) and each served step's `tool_info` an
+  `opentine.replay.served` claim naming the source step oid. `tine show` marks
+  served steps and names the source run.
+- Fault injection: `--inject KIND@tool:NAME[~P]` (`timeout`, `rate-limit`,
+  `partial`, `schema-drift`) at tool boundaries, decided by HMAC over a seed
+  fixed before the run (`--seed`, or `--seed-manifest` naming a signed
+  experiment manifest that commits it). Faults are recorded as
+  `opentine.replay.fault` claims and recomputable from seed and specs.
+- `tine replay MIXED --check-mixed [SOURCE]` re-checks every served claim and
+  recorded fault against the source; a forged claim, a request served twice or
+  out of order, a recorded step passed off as live and a re-rolled seed are all
+  findings (exit 1).
+- CONCEPTS.md: replay never mixes, and `replay/v1` keeps its meaning; mixed runs
+  are described separately.
+
 ## 0.96.0 — Safety cases and governance records (2026-11-29)
 
 - Safety cases: `tine case create --file CASE.json --key KEY` signs a
