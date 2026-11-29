@@ -44,8 +44,7 @@ AUDIT_GAME = "audit-game:"
 #: 0.68: a sabotage task record (opentine._sabotage): never released.
 SABOTAGE_TASK = "sabotage-task:"
 HISTORY_MERGE = "history-merge:"  # 0.69: opentine._history_merge_repo, never released
-#: 0.69: rows that keep budget-ledger entries and the flags routed to oversight
-#: (opentine._budget_ledger): released never, so a loop cannot delete its own spend.
+#: 0.69: rows that keep budget-ledger entries and oversight flags: never released.
 BUDGET_LEDGER, BUDGET_FLAG = "budget-ledger:", "budget-flag:"
 #: 0.69: rows that keep a signed sandbox policy or containment finding
 #: (opentine._containment): released never, so a loop cannot delete what it tried.
@@ -81,6 +80,7 @@ STOP_POLICY, FLEET_STOP, STOP_COMPLIANCE = "stop-policy:", "fleet-stop:", "stop-
 TRIPWIRE, CUSTODY_QUORUM = "tripwire:", "custody:quorum:"  # 0.91: _tripwire_*, _custody_quorum
 GOVERNANCE, INCIDENT, REPORT_SAMPLE = "governance:", "incident:", "report-sample:"  # 0.96
 LINEAGE_IMPORT, LINEAGE_CHECKPOINT = "lineage-import:", "lineage-checkpoint:"  # 0.98
+HUB = "hub:"  # 0.99: a hub listing, report or delist record (opentine._hub_records)
 _NEVER_RELEASED = (
     ((MEMORY_QUARANTINE,), "a memory quarantine"),
     ((MONITOR_VERDICT, MONITOR_STOP), "a monitor verdict or stop token"),
@@ -110,6 +110,7 @@ _NEVER_RELEASED = (
     ((GOVERNANCE,), "a safety case, threshold or continue-decision record"),
     ((INCIDENT, REPORT_SAMPLE), "an incident or report-sample record"),
     ((LINEAGE_IMPORT, LINEAGE_CHECKPOINT), "an optimizer import or checkpoint record"),
+    ((HUB,), "a hub listing, report or delist record"),
 )
 MAX_HOLDS_BYTES = 4 * 1024 * 1024
 
