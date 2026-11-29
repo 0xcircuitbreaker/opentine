@@ -1,6 +1,6 @@
 """``tine plugins list|check|allow`` and ``tine experts PATH`` (0.47).
 
-``plugins list`` shows every installed entry point in the four plugin groups
+``plugins list`` shows every installed entry point in the plugin groups
 and whether the loading rules (:mod:`opentine.plugins`) would let it load; it
 imports nothing. ``plugins check KIND NAME`` loads one and checks its
 interface. ``plugins allow KIND NAME`` pins the installed distribution that
@@ -21,7 +21,7 @@ from rich.markup import escape
 from opentine._cli_common import console
 from opentine._cli_errors import NOT_FOUND, USAGE, fail
 
-KINDS = ("importer", "signer", "scorer", "snapshot")
+KINDS = ("importer", "signer", "scorer", "snapshot", "lineage", "optimizer")  # last two: 0.98
 
 
 def add_extend_parsers(sub: Any) -> None:

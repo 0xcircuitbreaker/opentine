@@ -12,3 +12,5 @@ pi/sessions/--w-proj--/                                                      0xc
 petri/                                                                       0xcircuitbreaker
 harness_ab/                                                                  0xcircuitbreaker
 sandbox_violations/                                                          0xcircuitbreaker
+evolve/                                                                      0xcircuitbreaker
+optimizers/                                                                  0xcircuitbreaker

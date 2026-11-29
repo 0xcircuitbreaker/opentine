@@ -100,6 +100,28 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.98: optimizer adapters and checkpoint snapshots
+
+No object kind, wire format, vector family or `tine verify` code was added.
+A checkpoint snapshot is an attestation under the claim convention
+`opentine.lineage.snapshot`, filed in the lineage folder; the program DB an
+adapter yields (`opentine-program-db/1`) is a shape, not a stored kind. Both
+are published in `docs/schemas`. `tine lineage import|snapshot|resume-check`
+and the `lineage` plugin kind add CLI and plugin surface only; the `resume.*`
+codes are command-level.
+## 0.98: optimizer adapters
+
+No object kind, wire format, vector family or `tine verify` code was added.
+An optimizer import and a state checkpoint are attestations under the claim
+conventions `opentine.lineage.import` and `opentine.lineage.checkpoint`. They
+are held under the new never-released prefixes `lineage-import:` and
+`lineage-checkpoint:`, and their shapes are published in `docs/schemas`. The
+variants and selection an import writes are the existing
+`opentine.lineage.variant` and `opentine.lineage.selection` records. `tine
+lineage import|checkpoint|resume-check` and the `optimizer` plugin kind add
+CLI and plugin surface only; the `lineage.import-*`, `lineage.optimizer-signer`
+and `resume.*` codes are command-level.
+
 ## 0.97: mixed replay
 
 No object kind, wire format, vector family or `tine verify` code was added, and

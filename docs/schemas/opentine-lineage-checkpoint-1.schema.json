@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-lineage-checkpoint-1.schema.json",
+  "title": "opentine.lineage.checkpoint claim",
+  "description": "The claim of an attestation on an optimizer run snapshotting its saved state (0.98): every state file's path, sha256 and size, chained to the previous checkpoint of the run (seq 1 names none) and signed by one key.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "adapter",
+    "pinned",
+    "source_run_id",
+    "run",
+    "seq",
+    "previous",
+    "label",
+    "files"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.lineage.checkpoint"
+    },
+    "adapter": {
+      "type": "string"
+    },
+    "pinned": {
+      "type": "string"
+    },
+    "source_run_id": {
+      "type": "string"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^run:sha256:[0-9a-f]{64}$"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "previous": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "label": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256",
+          "size"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

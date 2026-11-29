@@ -28,7 +28,7 @@ from typing import Any
 from opentine._config_home import config_dir
 
 SCHEMA = "opentine-plugin-allow/1"
-KINDS = ("importer", "signer", "scorer", "snapshot")
+KINDS = ("importer", "signer", "scorer", "snapshot", "lineage", "optimizer")  # last two: 0.98
 MAX_ENTRIES = 256
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+!_-]{0,63}$")

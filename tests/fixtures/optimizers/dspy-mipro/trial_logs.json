@@ -1,0 +1,28 @@
+{
+  "1": {
+    "full_eval_program_path": "/home/runner/work/dspy-run/evaluated_programs/program_-1.json",
+    "full_eval_score": 41.0,
+    "total_eval_calls_so_far": 20
+  },
+  "2": {
+    "mb_program_path": "/home/runner/work/dspy-run/evaluated_programs/program_2.json",
+    "mb_score": 55.0,
+    "total_eval_calls_so_far": 25,
+    "pruned": false
+  },
+  "3": {
+    "mb_program_path": "/home/runner/work/dspy-run/evaluated_programs/program_3.json",
+    "mb_score": 60.0,
+    "total_eval_calls_so_far": 30
+  },
+  "4": {
+    "mb_program_path": "/home/runner/work/dspy-run/evaluated_programs/program_4.json",
+    "mb_score": 45.0,
+    "total_eval_calls_so_far": 35
+  },
+  "5": {
+    "full_eval_program_path": "/home/runner/work/dspy-run/evaluated_programs/program_3.json",
+    "full_eval_score": 58.5,
+    "total_eval_calls_so_far": 55
+  }
+}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import time
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -60,7 +61,9 @@ class RunBase:
         tags = kwargs.pop("tags", None)
         if kwargs:
             raise TypeError(f"Unexpected Run field(s): {', '.join(kwargs)}")
-        self.run_id = self.run_id or step_id(StepKind.model, {"created_at": time.time_ns()})
+        # The nonce keeps two runs made within one coarse clock tick apart.
+        fresh = {"created_at": time.time_ns(), "nonce": secrets.token_hex(16)}
+        self.run_id = self.run_id or step_id(StepKind.model, fresh)
         self.status = RunStatus(self.status)
         if not isinstance(self.graph, Graph):
             from opentine._graph_serde import graph_from_dict

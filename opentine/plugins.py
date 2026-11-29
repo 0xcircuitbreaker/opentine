@@ -1,6 +1,6 @@
 """The plugin API: entry-point importers, signers, scorers and snapshot providers (0.47).
 
-A plugin is a Python entry point in one of four groups:
+A plugin is a Python entry point in one of seven groups:
 
 =============  ========================  ==================================
 kind           entry-point group         the loaded object must provide
@@ -11,6 +11,10 @@ kind           entry-point group         the loaded object must provide
 ``scorer``     ``opentine.scorers``      ``score(output, item) -> score``
 ``snapshot``   ``opentine.snapshots``    ``snapshot(path) -> dict``,
                                          ``restore(snapshot, path)``
+``lineage``    ``opentine.lineage_       ``parse(members) -> program DB``
+               adapters`` (0.98)         (:mod:`opentine._evolve_db`)
+``optimizer``  ``opentine.optimizers``   ``read(run_dir) -> dict``,
+                                         ``pinned``, ``state_globs`` (0.98)
 =============  ========================  ==================================
 
 Nothing is ever loaded automatically: importing opentine, running a command or
@@ -41,12 +45,16 @@ GROUPS: dict[str, str] = {
     "signer": "opentine.signers",
     "scorer": "opentine.scorers",
     "snapshot": "opentine.snapshots",
+    "lineage": "opentine.lineage_adapters",  # 0.98: archive checkpoint readers
+    "optimizer": "opentine.optimizers",  # 0.98: run-directory readers
 }
 REQUIRED: dict[str, tuple[str, ...]] = {
     "importer": ("load",),
     "signer": ("sign", "public_key"),
     "scorer": ("score",),
     "snapshot": ("snapshot", "restore"),
+    "lineage": ("parse",),
+    "optimizer": ("read",),
 }
 DISABLE_ENV = "OPENTINE_NO_PLUGINS"
 

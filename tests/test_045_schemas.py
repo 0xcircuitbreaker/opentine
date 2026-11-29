@@ -25,7 +25,10 @@ from tests.monitor_fixture import SPEC, record_online, trajectories
 _R1 = "sha256:26f3cfc4e47f703666721413ce07c50f3565672f4aecc104a59835e7fc70b52e"  # label_helpers R1
 
 ROOT = Path(__file__).resolve().parents[1]
+EVOLVE_FIXTURE = (ROOT / "tests" / "fixtures" / "evolve" / "dgm.tar").as_posix()
 MIXED_CODE = (ROOT / "tests" / "fixtures" / "mixed_replay" / "incident_fixed.py").as_posix()
+GEPA_RUN = (ROOT / "tests" / "fixtures" / "optimizers" / "gepa").as_posix()  # 0.98
+GOLDEN_RUN = "run:sha256:38820f030c6cb27f0a456f9effb39d95eb341644ae3dc83a18eb047ad22b79db"
 GOLDEN = ROOT / "tests" / "fixtures" / "compat" / "v0_5_0" / "repo"
 REPORT_VECTORS = ROOT / "tests" / "fixtures" / "redaction_report" / "vectors.json"
 
@@ -431,6 +434,11 @@ DRIVEN = (
     ),  # 0.59
     (("lineage", "check", "sha256:" + "e" * 64, "--repo", "repo", "--json"), "tine-cli-lineage-1"),
     (
+        ("lineage", "resume-check", EVOLVE_FIXTURE, "--from", "dgm")
+        + ("--run", "run:sha256:" + "a" * 64, "--repo", "repo", "--json"),
+        "tine-cli-lineage-1",
+    ),  # 0.98
+    (
         ("integrity", "check", "run:sha256:" + "a" * 64, "--repo", "repo", "--json"),
         "tine-cli-integrity-1",
     ),  # 0.60
@@ -551,6 +559,21 @@ DRIVEN = (
     (("tripwire", "check", "--now-ms", "0", "--repo", "repo", "--json"), "tine-cli-tripwire-1"),
     (("case", "list", "--repo", "repo", "--json"), "tine-cli-case-1"),  # 0.96
     (("threshold", "list", "--repo", "repo", "--json"), "tine-cli-threshold-1"),  # 0.96
+    (
+        ("lineage", "resume-check", "--from", "gepa", GEPA_RUN, "--run", GOLDEN_RUN)
+        + ("--repo", "repo", "--json"),
+        "tine-cli-lineage-import-1",
+    ),  # 0.98  # fmt: skip
+    (
+        ("lineage", "import", "--from", "gepa", GEPA_RUN, "--run", GOLDEN_RUN)
+        + ("--key", "purge.key", "--repo", "repo", "--json"),
+        "tine-cli-lineage-import-1",
+    ),  # 0.98  # fmt: skip
+    (
+        ("lineage", "checkpoint", "--from", "gepa", GEPA_RUN, "--run", GOLDEN_RUN)
+        + ("--key", "purge.key", "--repo", "repo", "--json"),
+        "tine-cli-lineage-import-1",
+    ),  # 0.98  # fmt: skip
     (
         ("replay", "mixed-src.tine", "--serve-recorded", "model,tool:prices", "--live")
         + (f"code:{MIXED_CODE}", "--save", "mixed.tine", "--json"),

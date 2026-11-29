@@ -31,7 +31,9 @@
               "importer",
               "signer",
               "scorer",
-              "snapshot"
+              "snapshot",
+              "lineage",
+              "optimizer"
             ]
           },
           "name": {

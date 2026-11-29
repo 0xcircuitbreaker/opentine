@@ -3936,9 +3936,10 @@ a direct call.
 ## 8.21 Plugin loading and `tine-experts/1` (0.47.0)
 
 **Plugins.** An implementation that loads third-party code for importers,
-signers, scorers or snapshot providers does so from Python entry points in
-the groups `opentine.importers`, `opentine.signers`, `opentine.scorers` and
-`opentine.snapshots`. It MUST NOT load any plugin implicitly (on import, on
+signers, scorers, snapshot providers or (0.98) optimizer checkpoint adapters
+does so from Python entry points in the groups `opentine.importers`,
+`opentine.signers`, `opentine.scorers`, `opentine.snapshots` and
+`opentine.lineage_adapters`. It MUST NOT load any plugin implicitly (on import, on
 opening a repository or on running a command that did not name it), and it
 MUST NOT read the allow-list from a repository, the current directory or a
 path an environment variable names. The allow-list is the user's
