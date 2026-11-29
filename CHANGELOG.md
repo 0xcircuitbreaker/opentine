@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Safety cases and governance records
+## 0.96.0 — Safety cases and governance records (2026-11-29)
 
 - Safety cases: `tine case create --file CASE.json --key KEY` signs a
   claims-arguments-evidence document (an `opentine.safety-case/1` attestation
