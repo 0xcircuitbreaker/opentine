@@ -107,6 +107,11 @@ def cmd_repo_show(args: argparse.Namespace, console) -> None:
         emit_repo_show(repo.path, args.ref, run, oid)
         return
     render_repo_show(console, run, oid)
+    if oid:  # 0.97: imported sandbox violations are containment evidence on the run
+        from opentine._sandbox_violation_records import lines
+
+        for text in lines(repo, oid):
+            console.print(f"  {_terminal(text)}", markup=False)
 
 
 def cmd_context(args: argparse.Namespace, console) -> None:

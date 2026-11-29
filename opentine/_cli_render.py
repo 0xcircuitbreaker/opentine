@@ -55,8 +55,11 @@ def _print_run_tree(run: Run) -> None:
         f"[{color}]{run.status.value}[/]"
     )
     tree = Tree(Text.from_markup(header, emoji=False))  # ":lock:" in run text stays literal
+    from opentine._cli_replay_mixed import run_line, step_mark
+
     for step in run.steps:
         label = _step_label(step)
+        label.append(step_mark(step), style="yellow")
         if step.cost > 0:
             label.append(f"  {_cost_str(step.cost)}", style="dim")
         if step.duration > 0:
@@ -71,6 +74,8 @@ def _print_run_tree(run: Run) -> None:
             f"at step {_terminal(run.metadata.get('fork_point', '?'))}",
             markup=True,
         )
+    if (mixed := run_line(run)) is not None:
+        console.print(f"  [{BRAND_DIM}]{_terminal(mixed)}[/]", highlight=False)
     if run.budget():
         console.print(f"  [{BRAND_DIM}]budget:[/] {_budget_str(run.budget())}")
     state = run.metadata.get("budget_state")

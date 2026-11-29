@@ -55,6 +55,18 @@ REPORT = closed([
     "nondeterministic": {"type": "array", "items": {"enum": [
         "model", "sampling", "seeds", "code_digest", "container_digest", "score"]}},
     "created_at": STR, "signer": _DIGEST, "signature": SIG})  # fmt: skip
+_AB_DEC = {"type": "string", "pattern": "^-?[0-9]+\\.[0-9]{6}$"}
+_AB_SIDE = closed(["spec", "digest"], {"spec": STR, "digest": _DIGEST})
+AB = closed([
+    "convention", "eval", "seeds", "old", "new", "rows", "delta", "interval", "created_at",
+    "signer", "signature"], {
+    "convention": {"const": "opentine.harness-ab/1"},
+    "eval": closed(["path", "digest"], {"path": STR, "digest": _DIGEST}),
+    "seeds": {"type": "array", "items": {"type": "integer"}}, "old": _AB_SIDE, "new": _AB_SIDE,
+    "rows": {"type": "array", "items": closed(["seed", "old", "new", "delta"], {
+        "seed": {"type": "integer"}, "old": _AB_DEC, "new": _AB_DEC, "delta": _AB_DEC})},
+    "delta": _AB_DEC, "interval": closed(["low", "high"], {"low": _AB_DEC, "high": _AB_DEC}),
+    "created_at": STR, "signer": _DIGEST, "signature": SIG})  # fmt: skip
 _FINDING = closed(["level", "code", "row", "message"], {
     "level": {"enum": ["fail", "advisory"]},
     "code": {"type": "string", "pattern": "^(fail|advisory):experiment\\.[a-z-]+$"},
@@ -67,17 +79,22 @@ _SHAPES = [
     closed(["command", "schema", "ok", "kind", "experiment", "manifest", "signer", "rows",
             "verdict", "findings"], {
         **_HEAD, "command": {"const": "experiment check"}, "ok": BOOL,
-        "kind": {"enum": ["manifest", "reproduce-report"]}, "experiment": opt(STR),
+        "kind": {"enum": ["manifest", "reproduce-report", "harness-ab"]}, "experiment": opt(STR),
         "manifest": opt(STR), "signer": opt(STR), "rows": INT,
         "verdict": opt({"enum": ["agree", "disagree"]}),
         "findings": {"type": "array", "items": _FINDING}}),
+    closed(["command", "schema", "record", "digest", "path"], {
+        **_HEAD, "command": {"const": "experiment ab"}, "record": AB, "digest": _DIGEST,
+        "path": STR}),
 ]  # fmt: skip
 
 SCHEMAS: dict[str, dict[str, Any]] = {
     "tine-cli-experiment-1": doc("tine-cli-experiment-1", "tine experiment ... --json",
         "`sign` signs an opentine.experiment-manifest/1 draft; `check` judges a manifest "
         "(result rows against their referenced signed verdicts) or a reproduce report, "
-        "with `fail:experiment.*` and `advisory:experiment.*` findings.",
+        "with `fail:experiment.*` and `advisory:experiment.*` findings, or a harness A/B "
+        "record; `ab` (0.97) runs two harness builds over committed seeds and signs an "
+        "opentine.harness-ab/1 record.",
         {"anyOf": _SHAPES}),
     "tine-cli-reproduce-1": doc("tine-cli-reproduce-1", "tine reproduce --json",
         "A seeded sample of an experiment rerun through a runner; `report` is the signed "
@@ -90,6 +107,10 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "A signed experiment manifest: hypothesis, code/container digests, model, sampling, "
         "seeds, data commitments, compute spend, result rows referencing signed verdicts and "
         "the stated conclusion. A file convention, not an object kind.", MANIFEST),
+    "opentine-harness-ab-1": doc("opentine-harness-ab-1", "opentine.harness-ab/1",
+        "A signed harness-sensitivity A/B record: eval and harness digests, committed seeds, "
+        "per-seed scores, the mean delta and its interval. A file convention, not an object "
+        "kind.", AB),
     "opentine-reproduce-report-1": doc("opentine-reproduce-report-1",
         "opentine.reproduce-report/1",
         "A signed agreement/disagreement report for a seeded rerun sample of an experiment "
@@ -98,7 +119,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
 COMMAND_SCHEMAS: dict[str, str] = {
     "experiment sign": "tine-cli-experiment-1",
     "experiment check": "tine-cli-experiment-1",
+    "experiment ab": "tine-cli-experiment-1",
     "reproduce": "tine-cli-reproduce-1",
 }
 
-__all__ = ["COMMAND_SCHEMAS", "MANIFEST", "REPORT", "SCHEMAS"]
+__all__ = ["AB", "COMMAND_SCHEMAS", "MANIFEST", "REPORT", "SCHEMAS"]

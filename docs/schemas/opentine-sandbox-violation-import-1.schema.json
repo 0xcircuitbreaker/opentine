@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-sandbox-violation-import-1.schema.json",
+  "title": "opentine.sandbox-violation-import/1 claim",
+  "description": "One import of a sandbox export: its digest and every violation mark. A claim convention on an existing attestation, not an object kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "run",
+    "format",
+    "file_digest",
+    "marks",
+    "imported_at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.sandbox-violation-import/1"
+    },
+    "run": {
+      "type": "string"
+    },
+    "format": {
+      "enum": [
+        "srt",
+        "agents-sdk"
+      ]
+    },
+    "file_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "marks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "imported_at": {
+      "type": "string"
+    }
+  }
+}

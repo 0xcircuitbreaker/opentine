@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-replay-served-1.schema.json",
+  "title": "opentine.replay.served claim",
+  "description": "On a served step's tool_info: the source run, the source step oid whose response was served, and the key of the normalised request both share.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source_run",
+    "source_step",
+    "request"
+  ],
+  "properties": {
+    "source_run": {
+      "type": "string"
+    },
+    "source_step": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "request": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

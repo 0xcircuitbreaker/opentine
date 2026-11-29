@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-replay-mixed-1.schema.json",
+  "title": "opentine.replay.mixed record",
+  "description": "A mixed run's metadata record: the source run, the cut (served boundaries, live code), the live code's sha256, the fault seed and specs fixed before the run, and the faults and served count the run saw. A mixed run is a new run, never replay/v1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "source_run",
+    "cut",
+    "code_sha256",
+    "inject",
+    "faults",
+    "served"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.replay.mixed"
+    },
+    "source_run": {
+      "type": "string"
+    },
+    "cut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "serve",
+        "live"
+      ],
+      "properties": {
+        "serve": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "live": {
+          "const": [
+            "code"
+          ]
+        }
+      }
+    },
+    "code_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "inject": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "specs",
+            "seed",
+            "commitment",
+            "seed_source"
+          ],
+          "properties": {
+            "specs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "tool",
+                  "p"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "tool": {
+                    "type": "string"
+                  },
+                  "p": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "commitment": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "seed_source": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
+    "faults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "call",
+          "tool",
+          "kind"
+        ],
+        "properties": {
+          "call": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tool": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "timeout",
+              "rate-limit",
+              "partial",
+              "schema-drift"
+            ]
+          }
+        }
+      }
+    },
+    "served": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

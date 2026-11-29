@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.97.0 — Mixed replay (2026-11-29)
+
+- Review fixes: an `id` in tool arguments or a message is data, not a tool-call
+  id, so two requests for different records no longer match; a model step with
+  no served claim is a `--check-mixed` finding; `--seed-manifest` takes the
+  manifest's first seed only, needs a signer the owner-pinned trust bundle names
+  in a role other than optimizer, and records the manifest so `--check-mixed`
+  re-verifies it; a seed given only by `--seed` is reported as not committed.
+
+- Mixed runs: `tine replay SOURCE --serve-recorded model,tool:NAME --live
+  code:PATH` runs new code live while the chosen boundaries are answered from
+  the recording, matched by normalised request (tool-call ids renumbered by
+  first appearance, nothing else). Recorded steps with the same request are
+  served in recorded order, each once; an unmatched request is refused and
+  nothing is written. The result is a new run, never a `replay/v1` replay of
+  the source: its metadata holds an `opentine.replay.mixed` record (source run,
+  cut, live code digest) and each served step's `tool_info` an
+  `opentine.replay.served` claim naming the source step oid. `tine show` marks
+  served steps and names the source run.
+- Fault injection: `--inject KIND@tool:NAME[~P]` (`timeout`, `rate-limit`,
+  `partial`, `schema-drift`) at tool boundaries, decided by HMAC over a seed
+  fixed before the run (`--seed`, or `--seed-manifest` naming a signed
+  experiment manifest that commits it). Faults are recorded as
+  `opentine.replay.fault` claims and recomputable from seed and specs.
+- `tine replay MIXED --check-mixed [SOURCE]` re-checks every served claim and
+  recorded fault against the source; a forged claim, a request served twice or
+  out of order, a recorded step passed off as live and a re-rolled seed are all
+  findings (exit 1).
+- CONCEPTS.md: replay never mixes, and `replay/v1` keeps its meaning; mixed runs
+  are described separately.
+
+- Harness-sensitivity A/B: `tine experiment ab --harness OLD NEW --eval EVAL
+  --key KEY --out PATH` runs two harness builds (`FILE.py:FUNC`) over the
+  eval's committed seeds (three by default) and writes a signed
+  `opentine.harness-ab/1` record: both harness digests, the eval digest, the
+  seeds, per-seed scores and deltas, the mean delta and its interval. Only a
+  pinned scorer, eval or verdict key signs it, never an optimizer key.
+  `tine experiment check RECORD --eval EVAL --harness OLD NEW` recomputes the
+  deltas and fails closed on a missing, extra or repeated seed, a mismatched
+  eval or harness digest, an unpinned or optimizer signer, or an edited delta.
+- Imported sandbox violations: `tine containment import-violations RUN FILE
+  --format srt|agents-sdk --key KEY` signs each violation in an external
+  sandbox's exported log onto the run as an `opentine.sandbox-violation/1`
+  claim (held, never released), with one `opentine.sandbox-violation-import/1`
+  claim per import. It refuses an export naming another run, a signer that is
+  not a pinned runner or auditor key, and violations already recorded.
+  `tine containment violations RUN` reports edited, unsigned and dropped
+  records (`fail:containment.violation-*`); `tine show` lists a run's
+  violations, and the oversight queue lists each as a containment item.
+  OpenTine runs no sandbox of its own.
+
 ## 0.96.0 — Safety cases and governance records (2026-11-29)
 
 - Safety cases: `tine case create --file CASE.json --key KEY` signs a

@@ -230,7 +230,52 @@ prints them and adds a `fidelity` object to `--json`. Strongest to weakest:
 The run's overall label is its weakest step's. `--min-fidelity LABEL` (with
 `--verify`) exits 1 when any step is weaker than LABEL. There is no "stubbed"
 label: a cached replay answers every step from the recording and a rerun
-re-executes every step, so the engine never sees a mix.
+re-executes every step, so a replay never mixes. This is what `replay/v1`
+attests, and its meaning is unchanged.
+
+### Mixed runs
+
+A mixed run is not a replay. `tine replay SOURCE --serve-recorded
+model,tool:NAME --live code:PATH` runs new code (PATH's `run(boundary)`) while
+the chosen boundaries are answered from SOURCE's recording. The result is a
+**new run** with its own id: it never carries `replay` metadata, never gets a
+`replay/v1` attestation as a replay of SOURCE, and `tine replay --verify` is
+refused with the mixed flags. What it was mixed from is stated as claims on the
+run, under two conventions (shapes in `docs/schemas`):
+
+- `opentine.replay.mixed`, in the run's metadata: the source run, the cut (the
+  served boundaries; the live side is always `code`), the sha256 of the live
+  code, and the fault seed and specs fixed before the code started;
+- `opentine.replay.served`, in each served step's `tool_info`: the source run,
+  the source step oid whose response was served, and the request key. A step's
+  `tool_info` is part of its id, so the claim is bound into the step.
+
+A live request is answered only by a recorded step at the same boundary whose
+normalised request is identical. Normalising renumbers tool-call ids (`tool_call_id`,
+`tool_use_id`, `call_id`, and `id` only on an object shaped like a tool call;
+an `id` in tool arguments or a message is data) by first appearance and
+changes nothing else. Recorded steps with the same key are served in recorded order,
+each once. A request with no match left is refused and nothing is written:
+there is no nearest match. A model boundary that is not served is refused (this
+release runs no live model); a tool that is not served runs the code's own
+implementation and is recorded as live.
+
+`--inject KIND@tool:NAME[~P]` injects `timeout`, `rate-limit`, `partial` or
+`schema-drift` faults at tool boundaries. Whether call *i* to tool NAME is
+faulted is HMAC-SHA256 keyed by the seed over the spec and `(i, NAME)`, so the
+faults are recomputable from the seed and specs. The seed comes from `--seed`
+or from a signed experiment manifest (`--seed-manifest`) that commits it before
+the run; the run records a commitment over seed and specs. Faults are recorded
+on their steps under `opentine.replay.fault`.
+
+`tine replay MIXED --check-mixed [SOURCE]` re-checks every claim against the
+source: a served step must name a source step of the same boundary and request,
+carry that step's response (or that response with its recorded fault applied),
+and be served once and in recorded order; a step at a served boundary with no
+claim, a claim at an unserved boundary, a recorded fault the seed does not give
+(a re-rolled seed) and a missing fault all fail. `tine show` marks served and
+faulted steps and names the source run. The live code runs in the `tine`
+process; this is not a sandbox (SECURITY_MODEL).
 
 ## Diff
 

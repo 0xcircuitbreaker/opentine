@@ -465,6 +465,30 @@ Writes the verdict as an in-toto `replay/v1` DSSE envelope, predicate type
 `--verify`; `--attest` needs `--attest-key`.
 
 ```
+tine replay SOURCE --serve-recorded model,tool:NAME[,...] --live code:PATH
+    [--inject KIND@tool:NAME[~P] ... (--seed N | --seed-manifest FILE [--seed N])]
+    [--save OUT] [--force] [--json]
+tine replay MIXED --check-mixed [SOURCE] [--json]
+```
+
+Writes a **mixed run** (0.97, docs/CONCEPTS.md "Mixed runs"): PATH's
+`run(boundary)` runs live while the served boundaries are answered from
+SOURCE's recording, matched by normalised request. The result is a new run, not
+a replay; `--verify`, `--harness`, `--from-step`, `--compare`, `--inspect`,
+`--dry-run`, `--prompt` and the attestation flags are refused with it. Exit 0
+when the live code completes, 1 when it fails (the run is still written), and 1
+with nothing written when a request has no recorded match. `--inject` kinds are
+`timeout`, `rate-limit`, `partial` and `schema-drift`; `P` is a decimal in
+(0, 1], default 1. A seed is required with `--inject`; `--seed-manifest` takes
+the first of a signed experiment manifest's `seeds` (another `--seed` is
+refused) and needs the manifest signed by a key the owner-pinned trust bundle
+names in a role other than optimizer. The manifest is recorded in the run.
+`--seed N` alone runs, but `--check-mixed` reports its seed as not committed.
+`--check-mixed` re-checks the run against SOURCE (default: the
+source run it names) and exits 1 on any finding. JSON: `tine-cli-replay-mixed-1`
+and `tine-cli-replay-check-mixed-1`.
+
+```
 tine custody record ACTION SUBJECT --sign-key KEY [--actor A] [--note N] [--repo R]
 tine custody record timestamp SIG_BOUND --token T.tsr --sign-key KEY
 tine custody log [--json]
@@ -2197,6 +2221,7 @@ verdict carries. `--json` prints `tine-cli-auditor/1`; see docs/AUDIT_GAMES.md.
 | --- | --- |
 | `tine experiment sign DRAFT --key KEY [--out PATH] [--at TIME]` | Signs an `opentine.experiment-manifest/1` draft (in place unless `--out`) |
 | `tine experiment check FILE [--repo PATH] [--strict] [--manifest PATH]` | Judges a manifest offline: exits 1 on `fail:experiment.result-mismatch`, `fail:experiment.reference-missing`, `fail:experiment.reference-unsigned`, `fail:experiment.key-separation`, `fail:experiment.unsigned`, `fail:experiment.bad-signature` or `fail:experiment.malformed`; `advisory:experiment.signer-unpinned` blocks only with `--strict`. Given a reproduce report, checks its signature and recomputes its rows, tallies and score drift; with `--manifest`, also its manifest digest, seeded selection, expected scores and declared nondeterministic fields (`fail:experiment.report-mismatch`); a report signed by a pinned optimizer key fails `fail:experiment.key-separation`; `advisory:experiment.seed-override`, `advisory:experiment.tolerance-chosen` and `advisory:experiment.single-repeat` block only with `--strict` |
+| `tine experiment ab --harness OLD.py:FUNC NEW.py:FUNC --eval EVAL --key KEY --out PATH [--repo PATH] [--at TIME]` | Runs both harness builds over the eval's committed seeds (its `seeds` list; `0, 1, 2` when it names none) and writes a signed `opentine.harness-ab/1` record with both harness digests, per-seed scores, the mean delta and its interval; refuses a key that is not a pinned scorer, eval or verdict key, and any optimizer key. `tine experiment check RECORD --eval EVAL --harness OLD NEW` recomputes it and exits 1 on `fail:experiment.ab-seeds`, `ab-delta-mismatch`, `ab-eval-mismatch`, `ab-eval-missing`, `ab-harness-mismatch`, `ab-harness-missing`, `ab-signer-unpinned` or `key-separation` |
 | `tine reproduce EXPERIMENT --sample K --key KEY [--seed N] [--tolerance T] [--repeats N] [--runner verdict\|FILE.py:FUNC\|MODULE:FUNC] [--out PATH] [--at TIME]` | Reruns a seeded sample of the manifest's result rows and writes a signed `opentine.reproduce-report/1` (agree/disagree per row, the recorded selection, and the manifest fields found nondeterministic); exits 1 on disagreement |
 
 Roles come only from the owner-pinned trust bundle. `--json` prints
@@ -2314,6 +2339,8 @@ convention `opentine.budget-ledger/1`. See docs/BUDGETS.md.
 | `tine containment record RUN --policy FILE --key KEY` | Signs and holds the run's canonicalised sandbox policy and its digest (`opentine.sandbox-policy/1`) |
 | `tine containment check RUN [--policy FILE \| --digest DIGEST] [--strict]` | Compares the recorded policy digest with the declared one; exits 1 on `sandbox-policy-mismatch`; `advisory:containment.runner-unpinned` blocks only with `--strict` |
 | `tine containment scan RUN [--key KEY] [--strict]` | Advisory detectors (egress, credential access, self-replication, unmonitored processes, persistence, limit edits) over the run's tool steps; `--key` signs and holds each new finding |
+| `tine containment import-violations RUN FILE --format srt\|agents-sdk --key KEY [--at TIME]` | Signs and holds every violation in an external sandbox's exported log as an `opentine.sandbox-violation/1` claim on the run, plus one `opentine.sandbox-violation-import/1` claim naming the export; refuses an export naming another run, a key that is not a pinned runner or auditor key, and violations already on the run (reported as duplicates). OpenTine runs no sandbox itself |
+| `tine containment violations RUN` | Lists the run's imported violations (also shown by `tine show` in a repository); exits 1 on `fail:containment.violation-unsigned`, `violation-edited` or `violation-missing` (an import names a violation the run no longer carries) |
 
 All commands take `--repo PATH`; `--json` prints `tine-cli-containment/1`.
 Findings and failing policy records are listed in the oversight queue as

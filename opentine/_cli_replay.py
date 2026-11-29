@@ -133,6 +133,11 @@ def cmd_replay(args: argparse.Namespace) -> None:
     marks its cached replay ``completed``. ``tine replay --verify`` checks this
     path, so it pins the CLI behaviour; reconciling the two is a 0.7.0 change.
     """
+    from opentine._cli_replay_mixed import cmd_replay_mixed, wanted
+
+    if wanted(args):  # 0.97: a mixed run is a new run, never a replay
+        cmd_replay_mixed(args)
+        return
     _refuse_ignored_replay_flags(args)
     if args.verify:
         # --verify owns its own lookup, load, temp workspace and exit status, and
