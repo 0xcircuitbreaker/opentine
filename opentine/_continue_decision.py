@@ -145,23 +145,43 @@ def findings(policy_doc: dict[str, Any], repo_path: Path | None, candidate: str,
     from opentine._promote_judges import _repo
 
     repo = _repo(repo_path)
-    if repo is None or lineage is None:
+    if repo is None:
         return [], []
+    strict = policy_doc.get("profile") == "rsi"
+    any_case = any(r["signed"] for r in cases(repo))
+    if lineage is None:
+        lineage = Path(repo_path) / ".tine" / "lineage"
     try:
         gens = generations(Path(lineage))
-    except (OSError, ValueError, sqlite3.Error):
-        return [], []
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        if not any_case:
+            return [], []
+        row = {"code": CODE if strict else f"advisory:{CODE}",
+               "detail": f"safety cases exist but the lineage cannot be read: {exc}"}  # fmt: skip
+        return ([row], []) if strict else ([], [row])
     mine = [(v, g) for v, g in gens.items() if g["signed"] and candidate in g["runs"]]
-    if len(mine) != 1 or mine[0][1]["generation"] < 1:
+    if len(mine) != 1:
         return [], []
     variant, g = mine[0]
+    if g["generation"] < 1:
+        bound = {(r["claim"]["case"]["binds"].get("lineage"),
+                  r["claim"]["case"]["binds"].get("variant")) for r in cases(repo)
+                 if r["signed"] and isinstance((r["claim"].get("case") or {}).get("binds"),
+                                               dict)}  # fmt: skip
+        if not any(lin == g["loop"] for lin, _v in bound) or (g["loop"], variant) in bound:
+            return [], []
+        row = {
+            "code": CODE if strict else f"advisory:{CODE}",
+            "detail": f"{variant[:19]} has no parent in {g['loop']}, a lineage that already "
+            "has a safety case: a parentless variant cannot skip the continue decision",
+        }
+        return ([row], []) if strict else ([], [row])
     want = (g["loop"], g["generation"] - 1)
     known = [r["oid"] for r in cases(repo) if r["signed"] and isinstance(
         (r["claim"].get("case") or {}).get("binds"), dict)
         and (r["claim"]["case"]["binds"].get("lineage"),
              r["claim"]["case"]["binds"].get("generation")) == want]  # fmt: skip
-    strict = policy_doc.get("profile") == "rsi"
-    if not strict and not any(r["signed"] for r in cases(repo)):
+    if not strict and not any_case:
         return [], []
     when = time.time() if now is None else now
     for case in known:

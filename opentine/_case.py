@@ -106,9 +106,10 @@ def _leaf(repo: Any, leaf: dict, binds: dict, roles: dict | None, why: str) -> d
         if "generation" in claim and str(claim.get("generation")) != str(binds["generation"])
         else None
     )  # fmt: skip
+    confirmed = "variant" in claim and "generation" in claim
     return {"node": leaf["id"], "record": leaf["record"], "signer": row["signer"],
             "convention": claim.get("convention"), "ok": problem is None,
-            "why": problem}  # fmt: skip
+            "why": problem, "binding": "confirmed" if confirmed else "declared"}  # fmt: skip
 
 
 def _clock(defeaters: list[dict], hours: int, now: float) -> dict[str, Any]:
@@ -119,7 +120,7 @@ def _clock(defeaters: list[dict], hours: int, now: float) -> dict[str, Any]:
                 since.append(_seconds(d["since"]))
             except ValueError:
                 pass
-    start = min(since, default=now)
+    start = min(since + [now])  # a future-dated record never postpones the clock
     due = start + hours * 3600
     return {"started_at": records.rfc3339(start), "due_at": records.rfc3339(due),
             "hours": hours, "overdue": now > due,

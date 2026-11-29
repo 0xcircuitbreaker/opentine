@@ -183,7 +183,8 @@
               "signer",
               "convention",
               "ok",
-              "why"
+              "why",
+              "binding"
             ],
             "properties": {
               "node": {
@@ -224,6 +225,12 @@
                   {
                     "type": "null"
                   }
+                ]
+              },
+              "binding": {
+                "enum": [
+                  "confirmed",
+                  "declared"
                 ]
               }
             }

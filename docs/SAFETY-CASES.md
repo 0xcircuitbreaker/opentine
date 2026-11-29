@@ -111,3 +111,17 @@ reference-loop run: its latest-generation variant, that generation's uplift
 records and a threshold determination as leaves, a threshold defeater and a
 generation defeater. It verifies; `plant_crossing` signs a determination that
 crosses the limit, and the case becomes invalid with its update clock running.
+
+## Review notes (0.96)
+
+- Each leaf row in `tine case verify --json` carries `binding`: `confirmed` when the
+  cited record's own claim names a `variant` and `generation` (and they were checked
+  against the case), `declared` when the record names neither and the binding rests
+  on the leaf alone.
+- The update clock starts at the earliest defeating record's date, but never later
+  than `--now`: a record dated in the future cannot postpone the clock.
+- The continue gate reads the repository's own lineage folder when no lineage is
+  given. When safety cases exist and the lineage cannot be read, it refuses under
+  `rsi` (advisory otherwise). A parentless variant in a lineage that already has a
+  safety case, and that no case binds, needs a continue decision too: dropping the
+  parent link does not make a next variant generation 0 for this gate.

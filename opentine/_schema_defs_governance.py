@@ -19,9 +19,9 @@ _D = {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
 _DEC = {"type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"}
 _NULLSTR = opt(STR)
 _ARR = {"type": "array", "items": OBJ}
-_LEAF = closed(["node", "record", "signer", "convention", "ok", "why"], {
+_LEAF = closed(["node", "record", "signer", "convention", "ok", "why", "binding"], {
     "node": STR, "record": _ATT, "signer": _NULLSTR, "convention": _NULLSTR, "ok": BOOL,
-    "why": _NULLSTR})  # fmt: skip
+    "why": _NULLSTR, "binding": {"enum": ["confirmed", "declared"]}})  # fmt: skip
 _DEFEATER = closed(["id", "kind", "state", "detail", "since"], {
     "id": STR, "kind": {"enum": ["threshold", "monitor-fnr", "coverage", "generation", "drift"]},
     "state": {"enum": ["clear", "defeated", "unevaluable"]}, "detail": STR,
