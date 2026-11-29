@@ -214,7 +214,9 @@ def test_publish_refuses_unsigned_unbound_and_duplicate_entries(tmp_path):
     with pytest.raises(FeedError) as caught:
         _feed.publish(a, [oid])
     assert caught.value.code == "feed.duplicate"
-    from opentine.repository._holds import holds_path, read_holds
+    from opentine.repository._holds import HoldError, holds_path, read_holds, release
 
     assert {"oid": oid, "target": _feed.HOLD + _feed.origin(a)} in read_holds(holds_path(a))
+    with pytest.raises(HoldError, match="published feed entry"):
+        release(a, oid)  # a prune can never delete what the feed serves
     assert canonical_json(_feed.snapshot(a)) == canonical_json(_feed.snapshot(a))

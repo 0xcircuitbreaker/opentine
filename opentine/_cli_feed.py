@@ -62,7 +62,7 @@ def add_feed_parser(sub: Any) -> None:
         type=int,
         default=1,
         metavar="N",
-        help="Trusted witnesses a verdict needs (default 1)",
+        help="Trusted witnesses a verdict needs (default 1; 0: none)",
     )
     for name in ("push", "subscribe"):
         verbs[name].add_argument("--token-env", metavar="ENV", help="Bearer token variable")
@@ -123,7 +123,7 @@ def body(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
     if verb == "subscribe":
         return _feed_subscribe.subscribe(store, args.sources, log_vkeys=_vkeys(args.log_vkey),
                                          witness_vkeys=args.witness_vkey,
-                                         quorum=max(1, args.witnesses),
+                                         quorum=max(0, args.witnesses),
                                          token_env=args.token_env)  # fmt: skip
     if verb == "status":
         return _feed_subscribe.status(store)

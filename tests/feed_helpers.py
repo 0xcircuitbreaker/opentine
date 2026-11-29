@@ -86,5 +86,18 @@ class WsgiOpener:
         return io.BytesIO(body)
 
 
-__all__ = ["SEEDS", "STAMP", "WsgiOpener", "edit", "node", "roles", "snapshot_bytes", "verdict",
+__all__ = ["SEEDS", "STAMP", "WsgiOpener", "edit", "node", "published", "roles", "snapshot_bytes",
+           "verdict",
            "vkey", "write"]  # fmt: skip
+
+
+def published(path: Path, out: Path) -> str:
+    """A feed in the repository at *path* holding one verdict; its snapshot at *out*."""
+    repo = Repo.open(path)
+    run = put_run(repo, "feed")
+    signer = key("ab" * 32)
+    oid = attest(repo, run, {"score": "1"}, signer=fingerprint("ab" * 32), key=signer,
+                 algorithm="ed25519")  # fmt: skip
+    _feed.publish(repo, [oid])
+    out.write_bytes(snapshot_bytes(repo))
+    return oid

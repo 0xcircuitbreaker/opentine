@@ -1,0 +1,379 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-feed-ops-1.schema.json",
+  "title": "tine feed publish|cosign|push|subscribe|status --json, tine witness feed --json",
+  "description": "Feed operations (0.99). `subscribe` reports one row per source: a log-level refusal (`feed.rollback`, `feed.fork`, `feed.truncated`, ...) or `feed.unreachable` for an offline source, else each verdict's status under this node's own trust list. All codes are command-level.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "quorum",
+        "sources"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feed-ops/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "feed subscribe"
+        },
+        "quorum": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source",
+              "origin",
+              "ok",
+              "code",
+              "detail",
+              "verdicts"
+            ],
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "origin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^((feed|verdict|witness|hub|export)\\.[a-z-]+)?$"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "previous_size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tofu": {
+                "type": "boolean"
+              },
+              "witnesses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "refused_witnesses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "witness",
+                    "code",
+                    "detail"
+                  ],
+                  "properties": {
+                    "witness": {
+                      "type": "string"
+                    },
+                    "fingerprint": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "pattern": "^((feed|verdict|witness|hub|export)\\.[a-z-]+)?$"
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "verdicts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "verdict",
+                    "signer",
+                    "target",
+                    "claim",
+                    "status",
+                    "code",
+                    "detail"
+                  ],
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                    },
+                    "signer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "target": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "claim": {},
+                    "status": {
+                      "enum": [
+                        "federated",
+                        "pending",
+                        "rejected",
+                        "replayed"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "pattern": "^((feed|verdict|witness|hub|export)\\.[a-z-]+)?$"
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "feeds"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feed-ops/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "feed status"
+        },
+        "feeds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "origin",
+              "size",
+              "listed",
+              "witnesses",
+              "verdicts"
+            ],
+            "properties": {
+              "origin": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "listed": {
+                "type": "boolean"
+              },
+              "witnesses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "verdicts": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "origin",
+        "added",
+        "size",
+        "listed"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feed-ops/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "feed publish"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "added": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+          }
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "listed": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "origin",
+        "signatures",
+        "stale"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feed-ops/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "feed cosign"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "signatures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stale": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "stored",
+        "origin",
+        "size"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feed-ops/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "feed push"
+        },
+        "stored": {
+          "type": "boolean"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "tier",
+        "origin",
+        "size",
+        "previous_size",
+        "witness",
+        "checkpoint"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feed-ops/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "witness feed"
+        },
+        "tier": {
+          "enum": [
+            "recomputed",
+            "attested"
+          ]
+        },
+        "origin": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "previous_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "witness": {
+          "type": "string"
+        },
+        "checkpoint": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}

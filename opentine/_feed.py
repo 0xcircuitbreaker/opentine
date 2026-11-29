@@ -34,7 +34,7 @@ FOLDER = "feed"
 ORIGIN_PREFIX = "opentine.feed/"
 SNAPSHOT = "tine-cli-feed/1"
 MAX_ENTRIES = 4096
-HOLD = "feed:"
+HOLD = "feed:"  # opentine.repository._holds.FEED: never released
 
 
 class FeedError(ValueError):

@@ -80,7 +80,7 @@ MONITOR_VALIDATION = "monitor-validation:"
 STOP_POLICY, FLEET_STOP, STOP_COMPLIANCE = "stop-policy:", "fleet-stop:", "stop-compliance:"
 TRIPWIRE, CUSTODY_QUORUM = "tripwire:", "custody:quorum:"  # 0.91: _tripwire_*, _custody_quorum
 GOVERNANCE, INCIDENT, REPORT_SAMPLE = "governance:", "incident:", "report-sample:"  # 0.96
-LINEAGE_IMPORT, LINEAGE_CHECKPOINT = "lineage-import:", "lineage-checkpoint:"  # 0.98
+LINEAGE_IMPORT, LINEAGE_CHECKPOINT, FEED = "lineage-import:", "lineage-checkpoint:", "feed:"
 _NEVER_RELEASED = (
     ((MEMORY_QUARANTINE,), "a memory quarantine"),
     ((MONITOR_VERDICT, MONITOR_STOP), "a monitor verdict or stop token"),
@@ -110,6 +110,7 @@ _NEVER_RELEASED = (
     ((GOVERNANCE,), "a safety case, threshold or continue-decision record"),
     ((INCIDENT, REPORT_SAMPLE), "an incident or report-sample record"),
     ((LINEAGE_IMPORT, LINEAGE_CHECKPOINT), "an optimizer import or checkpoint record"),
+    ((FEED,), "a published feed entry"),  # 0.99: opentine._feed (feed: since 0.99)
 )
 MAX_HOLDS_BYTES = 4 * 1024 * 1024
 

@@ -23,11 +23,11 @@ from opentine._cli_common import console
 from opentine._cli_compliance import add_compliance_parser, cmd_compliance
 from opentine._cli_extend import COMMANDS as EXTEND_COMMANDS
 from opentine._cli_extend import add_extend_parsers
+from opentine._cli_feed import add_feed_parser, cmd_feed
 from opentine._cli_forge import add_forge_parser, cmd_forge
 from opentine._cli_graph import add_graph_parser, cmd_graph
 from opentine._cli_incident import add_incident_parser, cmd_incident
 from opentine._cli_memory import add_memory_parser, cmd_memory
-from opentine._cli_feed import add_feed_parser, cmd_feed
 from opentine._cli_merge import COMMANDS as MERGE_COMMANDS
 from opentine._cli_merge import add_merge_parsers
 from opentine._cli_project import add_project_parser, cmd_project

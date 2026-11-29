@@ -588,6 +588,19 @@ DRIVEN = (
         + ("--requester", "sha256:" + "b" * 64, "--repo", "repo", "--json"),
         "tine-cli-custody-quorum-1",
     ),
+    (("feed", "show", "--repo", "repo", "--json"), "tine-cli-feed-1"),  # 0.99
+    (("feed", "status", "--repo", "repo", "--json"), "tine-cli-feed-ops-1"),  # 0.99
+    (
+        ("feed", "subscribe", "feed.json", "--witnesses", "0", "--repo", "repo", "--json"),
+        "tine-cli-feed-ops-1",
+    ),  # 0.99
+    (
+        ("witness", "feed", "feed.json", "--key", "purge.key", "--name", "example.com/w")
+        + ("--tier", "attested", "--state", "wstate", "--repo", "repo", "--json"),
+        "tine-cli-feed-ops-1",
+    ),  # 0.99
+    (("feed", "hub", "--repo", "repo", "--json"), "tine-cli-feed-hub-1"),  # 0.99
+    (("feed", "export", "--format", "eee", "--repo", "repo", "--json"), "tine-cli-feed-hub-1"),
 )
 
 
@@ -680,6 +693,10 @@ def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, exp
             _tine(monkeypatch, capsys, *DRIVEN_MIXED[:-1])
     if argv[:2] == ("compliance", "sample"):  # 0.96: a document to recompute
         (room / "s.json").write_bytes(b"{}\n")
+    if argv[0] == "feed" or argv[:2] == ("witness", "feed"):  # 0.99: a published feed
+        from tests.feed_helpers import published
+
+        published(room / "repo", room / "feed.json")
     _code, out = _tine(monkeypatch, capsys, *argv)
     if expected is None:  # a usage error prints no JSON object at all
         assert not out.strip().startswith("{") or "error" in json.loads(out)

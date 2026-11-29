@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-feed-1.schema.json",
+  "title": "tine feed show --json",
+  "description": "A verified-results feed snapshot (0.99): the feed log's signed checkpoint (with any witness cosignature lines), its verifier key, the entries (existing attestation ids, in log order) and each attestation's stored object bytes (base64). `listed` is the publisher's hub opt-in; feeds are private by default.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "schema",
+    "origin",
+    "vkey",
+    "listed",
+    "checkpoint",
+    "entries",
+    "objects"
+  ],
+  "properties": {
+    "command": {
+      "const": "feed show"
+    },
+    "schema": {
+      "const": "tine-cli-feed/1"
+    },
+    "origin": {
+      "type": "string",
+      "pattern": "^opentine\\.feed/[0-9a-f]{16}$"
+    },
+    "vkey": {
+      "type": "string"
+    },
+    "listed": {
+      "type": "boolean"
+    },
+    "checkpoint": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "string",
+        "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+      }
+    },
+    "objects": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}
