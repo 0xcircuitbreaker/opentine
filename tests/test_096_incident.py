@@ -74,13 +74,13 @@ def test_sb53_clocks_are_15_days_and_24_hours_from_discovery(monkeypatch, capsys
 
 
 @pytest.mark.parametrize(("found", "status", "deadline"), [
-    ("2026-12-31T23:59:59Z", "not-in-effect", None),
-    ("2027-01-01T00:00:00Z", "open", "2027-01-04T00:00:00Z"),
+    ("2027-01-01T04:59:59Z", "not-in-effect", None),  # still 31 December in New York
+    ("2027-01-01T05:00:00Z", "open", "2027-01-04T05:00:00Z"),
     ("2027-01-01T01:00:00+02:00", "not-in-effect", None),  # 2026-12-31T23:00:00Z in UTC
     ("2027-01-01T00:30:00-05:00", "open", "2027-01-04T05:30:00Z"),
 ])  # fmt: skip
-def test_raise_rules_take_effect_on_2027_01_01_utc(monkeypatch, capsys, room, found, status,
-                                                    deadline):  # fmt: skip
+def test_raise_rules_take_effect_at_new_york_midnight(monkeypatch, capsys, room, found, status,
+                                                      deadline):  # fmt: skip
     code, rec = _record(monkeypatch, capsys, room, found, profiles=("raise",))
     assert code == 0 and rec["claim"]["discovered_at"].endswith("Z")
     _, doc = _status(monkeypatch, capsys, room, "2027-01-02T00:00:00Z")

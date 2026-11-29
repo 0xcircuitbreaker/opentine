@@ -9,7 +9,7 @@
     {"id": "sb-53", "title": "California Senate Bill 53 (2025), Business and Professions Code section 22757.13", "url": "https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260SB53"}
   ],
   "rules": [
-    {"id": "critical-15d", "cite": "SB 53, B&P Code 22757.13(c)(1)", "categories": ["critical-safety-incident"], "hours": 360, "effective_from": "2026-01-01T00:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "Within 15 days of discovery. Effective date and clause numbering not confirmed against the enacted text in this repository."},
-    {"id": "imminent-24h", "cite": "SB 53, B&P Code 22757.13(c)(2)", "categories": ["imminent-risk-of-death-or-serious-injury"], "hours": 24, "effective_from": "2026-01-01T00:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "Within 24 hours of discovery where the incident poses an imminent risk of death or serious physical injury; to an appropriate authority."}
+    {"id": "critical-15d", "cite": "SB 53, B&P Code 22757.13(c)(1)", "categories": ["critical-safety-incident"], "hours": 360, "effective_from": "2026-01-01T08:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "Within 15 days of discovery. Effective date and clause numbering not confirmed against the enacted text in this repository."},
+    {"id": "imminent-24h", "cite": "SB 53, B&P Code 22757.13(c)(2)", "categories": ["imminent-risk-of-death-or-serious-injury"], "hours": 24, "effective_from": "2026-01-01T08:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "Within 24 hours of discovery where the incident poses an imminent risk of death or serious physical injury; to an appropriate authority."}
   ]
 }

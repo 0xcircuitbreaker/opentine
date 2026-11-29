@@ -26,7 +26,8 @@ def room(tmp_path: Path) -> dict:
 
 def _commit(monkeypatch, capsys, room, signer: str = "policy", seed: str = "seed.hex"):
     return tine(monkeypatch, capsys, "compliance", "sample", "commit", "--id", "q3", "--size", "5",
-                "--population", "every reference-loop run of Q3", "--key", room[signer],
+                "--population", "every reference-loop run of Q3", "--runs", room["runs"],
+                "--key", room[signer],
                 "--seed-out", str(room["tmp"] / seed), "--repo", room["path"],
                 "--at", "2026-07-01T00:00:00Z")  # fmt: skip
 
@@ -88,7 +89,8 @@ def test_dropping_an_inconvenient_run_from_the_population_shows(monkeypatch, cap
     forged = {**doc, "population": smaller,
               "population_sha256": _report_sample.population_sha256(smaller),
               "selected": _report_sample.select(seed, smaller, 5)}  # fmt: skip
-    assert _verify(monkeypatch, capsys, room, forged)[0] == 0  # self-consistent on its own...
+    code, checked = _verify(monkeypatch, capsys, room, forged)  # the commitment fixes it
+    assert code == 4 and any("commitment fixes" in p for p in checked["problems"])
     code, checked = _verify(monkeypatch, capsys, room, forged, "--runs", room["runs"])
     assert code == 4 and any("independently listed" in p for p in checked["problems"])
 

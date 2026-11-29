@@ -70,9 +70,11 @@ _INCIDENT = [
         **_HEAD, "command": {"const": "incident rules"},
         "profiles": {"type": "array", "items": _PROFILE}}),
 ]  # fmt: skip
-_COMMIT = closed(["convention", "sample", "seed_sha256", "size", "population", "committed_at"], {
+_COMMIT = closed(["convention", "sample", "seed_sha256", "size", "population",
+                  "population_sha256", "committed_at"], {
     "convention": {"const": "opentine.report-sample-commit/1"}, "sample": STR,
-    "seed_sha256": _HEX, "size": INT, "population": STR, "committed_at": _WHEN})  # fmt: skip
+    "seed_sha256": _HEX, "size": INT, "population": STR, "population_sha256": _HEX,
+    "committed_at": _WHEN})  # fmt: skip
 _DOC = closed(["kind", "notice", "counsel_review", "sample", "commitment", "seed", "seed_sha256",
                "size", "population_sha256", "population", "selected"], {
     "kind": {"const": "opentine.report-sample"}, "notice": _NOTICE,

@@ -9631,7 +9631,8 @@ ROWS: tuple[tuple, ...] = (
         {"command": "incident", "incident_command": "rules", "json": True},
     ),  # 0.96
     (
-        "plain:compliance sample commit --id s --size 5 --population p --key k --seed-out f",
+        "plain:compliance sample commit --id s --size 5 --population p --runs r --key k "
+        "--seed-out f",
         "plain",
         [
             "compliance",
@@ -9643,6 +9644,8 @@ ROWS: tuple[tuple, ...] = (
             "5",
             "--population",
             "p",
+            "--runs",
+            "r",
             "--key",
             "k",
             "--seed-out",
@@ -9657,6 +9660,7 @@ ROWS: tuple[tuple, ...] = (
             "id": "s",
             "size": 5,
             "population": "p",
+            "runs": "r",
             "key": "k",
             "seed_out": "f",
         },

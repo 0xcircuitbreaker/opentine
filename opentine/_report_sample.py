@@ -5,11 +5,13 @@ file the caller keeps, and signs an attestation whose claim follows
 ``opentine.report-sample-commit/1``::
 
     {"convention": "opentine.report-sample-commit/1", "sample", "seed_sha256",
-     "size", "population", "committed_at"}
+     "size", "population", "population_sha256", "committed_at"}
 
 held for good as ``report-sample:<sample>``. Only the seed's SHA-256 is
 signed, so the seed is fixed before anyone sees which runs it selects and
-cannot be re-rolled until a favourable sample comes up.
+cannot be re-rolled until a favourable sample comes up. The population (every
+run id it is drawn from) is fixed by its digest in the same claim, so whoever
+holds the seed cannot drop a run it would select before the draw.
 
 ``draw`` reveals the seed and ranks every run id of the population by
 ``SHA-256(seed || 0x00 || run id)``; the ``size`` lowest are the sample.
@@ -56,12 +58,15 @@ def select(seed: bytes, runs: list[str], size: int) -> list[str]:
     return sorted(population(runs), key=lambda r: (_rank(seed, r), r))[:size]
 
 
-def commit_claim(sample: str, seed: bytes, size: int, describe: str, now_ms: int) -> dict:
+def commit_claim(sample: str, seed: bytes, size: int, describe: str, now_ms: int,
+                 runs: list[str]) -> dict:  # fmt: skip
     if not NAME.fullmatch(sample) or type(size) is not int or size < 1:
         raise ValueError("a sample has a name and a positive size")
+    pop = population(runs)
     return {"convention": CONVENTION, "sample": sample,
             "seed_sha256": hashlib.sha256(seed).hexdigest(), "size": size,
-            "population": describe, "committed_at": rules.rfc3339(now_ms)}  # fmt: skip
+            "population": describe, "population_sha256": population_sha256(pop),
+            "committed_at": rules.rfc3339(now_ms)}  # fmt: skip
 
 
 def commit(repo: Any, claim: dict[str, Any], key: Any) -> str:
@@ -115,8 +120,12 @@ def commitment(repo: Any, sample: str) -> tuple[str | None, dict | None, str | N
     except Exception:  # noqa: BLE001 - reported, not raised
         return None, None, "the commitment cannot be read"
     claim = payload.get("claim") if isinstance(payload, dict) else None
-    if not isinstance(claim, dict) or claim.get("convention") != CONVENTION:
-        return None, None, f"not an {CONVENTION} claim"
+    if (
+        not isinstance(claim, dict)
+        or claim.get("convention") != CONVENTION
+        or not isinstance(claim.get("population_sha256"), str)
+    ):
+        return None, None, f"not an {CONVENTION} claim with a committed population"
     result = verify_attestation(payload, trust_embedded=True)
     if not result.ok or result.algorithm != "ed25519":
         return None, None, f"commitment signature {result.state}"
@@ -135,6 +144,8 @@ def draw(repo: Any, sample: str, seed: bytes, runs: list[str]) -> dict[str, Any]
     if hashlib.sha256(seed).hexdigest() != claim["seed_sha256"]:
         raise ValueError("the seed does not hash to the committed seed_sha256")
     pop = population(runs)
+    if population_sha256(pop) != claim["population_sha256"]:
+        raise ValueError("the population is not the one the commitment fixes")
     return {"kind": KIND, "notice": NOTICE, "counsel_review": "outstanding", "sample": sample,
             "commitment": oid, "seed": seed.hex(), "seed_sha256": claim["seed_sha256"],
             "size": claim["size"], "population_sha256": population_sha256(pop),
@@ -169,6 +180,8 @@ def verify(repo: Any, doc: Any, runs: list[str] | None = None) -> list[str]:
         problems.append(f"size {doc['size']} is not the committed {claim['size']}")
     if doc["population"] != pop or doc["population_sha256"] != population_sha256(pop):
         problems.append("the population is not sorted or its digest does not match")
+    elif doc["population_sha256"] != claim["population_sha256"]:
+        problems.append("the population is not the one the commitment fixes")
     if runs is not None and pop != sorted(runs):
         problems.append("the population is not the independently listed runs")
     if doc["selected"] != select(seed, pop, claim["size"]):

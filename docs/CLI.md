@@ -800,7 +800,7 @@ scope is missing. `--json` writes `tine-cli-compliance-check-1` and `list
 | `tine incident status --id ID [--at TIME] [--strict] --repo PATH` | History and deadline clocks; exit 4 when the records do not verify, 1 for an elapsed deadline only with `--strict` |
 | `tine incident list [--at TIME] --repo PATH` | Every incident held here with its open and elapsed clocks |
 | `tine incident rules` | The jurisdiction deadline rules shipped |
-| `tine compliance sample commit --id S --size K --population T --key KEY --seed-out FILE` | Commits to a fresh seed by signing its SHA-256 |
+| `tine compliance sample commit --id S --size K --population T --runs LIST --key KEY --seed-out FILE` | Commits to a fresh seed and the population by signing their SHA-256s |
 | `tine compliance sample draw --id S --seed FILE --runs LIST [--out FILE]` | Reveals the seed and selects the sample |
 | `tine compliance sample verify DOC [--runs LIST]` | Recomputes a sample offline; exit 4 when it is not the committed one |
 

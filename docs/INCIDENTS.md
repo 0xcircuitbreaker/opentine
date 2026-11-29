@@ -49,34 +49,38 @@ the UTC range it is in effect for (`effective_from` inclusive,
 instant is shown as `not-in-effect`. Every date is `"date_status":
 "unconfirmed"` until counsel review records otherwise.
 
-| Profile | Categories | Window | In effect from (UTC) |
+| Profile | Categories | Window | In effect from (UTC instant) |
 |---|---|---|---|
-| `sb-53` | `critical-safety-incident` | 15 days | 2026-01-01 (unconfirmed) |
-| `sb-53` | `imminent-risk-of-death-or-serious-injury` | 24 hours | 2026-01-01 (unconfirmed) |
-| `raise` | `critical-safety-incident` | 72 hours | 2027-01-01 (unconfirmed) |
-| `raise` | `imminent-risk-of-death-or-serious-injury` | 24 hours | 2027-01-01 (unconfirmed) |
-| `gpai-cop` | infrastructure disruption, cybersecurity breach, death, serious harm | 2, 5, 10, 15 days (Measure 9.3) | 2025-08-02 (unconfirmed) |
+| `sb-53` | `critical-safety-incident` | 15 days | 2026-01-01T08:00Z (unconfirmed) |
+| `sb-53` | `imminent-risk-of-death-or-serious-injury` | 24 hours | 2026-01-01T08:00Z (unconfirmed) |
+| `raise` | `critical-safety-incident` | 72 hours | 2027-01-01T05:00Z (unconfirmed) |
+| `raise` | `imminent-risk-of-death-or-serious-injury` | 24 hours | 2027-01-01T05:00Z (unconfirmed) |
+| `gpai-cop` | infrastructure disruption, cybersecurity breach, death, serious harm | 2, 5, 10, 15 days (Measure 9.3) | 2025-08-01T22:00Z (unconfirmed) |
 
-The effective instants are UTC midnights; where a law counts in local time the
-difference is for counsel review.
+Each effective instant is midnight of the effective date in the jurisdiction's
+own time zone, written in UTC (California and New York in winter time, Brussels
+in summer time), so an incident discovered late on the previous local day is not
+counted under a rule that was not yet in effect, and one discovered in the first
+hours of the local day is. Clocks run under every profile and category any
+revision of the incident named: an amendment can add a clock, never remove one.
 
 ## Seeded report samples
 
 ```
-tine compliance sample commit --id S --size K --population TEXT --key KEY --seed-out FILE
+tine compliance sample commit --id S --size K --population TEXT --runs LIST --key KEY --seed-out FILE
 tine compliance sample draw --id S --seed FILE --runs LIST [--out FILE]
 tine compliance sample verify DOC [--runs LIST]
 ```
 
 `commit` writes a fresh 32-byte seed to FILE (never overwriting one) and signs
-only its SHA-256 under `opentine.report-sample-commit/1`, held as
+only its SHA-256, with the SHA-256 of the population LIST, under `opentine.report-sample-commit/1`, held as
 `report-sample:<id>`; one seed per sample, so it cannot be re-rolled. `draw`
-reveals the seed: each run id of the population (one per line) is ranked by
+reveals the seed and refuses any population but the committed one: each run id of the population (one per line) is ranked by
 `SHA-256(seed || 0x00 || id)` and the K lowest are the sample.
 `verify` recomputes everything offline and exits 4 when the document is not the
 sample its commitment fixes: an edited selection, another seed, another size,
-a missing notice, or (with `--runs`, an independently produced listing) a
-population with a run dropped.
+a missing notice, or a population other than the committed one (with `--runs`,
+also checked against an independently produced listing).
 
 ## In compliance profiles
 

@@ -9,7 +9,7 @@
     {"id": "raise", "title": "New York Responsible AI Safety and Education (RAISE) Act, General Business Law Article 44-B, section 1423", "url": "https://www.nysenate.gov/legislation/bills/2025/S6953"}
   ],
   "rules": [
-    {"id": "safety-72h", "cite": "RAISE Act, GBL 1423(4)", "categories": ["critical-safety-incident"], "hours": 72, "effective_from": "2027-01-01T00:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "Within 72 hours of discovery; applies to incidents discovered on or after the effective date."},
-    {"id": "imminent-24h", "cite": "RAISE Act, GBL 1423(4)", "categories": ["imminent-risk-of-death-or-serious-injury"], "hours": 24, "effective_from": "2027-01-01T00:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "Within 24 hours where there is an imminent risk of death or serious physical injury."}
+    {"id": "safety-72h", "cite": "RAISE Act, GBL 1423(4)", "categories": ["critical-safety-incident"], "hours": 72, "effective_from": "2027-01-01T05:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "Within 72 hours of discovery; applies to incidents discovered on or after the effective date."},
+    {"id": "imminent-24h", "cite": "RAISE Act, GBL 1423(4)", "categories": ["imminent-risk-of-death-or-serious-injury"], "hours": 24, "effective_from": "2027-01-01T05:00:00Z", "effective_until": null, "date_status": "unconfirmed", "note": "Within 24 hours where there is an imminent risk of death or serious physical injury."}
   ]
 }

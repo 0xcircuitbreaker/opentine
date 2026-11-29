@@ -13,7 +13,8 @@ through an amendment, a new signed revision naming the record it amends and
 repeating that record's ``discovered_at``; both stay held, never released,
 under ``incident:<id>:<revision>``. Deadlines always count from the earliest
 ``discovered_at`` any revision signed, so an amendment can shorten a clock but
-never lengthen one.
+never lengthen one, and they run under every profile and category any revision
+named, so an amendment cannot drop a clock either.
 
 :func:`chain` checks every held revision of an incident (signature, signer bound
 to the signing key and pinned as a ``policy`` key, never an ``optimizer`` key,
@@ -210,11 +211,13 @@ def status(repo: Any, incident: str, now_ms: int) -> dict[str, Any]:
     if latest is not None:
         earliest = min(rules.utc_ms(c["discovered_at"]) for _, c in ordered)
         try:
-            profiles = {name: rules.load(name) for name in latest["profiles"]}
+            names = sorted({n for _, c in ordered for n in c["profiles"]})
+            profiles = {name: rules.load(name) for name in names}
         except rules.RulesError as exc:
             problems.append(str(exc))  # a missing rules file fails closed
             profiles = {}
-        clocks = rules.clocks(earliest, latest["categories"], profiles, now_ms)
+        cats = sorted({x for _, c in ordered for x in c["categories"]})
+        clocks = rules.clocks(earliest, cats, profiles, now_ms)  # every revision's, never fewer
     return {"incident": incident, "ok": not problems, "problems": problems,
             "clocks_from": None if earliest is None else rules.rfc3339(earliest),
             "now": rules.rfc3339(now_ms), "files_nothing": True,

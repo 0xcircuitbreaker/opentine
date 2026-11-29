@@ -37,6 +37,7 @@
             "seed_sha256",
             "size",
             "population",
+            "population_sha256",
             "committed_at"
           ],
           "properties": {
@@ -56,6 +57,10 @@
             },
             "population": {
               "type": "string"
+            },
+            "population_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
             },
             "committed_at": {
               "type": "string",

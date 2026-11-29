@@ -1,10 +1,11 @@
 """``tine compliance sample commit|draw|verify``: seeded report samples (0.96).
 
-``commit --id S --size K --population TEXT --key KEY --seed-out FILE`` writes a
-fresh random seed to FILE (the caller keeps it private until the draw) and signs
-only its SHA-256 (:mod:`opentine._report_sample`). ``draw --id S --seed FILE
---runs LIST`` reveals the seed and selects K runs from LIST (one run id per
-line); ``verify DOC [--runs LIST]`` recomputes the selection offline and exits
+``commit --id S --size K --population TEXT --runs LIST --key KEY --seed-out FILE``
+writes a fresh random seed to FILE (the caller keeps it private until the draw)
+and signs only its SHA-256 with the digest of the population LIST
+(:mod:`opentine._report_sample`). ``draw --id S --seed FILE --runs LIST``
+reveals the seed and selects K runs from LIST (one run id per line), which must
+be the committed population; ``verify DOC [--runs LIST]`` recomputes the selection offline and exits
 4 when the document is not the sample its commitment fixes.
 """
 
@@ -31,6 +32,12 @@ def add_sample_parser(verbs: Any) -> None:
         required=True,
         metavar="TEXT",
         help="Which runs the sample is drawn from (recorded as signed)",
+    )
+    commit.add_argument(
+        "--runs",
+        required=True,
+        metavar="FILE",
+        help="The population: run ids, one per line (its digest is signed)",
     )
     commit.add_argument("--key", required=True, metavar="KEY", help="Pinned policy key")
     commit.add_argument("--seed-out", required=True, metavar="FILE", help="Where the seed goes")
@@ -63,7 +70,8 @@ def _body(args: argparse.Namespace, repo: Any, now: int) -> tuple[dict[str, Any]
 
         key = ed25519_private(args.key)
         seed = os.urandom(32)
-        claim = _report_sample.commit_claim(args.id, seed, args.size, args.population, now)
+        claim = _report_sample.commit_claim(args.id, seed, args.size, args.population, now,
+                                            _runs(args.runs))  # fmt: skip
         out = Path(args.seed_out)
         try:
             with out.open("xb") as handle:  # a seed is never overwritten

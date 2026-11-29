@@ -36,12 +36,15 @@
   severity, categories and linked evidence. Deadline clocks are computed per
   jurisdiction from data files (`sb-53` 15 days / 24 hours, `raise` 72 hours /
   24 hours from 2027-01-01, `gpai-cop` Measure 9.3) with effective dates
-  honoured and an injected `--at`. `discovered_at` changes only through a
+  honoured at local midnight in each jurisdiction and an injected `--at`.
+  Clocks run under every profile and category any revision named, so an
+  amendment cannot drop one. `discovered_at` changes only through a
   signed amendment that keeps both values, and clocks count from the earliest
   signed value. A broken record chain or a missing rules file exits 4 and shows
   no clock. Nothing is filed (docs/INCIDENTS.md).
 - Seeded report samples: `tine compliance sample commit|draw|verify` commits to
-  the SHA-256 of a fresh seed before the draw; the seed then ranks every run of
+  the SHA-256 of a fresh seed and of the population (`--runs`) before the
+  draw, so a run cannot be dropped once the seed is known; the seed then ranks every run of
   the population, and `verify` recomputes the selection offline so a sample
   cannot be cherry-picked or re-rolled.
 - Compliance profiles `gpai-cop-ss` (GPAI Code of Practice, Safety and
