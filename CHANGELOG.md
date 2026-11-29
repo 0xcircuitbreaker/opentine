@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased — Verified-results feed and hub
+
+- Hub listings: `tine hub list` signs an opt-in public listing of a run, eval
+  or verdict (claim convention `opentine.hub.listing`). Only a key the trust
+  bundle pins as the new `publisher` role may sign one, never an optimizer
+  key. A listing is refused for a private project, for an item not in the
+  repository, for an eval whose verdicts do not all verify, and for a title or
+  tag the redactor would rewrite. Nothing is listed by default.
+- Report and delist: `tine hub report` (any key) and `tine hub delist` (a
+  pinned `moderator`, or the listing's own publisher) sign records that are
+  held under the never-released `hub:` prefix.
+- `tine hub records` writes a repository's hub records as one feed file.
+  `tine hub index` builds the index from feeds under the subscriber's own
+  pinned trust (open join, per-subscriber trust lists). It ignores unlisted
+  and unverifiable entries, drops trusted delistings, counts reports, fails
+  closed with no pinned publisher, and writes canonical bytes that are
+  identical on every rebuild whatever the feed order. `tine hub search` reads
+  an index.
+- Score exports: `tine exports hf-eval-results` and `tine exports eee` write
+  one result per eval folder, with its pass rate linked to the eval id, the
+  verdicts digest and the commands that check it. A score the verdicts do not
+  support, an untrusted signer or a differing `--claim` is refused
+  (`export.unsupported-score`). `--verify` refuses a missing or wrong link
+  and any edited field. The field names are assumed (docs/EXPORTS.md).
+- docs/HUB.md describes the records, the index and the policy.
+
 ## 0.98.0 — Optimizer adapters (2026-11-29)
 
 - Run ids carry a random nonce, so two runs made within one coarse clock tick
