@@ -51,6 +51,13 @@
   (`export.unsupported-score`). `--verify` refuses a missing or wrong link
   and any edited field. The field names are assumed (docs/EXPORTS.md).
 - docs/HUB.md describes the records, the index and the policy.
+- A subscribed snapshot holding a forged entry is reported and not stored, so
+  a forged copy of a feed no longer replaces the snapshot a node accepted and
+  no longer removes its federated verdicts from `tine feed hub`.
+- An end-to-end acceptance test drives three nodes through the CLI: a verdict
+  federates, a forged verdict is rejected by every node, an offline source
+  blocks none, the hub index rebuilds byte-identically and a private feed
+  leaks into neither the index nor an export.
 
 ## 0.98.0 — Optimizer adapters (2026-11-29)
 

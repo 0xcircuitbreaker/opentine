@@ -69,7 +69,9 @@ fail the command. For a reachable source:
    signed it (`verdict.signer-unbound`), and that key must be a pinned
    `verdict` or `scorer` key that is not also an optimizer key
    (`verdict.signer-untrusted`). With no pinned trust bundle nothing counts
-   (`verdict.unpinned`, fail closed).
+   (`verdict.unpinned`, fail closed). A snapshot holding any
+   `verdict.forged` entry is reported but not stored, so a forged copy of a
+   feed never replaces the snapshot this node already accepted.
 5. Witnesses count only when the key behind the `--witness-vkey` is a pinned
    `auditor` key that is not an optimizer key (`witness.unpinned`,
    `witness.optimizer`) and its cosignature verifies on this checkpoint. Each
@@ -113,3 +115,8 @@ data, so rebuilding it from the same feeds on any node gives the same bytes
 
 `tine feed export` writes the same opted-in federated verdicts as Hugging Face `.eval_results`
 or Every Eval Ever rows that link to the feed entry (docs/EXPORTS.md).
+
+`tine feed hub` and `tine feed report` index and delist federated verdicts on
+one node. Signed, opt-in listings of runs, evals and verdicts, signed reports
+and moderator delistings, and the index built from them are `tine hub`
+(docs/HUB.md); its score exports are `tine exports hf-eval-results|eee`.

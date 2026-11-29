@@ -111,7 +111,8 @@ def check_source(store: Path, raw: bytes, *, log_vkeys: dict[str, str], witness_
              "checkpoint": opened["note"].decode("utf-8"), "listed": data.get("listed") is True,
              "witnesses": counted, "verdicts": verdicts,
              "witness_vkeys": list(witness_vkeys), "quorum": quorum}  # fmt: skip
-    _save(store, state, raw)
+    if not any(v["code"] == "verdict.forged" for v in verdicts):  # a forgery replaces nothing
+        _save(store, state, raw)
     return {"origin": origin, "ok": True, "code": "", "detail": "", "previous_size": previous,
             "size": opened["size"], "tofu": origin not in log_vkeys and seen is None,
             "witnesses": counted, "refused_witnesses": refused + duplicates,
