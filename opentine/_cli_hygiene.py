@@ -26,6 +26,7 @@ from opentine._cli_extend import add_extend_parsers
 from opentine._cli_feed import add_feed_parser, cmd_feed
 from opentine._cli_forge import add_forge_parser, cmd_forge
 from opentine._cli_graph import add_graph_parser, cmd_graph
+from opentine._cli_hub import add_hub_parser, cmd_hub
 from opentine._cli_incident import add_incident_parser, cmd_incident
 from opentine._cli_memory import add_memory_parser, cmd_memory
 from opentine._cli_merge import COMMANDS as MERGE_COMMANDS
@@ -52,6 +53,7 @@ def add_hygiene_parsers(sub: Any) -> None:
     add_graph_parser(sub)  # 0.48: tine code-graph, the code map
     add_compliance_parser(sub)  # 0.48: tine compliance list|check|sample
     add_incident_parser(sub)  # 0.96: tine incident record|amend|status|list|rules
+    add_hub_parser(sub)  # 0.99: tine hub list|report|delist|records|index|search
     add_audit_kit_parser(sub)  # 0.49: tine audit-kit build|verify
     add_alert_parser(sub)  # 0.49: tine alert add|list|remove|test
     add_feed_parser(sub)  # 0.99: tine feed publish|subscribe|status|hub|export
@@ -103,6 +105,7 @@ COMMANDS["publish"] = cmd_publish  # 0.49
 COMMANDS["code-graph"] = cmd_graph  # 0.48
 COMMANDS["compliance"] = cmd_compliance  # 0.48
 COMMANDS["incident"] = cmd_incident  # 0.96
+COMMANDS["hub"] = cmd_hub  # 0.99
 COMMANDS["audit-kit"] = cmd_audit_kit  # 0.49
 COMMANDS["alert"] = cmd_alert  # 0.49
 COMMANDS["feed"] = cmd_feed  # 0.99

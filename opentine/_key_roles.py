@@ -19,6 +19,8 @@ play which part in a loop::
     runner    = ["sha256:<fingerprint>"]   # signs ledgers, sandbox policies (0.69, optional)
     reviewer  = ["sha256:<fingerprint>"]   # signs human rubric labels (0.89, optional)
     custodian = ["sha256:<fingerprint>"]   # approves custody export/copy (0.91, optional)
+    publisher = ["sha256:<fingerprint>"]   # signs hub listings (0.99, optional)
+    moderator = ["sha256:<fingerprint>"]   # signs hub delistings (0.99, optional)
 
 With a ``policy`` role, ``promote`` needs a signed policy
 (:mod:`opentine._promote_pins`); with a ``stopper`` role, a loop stop signed by
@@ -63,6 +65,8 @@ GUARDED = (
     "reviewer",  # 0.89: signs human rubric labels (_label_queue)
     "custodian",  # 0.91: approves custody exports and copies (_custody_quorum)
     "selector",  # 0.92: signs selection records (_lineage_selection)
+    "publisher",  # 0.99: signs hub listings (_hub_records)
+    "moderator",  # 0.99: signs hub delistings (_hub_records)
 )
 AUDITOR = "auditor"
 CURATOR = "curator"

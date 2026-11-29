@@ -255,6 +255,67 @@ mutation run, or the dataset version record digest and its signer).
 validate against the official schemas pinned in `tests/data/aibom`
 (docs/AIBOM.md).
 
+## Score exports linked to verifiable evals
+
+```
+tine exports hf-eval-results --model NAME --eval DIR [--eval DIR]... [--claim EVAL=SCORE]... [--output FILE] --repo PATH
+tine exports eee --model NAME --eval DIR [--eval DIR]... [--claim EVAL=SCORE]... [--output FILE] --repo PATH
+tine exports hf-eval-results|eee --verify FILE --eval DIR... --repo PATH
+```
+
+Since 0.99, these two commands write a results document for one model, with
+one result per eval folder. They are unsigned JSON: sorted keys, two-space
+indent, one trailing newline, the same bytes on stdout and in `--output`.
+Each score is the pass rate of the folder's verdicts (passed items divided by
+items, at most six decimal places, rounded half to even). Each score carries a
+`verifiable_bundle` link with three fields:
+
+- `bundle`: the eval id;
+- `digest`: the `sha256` of `verdicts.jsonl`;
+- `how_to_verify`: the commands that check the eval offline.
+
+A score is written only when the folder supports it. Every verdict line must
+verify, the folder must hold exactly one eval, and every signer must be a
+pinned eval signer that is not an optimizer key. Otherwise the command
+refuses with `export.unsupported-score` and writes nothing. It also refuses
+with that code when no eval signer is pinned, when the same eval is given
+twice, or when a `--claim EVAL=SCORE` differs from the recomputed score.
+
+`--verify FILE` checks a written document against the `--eval` folders:
+
+| Code | When |
+| --- | --- |
+| `export.missing-link` | a result has no link, or the links do not name exactly the given evals and their verdict digests |
+| `export.mismatch` | the document does not recompute from the evals byte for byte (an edited score, model or field) |
+| `export.malformed` | the file is not such a document |
+
+**Field names are assumed.** No fixture in this repository records either
+public format, so every field below is an assumption, and the document says
+so in `"fields": "assumed"`. These documents are exports only: other tools
+read them, and `tine verify` never does.
+
+| `hf-eval-results` field (assumed) | Value |
+| --- | --- |
+| `model` | `--model` |
+| `results[].dataset.id` | the dataset digest the eval pinned |
+| `results[].metric`, `results[].value` | `pass_rate` and its value |
+| `results[].source` | `{"name": "opentine", "verified": true}` |
+| `results[].details` | passed, total, scorer, threshold, mean score |
+| `results[].verifiable_bundle` | the link |
+
+| `eee` field (assumed) | Value |
+| --- | --- |
+| `model_info.name` | `--model` |
+| `evaluation_results[].evaluation_name` | the eval id |
+| `evaluation_results[].source_data.dataset` | the dataset digest |
+| `evaluation_results[].metric_config` | `pass_rate`, higher is better, range 0 to 1 |
+| `evaluation_results[].score_details` | score, passed, total, mean score |
+| `evaluation_results[].generation_config` | scorer, scorer version, threshold |
+| `evaluation_results[].verifiable_bundle` | the link |
+
+`--json` prints `tine-cli-exports/1`. `tine export hf-eval-results|eee` is
+another spelling of these commands.
+
 ## Offline fixtures
 
 `tests/data/exports` holds committed trust material for the offline tests: a

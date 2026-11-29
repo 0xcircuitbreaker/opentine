@@ -10104,4 +10104,121 @@ ROWS: tuple[tuple, ...] = (
             "witness_command": "feed",
         },
     ),  # 0.99  # fmt: skip
+    (
+        "plain:hub list R --kind run --title T --tag a --key k --repo r",
+        "plain",
+        ["hub", "list", "R", "--kind", "run", "--title", "T", "--tag", "a", "--key", "k"]
+        + ["--repo", "r"],
+        "opentine._cli_hub:cmd_hub",
+        False,
+        {
+            "command": "hub",
+            "hub_command": "list",
+            "item": "R",
+            "kind": "run",
+            "eval_dir": None,
+            "title": "T",
+            "tag": ["a"],
+            "key": "k",
+            "at": None,
+            "repo": "r",
+            "json": False,
+        },
+    ),  # 0.99  # fmt: skip
+    (
+        "plain:hub delist L --reason x --feed F --key k --json",
+        "plain",
+        ["hub", "delist", "L", "--reason", "x", "--feed", "F", "--key", "k", "--json"],
+        "opentine._cli_hub:cmd_hub",
+        False,
+        {
+            "command": "hub",
+            "hub_command": "delist",
+            "listing": "L",
+            "reason": "x",
+            "feed": ["F"],
+            "key": "k",
+            "repo": ".",
+            "json": True,
+        },
+    ),  # 0.99  # fmt: skip
+    (
+        "plain:hub report L --reason x --key k",
+        "plain",
+        ["hub", "report", "L", "--reason", "x", "--key", "k"],
+        "opentine._cli_hub:cmd_hub",
+        False,
+        {"command": "hub", "hub_command": "report", "listing": "L", "reason": "x", "feed": []},
+    ),  # 0.99  # fmt: skip
+    (
+        "plain:hub records --output o --force",
+        "plain",
+        ["hub", "records", "--output", "o", "--force"],
+        "opentine._cli_hub:cmd_hub",
+        False,
+        {"command": "hub", "hub_command": "records", "output": "o", "force": True},
+    ),  # 0.99  # fmt: skip
+    (
+        "plain:hub index --feed a --feed b --no-local --output o",
+        "plain",
+        ["hub", "index", "--feed", "a", "--feed", "b", "--no-local", "--output", "o"],
+        "opentine._cli_hub:cmd_hub",
+        False,
+        {
+            "command": "hub",
+            "hub_command": "index",
+            "feed": ["a", "b"],
+            "no_local": True,
+            "output": "o",
+            "force": False,
+        },
+    ),  # 0.99  # fmt: skip
+    (
+        "plain:hub search q --index i --kind eval --tag t --json",
+        "plain",
+        ["hub", "search", "q", "--index", "i", "--kind", "eval", "--tag", "t", "--json"],
+        "opentine._cli_hub:cmd_hub",
+        False,
+        {
+            "command": "hub",
+            "hub_command": "search",
+            "text": "q",
+            "index_file": "i",
+            "kind": "eval",
+            "tag": "t",
+            "json": True,
+        },
+    ),  # 0.99  # fmt: skip
+    (
+        "plain:exports hf-eval-results --model m --eval e --claim E=1 --output o",
+        "plain",
+        ["exports", "hf-eval-results", "--model", "m", "--eval", "e", "--claim", "E=1"]
+        + ["--output", "o"],
+        "opentine._cli_exports:cmd_exports",
+        False,
+        {
+            "command": "exports",
+            "exports_command": "hf-eval-results",
+            "model": "m",
+            "eval": ["e"],
+            "claim": ["E=1"],
+            "output": "o",
+            "verify_file": None,
+        },
+    ),  # 0.99  # fmt: skip
+    (
+        "plain:exports eee --model m --eval e --verify f --json",
+        "plain",
+        ["exports", "eee", "--model", "m", "--eval", "e", "--verify", "f", "--json"],
+        "opentine._cli_exports:cmd_exports",
+        False,
+        {
+            "command": "exports",
+            "exports_command": "eee",
+            "model": "m",
+            "eval": ["e"],
+            "verify_file": "f",
+            "json": True,
+        },
+    ),  # 0.99  # fmt: skip
 )

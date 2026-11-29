@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-hub-1.schema.json",
+  "title": "tine hub list|report|delist|records|index|search --json",
+  "description": "`list`, `report` and `delist` sign and hold one hub record; `records` writes this repository's hub records as a feed file; `index` builds the hub index from feeds under this repository's pinned trust; `search` reads an index.",
+  "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "oid",
+        "digest",
+        "signer"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-hub/1"
+        },
+        "ok": {
+          "const": true
+        },
+        "command": {
+          "type": "string"
+        },
+        "oid": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "signer": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "item": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "run",
+            "eval",
+            "verdict"
+          ]
+        },
+        "listing": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "records"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-hub/1"
+        },
+        "ok": {
+          "const": true
+        },
+        "command": {
+          "type": "string"
+        },
+        "records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "output": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "entries",
+        "delisted",
+        "unreadable_feeds"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-hub/1"
+        },
+        "ok": {
+          "const": true
+        },
+        "command": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "delisted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unreadable_feeds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "output": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "entries"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-hub/1"
+        },
+        "ok": {
+          "const": true
+        },
+        "command": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "listing",
+              "kind",
+              "item",
+              "digest",
+              "title",
+              "tags",
+              "publisher",
+              "listed_at",
+              "reports"
+            ],
+            "properties": {
+              "listing": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "kind": {
+                "enum": [
+                  "run",
+                  "eval",
+                  "verdict"
+                ]
+              },
+              "item": {
+                "type": "string"
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "publisher": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "listed_at": {
+                "type": "string"
+              },
+              "reports": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -559,6 +559,7 @@ DRIVEN = (
     (("tripwire", "check", "--now-ms", "0", "--repo", "repo", "--json"), "tine-cli-tripwire-1"),
     (("case", "list", "--repo", "repo", "--json"), "tine-cli-case-1"),  # 0.96
     (("threshold", "list", "--repo", "repo", "--json"), "tine-cli-threshold-1"),  # 0.96
+    (("hub", "records", "--repo", "repo", "--json"), "tine-cli-hub-1"),  # 0.99
     (
         ("lineage", "resume-check", "--from", "gepa", GEPA_RUN, "--run", GOLDEN_RUN)
         + ("--repo", "repo", "--json"),
