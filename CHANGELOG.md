@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — Optimizer adapters
+
+- Optimizer adapters (experimental): `tine lineage import CHECKPOINT --from
+  openevolve|shinka|dgm` reads an optimizer checkpoint and signs a variant
+  record per program (code digest plus a digest of its parents, generation,
+  island and scores) and a selection record per generation listing every
+  program, rejects with the framework's reason. The built-in checkpoint
+  layouts are assumed from committed fixtures and pinned as
+  `fixture-layout-1`; other layouts are refused. A pinned optimizer key may not
+  import.
+- Checkpoint archives (directory, zip, tar) are read in memory: traversing
+  paths, links, devices, duplicate members, repeated JSON keys and NaN scores
+  are refused, with member and byte caps.
+- `tine lineage snapshot` signs a content-addressed snapshot of the program DB
+  (claim convention `opentine.lineage.checkpoint`); only a pinned runner key
+  that is not an optimizer key may sign it.
+- `tine lineage resume-check` recomputes the program DB and exits 1 on any
+  added, removed or altered program (code, parents, generation, island,
+  scores, status) and, failing closed, on a missing, untrusted or ambiguous
+  snapshot. An import that contradicts a trusted snapshot writes nothing.
+- Plugins: a fifth kind, `lineage` (entry-point group
+  `opentine.lineage_adapters`, `parse(members) -> program DB`), loads only
+  through the existing allow-list; its output is checked like a built-in's.
+
 ## 0.97.0 — Mixed replay (2026-11-29)
 
 - Review fixes: an `id` in tool arguments or a message is data, not a tool-call
