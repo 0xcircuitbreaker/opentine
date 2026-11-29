@@ -106,11 +106,12 @@ tine containment violations RUN
 Two export shapes are read (fixtures in `tests/fixtures/sandbox_violations`):
 
 * `srt`: JSON lines `{"run", "time", "operation", "target", "decision"}`; only
-  `decision: "deny"` lines are violations, and the `operation` prefix
+  `decision: "deny"` lines are violations (a decision other than `allow` or
+  `deny` refuses the export, so a misspelt deny is never skipped), and the `operation` prefix
   (`network-`, `file-`, `process-`) gives the category;
 * `agents-sdk`: one object `{"run_id", "events": [...]}`; only events of type
   `sandbox.violation` (`id`, `timestamp`, `category`, `resource`, `detail`) are
-  violations.
+  violations. In both formats a repeated JSON key refuses the export.
 
 Each violation becomes an attestation on the run object under the claim
 convention `opentine.sandbox-violation/1` (`run`, `run_id`, the normalised

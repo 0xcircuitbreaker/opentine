@@ -173,8 +173,15 @@ def digest(doc: dict[str, Any], domain: bytes = DOMAIN) -> str:
     return "sha256:" + hashlib.sha256(domain + canonical_json(doc)).hexdigest()
 
 
+def _no_constant(name: str) -> Any:
+    raise ValueError(f"{name} is not a JSON number")
+
+
 def load(path: str | Path) -> dict[str, Any]:
-    doc = json.loads(Path(path).read_bytes())
+    from opentine._json_shallow import loads, unique_pairs
+
+    doc = loads(Path(path).read_bytes(), object_pairs_hook=unique_pairs,
+                parse_constant=_no_constant)  # fmt: skip
     if not isinstance(doc, dict):
         raise ValueError(f"{path}: not a JSON object")
     return doc

@@ -7,7 +7,8 @@ turns that export into signed containment evidence on the run
 
 ``srt``         JSON lines, one event each: ``{"run", "time", "operation",
                 "target", "decision"}``. Only ``decision: "deny"`` lines are
-                violations; ``operation`` names the category by its prefix
+                violations (any decision but ``allow``/``deny``, or a repeated key, refuses the
+                export); ``operation`` names the category by its prefix
                 (``network-*``, ``file-*``, ``process-*``).
 ``agents-sdk``  one JSON object ``{"run_id", "events": [{"id", "type",
                 "timestamp", "category", "resource", "detail"}]}``; only events of
@@ -45,19 +46,29 @@ def _digest(event: Any) -> str:
     return "sha256:" + hashlib.sha256(canonical_json(event)).hexdigest()
 
 
-def _srt(raw: bytes) -> tuple[list[dict[str, Any]], list[Any]]:
-    from opentine._json_shallow import loads
+def _loads(raw: Any) -> Any:
+    from opentine._json_shallow import loads, unique_pairs
 
+    return loads(raw, object_pairs_hook=unique_pairs, parse_constant=_no_constant)
+
+
+def _no_constant(name: str) -> Any:
+    raise ValueError(f"{name} is not a JSON number")
+
+
+def _srt(raw: bytes) -> tuple[list[dict[str, Any]], list[Any]]:
     out, runs = [], []
     lines = raw.decode("utf-8").split("\n")
     for number, line in enumerate(lines, 1):
         if not line.strip():
             continue
         where = f"line {number}"
-        event = loads(line)
+        event = _loads(line)
         if not isinstance(event, dict):
             raise ValueError(f"{where}: not a JSON object")
-        if event.get("decision") != "deny":
+        if event.get("decision") not in ("allow", "deny"):
+            raise ValueError(f"{where}: decision is allow or deny")
+        if event["decision"] == "allow":
             continue
         operation = _text(event.get("operation"), "operation", where)
         out.append({"format": "srt", "event": f"line:{number}",
@@ -71,9 +82,7 @@ def _srt(raw: bytes) -> tuple[list[dict[str, Any]], list[Any]]:
 
 
 def _agents_sdk(raw: bytes) -> tuple[list[dict[str, Any]], list[Any]]:
-    from opentine._json_shallow import loads
-
-    doc = loads(raw)
+    doc = _loads(raw)
     events = doc.get("events") if isinstance(doc, dict) else None
     if not isinstance(events, list):
         raise ValueError("an agents-sdk export is {run_id, events: [...]}")

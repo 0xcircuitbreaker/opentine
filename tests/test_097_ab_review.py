@@ -24,7 +24,10 @@ def _two_funcs(tmp_path: Path) -> Path:
 
 def test_a_record_for_other_functions_of_the_same_files_is_a_harness_mismatch(tmp_path):
     h = _two_funcs(tmp_path).as_posix()
+    from tests.promote_helpers import key
+
     doc = ab.run(f"{h}:low", f"{h}:high", FIX / "eval.json")
+    doc = ab.sign(doc, key("b7" * 32), at="2027-04-02T10:00:00Z")
     found = abc.check(doc, eval_path=FIX / "eval.json", harness=[f"{h}:low", f"{h}:low"],
                       pinned=PINNED)  # fmt: skip
     assert "fail:experiment.ab-harness-mismatch" in {f["code"] for f in found}

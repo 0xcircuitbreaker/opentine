@@ -12,7 +12,8 @@ is a ``fail`` (the check is a gate and fails closed):
 * ``experiment.ab-seeds`` - a committed seed has no row, a row is for a seed the
   eval does not commit, or a seed appears twice (a cherry-picked seed set);
 * ``experiment.ab-harness-missing`` / ``experiment.ab-harness-mismatch`` - no
-  ``--harness OLD NEW`` was given, or a file's digest is not the recorded one;
+  ``--harness OLD NEW`` was given, or a file's digest or function name is not the
+  recorded one;
 * ``experiment.ab-delta-mismatch`` - a row's delta, or the mean or interval, is
   not what the per-seed scores give.
 """
@@ -135,6 +136,10 @@ def check(doc: Any, *, eval_path: Any, harness: list[str] | None,
     else:
         for side, spec in zip(("old", "new"), harness, strict=True):
             got = ab.file_digest(ab.harness_file(spec))
+            func, named = spec.rpartition(":")[2], str(doc[side]["spec"]).rpartition(":")[2]
+            if func != named:
+                found.append(_finding("ab-harness-mismatch", f"{side} harness runs {func}, the "
+                                      f"record ran {named}"))  # fmt: skip
             if got != doc[side]["digest"]:
                 found.append(_finding("ab-harness-mismatch", f"{side} harness is {got}, the "
                                       f"record names {doc[side]['digest']}"))  # fmt: skip

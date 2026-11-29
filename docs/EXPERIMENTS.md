@@ -148,10 +148,12 @@ non-optimizer role, or no trust bundle), `fail:experiment.key-separation`,
 `fail:experiment.ab-eval-missing` / `ab-eval-mismatch`,
 `fail:experiment.ab-seeds` (a committed seed without a row, a row for a seed
 the eval does not commit, or a seed twice), `fail:experiment.ab-harness-missing`
-/ `ab-harness-mismatch` and `fail:experiment.ab-delta-mismatch` (the deltas,
+/ `ab-harness-mismatch` (a file digest, or the harness function name, differs
+from the record) and `fail:experiment.ab-delta-mismatch` (the deltas,
 mean or interval are not what the scores give), besides `malformed`,
 `unsigned` and `bad-signature`. The fixture in `tests/fixtures/harness_ab`
-gives the same delta on all three committed seeds.
+gives the same delta on all three committed seeds. A record with a repeated
+JSON key or a non-finite number is refused when it is read.
 
 ## Schemas
 
