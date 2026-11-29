@@ -47,10 +47,9 @@ def _check(base: Path, raw: bytes) -> dict[str, Any]:
     opened = _feed_check.open_snapshot(data, data["vkey"])
     _feed_check.extends(seen, opened)
     for oid in opened["entries"]:
-        status, code, detail = _feed_trust.check_verdict(
-            _feed_check.entry_payload(opened, oid), {"-"}, ""
-        )
-        if status == "rejected" and code != "verdict.signer-untrusted":
+        payload = _feed_check.entry_payload(opened, oid)
+        status, code, detail = _feed_trust.check_verdict(payload, set(), "no trust is decided")
+        if status == "rejected":  # forged or unbound; trust is each subscriber's decision
             raise FeedError(code, f"{oid}: {detail}")
     return opened
 

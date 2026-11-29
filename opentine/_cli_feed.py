@@ -48,19 +48,17 @@ def add_feed_parser(sub: Any) -> None:
     verbs["subscribe"] = actions.add_parser("subscribe", help="Check feeds and record verdicts")
     verbs["subscribe"].add_argument("sources", nargs="+", metavar="SOURCE",
                                     help="Snapshot file or tine serve tenant URL")  # fmt: skip
-    verbs["subscribe"].add_argument("--log-vkey", action="append", default=[], metavar="VKEY",
+    verbs["subscribe"].add_argument("--log-vkey", action="append", metavar="VKEY",
                                     help="Pin a feed's log key (else first use)")  # fmt: skip
     verbs["subscribe"].add_argument(
         "--witness-vkey",
         action="append",
-        default=[],
         metavar="VKEY",
         help="A witness to count (if pinned)",
     )
     verbs["subscribe"].add_argument(
         "--witnesses",
         type=int,
-        default=1,
         metavar="N",
         help="Trusted witnesses a verdict needs (default 1; 0: none)",
     )
@@ -121,9 +119,11 @@ def body(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
 
         return push(args.url, canonical_json(_feed.snapshot(repo)), args.token_env)
     if verb == "subscribe":
-        return _feed_subscribe.subscribe(store, args.sources, log_vkeys=_vkeys(args.log_vkey),
-                                         witness_vkeys=args.witness_vkey,
-                                         quorum=max(0, args.witnesses),
+        pins = _vkeys(args.log_vkey or [])
+        need = 1 if args.witnesses is None else max(0, args.witnesses)
+        return _feed_subscribe.subscribe(store, args.sources, log_vkeys=pins,
+                                         witness_vkeys=args.witness_vkey or [],
+                                         quorum=need,
                                          token_env=args.token_env)  # fmt: skip
     if verb == "status":
         return _feed_subscribe.status(store)
