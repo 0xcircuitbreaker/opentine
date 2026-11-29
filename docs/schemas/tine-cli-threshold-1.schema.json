@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-threshold-1.schema.json",
+  "title": "tine threshold VERB --json",
+  "description": "Threshold registry entries and determinations signed by pinned policy keys.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "threshold"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-threshold/1"
+        },
+        "command": {
+          "const": "threshold add"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "threshold": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "record",
+        "threshold",
+        "crossed"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-threshold/1"
+        },
+        "command": {
+          "const": "threshold determine"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "record": {
+          "type": "string",
+          "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+        },
+        "threshold": {
+          "type": "string"
+        },
+        "crossed": {
+          "type": "boolean"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "entries",
+        "determinations"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-threshold/1"
+        },
+        "command": {
+          "const": "threshold list"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "signer",
+              "counted",
+              "why",
+              "claim"
+            ],
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "signer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "counted": {
+                "type": "boolean"
+              },
+              "why": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "claim": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "determinations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "signer",
+              "counted",
+              "why",
+              "claim",
+              "crossed_now"
+            ],
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "signer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "counted": {
+                "type": "boolean"
+              },
+              "why": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "claim": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "crossed_now": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -538,6 +538,8 @@ DRIVEN = (
         "tine-cli-dataset-sft-1",
     ),  # 0.94  # fmt: skip
     (("tripwire", "check", "--now-ms", "0", "--repo", "repo", "--json"), "tine-cli-tripwire-1"),
+    (("case", "list", "--repo", "repo", "--json"), "tine-cli-case-1"),  # 0.96
+    (("threshold", "list", "--repo", "repo", "--json"), "tine-cli-threshold-1"),  # 0.96
     (
         ("custody", "approvals", "--operation", "copy", "--digest", "sha256:" + "a" * 64)
         + ("--requester", "sha256:" + "b" * 64, "--repo", "repo", "--json"),

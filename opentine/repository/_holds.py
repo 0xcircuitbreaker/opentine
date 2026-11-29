@@ -60,8 +60,7 @@ WEIGHT_CUSTODY_REFUSED = "custody:weights-refused:"
 ORGANISM = "organism:"
 #: 0.74: a signed behaviour flag on transcripts (opentine._transcript_flags): never released.
 TRANSCRIPT_FLAG = "transcript-flag:"
-#: 0.73: rows that keep an uplift suite or record (opentine._uplift): released never.
-UPLIFT = "uplift:"
+UPLIFT = "uplift:"  # 0.73: an uplift suite or record (opentine._uplift): released never
 #: 0.75: a dataset record or signed withdrawal (opentine._dataset_version, _dataset_withdraw).
 DATASET_RECORD, DATASET_WITHDRAW = "dataset-record:", "dataset-withdraw:"
 #: 0.74: rows that keep a signed policy admission record (opentine._policy_record): never released.
@@ -71,8 +70,7 @@ INGEST_POLICY, INGEST_HEAD = "ingest-policy:", "ingest-head:"
 INGEST_SEGMENT, INGEST_AUDIT = "ingest-segment:", "ingest-audit:"
 #: 0.83: interpretability records and probe calibrations (opentine._interp_custody): never released.
 INTERP_CUSTODY = "custody:interp"
-#: 0.83: a signed collusion-protocol verdict (opentine._collusion_record): never released.
-COLLUSION_VERDICT = "collusion-verdict:"
+COLLUSION_VERDICT = "collusion-verdict:"  # 0.83: opentine._collusion_record, never released
 #: 0.84/0.88: an artifact provenance record and its run; a run's scaffold manifest.
 PROVENANCE, SCAFFOLD = "custody:provenance:", "scaffold-manifest:"
 JUDGE_VALIDATION = "judge-validation:"  # 0.89: opentine._judge_validation
@@ -82,6 +80,7 @@ MONITOR_VALIDATION = "monitor-validation:"
 #: 0.91: an installed stop policy, a fleet stop issued here, a stop-compliance record.
 STOP_POLICY, FLEET_STOP, STOP_COMPLIANCE = "stop-policy:", "fleet-stop:", "stop-compliance:"
 TRIPWIRE, CUSTODY_QUORUM = "tripwire:", "custody:quorum:"  # 0.91: _tripwire_*, _custody_quorum
+GOVERNANCE = "governance:"  # 0.96: safety cases, thresholds, continue decisions
 _NEVER_RELEASED = (
     ((MEMORY_QUARANTINE,), "a memory quarantine"),
     ((MONITOR_VERDICT, MONITOR_STOP), "a monitor verdict or stop token"),
@@ -108,6 +107,7 @@ _NEVER_RELEASED = (
     ((MONITOR_LEDGER, MONITOR_HEARTBEAT, MONITOR_VALIDATION), "a monitor coverage record"),
     ((STOP_POLICY, FLEET_STOP, STOP_COMPLIANCE), "a stop policy, fleet stop or compliance record"),
     ((TRIPWIRE, CUSTODY_QUORUM), "a tripwire or custody quorum record"),
+    ((GOVERNANCE,), "a safety case, threshold or continue-decision record"),
 )
 MAX_HOLDS_BYTES = 4 * 1024 * 1024
 

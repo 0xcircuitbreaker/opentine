@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased — Safety cases and governance records
+
+- Safety cases: `tine case create --file CASE.json --key KEY` signs a
+  claims-arguments-evidence document (an `opentine.safety-case/1` attestation
+  by a pinned policy key, content-addressed by its digest) whose evidence
+  leaves name signed records by id and the variant and generation they bind
+  to. `tine case verify CASE --now TIME` re-checks it offline: every leaf must
+  verify, be signed by the key it names, hold a pinned non-optimizer role and
+  bind the case's own generation (a stale leaf is refused), and every defeater
+  must be clear. Defeaters are machine-checkable: a threshold crossed, a
+  monitor miss-rate bound above a maximum, coverage below a minimum, a later
+  lineage generation, or a drift-track regression; one that cannot be evaluated
+  fails closed. An invalid case reports an update clock from the defeating
+  record's date. A verified case is reported as `verified`, an argument that
+  re-checks against its evidence, never as an assurance.
+- Threshold registry: `tine threshold add` signs versioned entries (framework,
+  version, tier, limit eval) and `tine threshold determine` signed
+  determinations for one variant, both by pinned policy keys; readers recompute
+  whether a determination crossed, also against the current entry, and
+  conflicting entries at one revision leave no current entry.
+- Continue decisions: `tine case continue CASE` signs a k-of-n decision bound to
+  (lineage, generation, case digest) by a pinned approver key, with the quorum
+  from the trust bundle's new optional `governance` section (default 2).
+  Self-approval, duplicates, another binding and decisions over a case that no
+  longer verifies are refused or not counted. `tine promote` requires a quorum
+  for generation N before generation N+1 under `profile = "rsi"`
+  (`promote.continue-decision`) and is advisory otherwise.
+- The reference loop has a sample case (`examples/reference_loop/case.py`) that
+  verifies, and a planted threshold crossing invalidates it. See
+  docs/SAFETY-CASES.md.
+
 ## 0.95.0 — Standard exports (2026-11-28)
 
 - SLSA provenance: `tine exports slsa RUN|VARIANT --key KEY` (also `tine export

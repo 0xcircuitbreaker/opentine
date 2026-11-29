@@ -128,7 +128,8 @@ def gates(policy: dict[str, Any], repo_path: Path | None, candidate: str, curren
           folders: dict[str, Path] | None = None,
           holdout: tuple[Path, Path] | None = None) -> tuple[list, list, dict | None]:  # fmt: skip
     """Region pin (0.87), skill label (0.88), judge (0.89), monitor (0.90), probe (0.92),
-    drift tracks (0.93), disjoint evals for an addressed issue (0.94)."""
+    drift tracks (0.93), disjoint evals for an addressed issue (0.94), continue decisions
+    (0.96)."""
     from opentine._promote_judges import findings as judges
     from opentine._regions_pin import promote_findings as regions
 
@@ -150,8 +151,11 @@ def gates(policy: dict[str, Any], repo_path: Path | None, candidate: str, curren
     sides = {**(folders or {}), **(dict(zip(("holdout baseline", "holdout"), holdout,
                                              strict=True)) if holdout else {})}  # fmt: skip
     overlap, near = disjoint(policy, repo_path, candidate, sides)  # 0.94
-    held += more + judged + watched + probed + drifted + overlap
-    return held, advised + advice + told + noted + hinted + drift + near, row
+    from opentine._continue_decision import findings as continued
+
+    stopped, cont = continued(policy, repo_path, candidate, lineage)  # 0.96
+    held += more + judged + watched + probed + drifted + overlap + stopped
+    return held, advised + advice + told + noted + hinted + drift + near + cont, row
 
 
 __all__ = ["MODES", "PREFIX", "check_policy", "findings", "gates", "trusted_signers"]

@@ -100,6 +100,22 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.96: safety cases, thresholds and continue decisions
+
+No object kind, wire format, vector family or `tine verify` code was added.
+Safety cases, threshold registry entries, threshold determinations and continue
+decisions are attestations under the claim conventions
+`opentine.safety-case/1`, `opentine.threshold/1`,
+`opentine.threshold-determination/1` and `opentine.continue-decision/1`
+(published as claim shapes in `docs/schemas`), held under the new
+never-released hold prefix `governance:`. The trust bundle gains the optional
+section `governance` (`{version: 1, k: N}`). The `tine case
+create|verify|list|continue|decisions` and `tine threshold add|determine|list`
+verbs add CLI surface only; `case.signer`, `threshold.signer`,
+`threshold.entry`, `continue.approver`, `continue.self-approval`,
+`continue.binding`, `continue.stale`, `continue.duplicate` and
+`promote.continue-decision` are command-level codes.
+
 ## 0.95: standard exports
 
 No object kind, wire format, vector family or `tine verify` code was added.

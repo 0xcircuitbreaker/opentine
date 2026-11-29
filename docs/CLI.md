@@ -2451,6 +2451,23 @@ They print `tine-cli-issue/1` and `tine-cli-feedback/1` with `--json`.
 `tine serve token mint --role feedback` mints the end-user token for `POST
 /v1/tenants/T/feedback`. See docs/ISSUES.md.
 
+## Safety cases and thresholds (0.96)
+
+| Command | What it does |
+| --- | --- |
+| `tine case create --file CASE.json --key KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.safety-case/1` record (a pinned policy key) |
+| `tine case verify CASE [--now TIME] [--lineage-dir DIR] --repo PATH` | Re-checks every leaf and defeater offline; exits 1 when the case is invalid and reports its update clock |
+| `tine case list --repo PATH` | The case records |
+| `tine case continue CASE [--requester FPR] --key KEY [--at TIME] --repo PATH` | Signs a continue decision for the case's lineage and generation (a pinned approver key); refuses a duplicate, a self-approval, another binding and a case that does not verify |
+| `tine case decisions CASE [--now TIME] --repo PATH` | Counts the continue decisions; exits 1 below the quorum |
+| `tine threshold add ID --revision N --framework F --version V --tier T --eval E --metric M --op OP --value X --key KEY --repo PATH` | Signs a threshold registry entry (a pinned policy key) |
+| `tine threshold determine ID --variant D --lineage L --generation N --observed X [--evidence REC...] --key KEY --repo PATH` | Signs a determination against the current entry |
+| `tine threshold list [ID] --repo PATH` | Entries and determinations, with whether each counts and whether it crosses the current entry |
+
+They print `tine-cli-case/1` and `tine-cli-threshold/1` with `--json`. A
+verified case is an argument that re-checks against its evidence, not a finding
+about the system's behaviour. See docs/SAFETY-CASES.md.
+
 ## Capability trends (0.72)
 
 | Command | What it does |

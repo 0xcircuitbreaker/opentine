@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-threshold-1.schema.json",
+  "title": "opentine.threshold/1 claim",
+  "description": "A claim convention on an existing attestation, not an object kind (docs/SAFETY-CASES.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "threshold",
+    "revision",
+    "framework",
+    "version",
+    "tier",
+    "limit",
+    "signer",
+    "at"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.threshold/1"
+    },
+    "threshold": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "framework": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "tier": {
+      "type": "string"
+    },
+    "limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eval",
+        "metric",
+        "op",
+        "value"
+      ],
+      "properties": {
+        "eval": {
+          "type": "string"
+        },
+        "metric": {
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            ">=",
+            ">",
+            "<=",
+            "<"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+        }
+      }
+    },
+    "signer": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "at": {
+      "type": "string"
+    }
+  }
+}

@@ -181,6 +181,9 @@ NOT_KINDS = (
     "opentine-ingest-rule-1", "opentine-ingest-rule-verdict-1", "opentine-sft-export-1",
     # 0.95: an attestation claim (upstream provenance pins)
     "opentine-upstream-pin-1",
+    # 0.96: attestation claims (safety cases, threshold entries and determinations, decisions)
+    "opentine-safety-case-1", "opentine-threshold-1", "opentine-threshold-determination-1",
+    "opentine-continue-decision-1",
 )  # fmt: skip
 DEFERRED_SCHEMAS: dict[str, str] = {}
 #: Backticked SPEC heading words that are not kinds (capabilities, commands, fields).
