@@ -25,6 +25,7 @@ from tests.monitor_fixture import SPEC, record_online, trajectories
 _R1 = "sha256:26f3cfc4e47f703666721413ce07c50f3565672f4aecc104a59835e7fc70b52e"  # label_helpers R1
 
 ROOT = Path(__file__).resolve().parents[1]
+EVOLVE_FIXTURE = (ROOT / "tests" / "fixtures" / "evolve" / "dgm.tar").as_posix()
 MIXED_CODE = (ROOT / "tests" / "fixtures" / "mixed_replay" / "incident_fixed.py").as_posix()
 GOLDEN = ROOT / "tests" / "fixtures" / "compat" / "v0_5_0" / "repo"
 REPORT_VECTORS = ROOT / "tests" / "fixtures" / "redaction_report" / "vectors.json"
@@ -430,6 +431,10 @@ DRIVEN = (
         "tine-cli-lineage-1",
     ),  # 0.59
     (("lineage", "check", "sha256:" + "e" * 64, "--repo", "repo", "--json"), "tine-cli-lineage-1"),
+    (
+        ("lineage", "resume-check", EVOLVE_FIXTURE, "--from", "dgm", "--repo", "repo", "--json"),
+        "tine-cli-lineage-1",
+    ),  # 0.98
     (
         ("integrity", "check", "run:sha256:" + "a" * 64, "--repo", "repo", "--json"),
         "tine-cli-integrity-1",

@@ -10,6 +10,8 @@ from typing import Any
 
 from opentine._schema_defs import BOOL, INT, STR, closed, doc, opt, strs
 from opentine._schema_defs_lineage_diff import SCHEMAS as DIFF_SCHEMAS
+from opentine._schema_defs_lineage_evolve import OUTPUTS as _EVOLVE
+from opentine._schema_defs_lineage_evolve import SCHEMAS as _EVOLVE_SCHEMAS
 
 _HEX = {"type": "string", "pattern": "^[0-9a-f]{64}$"}
 _SHA = {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
@@ -142,13 +144,31 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "and the cascade stages) and any `advisory:selection.rule-changed`; `bisect` (0.92) "
         "names the first variant on the path from GOOD to BAD whose metric fell below GOOD's "
         "by more than `tolerance`, and is not `ok` (exit 1) when a record or eval on the "
-        "path is missing.",
-        {"oneOf": [_RECORD, _CHECK, _GRAPH, _WHY, _ARCHIVE, _INDEX, _SELECT, _BISECT]}),
+        "path is missing. `import`, `snapshot` and `resume-check` (0.98, experimental) read "
+        "an optimizer checkpoint through an adapter: `import` names the variant and selection "
+        "records it signed for every program, accepted and rejected; `snapshot` names the "
+        "signed `opentine.lineage.checkpoint` record; `resume-check` is `ok` (exit 0) only "
+        "when the recomputed program DB equals its one trusted signed snapshot, and lists "
+        "each `resume.*` difference otherwise.",
+        {"oneOf": [_RECORD, _CHECK, _GRAPH, _WHY, _ARCHIVE, _INDEX, _SELECT, _BISECT, *_EVOLVE]}),
 }  # fmt: skip
 SCHEMAS.update(DIFF_SCHEMAS)  # 0.88: tine lineage diff
+SCHEMAS.update(_EVOLVE_SCHEMAS)  # 0.98: program DB and checkpoint claim
 COMMAND_SCHEMAS: dict[str, str] = {
     f"lineage {name}": "tine-cli-lineage-1"
-    for name in ("record", "check", "graph", "why", "archive", "index", "select", "bisect")
+    for name in (
+        "record",
+        "check",
+        "graph",
+        "why",
+        "archive",
+        "index",
+        "select",
+        "bisect",
+        "import",
+        "snapshot",
+        "resume-check",
+    )
 }
 COMMAND_SCHEMAS["lineage diff"] = "tine-cli-lineage-diff-1"
 

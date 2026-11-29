@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-lineage-checkpoint-1.schema.json",
+  "title": "opentine.lineage.checkpoint claim",
+  "description": "The claim of an attestation signing an optimizer program DB at a checkpoint (0.98): the optimizer run, the DB and the sha256 of its JCS. Only a pinned runner key that is not an optimizer key is trusted to sign it; `tine lineage resume-check` refuses a checkpoint that differs from it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "run",
+    "db_sha256",
+    "db"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.lineage.checkpoint"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^run:sha256:[0-9a-f]{64}$"
+    },
+    "db_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "db": {
+      "$ref": "opentine-program-db-1.schema.json"
+    }
+  }
+}

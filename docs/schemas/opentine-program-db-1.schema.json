@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-program-db-1.schema.json",
+  "title": "Normalized optimizer program DB",
+  "description": "What an optimizer adapter (0.98, experimental) yields from a framework checkpoint: every program with its code digest, parent program ids, generation, island, numeric scores as exact decimal text, and whether the framework kept it (`accepted`) or dropped it (`rejected`, with its reason). Programs sort by id; `framework_version` names the checkpoint layout the adapter pins.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "framework",
+    "framework_version",
+    "checkpoint",
+    "programs"
+  ],
+  "properties": {
+    "framework": {
+      "type": "string"
+    },
+    "framework_version": {
+      "type": "string"
+    },
+    "checkpoint": {
+      "type": "string"
+    },
+    "programs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code_sha256",
+          "parents",
+          "generation",
+          "island",
+          "scores",
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "parents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "island": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
