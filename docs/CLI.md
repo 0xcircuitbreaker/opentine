@@ -512,6 +512,7 @@ tine witness serve --key KEY... --name NAME --log-vkey V... [--listen HOST:PORT]
 tine witness submit CHECKPOINT --url URL... [--tiles DIR] [--out FILE] [--json]
 tine witness doctor --key KEY... --name NAME --log-vkey V... [--state DIR] [--registry FILE]
                     [--url URL] [--json]
+tine witness feed SNAPSHOT --key KEY --name NAME [--tier recomputed|attested] [--json]
 tine verify TARGET --offline --witnesses N-of-M --witness-vkey V... [--log-vkey V...]
 tine verify TARGET --offline --witnesses REGISTRY.json
 tine bundle create FILE REF... --transparency
@@ -2845,3 +2846,26 @@ Any other path keeps the single JSON document.
 `--dataset` takes `training=FILE` or `eval=FILE`, a signed dataset version
 attestation. Without `--out` the document goes to stdout; `--json` (with
 `--out`) prints `tine-cli-bom/1`. See docs/AIBOM.md.
+
+## Verified-results feed: `tine feed` (0.99)
+
+```
+tine feed publish ATTESTATION... [--list | --private] [--repo PATH] [--json]
+tine feed show [--out FILE] [--repo PATH]
+tine feed cosign CHECKPOINT... [--repo PATH] [--json]
+tine feed push URL [--token-env ENV] [--repo PATH] [--json]
+tine feed subscribe SOURCE... [--log-vkey V]... [--witness-vkey V]... [--witnesses N] [--json]
+tine feed status [--repo PATH] [--json]
+tine feed hub [--query TEXT] [--write FILE] [--repo PATH] [--json]
+tine feed report VERDICT --reason TEXT [--repo PATH] [--json]
+tine feed export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] [--json]
+```
+
+A feed is an append-only list of existing signed attestations on the existing
+transparency log; `tine witness feed` cosigns its checkpoint (tier
+`recomputed` re-verifies every entry, `attested` checks the log only) and
+`subscribe` refuses a fork, rollback or truncation and counts each verdict and
+witness under the subscriber's own trust bundle. Exit 4 on a refused source or
+a rejected verdict; an offline source is reported and blocks nothing. See
+[FEED.md](FEED.md).
+

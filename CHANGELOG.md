@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — Verified-results feed and hub
+
+- Verified-results feed: `tine feed publish` appends existing Ed25519-signed
+  attestations (signer bound to the signing key, no duplicates) to a feed on
+  the existing transparency log and holds them under the never-released
+  `feed:` prefix; `tine feed show` writes the snapshot subscribers read and
+  `tine feed cosign` merges witness cosignatures. No new object kind, format
+  or `tine verify` code (docs/FEED.md, docs/FREEZE.md).
+- Witness federation: `tine witness feed` cosigns a feed checkpoint at the
+  `recomputed` tier (every entry re-verified under the witness's own trust
+  bundle, fail closed) or the `attested` tier (log only), refusing forks and
+  rollbacks. `tine feed subscribe` checks each source on its own (an offline
+  source blocks nothing), refuses forks, rollbacks, truncation and repeated
+  entries, and counts verdicts (pinned `verdict`/`scorer` keys) and witnesses
+  (pinned `auditor` keys, each counted once, optimizer keys never) under the
+  subscriber's own trust list; `--witnesses N` sets the quorum.
+- `tine serve` stores and serves a tenant's feed (`PUT|GET .../feed`, `tine
+  feed push`), checking uploads as a subscriber would and logging each
+  accepted upload in its audit and transparency logs.
+- Hub: `tine feed hub` indexes only opted-in (`publish --list`) feeds'
+  federated verdicts, rebuilt byte-identically from feed state; `tine feed
+  report` delists a verdict. Feeds are private by default.
+- `tine feed export --format hf-eval-results|eee` writes federated verdicts as
+  Hugging Face `.eval_results` / Every Eval Ever style rows linking to the
+  feed entry and an optional bundle URL (field names assumed;
+  docs/EXPORTS.md).
+
 ## 0.98.0 — Optimizer adapters (2026-11-29)
 
 - Run ids carry a random nonce, so two runs made within one coarse clock tick
