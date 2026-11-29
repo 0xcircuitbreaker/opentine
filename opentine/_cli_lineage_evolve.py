@@ -33,8 +33,9 @@ def add_evolve_parsers(actions: argparse._SubParsersAction) -> None:
         parser.add_argument("--repo", default=".", metavar="PATH", help="v3 repository")
         parser.add_argument("--dir", metavar="DIR", help="Lineage folder (REPO/.tine/lineage)")
         parser.add_argument("--json", action="store_true", help="Machine-readable output")
-    for parser in (imp, snap):
+    for parser in (imp, snap, check):
         parser.add_argument("--run", required=True, metavar="RUN", help="The optimizer run")
+    for parser in (imp, snap):
         parser.add_argument("--key", metavar="KEY", help="Ed25519 private key that signs")
         parser.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
     imp.add_argument("--loop", metavar="LOOP", help="The loop id")
@@ -64,7 +65,7 @@ def body(args: argparse.Namespace) -> dict:
     if args.lineage_command == "resume-check":
         from opentine._evolve_snapshot import resume_check
 
-        return resume_check(db, _folder(args), repo)
+        return resume_check(db, _folder(args), repo, args.run)
     if args.lineage_command == "snapshot":
         from opentine._evolve_snapshot import sign
 

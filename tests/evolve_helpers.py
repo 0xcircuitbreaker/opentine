@@ -84,6 +84,8 @@ def tine(capsys, *argv: str) -> tuple[int, dict]:
 
 
 def lineage(capsys, verb: str, name: str, archive: Path, *extra: str) -> tuple[int, dict]:
+    if verb == "resume-check" and "--run" not in extra:
+        extra = (*extra, "--run", RUN)
     return tine(capsys, "lineage", verb, str(archive), "--from", name, "--repo", "r", "--json",
                 *extra)  # fmt: skip
 

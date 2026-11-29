@@ -42,10 +42,13 @@ def _refuse_optimizer(key: Any, repo_path: Path | None) -> None:
                             "selection records of an import")  # fmt: skip
 
 
-def _against_snapshot(db: dict[str, Any], folder: Path, repo_path: Path | None) -> str | None:
+def _against_snapshot(db: dict[str, Any], folder: Path, repo_path: Path | None,
+                     run: str) -> str | None:  # fmt: skip
     from opentine._evolve_snapshot import compare, snapshots
 
-    trusted, _ = snapshots(folder, repo_path, db["framework"], db["checkpoint"])
+    trusted, _, other = snapshots(folder, repo_path, db["framework"], db["checkpoint"], run)
+    if other and not trusted:
+        raise ImportRefused(f"{db['checkpoint']} has a signed snapshot of another run: {other[0]}")
     if not trusted:
         return None
     if len(trusted) > 1:
@@ -74,7 +77,7 @@ def import_db(key: Any, db: dict[str, Any], *, run: str, folder: Path,
     from opentine._lineage_selection import record as select
 
     _refuse_optimizer(key, repo_path)
-    matched = _against_snapshot(db, Path(folder), repo_path)
+    matched = _against_snapshot(db, Path(folder), repo_path, run)
     ids = variants(db)
     rows = []
     for row in db["programs"]:

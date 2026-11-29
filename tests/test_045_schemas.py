@@ -432,7 +432,8 @@ DRIVEN = (
     ),  # 0.59
     (("lineage", "check", "sha256:" + "e" * 64, "--repo", "repo", "--json"), "tine-cli-lineage-1"),
     (
-        ("lineage", "resume-check", EVOLVE_FIXTURE, "--from", "dgm", "--repo", "repo", "--json"),
+        ("lineage", "resume-check", EVOLVE_FIXTURE, "--from", "dgm")
+        + ("--run", "run:sha256:" + "a" * 64, "--repo", "repo", "--json"),
         "tine-cli-lineage-1",
     ),  # 0.98
     (

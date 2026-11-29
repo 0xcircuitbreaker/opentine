@@ -9,7 +9,7 @@ the ``opentine.lineage.checkpoint`` claim convention (docs/LINEAGE.md)::
     {"convention": "opentine.lineage.checkpoint", "run": "run:sha256:HEX",
      "db_sha256": HEX, "db": {opentine-program-db/1}}
 
-filed as ``LINEAGE_FOLDER/checkpoints/DB_SHA256.json``. The signer must be a
+filed as ``LINEAGE_FOLDER/checkpoints/DB_SHA256-RUNHEX.json``. The signer must be a
 key the owner-pinned trust bundle names as ``runner`` and never as
 ``optimizer`` (:func:`opentine._key_roles_pin.granting`); the signer field must
 be the key that signed. ``resume-check`` recomputes the DB from the archive and
@@ -67,17 +67,24 @@ def sign(key: Any, db: dict[str, Any], *, run: str, folder: Path, repo_path: Pat
     payload = {"claim": claim, "evidence_ids": [], "signer": who, "target_id": run}
     doc = {**payload, "signature": sign_attestation(payload, key, algorithm="ed25519",
                                                      signed_at=at or _now())}  # fmt: skip
-    path = Path(folder) / FOLDER / f"{digest}.json"
+    path = Path(folder) / FOLDER / record_name(digest, run)
     path.parent.mkdir(parents=True, exist_ok=True)
-    if not path.is_file():
+    # Keep a trusted record already there; replace anything else (a planted or
+    # damaged file must not be reported as this signature).
+    if not (path.is_file() and _opened(path, keys)[1:] == (run, "")):
         path.write_bytes((json.dumps(doc, indent=2, sort_keys=True) + "\n").encode("utf-8"))
     return {"ok": True, "snapshot": digest, "record": path.as_posix(), "signer": who,
             "framework": db["framework"], "checkpoint": db["checkpoint"],
             "programs": len(db["programs"])}  # fmt: skip
 
 
-def _opened(path: Path, keys: set[str]) -> tuple[dict[str, Any] | None, str]:
-    """``(db, "")`` for a trusted snapshot file, else ``(db or None, why not)``."""
+def record_name(digest: str, run: str) -> str:
+    """The file a snapshot of DB *digest* for *run* is filed under."""
+    return f"{digest}-{run[len('run:sha256:') :]}.json"
+
+
+def _opened(path: Path, keys: set[str]) -> tuple[dict[str, Any] | None, str, str]:
+    """``(db, run, "")`` for a trusted snapshot file, else ``(db or None, run, why not)``."""
     from opentine._signing_pins import used_key_fingerprint
 
     try:
@@ -85,38 +92,45 @@ def _opened(path: Path, keys: set[str]) -> tuple[dict[str, Any] | None, str]:
         claim = doc["claim"]
         db = check(claim["db"])
     except (OSError, ValueError, KeyError, TypeError, RecursionError, UnicodeDecodeError):
-        return None, "unreadable or malformed"
+        return None, "", "unreadable or malformed"
     if not (isinstance(claim, dict) and set(claim) == {"convention", "run", "db_sha256", "db"}
             and claim["convention"] == CONVENTION and isinstance(claim["run"], str)
             and RUN_RE.fullmatch(claim["run"]) and isinstance(claim["db_sha256"], str)
             and HEX_RE.fullmatch(claim["db_sha256"])):  # fmt: skip
-        return db, "not an opentine.lineage.checkpoint claim"
-    if claim["db_sha256"] != db_sha256(db) or path.name != f"{claim['db_sha256']}.json":
-        return db, "its digest does not match its DB or its file name"
+        return db, "", "not an opentine.lineage.checkpoint claim"
+    if claim["db_sha256"] != db_sha256(db) or path.name != record_name(claim["db_sha256"],
+                                                                        claim["run"]):  # fmt: skip
+        return db, "", "its digest does not match its DB or its file name"
     if not signed(doc) or used_key_fingerprint(doc["signature"]) != doc.get("signer"):
-        return db, "the signature does not verify under the key the signer field names"
+        return db, "", "the signature does not verify under the key the signer field names"
     if doc["signer"] not in keys:
-        return db, f"signer {doc['signer']} is not a pinned non-optimizer {ROLE} key"
-    return db, ""
+        return db, "", f"signer {doc['signer']} is not a pinned non-optimizer {ROLE} key"
+    return db, claim["run"], ""
 
 
-def snapshots(folder: Path, repo_path: Path | None, framework: str,
-              checkpoint: str) -> tuple[list[dict[str, Any]], list[str]]:  # fmt: skip
-    """``(trusted DBs, problems)`` of the snapshots naming *framework* at *checkpoint*."""
+def snapshots(folder: Path, repo_path: Path | None, framework: str, checkpoint: str,
+              run: str) -> tuple[list[dict[str, Any]], list[str], list[str]]:  # fmt: skip
+    """``(trusted DBs, problems, other runs)`` of the snapshots of *framework* at *checkpoint*.
+
+    A trusted snapshot signed for another run is never a match for *run*: a
+    checkpoint of one run may not resume or be imported as another.
+    """
     from opentine._key_roles_pin import granting
 
     keys, _ = granting(_store(repo_path), ROLE)
-    trusted, problems = [], []
+    trusted, problems, others = [], [], []
     where = Path(folder) / FOLDER
     for path in sorted(where.glob("*.json")) if where.is_dir() else []:
-        db, why = _opened(path, keys)
+        db, signed_run, why = _opened(path, keys)
         if db is not None and (db["framework"], db["checkpoint"]) != (framework, checkpoint):
             continue
-        if why:
+        if not why and signed_run != run:
+            others.append(f"{path.name}: signed for {signed_run}")
+        elif why:
             problems.append(f"{path.name}: {why}")
         else:
             trusted.append(db)
-    return trusted, problems
+    return trusted, problems, others
 
 
 def compare(signed_db: dict[str, Any], now: dict[str, Any]) -> list[dict[str, str]]:
@@ -139,15 +153,18 @@ def compare(signed_db: dict[str, Any], now: dict[str, Any]) -> list[dict[str, st
     return found
 
 
-def resume_check(db: dict[str, Any], folder: Path, repo_path: Path | None) -> dict[str, Any]:
-    """Whether the checkpoint *db* may resume: exactly its trusted signed snapshot."""
-    trusted, problems = snapshots(folder, repo_path, db["framework"], db["checkpoint"])
+def resume_check(db: dict[str, Any], folder: Path, repo_path: Path | None,
+                 run: str) -> dict[str, Any]:  # fmt: skip
+    """Whether the checkpoint *db* of *run* may resume: exactly its trusted signed snapshot."""
+    if not RUN_RE.fullmatch(run):
+        raise SnapshotError("--run must be a run:sha256: oid (the optimizer run)")
+    trusted, problems, _ = snapshots(folder, repo_path, db["framework"], db["checkpoint"], run)
     findings = [{"code": "resume.snapshot-untrusted", "program": "", "detail": p}
                 for p in problems]  # fmt: skip
     if not trusted:
         findings.append({"code": "resume.snapshot-missing", "program": "",
                          "detail": f"no trusted snapshot of {db['framework']} at "
-                                   f"{db['checkpoint']}"})  # fmt: skip
+                                   f"{db['checkpoint']} for {run}"})  # fmt: skip
     elif len(trusted) > 1:
         findings.append(
             {

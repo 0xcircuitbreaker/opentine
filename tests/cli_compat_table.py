@@ -9836,9 +9836,9 @@ ROWS: tuple[tuple, ...] = (
         },
     ),  # 0.98  # fmt: skip
     (
-        "plain:lineage resume-check C --from dgm --dir D --json",
+        "plain:lineage resume-check C --from dgm --run R --dir D --json",
         "plain",
-        ["lineage", "resume-check", "C", "--from", "dgm", "--dir", "D", "--json"],
+        ["lineage", "resume-check", "C", "--from", "dgm", "--run", "R", "--dir", "D", "--json"],
         "opentine._cli_lineage:cmd_lineage",
         False,
         {
@@ -9846,6 +9846,7 @@ ROWS: tuple[tuple, ...] = (
             "lineage_command": "resume-check",
             "archive": "C",
             "adapter": "dgm",
+            "run": "R",
             "dir": "D",
             "json": True,
         },

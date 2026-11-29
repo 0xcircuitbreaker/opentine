@@ -317,7 +317,7 @@ commands read such a checkpoint through an adapter:
 ```
 tine lineage import CHECKPOINT --from NAME --run RUN --key KEY [--loop LOOP]
 tine lineage snapshot CHECKPOINT --from NAME --run RUN --key KEY
-tine lineage resume-check CHECKPOINT --from NAME
+tine lineage resume-check CHECKPOINT --from NAME --run RUN
 ```
 
 CHECKPOINT is a directory, a zip file or a tar file (optionally gzip). It is
@@ -358,12 +358,14 @@ records). Re-importing the same checkpoint adds nothing.
 
 **Snapshot.** `snapshot` signs the normalized DB as an attestation whose claim
 follows `opentine.lineage.checkpoint` (`docs/schemas`), filed as
-`LINEAGE_FOLDER/checkpoints/DB_SHA256.json`. Only a key the owner-pinned trust
+`LINEAGE_FOLDER/checkpoints/DB_SHA256-RUNHEX.json` (RUNHEX: the run oid hex). Only a key the owner-pinned trust
 bundle names as `runner`, and not also as `optimizer`, may sign it; unpinned
 roles grant nothing.
 
 **Resume check.** `resume-check` recomputes the DB and exits 0 only when it
-equals the one trusted snapshot of the same framework and checkpoint. A
+equals the one trusted snapshot of the same framework, checkpoint and run
+(`--run`; a snapshot signed for another run is untrusted here, and an import
+under another run of a checkpoint only another run signed is refused). A
 snapshot is trusted when its signature verifies under the key its signer field
 names and that key is a pinned non-optimizer runner. Otherwise it exits 1 with
 command-level findings: `resume.program-added`, `resume.program-removed`,

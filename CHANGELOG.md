@@ -19,7 +19,7 @@
 - `tine lineage resume-check` recomputes the program DB and exits 1 on any
   added, removed or altered program (code, parents, generation, island,
   scores, status) and, failing closed, on a missing, untrusted or ambiguous
-  snapshot. An import that contradicts a trusted snapshot writes nothing.
+  snapshot; a snapshot counts only for the run it was signed for (`--run`). An import that contradicts a trusted snapshot writes nothing.
 - Plugins: a fifth kind, `lineage` (entry-point group
   `opentine.lineage_adapters`, `parse(members) -> program DB`), loads only
   through the existing allow-list; its output is checked like a built-in's.
