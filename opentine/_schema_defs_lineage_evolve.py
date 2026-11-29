@@ -4,7 +4,7 @@ behind them (0.98, experimental).
 CLI outputs and claim conventions, not object kinds: a program DB
 (``opentine-program-db/1``) is what an optimizer adapter yields, and a
 checkpoint snapshot is an existing attestation whose claim follows
-``opentine.lineage.checkpoint`` (docs/LINEAGE.md).
+``opentine.lineage.snapshot`` (docs/LINEAGE.md).
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ PROGRAM_DB = closed(["framework", "framework_version", "checkpoint", "programs"]
     "framework": STR, "framework_version": STR, "checkpoint": STR,
     "programs": {"type": "array", "minItems": 1, "items": _PROGRAM}})  # fmt: skip
 _CHECKPOINT = closed(["convention", "run", "db_sha256", "db"], {
-    "convention": {"const": "opentine.lineage.checkpoint"},
+    "convention": {"const": "opentine.lineage.snapshot"},
     "run": {"type": "string", "pattern": "^run:sha256:[0-9a-f]{64}$"},
     "db_sha256": _HEX, "db": {"$ref": "opentine-program-db-1.schema.json"}})  # fmt: skip
 _CODES = (
@@ -74,8 +74,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "scores as exact decimal text, and whether the framework kept it (`accepted`) or "
         "dropped it (`rejected`, with its reason). Programs sort by id; `framework_version` "
         "names the checkpoint layout the adapter pins.", PROGRAM_DB),
-    "opentine-lineage-checkpoint-1": doc("opentine-lineage-checkpoint-1",
-        "opentine.lineage.checkpoint claim",
+    "opentine-lineage-snapshot-1": doc("opentine-lineage-snapshot-1",
+        "opentine.lineage.snapshot claim",
         "The claim of an attestation signing an optimizer program DB at a checkpoint (0.98): "
         "the optimizer run, the DB and the sha256 of its JCS. Only a pinned runner key that is "
         "not an optimizer key is trusted to sign it; `tine lineage resume-check` refuses a "

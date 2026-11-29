@@ -1,15 +1,12 @@
-"""``tine lineage record|check|graph|why|archive|index|diff|select|bisect``: lineage (0.58).
+"""``tine lineage record|check|graph|why|archive|index|diff|select|bisect|import``: lineage (0.58).
 
 ``lineage record --run RUN --key KEY --code-tree D ...`` signs an attestation
 whose claim follows ``opentine.lineage.variant`` and files it, with the evals
 and promotion decision it cites, in the lineage folder (:mod:`opentine._lineage`).
 ``lineage check VARIANT`` walks the variant's ancestry over that folder alone
 and exits 1 on any ``lineage.*`` finding (:mod:`opentine._lineage_check`).
-``graph``, ``why``, ``archive`` and ``index`` read the derived, rebuildable
-index over the same folder (:mod:`opentine._cli_lineage_graph`); ``why`` exits 1
-when the check refuses the variant. ``diff`` (0.88) is :mod:`opentine._cli_lineage_diff`;
-``select`` and ``bisect`` (0.92), ``import``, ``snapshot`` and ``resume-check``
-(0.98) go through :mod:`opentine._cli_lineage_select`.
+``graph``/``why``/``archive``/``index`` read the derived index; ``diff`` (0.88), ``select``,
+``bisect`` (0.92), ``import``/``checkpoint``/``snapshot``/``resume-check`` (0.98): own modules.
 """
 
 from __future__ import annotations
@@ -27,7 +24,7 @@ from opentine._cli_exports import add_exports_parser
 from opentine._cli_issue import COMMANDS as ISSUE_COMMANDS
 from opentine._cli_issue import add_issue_parsers
 from opentine._cli_lineage_diff import add_diff_parser, cmd_diff
-from opentine._cli_lineage_select import COMMANDS as SELECT_COMMANDS
+from opentine._cli_lineage_import import VERBS, add_import_parsers, cmd_import
 from opentine._cli_lineage_select import add_select_parsers
 from opentine._cli_trends import add_trends_parser, cmd_trends
 from opentine._lineage import MAX_BYTES, MAX_FILES
@@ -75,8 +72,16 @@ def add_lineage_parser(subparsers: argparse._SubParsersAction) -> None:
     check.add_argument("variant", help="The variant id (sha256:HEX)")
     record.add_argument("--run", required=True, metavar="RUN", help="The mutation run")
     record.add_argument("--key", metavar="KEY", help="Ed25519 private key that signs")
-    for name in ("code-tree", "prompt", "config", "weights", "skill", "selector-artifact",
-                 "meta-prompt", "reward-fn"):  # 0.92: meta-level slots  # fmt: skip
+    for name in (
+        "code-tree",
+        "prompt",
+        "config",
+        "weights",
+        "skill",
+        "selector-artifact",
+        "meta-prompt",
+        "reward-fn",
+    ):  # 0.92: meta-level slots
         record.add_argument(f"--{name}", metavar="DIGEST", help=f"The variant's {name} sha256:")
     record.add_argument("--parent", action="append", default=[], metavar="VARIANT",
                         help="A parent variant id; repeatable")  # fmt: skip
@@ -100,6 +105,7 @@ def add_lineage_parser(subparsers: argparse._SubParsersAction) -> None:
     index.add_argument("--rebuild", action="store_true", help="Delete and rebuild the index")
     add_diff_parser(actions)  # 0.88: tine lineage diff
     add_select_parsers(actions)  # 0.92: tine lineage select|bisect
+    add_import_parsers(actions)  # 0.98: tine lineage import|checkpoint|resume-check
     add_trends_parser(subparsers)  # 0.72: tine trends, over the same lineage folder
     add_bom_parser(subparsers)  # 0.78: tine bom export, of one lineage node
     add_issue_parsers(subparsers)  # 0.94: tine issue, tine feedback
@@ -159,7 +165,7 @@ def _row(args: argparse.Namespace) -> dict:
 
     if args.lineage_command == "record":
         return _record(args)
-    if args.lineage_command in SELECT_COMMANDS:
+    if args.lineage_command in ("select", "bisect"):
         from opentine._cli_lineage_select import body as selection
 
         return selection(args)
@@ -192,7 +198,7 @@ def _print(args: argparse.Namespace, row: dict) -> None:
         from opentine._lineage_index import dot
 
         sys.stdout.write(dot(row))
-    elif command in SELECT_COMMANDS:
+    elif command in ("select", "bisect"):
         from opentine._cli_lineage_select import text as selection
 
         console.print(_terminal(selection(row)), markup=False)
@@ -216,8 +222,8 @@ def cmd_lineage(args: argparse.Namespace) -> None:
     from opentine._key_store import PassphraseUnavailable
     from opentine._signing_keys import SignatureError
 
-    if args.lineage_command == "diff":
-        return cmd_diff(args)
+    if args.lineage_command in ("diff", *VERBS):
+        return cmd_diff(args) if args.lineage_command == "diff" else cmd_import(args)
     try:
         row = _row(args)
     except (PassphraseUnavailable, SignatureError, OSError, ValueError, KeyError) as exc:

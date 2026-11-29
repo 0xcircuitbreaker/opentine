@@ -4,9 +4,9 @@ An optimizer keeps its program DB (programs, parents, islands, scores) in files
 a candidate with filesystem access can rewrite before the framework resumes.
 ``tine lineage snapshot`` signs the normalized DB (:mod:`opentine._evolve_db`)
 at a checkpoint as an existing ``attestation`` (tine-attest/2, Ed25519) under
-the ``opentine.lineage.checkpoint`` claim convention (docs/LINEAGE.md)::
+the ``opentine.lineage.snapshot`` claim convention (docs/LINEAGE.md)::
 
-    {"convention": "opentine.lineage.checkpoint", "run": "run:sha256:HEX",
+    {"convention": "opentine.lineage.snapshot", "run": "run:sha256:HEX",
      "db_sha256": HEX, "db": {opentine-program-db/1}}
 
 filed as ``LINEAGE_FOLDER/checkpoints/DB_SHA256-RUNHEX.json``. The signer must be a
@@ -27,7 +27,7 @@ from typing import Any
 from opentine._evolve_db import check, db_sha256
 from opentine._lineage import HEX_RE, RUN_RE, loads, signed
 
-CONVENTION = "opentine.lineage.checkpoint"
+CONVENTION = "opentine.lineage.snapshot"
 ROLE = "runner"
 FOLDER = "checkpoints"
 _FIELDS = (("code_sha256", "code"), ("parents", "parent"), ("generation", "generation"),
@@ -97,7 +97,7 @@ def _opened(path: Path, keys: set[str]) -> tuple[dict[str, Any] | None, str, str
             and claim["convention"] == CONVENTION and isinstance(claim["run"], str)
             and RUN_RE.fullmatch(claim["run"]) and isinstance(claim["db_sha256"], str)
             and HEX_RE.fullmatch(claim["db_sha256"])):  # fmt: skip
-        return db, "", "not an opentine.lineage.checkpoint claim"
+        return db, "", "not an opentine.lineage.snapshot claim"
     if claim["db_sha256"] != db_sha256(db) or path.name != record_name(claim["db_sha256"],
                                                                         claim["run"]):  # fmt: skip
         return db, "", "its digest does not match its DB or its file name"

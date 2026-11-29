@@ -13,3 +13,4 @@ petri/                                                                       0xc
 harness_ab/                                                                  0xcircuitbreaker
 sandbox_violations/                                                          0xcircuitbreaker
 evolve/                                                                      0xcircuitbreaker
+optimizers/                                                                  0xcircuitbreaker

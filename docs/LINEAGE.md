@@ -357,7 +357,7 @@ the DB's. A pinned optimizer key may not import (it would sign the selection
 records). Re-importing the same checkpoint adds nothing.
 
 **Snapshot.** `snapshot` signs the normalized DB as an attestation whose claim
-follows `opentine.lineage.checkpoint` (`docs/schemas`), filed as
+follows `opentine.lineage.snapshot` (`docs/schemas`), filed as
 `LINEAGE_FOLDER/checkpoints/DB_SHA256-RUNHEX.json` (RUNHEX: the run oid hex). Only a key the owner-pinned trust
 bundle names as `runner`, and not also as `optimizer`, may sign it; unpinned
 roles grant nothing.
@@ -376,6 +376,23 @@ including a deleted one), `resume.snapshot-untrusted` (any record for this
 checkpoint that does not verify or is signed by another key) and
 `resume.snapshot-ambiguous`. An import of a checkpoint that a trusted snapshot
 covers must match it exactly, or nothing is written.
+## Optimizer imports and checkpoints (0.98, experimental)
+
+The same commands take run-directory adapters as well as the archive
+adapters above; `--from` picks the family, `snapshot` is for archives and
+`checkpoint` for run directories.
+
+
+`tine lineage import --from gepa|dspy RUN_DIR --run RUN --key KEY` records an
+optimizer run as variant records and one selection record. Its rejects go in
+the selection record too, and proposals the framework kept no text for become
+`rejects_segment`. A held `opentine.lineage.import` attestation binds the
+state files, the candidates and the scores the optimizer reported. `tine
+lineage checkpoint` signs a chain of snapshots of the saved state, and `tine
+lineage resume-check` refuses an altered one before the optimizer resumes.
+Imported scores are not signed evals, so `lineage check` reports
+`lineage.evidence-missing` on a derived variant until one is recorded. See
+[OPTIMIZER-ADAPTERS.md](OPTIMIZER-ADAPTERS.md).
 
 ## Not yet
 

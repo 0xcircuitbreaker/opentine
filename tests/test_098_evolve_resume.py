@@ -111,7 +111,7 @@ def _forge(private, db: dict, folder) -> None:
     from opentine._promote import _who
     from opentine.attest_signing import sign_attestation
 
-    claim = {"convention": "opentine.lineage.checkpoint", "run": "run:sha256:" + "ab" * 32,
+    claim = {"convention": "opentine.lineage.snapshot", "run": "run:sha256:" + "ab" * 32,
              "db_sha256": db_sha256(db), "db": db}  # fmt: skip
     payload = {"claim": claim, "evidence_ids": [], "signer": _who(private),
                "target_id": claim["run"]}  # fmt: skip

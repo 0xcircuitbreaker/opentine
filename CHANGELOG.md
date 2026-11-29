@@ -14,15 +14,45 @@
   paths, links, devices, duplicate members, repeated JSON keys and NaN scores
   are refused, with member and byte caps.
 - `tine lineage snapshot` signs a content-addressed snapshot of the program DB
-  (claim convention `opentine.lineage.checkpoint`); only a pinned runner key
+  (claim convention `opentine.lineage.snapshot`); only a pinned runner key
   that is not an optimizer key may sign it.
 - `tine lineage resume-check` recomputes the program DB and exits 1 on any
   added, removed or altered program (code, parents, generation, island,
   scores, status) and, failing closed, on a missing, untrusted or ambiguous
-  snapshot; a snapshot counts only for the run it was signed for (`--run`). An import that contradicts a trusted snapshot writes nothing.
-- Plugins: a fifth kind, `lineage` (entry-point group
-  `opentine.lineage_adapters`, `parse(members) -> program DB`), loads only
-  through the existing allow-list; its output is checked like a built-in's.
+  snapshot; a snapshot counts only for the run it was signed for (`--run`).
+  An import that contradicts a trusted snapshot writes nothing.
+- Plugins: two new kinds, both loaded only through the existing allow-list.
+  `lineage` (entry-point group `opentine.lineage_adapters`,
+  `parse(members) -> program DB`) reads archives, and its output is checked
+  like a built-in's; `optimizer` (below) reads run directories.
+- One command set serves both adapter families: `tine lineage import` and
+  `resume-check` take `--from` any adapter, `snapshot` signs an archive's
+  program DB and `checkpoint` signs a run directory's state chain. Options of
+  one family given to the other are a usage error.
+- Prompt-optimizer adapters (experimental): `tine lineage import --from
+  gepa|dspy RUN_DIR --run RUN --key KEY` maps a GEPA run directory
+  (`candidates.json`, `run_log.json`; written against gepa 0.1.4) or a DSPy
+  one (a `dspy.GEPA` log directory, or MIPROv2's `evaluated_programs/` plus a
+  `trial_logs.json` dump; written against dspy 3.5.0) to lineage variant
+  records and one RSI-11 selection record. Rejected candidates are recorded
+  with their reason and stage, and proposals the framework kept no text for
+  become `rejects_segment`. A held `opentine.lineage.import` attestation binds
+  the state files, candidates, parents and optimizer-reported scores. No
+  pickle is ever loaded. Importing the same state again is a no-op
+  (`duplicate: true`); other state under an imported run, or the same state
+  under another run, is refused.
+- Signed resume: `tine lineage checkpoint` signs and holds a chain of
+  snapshots of an optimizer's saved state (the state file, the candidate pool
+  and the score log, by sha256). `tine lineage resume-check` compares the run
+  directory with the newest snapshot before the framework resumes, and exits 1
+  on an edited score, a swapped candidate, a deleted or added file, another
+  run's directory, a rollback, a fork or another signer. It also fails closed
+  with no checkpoint. When a run has checkpoints, the import applies the same
+  check.
+- Adapters share one small interface (`opentine/_optimizer_adapters.py`). A
+  third-party adapter is an `opentine.optimizers` entry point, loaded only
+  after `tine plugins allow optimizer NAME`. The tests use committed,
+  hand-made fixtures only. See docs/OPTIMIZER-ADAPTERS.md.
 
 ## 0.97.0 — Mixed replay (2026-11-29)
 

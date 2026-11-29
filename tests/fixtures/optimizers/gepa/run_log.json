@@ -1,0 +1,138 @@
+[
+  {
+    "i": 0,
+    "selected_program_candidate": 0,
+    "subsample_ids": [
+      3,
+      7,
+      9
+    ],
+    "subsample_scores": [
+      0.25,
+      0.5,
+      0.25
+    ],
+    "new_subsample_scores": [
+      0.75,
+      0.5,
+      0.5
+    ],
+    "new_program_idx": 1,
+    "new_program_indices": [
+      1
+    ],
+    "evaluated_val_indices": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "i": 1,
+    "selected_program_candidate": 1,
+    "subsample_ids": [
+      1,
+      4,
+      8
+    ],
+    "subsample_scores": [
+      0.75,
+      0.5,
+      0.5
+    ],
+    "new_subsample_scores": [
+      0.5,
+      0.5,
+      0.5
+    ]
+  },
+  {
+    "i": 2,
+    "selected_program_candidate": 0,
+    "subsample_ids": [
+      2,
+      5,
+      6
+    ],
+    "subsample_scores": [
+      0.25,
+      0.25,
+      0.5
+    ],
+    "new_subsample_scores": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "new_program_idx": 2,
+    "new_program_indices": [
+      2
+    ],
+    "evaluated_val_indices": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "i": 3,
+    "invoked_merge": true,
+    "merged": true,
+    "merged_entities": [
+      1,
+      2,
+      0
+    ],
+    "subsample_ids": [
+      0,
+      3,
+      7
+    ],
+    "id1_subsample_scores": [
+      0.75,
+      0.5,
+      0.5
+    ],
+    "id2_subsample_scores": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "new_program_subsample_scores": [
+      1.0,
+      0.75,
+      0.5
+    ],
+    "new_program_idx": 3,
+    "new_program_indices": [
+      3
+    ],
+    "evaluated_val_indices": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  {
+    "i": 4,
+    "selected_program_candidate": 3,
+    "subsample_ids": [
+      2,
+      4,
+      9
+    ],
+    "subsample_scores": [
+      0.75,
+      0.75,
+      0.5
+    ],
+    "new_subsample_scores": [
+      0.75,
+      0.5,
+      0.5
+    ]
+  }
+]

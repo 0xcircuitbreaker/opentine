@@ -5,8 +5,7 @@ candidate considered, accepted and rejected, and the cascade stages that decided
 from a JSON file read through :mod:`opentine._json_shallow`. ``bisect`` names the
 first variant on the path from GOOD to BAD whose metric regressed
 (:mod:`opentine._lineage_bisect`) and exits 1 when a record or eval on the path
-is missing (fail closed). ``import``, ``snapshot`` and ``resume-check`` (0.98)
-are :mod:`opentine._cli_lineage_evolve`.
+is missing (fail closed).
 """
 
 from __future__ import annotations
@@ -14,11 +13,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from opentine._cli_lineage_evolve import COMMANDS as EVOLVE
-from opentine._cli_lineage_evolve import add_evolve_parsers
 from opentine._lineage import MAX_BYTES, MAX_FILES
-
-COMMANDS = ("select", "bisect", *EVOLVE)
 
 
 def add_select_parsers(actions: argparse._SubParsersAction) -> None:
@@ -52,7 +47,6 @@ def add_select_parsers(actions: argparse._SubParsersAction) -> None:
                         help=f"Refuse a lineage folder over N files ({MAX_FILES})")  # fmt: skip
     bisect.add_argument("--max-bytes", type=int, default=MAX_BYTES, metavar="N",
                         help=f"Refuse a lineage folder over N bytes ({MAX_BYTES})")  # fmt: skip
-    add_evolve_parsers(actions)  # 0.98: tine lineage import|snapshot|resume-check
 
 
 def _folder(args: argparse.Namespace) -> Path:
@@ -102,18 +96,10 @@ def _bisect(args: argparse.Namespace) -> dict:
 
 
 def body(args: argparse.Namespace) -> dict:
-    if args.lineage_command in EVOLVE:  # 0.98
-        from opentine._cli_lineage_evolve import body as evolve
-
-        return evolve(args)
     return _select(args) if args.lineage_command == "select" else _bisect(args)
 
 
 def text(row: dict) -> str:
-    if "db_sha256" in row or "snapshot" in row:  # 0.98: import, snapshot, resume-check
-        from opentine._cli_lineage_evolve import text as evolve
-
-        return evolve(row)
     if "selection" in row:
         lines = [f"SELECTED {row['selection']} {row['candidates']} candidates "
                  f"({row['rejected']} rejected) {row['record']}"]  # fmt: skip
@@ -129,4 +115,4 @@ def text(row: dict) -> str:
     return "\n".join(lines)
 
 
-__all__ = ["COMMANDS", "add_select_parsers", "body", "text"]
+__all__ = ["add_select_parsers", "body", "text"]

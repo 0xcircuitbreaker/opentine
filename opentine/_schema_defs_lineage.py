@@ -147,7 +147,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "path is missing. `import`, `snapshot` and `resume-check` (0.98, experimental) read "
         "an optimizer checkpoint through an adapter: `import` names the variant and selection "
         "records it signed for every program, accepted and rejected; `snapshot` names the "
-        "signed `opentine.lineage.checkpoint` record; `resume-check` is `ok` (exit 0) only "
+        "signed `opentine.lineage.snapshot` record; `resume-check` is `ok` (exit 0) only "
         "when the recomputed program DB equals its one trusted signed snapshot, and lists "
         "each `resume.*` difference otherwise.",
         {"oneOf": [_RECORD, _CHECK, _GRAPH, _WHY, _ARCHIVE, _INDEX, _SELECT, _BISECT, *_EVOLVE]}),

@@ -6,6 +6,7 @@ at a checkpoint with a pinned non-optimizer ``runner`` key; ``resume-check``
 recomputes the DB and exits 1 unless it equals its trusted signed snapshot
 (:mod:`opentine._evolve_snapshot`). NAME is a built-in adapter (``openevolve``,
 ``shinka``, ``dgm``) or an allowed ``lineage`` plugin (:mod:`opentine._evolve_adapters`).
+The parsers are :mod:`opentine._cli_lineage_import`.
 """
 
 from __future__ import annotations
@@ -14,31 +15,6 @@ import argparse
 from pathlib import Path
 
 COMMANDS = ("import", "snapshot", "resume-check")
-
-
-def add_evolve_parsers(actions: argparse._SubParsersAction) -> None:
-    imp = actions.add_parser("import", help="Map an optimizer checkpoint to lineage records")
-    snap = actions.add_parser("snapshot", help="Sign an optimizer checkpoint's program DB")
-    check = actions.add_parser("resume-check", help="Refuse an altered optimizer checkpoint")
-    for parser in (imp, snap, check):
-        parser.add_argument("archive", metavar="CHECKPOINT",
-                            help="The checkpoint: a directory, zip or tar")  # fmt: skip
-        parser.add_argument(
-            "--from",
-            dest="adapter",
-            required=True,
-            metavar="NAME",
-            help="openevolve, shinka, dgm, or an allowed lineage plugin",
-        )
-        parser.add_argument("--repo", default=".", metavar="PATH", help="v3 repository")
-        parser.add_argument("--dir", metavar="DIR", help="Lineage folder (REPO/.tine/lineage)")
-        parser.add_argument("--json", action="store_true", help="Machine-readable output")
-    for parser in (imp, snap, check):
-        parser.add_argument("--run", required=True, metavar="RUN", help="The optimizer run")
-    for parser in (imp, snap):
-        parser.add_argument("--key", metavar="KEY", help="Ed25519 private key that signs")
-        parser.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
-    imp.add_argument("--loop", metavar="LOOP", help="The loop id")
 
 
 def _folder(args: argparse.Namespace) -> Path:
@@ -60,7 +36,7 @@ def _key(args: argparse.Namespace):
 def body(args: argparse.Namespace) -> dict:
     from opentine._evolve_adapters import program_db
 
-    db = program_db(args.adapter, Path(args.archive))
+    db = program_db(args.adapter, Path(args.source))
     repo = Path(args.repo)
     if args.lineage_command == "resume-check":
         from opentine._evolve_snapshot import resume_check
@@ -93,4 +69,4 @@ def text(row: dict) -> str:
     return "\n".join(lines)
 
 
-__all__ = ["COMMANDS", "add_evolve_parsers", "body", "text"]
+__all__ = ["COMMANDS", "body", "text"]

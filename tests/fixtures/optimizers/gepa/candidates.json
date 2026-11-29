@@ -1,0 +1,14 @@
+[
+  {
+    "system_prompt": "Answer the question."
+  },
+  {
+    "system_prompt": "Answer the question. Show the arithmetic step by step."
+  },
+  {
+    "system_prompt": "Answer the question. Check units before answering."
+  },
+  {
+    "system_prompt": "Answer the question. Show the arithmetic step by step and check units."
+  }
+]

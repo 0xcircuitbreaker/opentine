@@ -45,7 +45,8 @@
               "signer",
               "scorer",
               "snapshot",
-              "lineage"
+              "lineage",
+              "optimizer"
             ]
           },
           "name": {

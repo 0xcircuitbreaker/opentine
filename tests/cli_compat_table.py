@@ -9808,7 +9808,7 @@ ROWS: tuple[tuple, ...] = (
         {
             "command": "lineage",
             "lineage_command": "import",
-            "archive": "C",
+            "source": "C",
             "adapter": "openevolve",
             "run": "R",
             "key": "k",
@@ -9828,7 +9828,7 @@ ROWS: tuple[tuple, ...] = (
         {
             "command": "lineage",
             "lineage_command": "snapshot",
-            "archive": "C",
+            "source": "C",
             "adapter": "shinka",
             "run": "R",
             "key": "k",
@@ -9844,7 +9844,7 @@ ROWS: tuple[tuple, ...] = (
         {
             "command": "lineage",
             "lineage_command": "resume-check",
-            "archive": "C",
+            "source": "C",
             "adapter": "dgm",
             "run": "R",
             "dir": "D",
@@ -9859,4 +9859,73 @@ ROWS: tuple[tuple, ...] = (
         False,
         {"command": "plugins", "plugins_action": "list", "kind": "lineage", "json": True},
     ),  # 0.98
+    (
+        "plain:plugins list --kind optimizer --json",
+        "plain",
+        ["plugins", "list", "--kind", "optimizer", "--json"],
+        "opentine._cli_extend:cmd_plugins",
+        False,
+        {"command": "plugins", "plugins_action": "list", "kind": "optimizer", "json": True},
+    ),  # 0.98
+    (
+        "plain:lineage import --from gepa D --run R --key k --loop L --json",
+        "plain",
+        ["lineage", "import", "--from", "gepa", "D", "--run", "R", "--key", "k", "--loop", "L"]
+        + ["--json"],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {
+            "command": "lineage",
+            "lineage_command": "import",
+            "adapter": "gepa",
+            "source": "D",
+            "run": "R",
+            "key": "k",
+            "loop": "L",
+            "dir": None,
+            "at": None,
+            "repo": ".",
+            "json": True,
+        },
+    ),  # 0.98  # fmt: skip
+    (
+        "plain:lineage checkpoint --from dspy D --run R --key k --label L",
+        "plain",
+        ["lineage", "checkpoint", "--from", "dspy", "D", "--run", "R", "--key", "k"]
+        + ["--label", "L"],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {
+            "command": "lineage",
+            "lineage_command": "checkpoint",
+            "adapter": "dspy",
+            "source": "D",
+            "run": "R",
+            "key": "k",
+            "label": "L",
+            "at": None,
+            "dir": None,
+            "repo": ".",
+            "json": False,
+        },
+    ),  # 0.98  # fmt: skip
+    (
+        "plain:lineage resume-check --from gepa D --run R --checkpoint C --signer S --json",
+        "plain",
+        ["lineage", "resume-check", "--from", "gepa", "D", "--run", "R", "--checkpoint", "C"]
+        + ["--signer", "S", "--json"],
+        "opentine._cli_lineage:cmd_lineage",
+        False,
+        {
+            "command": "lineage",
+            "lineage_command": "resume-check",
+            "adapter": "gepa",
+            "source": "D",
+            "run": "R",
+            "checkpoint": "C",
+            "signer": "S",
+            "repo": ".",
+            "json": True,
+        },
+    ),  # 0.98  # fmt: skip
 )

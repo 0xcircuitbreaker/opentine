@@ -46,6 +46,8 @@ from opentine._schema_defs_judge import COMMAND_SCHEMAS as _JUDGE_COMMANDS
 from opentine._schema_defs_judge import SCHEMAS as _JUDGE
 from opentine._schema_defs_keyless import COMMAND_SCHEMAS as _KEYLESS_COMMANDS
 from opentine._schema_defs_keyless import SCHEMAS as _KEYLESS
+from opentine._schema_defs_lineage_import import COMMAND_SCHEMAS as _OPTIMIZER_COMMANDS
+from opentine._schema_defs_lineage_import import SCHEMAS as _OPTIMIZER
 from opentine._schema_defs_merge_history import COMMAND_SCHEMAS as _MH_COMMANDS
 from opentine._schema_defs_merge_history import SCHEMAS as _MH
 from opentine._schema_defs_oms import COMMAND_SCHEMAS as _OMS_COMMANDS
@@ -111,6 +113,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_EXPORTS,
     **_GOV,
     **_MIXED,
+    **_OPTIMIZER,
 }
 COMMAND_SCHEMAS: dict[str, str] = {
     **_QUERY_COMMANDS,
@@ -146,6 +149,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_SFT_COMMANDS,
     **_GOV_COMMANDS,
     **_MIXED_COMMANDS,
+    **_OPTIMIZER_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]
