@@ -16,8 +16,10 @@
   pinned trust (open join, per-subscriber trust lists). It ignores unlisted
   and unverifiable entries, drops trusted delistings, counts reports, fails
   closed with no pinned publisher, and writes canonical bytes that are
-  identical on every rebuild whatever the feed order. `tine hub search` reads
-  an index.
+  identical on every rebuild whatever the feed order. A moderator's delisting
+  also covers any re-signed listing of the same item, a missing feed is
+  counted rather than fatal, and `tine hub search` refuses an index whose
+  entries are not well formed. `tine hub search` reads an index.
 - Score exports: `tine exports hf-eval-results` and `tine exports eee` write
   one result per eval folder, with its pass rate linked to the eval id, the
   verdicts digest and the commands that check it. A score the verdicts do not

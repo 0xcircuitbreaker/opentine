@@ -108,6 +108,8 @@ def build(fmt: str, model: str, evals: list[Path], trust: dict | None,
             claimed = Decimal(value)
         except ArithmeticError as exc:
             raise ExportError("export.unsupported-score", f"claim {value!r} is no number") from exc
+        if not claimed.is_finite():
+            raise ExportError("export.unsupported-score", f"claim {value!r} is no finite number")
         if ident not in by_eval or claimed != by_eval[ident]["value"]:
             have = by_eval[ident]["value"] if ident in by_eval else "no such eval"
             raise ExportError("export.unsupported-score",

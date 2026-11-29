@@ -57,7 +57,8 @@ decides whether to delist it.
 `{"entries": [payload, ...]}`. `hub index` and `hub delist --feed` read this
 layout, a single payload, or a list of payloads; a directory is read
 recursively (`*.json`). Any non-hub entry in a feed is ignored. A feed that
-cannot be read is counted in `unreadable_feeds` and changes nothing else.
+cannot be read, or is not there (an offline node), is counted in `unreadable_feeds`
+and changes nothing else.
 
 ## The index
 
@@ -65,7 +66,12 @@ cannot be read is counted in `unreadable_feeds` and changes nothing else.
 
 1. its signature verifies under the key its signer field names;
 2. that key is a `publisher` in *this* repository's pinned trust bundle;
-3. no delisting it trusts names the listing.
+3. no delisting it trusts names the listing, and no pinned `moderator` has
+   delisted any listing of the same kind, item and digest (re-signing a
+   moderated item does not bring it back; a publisher's own delisting covers
+   only that listing).
+
+A run or verdict listing's `digest` must be the digest in its `item` oid.
 
 Joining is open, but each subscriber keeps its own trust list. A node never
 inherits trust from another node's feed, so a listing by a key this node does

@@ -65,6 +65,8 @@ def well_formed(claim: Any) -> str | None:
         (claim["kind"] in KINDS, f"kind is one of {', '.join(KINDS)}"),
         (isinstance(claim["item"], str) and ITEM.fullmatch(claim["item"]), "item is an id"),
         (isinstance(claim["digest"], str) and DIGEST.fullmatch(claim["digest"]), "digest"),
+        (claim["kind"] == "eval" or claim["item"].endswith(":" + claim["digest"]),
+         "a run or verdict listing's digest is its item's"),
         (_text(claim["title"], MAX_TITLE), f"title is 1-{MAX_TITLE} printable characters"),
         (isinstance(tags, list) and len(tags) <= MAX_TAGS and tags == sorted(set(tags))
          and all(isinstance(t, str) and TAG.fullmatch(t) for t in tags),

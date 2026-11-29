@@ -44,7 +44,7 @@ def _payloads(value: Any) -> list[Any]:
     return [i["attestation"] if isinstance(i, dict) and "attestation" in i else i for i in items]
 
 
-def _files(paths: list[Path]) -> list[Path]:
+def _files(paths: list[Path], missing: list[Path]) -> list[Path]:
     out: list[Path] = []
     for path in paths:
         if path.is_dir():
@@ -52,17 +52,19 @@ def _files(paths: list[Path]) -> list[Path]:
         elif path.is_file():
             out.append(path)
         else:
-            raise hr.HubError("hub.no-feed", f"no feed at {path.as_posix()}")
+            missing.append(path)  # an offline node's feed: counted, never fatal
         if len(out) > MAX_FILES:
             raise hr.HubError("hub.too-large", f"more than {MAX_FILES} feed files")
     return out
 
 
 def read_feeds(paths: list[Path]) -> tuple[list[dict[str, Any]], int]:
-    """``(hub record payloads, unreadable files)`` from the feed files at *paths*."""
+    """``(hub record payloads, unreadable or missing files)`` from the feeds at *paths*."""
     found: list[dict[str, Any]] = []
-    bad = 0
-    for path in _files(paths):
+    missing: list[Path] = []
+    files = _files(paths, missing)
+    bad = len(missing)
+    for path in files:
         try:
             with path.open("rb") as handle:
                 raw = handle.read(MAX_FILE_BYTES + 1)
@@ -95,6 +97,10 @@ def trust(store: Path | None) -> tuple[set[str], set[str]]:
     return publishers, granting(store, hr.MODERATOR)[0]
 
 
+def _subject(claim: dict[str, Any]) -> tuple[str, str, str]:
+    return claim["kind"], claim["item"], claim["digest"]
+
+
 def build(payloads: list[dict[str, Any]], publishers: set[str],
           moderators: set[str]) -> dict[str, Any]:  # fmt: skip
     """The index of *payloads* under this subscriber's trust."""
@@ -106,16 +112,20 @@ def build(payloads: list[dict[str, Any]], publishers: set[str],
     listings = {d: r for d, r in records.items()
                 if r[0]["convention"] == hr.LISTING and r[1] in publishers}  # fmt: skip
     delisted: set[str] = set()
+    banned: set[tuple[str, str, str]] = set()
     reports: dict[str, set[str]] = {}
     for claim, signer, _at in records.values():
         target = claim.get("listing")
         if target not in listings:
             continue
-        if claim["convention"] == hr.DELIST and (signer in moderators
-                                                 or signer == listings[target][1]):  # fmt: skip
+        if claim["convention"] == hr.DELIST and signer in moderators:
+            banned.add(_subject(listings[target][0]))  # a relisting does not undo moderation
+            delisted.add(target)
+        elif claim["convention"] == hr.DELIST and signer == listings[target][1]:
             delisted.add(target)
         elif claim["convention"] == hr.REPORT:
             reports.setdefault(target, set()).add(signer)
+    delisted |= {d for d, r in listings.items() if _subject(r[0]) in banned}
     entries = []
     for name, (claim, signer, at) in listings.items():
         if name not in delisted:
@@ -134,13 +144,25 @@ def encode(index: dict[str, Any]) -> bytes:
     return canonical_json(index) + b"\n"
 
 
+_ENTRY = {"listing": str, "kind": str, "item": str, "digest": str, "title": str,
+          "tags": list, "publisher": str, "listed_at": str, "reports": int}  # fmt: skip
+
+
+def _entry_ok(entry: Any) -> bool:
+    return (isinstance(entry, dict) and set(entry) == set(_ENTRY)
+            and all(type(entry[k]) is t for k, t in _ENTRY.items())
+            and all(isinstance(t, str) for t in entry["tags"]))  # fmt: skip
+
+
 def load(path: Path) -> dict[str, Any]:
     """A written index, refused unless it is exactly an index :func:`encode` would write."""
     raw = Path(path).read_bytes()
     try:
         doc = _json_shallow.loads(raw, object_pairs_hook=_json_shallow.unique_pairs)
-        ok = (isinstance(doc, dict) and doc.get("index") == INDEX
-              and isinstance(doc.get("entries"), list) and encode(doc) == raw)  # fmt: skip
+        ok = (isinstance(doc, dict) and set(doc) == {"index", "entries", "delisted"}
+              and doc["index"] == INDEX and isinstance(doc["entries"], list)
+              and all(_entry_ok(e) for e in doc["entries"])
+              and isinstance(doc["delisted"], list) and encode(doc) == raw)  # fmt: skip
     except (ValueError, TypeError, UnicodeDecodeError):
         ok = False
     if not ok:
