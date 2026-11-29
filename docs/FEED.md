@@ -82,7 +82,12 @@ fail the command. For a reachable source:
 
 The command exits 4 when any source is refused or any verdict is rejected.
 State is `.tine/feed-subs/<sha256(origin)>.json`: a cache of what this node
-accepted, rebuilt by subscribing again. All codes are command-level.
+accepted, rebuilt by subscribing again, next to the snapshot it accepted
+(`<sha256(origin)>.snapshot`). The cache is unsigned, so the hub and exports
+never trust it alone: they re-open the stored snapshot and re-run the verdict
+and witness checks under the node's current trust bundle, and list a verdict
+only when both agree (a missing snapshot lists nothing). All codes are
+command-level.
 
 ## tine serve
 
@@ -106,5 +111,5 @@ node's index at once (the feed is untouched). The index holds no clock or host
 data, so rebuilding it from the same feeds on any node gives the same bytes
 (`--write FILE`).
 
-`tine feed export` writes federated verdicts as Hugging Face `.eval_results`
+`tine feed export` writes the same opted-in federated verdicts as Hugging Face `.eval_results`
 or Every Eval Ever rows that link to the feed entry (docs/EXPORTS.md).

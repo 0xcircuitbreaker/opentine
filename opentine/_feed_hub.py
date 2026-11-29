@@ -8,10 +8,13 @@ subscribes to, so it holds nothing a feed does not. Its policy is the same in
   (``tine feed publish --list``), and only its ``federated`` verdicts appear;
 * report and delist: ``tine feed report VERDICT --reason TEXT`` delists the
   verdict from this node's index at once; the feed itself is untouched;
+* rechecked: a verdict appears only when the snapshot this node accepted
+  still federates it under the node's current trust bundle
+  (:mod:`opentine._feed_recheck`), so an edited cache adds nothing;
 * deterministic: no clock, no host data, sorted keys and rows, so two
   rebuilds from the same feed state are byte-identical.
 
-:func:`export` writes the same verdicts as Hugging Face ``.eval_results`` or
+:func:`export` writes the same opted-in verdicts as Hugging Face ``.eval_results`` or
 Every Eval Ever (EEE) style rows that link back to the verifiable feed entry
 (docs/EXPORTS.md). They are exports: ``tine verify`` never reads them.
 """
@@ -22,7 +25,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _feed_subscribe
+from opentine import _feed_recheck, _feed_subscribe
 from opentine._feed import FeedError
 from opentine.kernel import canonical_json
 from opentine.repository._paths import atomic_bytes
@@ -54,21 +57,24 @@ def report(store: Path, verdict: str, reason: str) -> dict[str, Any]:
             "delisted": verdict, "reason": reason}  # fmt: skip
 
 
-def _federated(store: Path, listed_only: bool) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+def _federated(store: Path) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """Opted-in feeds' verdicts that both the cache and a recheck call federated."""
     hidden = delisted(store)
     out = []
     for state in _feed_subscribe.states(store):
-        if listed_only and not state.get("listed"):
+        if state.get("listed") is not True:
             continue
+        still = _feed_recheck.federated(store, state)
         for verdict in state.get("verdicts", []):
-            if verdict["status"] == "federated" and verdict["verdict"] not in hidden:
+            oid = verdict.get("verdict") if isinstance(verdict, dict) else None
+            if verdict.get("status") == "federated" and oid in still and oid not in hidden:
                 out.append((state, verdict))
     return sorted(out, key=lambda pair: (pair[0]["origin"], pair[1]["verdict"]))
 
 
 def index(store: Path, query: str | None = None) -> dict[str, Any]:
     feeds: dict[str, dict[str, Any]] = {}
-    for state, verdict in _federated(store, listed_only=True):
+    for state, verdict in _federated(store):
         text = canonical_json([verdict["claim"], verdict["target"]]).decode("utf-8")
         if query and query.lower() not in text.lower():
             continue
@@ -96,7 +102,7 @@ def export(store: Path, fmt: str, bundle_url: str | None = None) -> dict[str, An
     if fmt not in FORMATS:
         raise FeedError("export.format", f"format is one of {', '.join(FORMATS)}")
     rows = []
-    for state, verdict in _federated(store, listed_only=False):
+    for state, verdict in _federated(store):
         claim = verdict["claim"]
         link = {"feed": state["origin"], "verdict": verdict["verdict"], "size": state["size"],
                 "witnesses": sorted(state["witnesses"]), "signer": verdict["signer"],

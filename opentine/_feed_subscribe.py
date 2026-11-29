@@ -52,8 +52,13 @@ def states(store: Path) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda r: r.get("origin", ""))
 
 
-def _save(store: Path, state: dict[str, Any]) -> None:
+def snapshot_path(store: Path, origin: str) -> Path:
+    return _state_path(store, origin).with_suffix(".snapshot")
+
+
+def _save(store: Path, state: dict[str, Any], raw: bytes) -> None:
     text = json.dumps(state, sort_keys=True, separators=(",", ":")) + "\n"
+    atomic_bytes(snapshot_path(store, state["origin"]), raw)
     atomic_bytes(_state_path(store, state["origin"]), text.encode("utf-8"))
 
 
@@ -104,8 +109,9 @@ def check_source(store: Path, raw: bytes, *, log_vkeys: dict[str, str], witness_
     state = {"origin": origin, "vkey": vkey, "size": opened["size"],
              "root": base64.b64encode(opened["root"]).decode("ascii"),
              "checkpoint": opened["note"].decode("utf-8"), "listed": data.get("listed") is True,
-             "witnesses": counted, "verdicts": verdicts}  # fmt: skip
-    _save(store, state)
+             "witnesses": counted, "verdicts": verdicts,
+             "witness_vkeys": list(witness_vkeys), "quorum": quorum}  # fmt: skip
+    _save(store, state, raw)
     return {"origin": origin, "ok": True, "code": "", "detail": "", "previous_size": previous,
             "size": opened["size"], "tofu": origin not in log_vkeys and seen is None,
             "witnesses": counted, "refused_witnesses": refused + duplicates,
@@ -162,4 +168,5 @@ def status(store: Path) -> dict[str, Any]:
             "feeds": feeds}  # fmt: skip
 
 
-__all__ = ["FOLDER", "LOG_CODES", "check_source", "fetch", "states", "status", "subscribe"]
+__all__ = ["FOLDER", "LOG_CODES", "check_source", "fetch", "snapshot_path", "states", "status",
+           "subscribe"]  # fmt: skip

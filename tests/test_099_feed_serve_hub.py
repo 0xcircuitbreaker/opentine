@@ -76,7 +76,7 @@ def test_hub_lists_only_opted_in_feeds_and_rebuilds_byte_identically(tmp_path):
 def test_exports_link_each_result_to_its_feed_entry(tmp_path):
     a, b = node(tmp_path, "a"), node(tmp_path, "b")
     oid = verdict(a)
-    _feed.publish(a, [oid])
+    _feed.publish(a, [oid], listed=True)
     assert _subscribe(b, write(tmp_path / "f.json", snapshot_bytes(a)))["ok"]
     hf = _feed_hub.export(b.path, "hf-eval-results", "https://example.com/bundle.tine")
     eee = _feed_hub.export(b.path, "eee")
