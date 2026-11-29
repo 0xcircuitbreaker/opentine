@@ -124,6 +124,35 @@ The signed report (`opentine.reproduce-report/1`, domain
 tolerance, repeats, per-row results, `agreed`/`disagreed` and `verdict`
 (`agree` or `disagree`). `tine reproduce` exits 1 on `disagree`.
 
+## `tine experiment ab`
+
+```
+tine experiment ab --harness old.py:score new.py:score --eval eval.json \
+  --key scorer.key --out ab.json [--repo PATH] [--at TIME]
+tine experiment check ab.json --eval eval.json --harness old.py:score new.py:score
+```
+
+A harness build is `FILE.py:FUNC`; `FUNC(eval_document, seed)` returns a
+score in 0..1, and its digest is `sha256:` of FILE's bytes. Both builds run on
+every committed seed of the eval: the eval document's `seeds` list, or
+`0, 1, 2` when it names none. No flag chooses seeds, so a favourable subset
+cannot be picked. The signed `opentine.harness-ab/1` record holds the eval
+digest, the seeds, both harness specs and digests, per-seed `old`, `new` and
+`delta` (`new - old`, 6-place decimal strings), the mean `delta` and the
+`interval` (lowest and highest per-seed delta). Only a pinned `scorer`, `eval`
+or `verdict` key may sign it, never an `optimizer` key.
+
+`tine experiment check` on such a record fails closed with these
+command-level codes: `fail:experiment.ab-signer-unpinned` (no pinned
+non-optimizer role, or no trust bundle), `fail:experiment.key-separation`,
+`fail:experiment.ab-eval-missing` / `ab-eval-mismatch`,
+`fail:experiment.ab-seeds` (a committed seed without a row, a row for a seed
+the eval does not commit, or a seed twice), `fail:experiment.ab-harness-missing`
+/ `ab-harness-mismatch` and `fail:experiment.ab-delta-mismatch` (the deltas,
+mean or interval are not what the scores give), besides `malformed`,
+`unsigned` and `bad-signature`. The fixture in `tests/fixtures/harness_ab`
+gives the same delta on all three committed seeds.
+
 ## Schemas
 
 `opentine-experiment-manifest-1`, `opentine-reproduce-report-1`,
