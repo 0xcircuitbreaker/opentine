@@ -27,6 +27,7 @@ from opentine._cli_forge import add_forge_parser, cmd_forge
 from opentine._cli_graph import add_graph_parser, cmd_graph
 from opentine._cli_incident import add_incident_parser, cmd_incident
 from opentine._cli_memory import add_memory_parser, cmd_memory
+from opentine._cli_feed import add_feed_parser, cmd_feed
 from opentine._cli_merge import COMMANDS as MERGE_COMMANDS
 from opentine._cli_merge import add_merge_parsers
 from opentine._cli_project import add_project_parser, cmd_project
@@ -53,6 +54,7 @@ def add_hygiene_parsers(sub: Any) -> None:
     add_incident_parser(sub)  # 0.96: tine incident record|amend|status|list|rules
     add_audit_kit_parser(sub)  # 0.49: tine audit-kit build|verify
     add_alert_parser(sub)  # 0.49: tine alert add|list|remove|test
+    add_feed_parser(sub)  # 0.99: tine feed publish|subscribe|status|hub|export
     doctor = sub.add_parser("doctor", help="Check environment, keys, hooks, harnesses, remotes")
     doctor.add_argument("--repo", default=".")
     doctor.add_argument("--bundle", metavar="PATH", help="Write a redacted support bundle")
@@ -103,5 +105,6 @@ COMMANDS["compliance"] = cmd_compliance  # 0.48
 COMMANDS["incident"] = cmd_incident  # 0.96
 COMMANDS["audit-kit"] = cmd_audit_kit  # 0.49
 COMMANDS["alert"] = cmd_alert  # 0.49
+COMMANDS["feed"] = cmd_feed  # 0.99
 
 __all__ = ["COMMANDS", "add_hygiene_parsers", "cmd_doctor", "cmd_purge", "cmd_redact"]

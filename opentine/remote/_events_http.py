@@ -176,6 +176,10 @@ def extra_routes(app: Any, identity, tenant: str, resource: str, method: str, en
         from opentine.remote._feedback_http import route
 
         return route(app, identity, tenant, resource, method, environ, sr)
+    if resource == "feed":  # 0.99 (``_feed_http``)
+        from opentine.remote._feed_http import route as feed_route
+
+        return feed_route(app, identity, tenant, resource, method, environ, sr)
     if resource == "reviews" or resource.startswith("reviews/"):  # 0.47 (``_review_http``)
         from opentine.remote._review_http import review_routes
 
