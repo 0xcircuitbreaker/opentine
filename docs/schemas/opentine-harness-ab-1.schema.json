@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-harness-ab-1.schema.json",
+  "title": "opentine.harness-ab/1",
+  "description": "A signed harness-sensitivity A/B record: eval and harness digests, committed seeds, per-seed scores, the mean delta and its interval. A file convention, not an object kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "convention",
+    "eval",
+    "seeds",
+    "old",
+    "new",
+    "rows",
+    "delta",
+    "interval",
+    "created_at",
+    "signer",
+    "signature"
+  ],
+  "properties": {
+    "convention": {
+      "const": "opentine.harness-ab/1"
+    },
+    "eval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "digest"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "old": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spec",
+        "digest"
+      ],
+      "properties": {
+        "spec": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "new": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spec",
+        "digest"
+      ],
+      "properties": {
+        "spec": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seed",
+          "old",
+          "new",
+          "delta"
+        ],
+        "properties": {
+          "seed": {
+            "type": "integer"
+          },
+          "old": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+          },
+          "new": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+          },
+          "delta": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+          }
+        }
+      }
+    },
+    "delta": {
+      "type": "string",
+      "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+    },
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "low",
+        "high"
+      ],
+      "properties": {
+        "low": {
+          "type": "string",
+          "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+        },
+        "high": {
+          "type": "string",
+          "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+        }
+      }
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "signer": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "signature": {
+      "$ref": "tine-sig-3.schema.json"
+    }
+  }
+}
