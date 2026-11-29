@@ -37,6 +37,13 @@ _SHAPES = [
     closed(["command", "schema", "ok", "record", "pin", "advisories"], {
         **_HEAD, "command": {"const": "exports upstream"}, "record": _ATT, "pin": _CLAIM,
         "advisories": strs()}),
+    closed(["command", "schema", "ok", "format", "results", "bundles"], {
+        **_HEAD, "command": {"enum": ["exports hf-eval-results", "exports eee"]},
+        "format": {"enum": ["hf-eval-results", "eee"]}, "results": INT, "bundles": strs(),
+        "output": STR}),
+    closed(["command", "schema", "ok", "verified", "results"], {
+        **_HEAD, "command": {"enum": ["exports hf-eval-results", "exports eee"]},
+        "verified": {"const": True}, "results": INT}),
     closed(["command", "schema", "ok", "pins"], {
         **_HEAD, "command": {"const": "exports upstream"},
         "pins": {"type": "array", "items": closed(["record", "signer", "signed", "pin"], {
@@ -50,13 +57,15 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "test-result, simple verification result) in a DSSE envelope, or with `--verify` "
         "check one and recompute it from the recorded inputs; `upstream` pins a grader, "
         "harness or scorer with its upstream provenance checked against an owner policy, "
-        "or lists the pins.", {"anyOf": _SHAPES}),
+        "or lists the pins; `hf-eval-results` and `eee` write scores each linked to the eval "
+        "that proves it, or check such a document.", {"anyOf": _SHAPES}),
     "opentine-upstream-pin-1": doc("opentine-upstream-pin-1", "opentine.upstream-pin/1 claim",
         "A signed pin of a grader, harness or scorer file by digest, with the outcome of "
         "checking its upstream SLSA provenance against an owner policy. A claim convention "
         "on an existing attestation, not an object kind.", _CLAIM),
 }  # fmt: skip
 COMMAND_SCHEMAS: dict[str, str] = {f"exports {v}": "tine-cli-exports-1" for v in
-                                   ("slsa", "test-result", "svr", "upstream")}  # fmt: skip
+                                   ("slsa", "test-result", "svr", "upstream",
+                                                "hf-eval-results", "eee")}  # fmt: skip
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]
