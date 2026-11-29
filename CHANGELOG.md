@@ -2,6 +2,9 @@
 
 ## 0.98.0 — Optimizer adapters (2026-11-29)
 
+- Run ids carry a random nonce, so two runs made within one coarse clock tick
+  (Windows) never share an id. This also ships the 0.97.0 changes, whose
+  release was held back by that collision on Windows/Python 3.11.
 - Optimizer adapters (experimental): `tine lineage import CHECKPOINT --from
   openevolve|shinka|dgm` reads an optimizer checkpoint and signs a variant
   record per program (code digest plus a digest of its parents, generation,
