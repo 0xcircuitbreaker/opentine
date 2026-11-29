@@ -106,3 +106,16 @@ def test_an_unknown_adapter_is_refused_without_loading_anything(tmp_path, monkey
     monkeypatch.setenv("XDG_CONFIG_HOME", (tmp_path / "cfg").as_posix())
     with pytest.raises(ProgramDBError, match="no lineage plugin named"):
         program_db("not-installed", ARCHIVES["dgm"])
+
+
+def test_directory_entries_count_against_the_member_cap(tmp_path, monkeypatch):
+    from opentine import _evolve_archive
+
+    monkeypatch.setattr(_evolve_archive, "MAX_MEMBERS", 3)
+    entries = []
+    for index in range(4):
+        info = tarfile.TarInfo(f"d{index}")
+        info.type = tarfile.DIRTYPE
+        entries.append(info)
+    with pytest.raises(ArchiveError, match="over 3 members"):
+        read(write_tar(tmp_path / "dirs.tar", [("a.json", b"{}"), *entries]))

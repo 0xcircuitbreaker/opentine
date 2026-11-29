@@ -51,12 +51,20 @@ class _Budget:
     def __init__(self) -> None:
         self.members: dict[str, bytes] = {}
         self.total = 0
+        self.dirs = 0
+
+    def entry(self, raw: str) -> None:
+        """A directory entry: checked and counted against the member cap."""
+        member_name(raw)
+        self.dirs += 1
+        if len(self.members) + self.dirs > MAX_MEMBERS:
+            raise ArchiveError(f"over {MAX_MEMBERS} members")
 
     def add(self, raw: str, size: int, read: Any) -> None:
         name = member_name(raw)
         if name in self.members:
             raise ArchiveError(f"member {name!r} appears twice")
-        if len(self.members) >= MAX_MEMBERS:
+        if len(self.members) + self.dirs >= MAX_MEMBERS:
             raise ArchiveError(f"over {MAX_MEMBERS} members")
         if size < 0 or self.total + size > MAX_BYTES:
             raise ArchiveError(f"over {MAX_BYTES} bytes")
@@ -90,7 +98,7 @@ def _zip(path: Path, out: _Budget) -> None:
             if stat.S_ISLNK(mode) or (stat.S_IFMT(mode) not in (0, stat.S_IFREG, stat.S_IFDIR)):
                 raise ArchiveError(f"member {info.filename!r} is not a regular file")
             if info.is_dir():
-                member_name(info.filename)
+                out.entry(info.filename)
                 continue
             with archive.open(info) as handle:
                 out.add(info.filename, info.file_size, handle.read)
@@ -100,7 +108,7 @@ def _tar(path: Path, out: _Budget) -> None:
     with tarfile.open(path, "r:*") as archive:
         for info in archive:
             if info.isdir():
-                member_name(info.name)
+                out.entry(info.name)
                 continue
             if not info.isreg():
                 raise ArchiveError(f"member {info.name!r} is not a regular file")
