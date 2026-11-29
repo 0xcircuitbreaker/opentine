@@ -251,9 +251,10 @@ run, under two conventions (shapes in `docs/schemas`):
   `tool_info` is part of its id, so the claim is bound into the step.
 
 A live request is answered only by a recorded step at the same boundary whose
-normalised request is identical. Normalising renumbers tool-call ids (`id`,
-`tool_call_id`, `tool_use_id`, `call_id`) by first appearance and changes
-nothing else. Recorded steps with the same key are served in recorded order,
+normalised request is identical. Normalising renumbers tool-call ids (`tool_call_id`,
+`tool_use_id`, `call_id`, and `id` only on an object shaped like a tool call;
+an `id` in tool arguments or a message is data) by first appearance and
+changes nothing else. Recorded steps with the same key are served in recorded order,
 each once. A request with no match left is refused and nothing is written:
 there is no nearest match. A model boundary that is not served is refused (this
 release runs no live model); a tool that is not served runs the code's own

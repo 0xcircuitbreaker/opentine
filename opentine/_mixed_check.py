@@ -18,6 +18,7 @@ forged claim is a finding, not a fact:
 
 from __future__ import annotations
 
+import base64
 from typing import Any
 
 from opentine import _mixed_faults as faults
@@ -49,6 +50,32 @@ def _record_problems(record: Any, run: Any, source: Any) -> list[str]:
     return out
 
 
+def _seed_source_problems(inject: dict[str, Any], seed: int) -> list[str]:
+    """The seed must come from a signed manifest, as its first seed (no pick, no re-roll)."""
+    from opentine import _experiment, _json_shallow
+
+    source = inject.get("seed_source")
+    doc = None  # stored as bytes: run metadata redaction must not touch a signed document
+    if isinstance(source, dict) and isinstance(source.get("manifest_b64"), str):
+        try:
+            doc = _json_shallow.loads(base64.b64decode(source["manifest_b64"], validate=True))
+        except (ValueError, TypeError):
+            doc = None
+    if not (
+        isinstance(source, dict) and source.get("kind") == "manifest" and isinstance(doc, dict)
+    ):
+        return ["the fault seed was not committed by a signed manifest before the run"]
+    if doc.get("convention") != _experiment.CONVENTION or _experiment.verify(doc) is not None:
+        return ["the seed manifest does not verify"]
+    out = []
+    if source.get("digest") != _experiment.digest(doc) or source.get("signer") != doc["signer"]:
+        out.append("the seed source does not name the recorded manifest")
+    seeds = doc.get("seeds")
+    if not (isinstance(seeds, list) and seeds and seeds[0] == seed and type(seeds[0]) is int):
+        out.append("the fault seed is not the seed manifest's first seed")
+    return out
+
+
 def _inject_problems(record: dict[str, Any], tools: list[str], seen: list[dict]) -> list[str]:
     inject = record["inject"]
     if inject is None:
@@ -59,7 +86,7 @@ def _inject_problems(record: dict[str, Any], tools: list[str], seen: list[dict])
         seed = faults.check_seed(inject["seed"])
     except (KeyError, TypeError, faults.FaultSpecError):
         return ["the recorded fault seed or specs are malformed"]
-    out = []
+    out = _seed_source_problems(inject, seed)
     if specs != inject["specs"]:
         out.append("the recorded fault specs are not in canonical form")
     if inject.get("commitment") != faults.commitment(seed, specs):
@@ -135,6 +162,8 @@ def check(run: Any, source: Any) -> list[str]:
                 if at < last.get(claim["request"], -1):
                     out.append(f"{step.id[:12]}: served out of recorded order")
                 last[claim["request"]] = at
+        elif boundary == "model":  # no live model in this release: every model step is served
+            out.append(f"{step.id[:12]}: a model step with no served claim (none runs live)")
         elif boundary in serve and not (step.error and info.get(FAULT)):
             out.append(f"{step.id[:12]}: {boundary} is served but the step has no served claim")
     if record["served"] != served:

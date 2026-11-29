@@ -2,6 +2,13 @@
 
 ## Unreleased — Mixed replay
 
+- Review fixes: an `id` in tool arguments or a message is data, not a tool-call
+  id, so two requests for different records no longer match; a model step with
+  no served claim is a `--check-mixed` finding; `--seed-manifest` takes the
+  manifest's first seed only, needs a signer the owner-pinned trust bundle names
+  in a role other than optimizer, and records the manifest so `--check-mixed`
+  re-verifies it; a seed given only by `--seed` is reported as not committed.
+
 - Mixed runs: `tine replay SOURCE --serve-recorded model,tool:NAME --live
   code:PATH` runs new code live while the chosen boundaries are answered from
   the recording, matched by normalised request (tool-call ids renumbered by

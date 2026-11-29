@@ -12,6 +12,7 @@ check; 1 on a failed run, a refused request (nothing written) or a finding.
 from __future__ import annotations
 
 import argparse
+import base64
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -77,11 +78,35 @@ def _seed_source(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     reason = _experiment.verify(doc)
     if reason is not None:
         _fail(f"--seed-manifest does not verify: {reason}")
+    _seed_signer(doc["signer"])
     seeds = doc.get("seeds") if isinstance(doc.get("seeds"), list) else []
-    seed = args.fault_seed if args.fault_seed is not None else (seeds[0] if seeds else None)
-    if seed is None or seed not in seeds or isinstance(seed, bool):
+    seed = seeds[0] if seeds else None
+    if seed is None or isinstance(seed, bool):
         _fail("the seed is not one the manifest commits")
-    return seed, {"kind": "manifest", "digest": _experiment.digest(doc), "signer": doc["signer"]}
+    if args.fault_seed is not None and args.fault_seed != seed:
+        _fail("the seed is not one the manifest commits: a mixed run takes its first seed")
+    blob = base64.b64encode(_experiment.dump(doc)).decode("ascii")
+    return seed, {"kind": "manifest", "digest": _experiment.digest(doc), "signer": doc["signer"],
+                  "manifest_b64": blob}  # fmt: skip
+
+
+def seed_signer_problem(signer: Any) -> str | None:
+    """Why *signer* may not commit a fault seed: it must be a pinned, non-optimizer key."""
+    from opentine._key_roles import GUARDED, OPTIMIZER
+    from opentine._key_roles_pin import pinned
+
+    store = Path.cwd() / ".tine"
+    held = pinned(store if store.is_dir() else Path.cwd()) or {}
+    keys = {k for role in GUARDED for k in held.get(role, [])} - set(held.get(OPTIMIZER, []))
+    if signer in keys:
+        return None
+    return "the seed manifest's signer is not a pinned key of the trust bundle (optimizer excluded)"
+
+
+def _seed_signer(signer: Any) -> None:
+    problem = seed_signer_problem(signer)
+    if problem is not None:
+        _fail(problem)
 
 
 def _inject(args: argparse.Namespace) -> dict[str, Any] | None:
@@ -116,6 +141,9 @@ def _check(args: argparse.Namespace) -> None:
         _fail("the source run of this mixed run is not available; pass --check-mixed SOURCE")
     source = Run.load(source_path)
     problems = check(run, source)
+    signer = ((record.get("inject") or {}).get("seed_source") or {}).get("signer")
+    if record.get("inject") and seed_signer_problem(signer) is not None:
+        problems.append(str(seed_signer_problem(signer)))
     if getattr(args, "json", False):
         emit({"command": "replay-check-mixed", "schema": "tine-cli-replay-check-mixed/1",
               "run": run.id, "source": source.id,

@@ -12,7 +12,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from opentine import _experiment, cli
 from opentine._mixed_replay import SERVED
+from opentine._signing_pins import key_fingerprint
 from opentine.core import Run, StepKind
+from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 from tests.mixed_replay_helpers import FIXED, UNFIXED, chain_code, chain_source, incident, rebuild
 
 AUTHOR = Ed25519PrivateKey.from_private_bytes(b"\x41" * 32)
@@ -122,6 +124,13 @@ def _manifest(path, seeds):
 
 
 def test_seed_manifest_commits_the_seed_before_the_run(ws, capsys):
+    store = ws / ".tine"
+    store.mkdir()
+    author = key_fingerprint(AUTHOR.public_key().public_bytes_raw())
+    (store / "key-roles.toml").write_bytes(
+        f'version = 1\n[roles]\nrunner = ["{author}"]\n'.encode()
+    )
+    pin_roles(store)
     chain_source(ws / "chain.tine", 6)
     code_path = chain_code(ws / "chain.py", 6)
     manifest = _manifest(ws / "exp.json", [11, 12])

@@ -3,9 +3,10 @@
 A boundary is ``model`` or ``tool:NAME``. A live request matches a recorded step
 only when both name the same boundary and their *normalised* requests are
 identical. Normalising replaces tool-call ids (the values of the keys in
-:data:`ID_KEYS`) with ``#1``, ``#2``, ... in order of first appearance, so a
-provider minting fresh ids does not break the match while two requests that
-differ anywhere else never match. Nothing is fuzzy: there is no nearest match.
+:data:`ID_KEYS`; ``id`` only on an object shaped like a tool call) with
+``#1``, ``#2``, ... in order of first appearance, so a provider minting fresh
+ids does not break the match while two requests that differ anywhere else
+never match. Nothing is fuzzy: there is no nearest match.
 
 Recorded steps with the same key are served in recorded order, each at most
 once (:class:`Pool`). A request with no unserved recorded step left is refused
@@ -21,6 +22,18 @@ from typing import Any
 from opentine._canon import _canonical_bytes
 
 ID_KEYS = frozenset({"id", "tool_call_id", "tool_use_id", "call_id"})
+# ``id`` is a tool-call id only on an object shaped like a tool call; anywhere else
+# (a record id in tool arguments, a message id) it is data and is never renumbered.
+_CALL_TYPES = frozenset({"tool_use", "tool_call", "function", "function_call", "server_tool_use"})
+_CALL_KEYS = frozenset({"arguments", "input", "function"})
+
+
+def _is_call(value: dict) -> bool:
+    return value.get("type") in _CALL_TYPES or (
+        isinstance(value.get("name"), str) and any(k in value for k in _CALL_KEYS)
+    )
+
+
 MAX_DEPTH = 64
 
 
@@ -33,9 +46,10 @@ def _walk(value: Any, ids: dict[str, str], depth: int) -> Any:
         raise ValueError("request nests too deeply to normalise")
     if isinstance(value, dict):
         out: dict[str, Any] = {}
+        call = _is_call(value)
         for key in sorted(value, key=str):
             item = value[key]
-            if key in ID_KEYS and isinstance(item, str):
+            if key in ID_KEYS and isinstance(item, str) and (key != "id" or call):
                 out[key] = ids.setdefault(item, f"#{len(ids) + 1}")
             else:
                 out[key] = _walk(item, ids, depth + 1)

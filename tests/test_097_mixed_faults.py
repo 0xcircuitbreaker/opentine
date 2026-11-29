@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
-import pytest
+import base64
 
+import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from opentine import _experiment
 from opentine import _mixed_faults as faults
 from opentine._mixed_check import check
 from opentine._mixed_replay import FAULT, run_mixed
@@ -11,13 +15,27 @@ from opentine.core import StepKind
 from tests.mixed_replay_helpers import chain_code, chain_source, rebuild
 
 CALLS = 24
+AUTHOR = Ed25519PrivateKey.from_private_bytes(b"\x41" * 32)
+AT = "2026-11-20T10:00:00Z"
 SEED = 1234
+
+
+def _seed_source(seed: int) -> dict:
+    """A signed manifest committing *seed* first, as a mixed run records it."""
+    draft = {"convention": _experiment.CONVENTION, "experiment": "faults", "seeds": [seed],
+             "hypothesis": "h", "code_digest": "sha256:" + "a" * 64, "container_digest": None,
+             "model": {"id": "m", "version": "1"}, "sampling": {}, "data": [],
+             "compute": {"usd": None, "gpu_hours": None, "tokens": None}, "results": [],
+             "conclusion": "c", "created_at": AT}  # fmt: skip
+    doc = _experiment.sign(draft, AUTHOR, at=AT)
+    return {"kind": "manifest", "digest": _experiment.digest(doc), "signer": doc["signer"],
+            "manifest_b64": base64.b64encode(_experiment.dump(doc)).decode("ascii")}  # fmt: skip
 
 
 def _inject(seed: int, *texts: str) -> dict:
     specs = [faults.parse_spec(t) for t in texts]
     return {"specs": specs, "seed": seed, "commitment": faults.commitment(seed, specs),
-            "seed_source": {"kind": "flag"}}  # fmt: skip
+            "seed_source": _seed_source(seed)}  # fmt: skip
 
 
 @pytest.fixture

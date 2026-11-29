@@ -480,8 +480,11 @@ when the live code completes, 1 when it fails (the run is still written), and 1
 with nothing written when a request has no recorded match. `--inject` kinds are
 `timeout`, `rate-limit`, `partial` and `schema-drift`; `P` is a decimal in
 (0, 1], default 1. A seed is required with `--inject`; `--seed-manifest` takes
-it from a signed experiment manifest's `seeds` and refuses a seed the manifest
-does not list. `--check-mixed` re-checks the run against SOURCE (default: the
+the first of a signed experiment manifest's `seeds` (another `--seed` is
+refused) and needs the manifest signed by a key the owner-pinned trust bundle
+names in a role other than optimizer. The manifest is recorded in the run.
+`--seed N` alone runs, but `--check-mixed` reports its seed as not committed.
+`--check-mixed` re-checks the run against SOURCE (default: the
 source run it names) and exits 1 on any finding. JSON: `tine-cli-replay-mixed-1`
 and `tine-cli-replay-check-mixed-1`.
 
