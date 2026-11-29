@@ -9696,4 +9696,81 @@ ROWS: tuple[tuple, ...] = (
             "json": True,
         },
     ),  # 0.96  # fmt: skip
+    (
+        "plain:experiment ab --harness O.py:f N.py:f --eval E --key k --out ab.json",
+        "plain",
+        [
+            "experiment",
+            "ab",
+            "--harness",
+            "O.py:f",
+            "N.py:f",
+            "--eval",
+            "E",
+            "--key",
+            "k",
+            "--out",
+            "ab.json",
+        ],
+        "opentine._cli_experiment:cmd_experiment",
+        False,
+        {
+            "command": "experiment",
+            "experiment_command": "ab",
+            "harness": ["O.py:f", "N.py:f"],
+            "eval_path": "E",
+            "key": "k",
+            "repo": ".",
+            "out": "ab.json",
+            "at": None,
+            "json": False,
+        },
+    ),  # 0.97  # fmt: skip
+    (
+        "plain:experiment check AB --eval E --harness O.py:f N.py:f --json",
+        "plain",
+        ["experiment", "check", "AB", "--eval", "E", "--harness", "O.py:f", "N.py:f", "--json"],
+        "opentine._cli_experiment:cmd_experiment",
+        False,
+        {
+            "command": "experiment",
+            "experiment_command": "check",
+            "manifest": "AB",
+            "eval_path": "E",
+            "harness": ["O.py:f", "N.py:f"],
+            "json": True,
+        },
+    ),  # 0.97  # fmt: skip
+    (
+        "plain:containment import-violations R F --format srt --key k --json",
+        "plain",
+        ["containment", "import-violations", "R", "F", "--format", "srt", "--key", "k", "--json"],
+        "opentine._cli_containment:cmd_containment",
+        False,
+        {
+            "command": "containment",
+            "containment_command": "import-violations",
+            "run": "R",
+            "file": "F",
+            "fmt": "srt",
+            "key": "k",
+            "at": None,
+            "repo": ".",
+            "json": True,
+        },
+    ),  # 0.97  # fmt: skip
+    (
+        "plain:containment violations R --json",
+        "plain",
+        ["containment", "violations", "R", "--json"],
+        "opentine._cli_containment:cmd_containment",
+        False,
+        {
+            "command": "containment",
+            "containment_command": "violations",
+            "run": "R",
+            "repo": ".",
+            "json": True,
+        },
+    ),  # 0.97  # fmt: skip
 )

@@ -2,8 +2,159 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://opentine.com/schemas/tine-cli-containment-1.schema.json",
   "title": "tine containment ... --json",
-  "description": "Sandbox policy evidence. `check` fails with `sandbox-policy-mismatch` (a command-level code) when the recorded policy digest differs from the declared one; `scan` findings are advisory.",
+  "description": "Sandbox policy evidence. `check` fails with `sandbox-policy-mismatch` (a command-level code) when the recorded policy digest differs from the declared one; `scan` findings are advisory; `import-violations` (0.97) signs an external sandbox's exported violations onto the run and `violations` lists them with command-level `fail:containment.violation-*` findings.",
   "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "run",
+        "format",
+        "file_digest",
+        "violations",
+        "recorded",
+        "duplicates",
+        "import"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-containment/1"
+        },
+        "command": {
+          "const": "containment import-violations"
+        },
+        "run": {
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "srt",
+            "agents-sdk"
+          ]
+        },
+        "file_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "violations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recorded": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+          }
+        },
+        "duplicates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "import": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "run",
+        "violations",
+        "imports",
+        "findings"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-containment/1"
+        },
+        "command": {
+          "const": "containment violations"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "run": {
+          "type": "string"
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "mark",
+              "valid",
+              "violation"
+            ],
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "mark": {},
+              "valid": {
+                "type": "boolean"
+              },
+              "violation": {}
+            }
+          }
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "record",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "enum": [
+                  "fail:containment.violation-unsigned",
+                  "fail:containment.violation-edited",
+                  "fail:containment.violation-missing"
+                ]
+              },
+              "record": {
+                "type": "string",
+                "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
     {
       "type": "object",
       "additionalProperties": false,
