@@ -24,9 +24,9 @@ def test_the_verified_results_acceptance_criteria(tmp_path, capsys, monkeypatch)
     a, b, c = (node(tmp_path, n) for n in "abc")
     hidden = node(tmp_path, "hidden")
     shown = verdict(a)
-    secret = verdict(hidden, prompt="secret-prompt", score="0.42")
+    unlisted = verdict(hidden, prompt="secret-prompt", score="0.42")
     assert _tine(capsys, "feed", "publish", shown, "--list", *_at(a), "--json")[0] == 0
-    assert _tine(capsys, "feed", "publish", secret, *_at(hidden), "--json")[0] == 0
+    assert _tine(capsys, "feed", "publish", unlisted, *_at(hidden), "--json")[0] == 0
     assert _tine(capsys, "feed", "show", "--out", "feed.json", *_at(a))[0] == 0
     assert _tine(capsys, "feed", "show", "--out", "hidden.json", *_at(hidden))[0] == 0
     notes = []
@@ -76,5 +76,5 @@ def test_the_verified_results_acceptance_criteria(tmp_path, capsys, monkeypatch)
                      *_at(b))[0] == 0  # fmt: skip
     for name in ("hub-b.json", "hf-eval-results.json", "eee.json"):
         raw = (tmp_path / name).read_bytes()
-        assert secret.encode() not in raw and b"secret-prompt" not in raw and b"0.42" not in raw
+        assert unlisted.encode() not in raw and b"secret-prompt" not in raw and b"0.42" not in raw
         assert shown.encode() in raw
