@@ -112,6 +112,7 @@ class ChatCompletions(ChatStreamMixin):
                 "deepseek-flash",
                 "glm-5",
                 "qwen3",
+                "qwen4",
                 "mistral",
                 "ministral",
             )
