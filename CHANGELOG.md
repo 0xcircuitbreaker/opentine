@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.99.0 — Verified-results feed and hub (2026-11-29)
+
+- Verified-results feed: `tine feed publish` appends existing Ed25519-signed
+  attestations (signer bound to the signing key, no duplicates) to a feed on
+  the existing transparency log and holds them under the never-released
+  `feed:` prefix; `tine feed show` writes the snapshot subscribers read and
+  `tine feed cosign` merges witness cosignatures. No new object kind, format
+  or `tine verify` code (docs/FEED.md, docs/FREEZE.md).
+- Witness federation: `tine witness feed` cosigns a feed checkpoint at the
+  `recomputed` tier (every entry re-verified under the witness's own trust
+  bundle, fail closed) or the `attested` tier (log only), refusing forks and
+  rollbacks. `tine feed subscribe` checks each source on its own (an offline
+  source blocks nothing), refuses forks, rollbacks, truncation and repeated
+  entries, and counts verdicts (pinned `verdict`/`scorer` keys) and witnesses
+  (pinned `auditor` keys, each counted once, optimizer keys never) under the
+  subscriber's own trust list; `--witnesses N` sets the quorum.
+- `tine serve` stores and serves a tenant's feed (`PUT|GET .../feed`, `tine
+  feed push`), checking uploads as a subscriber would and logging each
+  accepted upload in its audit and transparency logs.
+- Hub: `tine feed hub` indexes only opted-in (`publish --list`) feeds'
+  federated verdicts, rebuilt byte-identically from feed state; `tine feed
+  report` delists a verdict. Feeds are private by default.
+- `tine feed export --format hf-eval-results|eee` writes federated verdicts as
+  Hugging Face `.eval_results` / Every Eval Ever style rows linking to the
+  feed entry and an optional bundle URL (field names assumed;
+  docs/EXPORTS.md).
+- Hub listings: `tine hub list` signs an opt-in public listing of a run, eval
+  or verdict (claim convention `opentine.hub.listing`). Only a key the trust
+  bundle pins as the new `publisher` role may sign one, never an optimizer
+  key. A listing is refused for a private project, for an item not in the
+  repository, for an eval whose verdicts do not all verify, and for a title or
+  tag the redactor would rewrite. Nothing is listed by default.
+- Report and delist: `tine hub report` (any key) and `tine hub delist` (a
+  pinned `moderator`, or the listing's own publisher) sign records that are
+  held under the never-released `hub:` prefix.
+- `tine hub records` writes a repository's hub records as one feed file.
+  `tine hub index` builds the index from feeds under the subscriber's own
+  pinned trust (open join, per-subscriber trust lists). It ignores unlisted
+  and unverifiable entries, drops trusted delistings, counts reports, fails
+  closed with no pinned publisher, and writes canonical bytes that are
+  identical on every rebuild whatever the feed order. A moderator's delisting
+  also covers any re-signed listing of the same item, a missing feed is
+  counted rather than fatal, and `tine hub search` refuses an index whose
+  entries are not well formed. `tine hub search` reads an index.
+- Score exports: `tine exports hf-eval-results` and `tine exports eee` write
+  one result per eval folder, with its pass rate linked to the eval id, the
+  verdicts digest and the commands that check it. A score the verdicts do not
+  support, an untrusted signer or a differing `--claim` is refused
+  (`export.unsupported-score`). `--verify` refuses a missing or wrong link
+  and any edited field. The field names are assumed (docs/EXPORTS.md).
+- docs/HUB.md describes the records, the index and the policy.
+- A subscribed snapshot holding a forged entry is reported and not stored, so
+  a forged copy of a feed no longer replaces the snapshot a node accepted and
+  no longer removes its federated verdicts from `tine feed hub`.
+- An end-to-end acceptance test drives three nodes through the CLI: a verdict
+  federates, a forged verdict is rejected by every node, an offline source
+  blocks none, the hub index rebuilds byte-identically and a private feed
+  leaks into neither the index nor an export.
+
 ## 0.98.0 — Optimizer adapters (2026-11-29)
 
 - Run ids carry a random nonce, so two runs made within one coarse clock tick

@@ -512,6 +512,7 @@ tine witness serve --key KEY... --name NAME --log-vkey V... [--listen HOST:PORT]
 tine witness submit CHECKPOINT --url URL... [--tiles DIR] [--out FILE] [--json]
 tine witness doctor --key KEY... --name NAME --log-vkey V... [--state DIR] [--registry FILE]
                     [--url URL] [--json]
+tine witness feed SNAPSHOT --key KEY --name NAME [--tier recomputed|attested] [--json]
 tine verify TARGET --offline --witnesses N-of-M --witness-vkey V... [--log-vkey V...]
 tine verify TARGET --offline --witnesses REGISTRY.json
 tine bundle create FILE REF... --transparency
@@ -830,6 +831,19 @@ scope is missing. `--json` writes `tine-cli-compliance-check-1` and `list
 
 `--json` prints `tine-cli-incident/1` and `tine-cli-report-sample/1`. Draft —
 not legal advice, pending counsel review. See [INCIDENTS.md](INCIDENTS.md).
+
+## Hub listings and index: `tine hub` (0.99)
+
+| Command | What it does |
+| --- | --- |
+| `tine hub list ITEM --kind run\|eval\|verdict [--eval DIR] --title T [--tag TAG]... --key KEY [--at TIME] --repo PATH` | Signs and holds an opt-in public listing with a pinned publisher key; refuses a private project, a missing item, an eval that does not verify and redactable text |
+| `tine hub report LISTING --reason T [--feed PATH]... --key KEY --repo PATH` | Signs and holds a report on a listing (any key) |
+| `tine hub delist LISTING --reason T [--feed PATH]... --key KEY --repo PATH` | Signs and holds a delisting (a pinned moderator or the listing's publisher) |
+| `tine hub records [--output FILE] --repo PATH` | This repository's hub records as one feed file |
+| `tine hub index [--feed PATH]... [--no-local] [--output FILE] --repo PATH` | The hub index under this repository's pinned trust, byte-identical on every rebuild; fails closed with no pinned publisher |
+| `tine hub search [TEXT] --index FILE [--kind K] [--tag TAG]` | Entries of an index matching TEXT in title, item or tags |
+
+`--json` prints `tine-cli-hub/1`. See [HUB.md](HUB.md).
 
 ## Air-gapped audit kit: `tine audit-kit` (0.49)
 
@@ -2830,6 +2844,7 @@ Any other path keeps the single JSON document.
 | `tine exports slsa RUN\|VARIANT --verify FILE [same inputs]` | Checks the signature, that the builder is the signing key and a pinned runner, and that the inputs recompute the same statement; exits 4 otherwise |
 | `tine exports test-result EVAL_DIR --key KEY` / `--verify FILE [--pin FPR]` | in-toto test-result v0.1 from an eval folder; `PASSED` only when every verdict verifies and passes |
 | `tine exports svr DECISION --key KEY [--eval DIR]...` / `--verify FILE [--pin FPR]` | in-toto SVR v0.1 from a signed promotion decision |
+| `tine exports hf-eval-results\|eee --model NAME --eval DIR... [--claim EVAL=SCORE]...` / `--verify FILE --eval DIR...` | (0.99) One result per eval, each score linked to its eval id and verdicts digest; refuses a score the verdicts do not support (field names assumed) |
 | `tine exports upstream --role grader\|harness\|scorer --subject FILE [--provenance BUNDLE] [--policy POLICY] --key KEY [--profile rsi]` | Pins a file with its upstream SLSA provenance checked against an owner policy; required under `rsi` or the pinned `data.upstream_provenance` rule, advisory otherwise |
 | `tine exports upstream --list` | Every upstream pin record |
 
@@ -2845,3 +2860,26 @@ Any other path keeps the single JSON document.
 `--dataset` takes `training=FILE` or `eval=FILE`, a signed dataset version
 attestation. Without `--out` the document goes to stdout; `--json` (with
 `--out`) prints `tine-cli-bom/1`. See docs/AIBOM.md.
+
+## Verified-results feed: `tine feed` (0.99)
+
+```
+tine feed publish ATTESTATION... [--list | --private] [--repo PATH] [--json]
+tine feed show [--out FILE] [--repo PATH]
+tine feed cosign CHECKPOINT... [--repo PATH] [--json]
+tine feed push URL [--token-env ENV] [--repo PATH] [--json]
+tine feed subscribe SOURCE... [--log-vkey V]... [--witness-vkey V]... [--witnesses N] [--json]
+tine feed status [--repo PATH] [--json]
+tine feed hub [--query TEXT] [--write FILE] [--repo PATH] [--json]
+tine feed report VERDICT --reason TEXT [--repo PATH] [--json]
+tine feed export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] [--json]
+```
+
+A feed is an append-only list of existing signed attestations on the existing
+transparency log; `tine witness feed` cosigns its checkpoint (tier
+`recomputed` re-verifies every entry, `attested` checks the log only) and
+`subscribe` refuses a fork, rollback or truncation and counts each verdict and
+witness under the subscriber's own trust bundle. Exit 4 on a refused source or
+a rejected verdict; an offline source is reported and blocks nothing. See
+[FEED.md](FEED.md).
+

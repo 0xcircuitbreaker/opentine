@@ -36,13 +36,14 @@ def load_proof(path: Path) -> list[bytes]:
 
 
 def consistency_from(
-    old: int, size: int, *, proof: list[bytes] | None, tiles: Path | None
+    old: int, size: int, *, proof: list[bytes] | None, tiles: Path | None, hashes: Any = None
 ) -> list[bytes]:
     if proof is not None:
         return proof
-    if tiles is None:
+    if hashes is None and tiles is None:
         raise _tlog.LogError("a consistency proof (--proof or --tiles) is needed to advance")
-    hashes = _tlog_proof.Hashes(size, lambda rel: _tlog._read(tiles, rel))
+    if hashes is None:
+        hashes = _tlog_proof.Hashes(size, lambda rel: _tlog._read(tiles, rel))
     return _tlog_proof.consistency_proof(hashes, old, size)
 
 
@@ -56,11 +57,13 @@ def witness(
     proof: list[bytes] | None = None,
     tiles: Path | None = None,
     timestamp: int | None = None,
+    hashes: Any = None,
 ) -> dict[str, Any]:
     """Cosign ``note`` or raise LogError naming the fork or rollback.
 
     *private* is one key or a list of them (0.47 key rotation): each adds its
-    own cosignature line, the current key first.
+    own cosignature line, the current key first. *hashes* (0.99, a feed
+    snapshot's in-memory tiles) is a third source of the consistency proof.
     """
     origin, size, root = _tlog_note.open_checkpoint(note, log_vkey)
     durable_directory(state)
@@ -74,8 +77,8 @@ def witness(
             if size == old_size:
                 _tlog_proof.verify_consistency(old_size, size, old_root, root, [])
             else:
-                hashes = consistency_from(old_size, size, proof=proof, tiles=tiles)
-                _tlog_proof.verify_consistency(old_size, size, old_root, root, hashes)
+                steps = consistency_from(old_size, size, proof=proof, tiles=tiles, hashes=hashes)
+                _tlog_proof.verify_consistency(old_size, size, old_root, root, steps)
         cosigned = note
         for key in private if isinstance(private, list | tuple) else [private]:
             cosigned = _tlog_cosign.cosign(cosigned, key, name, timestamp)

@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-feed-hub-1.schema.json",
+  "title": "tine feed hub|report|export --json",
+  "description": "The hub index of listed feeds' federated verdicts (deterministic, rebuilt from feed state), a report that delists a verdict, and the HF .eval_results / EEE export rows (field names assumed), each linking to its feed entry.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "feeds",
+        "delisted"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feed-hub/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "feed hub"
+        },
+        "delisted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "feeds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "origin",
+              "size",
+              "witnesses",
+              "verdicts"
+            ],
+            "properties": {
+              "origin": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "witnesses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "verdicts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "verdict",
+                    "signer",
+                    "target",
+                    "claim"
+                  ],
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                    },
+                    "signer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "target": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "claim": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "delisted",
+        "reason"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feed-hub/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "feed report"
+        },
+        "delisted": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "format",
+        "assumed_fields",
+        "results"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-feed-hub/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "feed export"
+        },
+        "format": {
+          "enum": [
+            "hf-eval-results",
+            "eee"
+          ]
+        },
+        "assumed_fields": {
+          "const": true
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}
