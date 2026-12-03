@@ -24,13 +24,13 @@ from __future__ import annotations
 
 import importlib
 import json
-import os
 import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow
+from opentine._canon import atomic_write_text
 
 STATE = Path(".tine") / "issues" / "sweep.json"
 FORMAT = "opentine.issue-sweep-state/1"
@@ -59,11 +59,7 @@ def read_state(path: Path) -> dict[str, Any] | None:
 
 
 def _write_state(path: Path, doc: dict[str, Any]) -> None:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_bytes((json.dumps(doc, sort_keys=True, indent=1) + "\n").encode("utf-8"))
-    os.replace(temporary, path)
+    atomic_write_text(path, json.dumps(doc, sort_keys=True, indent=1) + "\n", newline="")
 
 
 def load_labeller(spec: str | None) -> Any:

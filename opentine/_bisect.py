@@ -18,11 +18,12 @@ an annotation (``bisect:good`` / ``bisect:bad`` tag plus metadata).
 from __future__ import annotations
 
 import json
-import os
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+
+from opentine._canon import atomic_write_text
 
 MAX_CANDIDATES = 10_000
 MAX_LINEAGE = 1000
@@ -112,10 +113,7 @@ def lineage(load_run: Any, bad: str, good: str) -> list[str]:
 
 
 def save(path: Path, state: BisectState) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(asdict(state), sort_keys=True), encoding="utf-8")
-    os.replace(temporary, path)
+    atomic_write_text(path, json.dumps(asdict(state), sort_keys=True))
 
 
 def load(path: Path) -> BisectState:

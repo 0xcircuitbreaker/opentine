@@ -7,6 +7,9 @@
   Both extras remain installable until 1.0.
 - Removed unused internal helpers (no public API change), including the
   unreferenced `opentine.kernel.RepoProtocol` class.
+- `tine bisect` state, `tine issue sweep` state and `tine remote login`
+  credential files are now written with the shared atomic-write helper
+  (unique temp file, cleanup on failure, Windows replace retry).
 
 ## 0.99.0 — Verified-results feed and hub (2026-11-29)
 
