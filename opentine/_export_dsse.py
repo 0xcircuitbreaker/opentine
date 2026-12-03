@@ -14,7 +14,6 @@ Every refusal is an :class:`ExportError` with a command-level code.
 
 from __future__ import annotations
 
-import base64
 import binascii
 import hashlib
 from pathlib import Path
@@ -23,7 +22,7 @@ from typing import Any
 from cryptography.exceptions import InvalidSignature
 
 from opentine import _json_shallow
-from opentine.intoto import PAYLOAD_TYPE, STATEMENT_TYPE, pae, sign_statement
+from opentine.intoto import PAYLOAD_TYPE, STATEMENT_TYPE, _b64, pae, sign_statement
 from opentine.kernel import canonical_json
 
 MAX_BYTES = 1 << 20
@@ -69,12 +68,6 @@ def read_envelope(path: str | Path) -> Any:
         return _json_shallow.loads(text, object_pairs_hook=_json_shallow.unique_pairs)
     except ValueError as exc:
         raise ExportError("export.malformed", f"envelope is not JSON: {exc}") from exc
-
-
-def _b64(value: Any) -> bytes:
-    if not isinstance(value, str):
-        raise ValueError("not a base64 string")
-    return base64.b64decode(value.encode("ascii"), validate=True)
 
 
 def open_envelope(envelope: Any, predicate_types: tuple[str, ...]) -> tuple[dict, str]:

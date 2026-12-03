@@ -121,9 +121,10 @@ class EnvelopeResult:
     statement: dict[str, Any] | None = field(default=None, repr=False)
 
 
-def _b64(value: Any) -> bytes:
+def _b64(value: Any, error: str = "not a base64 string") -> bytes:
+    """Strict base64: ``value`` must be a str of canonical-alphabet base64."""
     if not isinstance(value, str):
-        raise ValueError("not a base64 string")
+        raise ValueError(error)
     return base64.b64decode(value.encode("ascii"), validate=True)
 
 
