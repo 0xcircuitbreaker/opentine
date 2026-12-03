@@ -359,6 +359,25 @@ open-weight only; the hosted, priced model is the distinct `qwen3.8-flash`
 production features"). Aliasing the two would attach a hosted price to a model
 that has none, so a `qwen3.8-flash-next` run reports cost `unknown` until a local
 overlay supplies a price.
+### Held pending a re-signed catalog (2026-11-30)
+
+These models route correctly today (the wire rules default safely for unlisted
+names) but are **not carded**: the bundled catalog is Ed25519-signed and was not
+re-signed, so they report cost `unknown` until a signed release or a local
+overlay supplies prices. Vendor-confirmed rates, per MTok:
+
+- Anthropic `claude-fable-5-2`, `claude-mythos-5-2` (2026-11-09): $8 input,
+  $40 output, 5m write $10, 1h write $16, cache hit $0.20; Batch $4/$20; fast
+  $16/$80. Opus 4.8 fast mode is scheduled for removal on 2026-11-30.
+- OpenAI `gpt-6.2-astra` ($8 / $0.40 cached / $40) and `gpt-6.2-sol`
+  ($2 / $0.10 / $10), both 2x input and 1.5x output above 272K input; promotional
+  healthcare and law variants; `gpt-6-cyber`, `gpt-6-rosalind`.
+- Alibaba `qwen4-max`: $1.50 in / $4.50 out (Singapore); cache rates are
+  console-only and are not guessed. `qwen4-max-preview` is retired and routes to
+  `qwen4-max`.
+- Thinking Machines Inkling (Tinker): prices are published, but no inference
+  base URL or tool-calling support is documented, so no adapter is wired.
+
 The direct GLM adapter prices the Z.AI global endpoint; a China-region key uses
 provider identity `glm-cn` and remains visibly unpriced unless a regional local
 overlay is supplied. That miss now carries a warning naming the endpoint and the

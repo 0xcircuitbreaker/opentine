@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.99.1 — Model request rules (2026-12-03)
+
+- Qwen4-Max (`qwen4-max`) is recognized as a thinking model on the
+  OpenAI-compatible path, like the Qwen3 family.
+- Routing for Claude Fable 5.2 / Mythos 5.2 and GPT-6.2 Astra / Sol is covered
+  by tests: Claude 5.2 drops sampling parameters and thinks; GPT-6.2 omits
+  `temperature` on Responses and custom-base-URL Chat Completions.
+- Prices for these models are held until the catalog is re-signed: the
+  bundled pricing catalog is signed and the release key is not available, so
+  no pricing cards are added in this release. docs/PRICING.md lists the
+  confirmed rates.
+- Inkling has no adapter because Tinker documents no inference base URL.
+
 ## 0.99.0 — Verified-results feed and hub (2026-11-29)
 
 - Verified-results feed: `tine feed publish` appends existing Ed25519-signed
