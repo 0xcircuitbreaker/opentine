@@ -2,10 +2,13 @@
 
 ## Unreleased — Windows concurrency fixes
 
-- Windows: readers of refs, lock stamps and other control files now open them
-  with `FILE_SHARE_DELETE`, so a reader no longer blocks the lock holder's
+- Windows: these readers now open with `FILE_SHARE_DELETE`: loose refs,
+  `packed-refs`, the ref transaction journal, lock-owner stamps, holds, prune
+  root files, project slot locators, fan-out state records and the dictionary
+  `kinds.json` hint. A reader of one of them no longer blocks the writer's
   `os.replace`/`unlink` (which then sat in sharing-violation backoff with the
-  ref lock held). Many writers polling one ref no longer starve each other.
+  ref lock held), so many writers polling one ref no longer starve each other.
+  Other files are still opened plainly.
 - Windows: the audit and association file locks wait in the kernel
   (`LockFileEx`) instead of polling `msvcrt.locking` every 50 ms with a 30 s
   deadline, so a waiter can no longer be starved by a holder that re-locks at

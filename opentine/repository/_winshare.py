@@ -46,9 +46,13 @@ def _kernel32():  # pragma: no cover - Windows only
         wintypes.DWORD,
         wintypes.HANDLE,
     ]
+    kernel32.CloseHandle.restype = wintypes.BOOL
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
-    for name in ("LockFileEx", "UnlockFileEx"):
-        getattr(kernel32, name).restype = wintypes.BOOL
+    dword = wintypes.DWORD
+    kernel32.LockFileEx.restype = wintypes.BOOL
+    kernel32.LockFileEx.argtypes = [wintypes.HANDLE, dword, dword, dword, dword, ctypes.c_void_p]
+    kernel32.UnlockFileEx.restype = wintypes.BOOL
+    kernel32.UnlockFileEx.argtypes = [wintypes.HANDLE, dword, dword, dword, ctypes.c_void_p]
     return ctypes, wintypes, kernel32
 
 
@@ -72,7 +76,8 @@ def open_read_fd(path: os.PathLike | str, flags: int = 0) -> int:
         error = ctypes.get_last_error()
         raise ctypes.WinError(error)  # 2/3 -> FileNotFoundError, 5/32 -> PermissionError
     try:  # pragma: no cover
-        return msvcrt.open_osfhandle(handle, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+        mode = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0)
+        return msvcrt.open_osfhandle(handle, mode | flags)
     except BaseException:  # pragma: no cover
         kernel32.CloseHandle(handle)
         raise
@@ -106,7 +111,7 @@ def lock_exclusive(fd: int) -> None:
     # No LOCKFILE_FAIL_IMMEDIATELY: the kernel queues this waiter. Locking a byte
     # past end of file is allowed, so the lock file never needs content.
     ok = kernel32.LockFileEx(  # pragma: no cover
-        wintypes.HANDLE(handle), _LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, ctypes.byref(overlapped)
+        handle, _LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, ctypes.byref(overlapped)
     )
     if not ok:  # pragma: no cover
         raise ctypes.WinError(ctypes.get_last_error())
@@ -122,6 +127,6 @@ def unlock(fd: int) -> None:
 
     ctypes, wintypes, kernel32 = _kernel32()  # pragma: no cover
     overlapped = _overlapped(ctypes, wintypes)  # pragma: no cover
-    handle = wintypes.HANDLE(msvcrt.get_osfhandle(fd))  # pragma: no cover
+    handle = msvcrt.get_osfhandle(fd)  # pragma: no cover
     if not kernel32.UnlockFileEx(handle, 0, 1, 0, ctypes.byref(overlapped)):  # pragma: no cover
         raise ctypes.WinError(ctypes.get_last_error())

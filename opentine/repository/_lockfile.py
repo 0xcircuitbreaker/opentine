@@ -97,7 +97,13 @@ def _dead_identity(path: Path) -> tuple[int, int] | None:
     try:
         # Shared on Windows: a contender reading the stamp must not block the
         # owner's release (unlink) of its lock (_winshare).
-        with os.fdopen(open_read_fd(path), "rb") as handle:
+        fd = open_read_fd(path)
+        try:
+            handle = os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
+        with handle:
             identity = os.fstat(handle.fileno())
             raw = handle.read(_MAX_STAMP + 1)
         fields = raw.decode("ascii").split()
