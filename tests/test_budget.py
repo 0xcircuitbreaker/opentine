@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -374,10 +373,6 @@ def test_harness_budget_raise_propagates():
         wrapped.run_sync("go")
 
 
-# The generous margins below should make this reliable, but asyncio cancellation
-# timing is Windows-sensitive; retry there only as a backstop, never masking a
-# real POSIX regression.
-@pytest.mark.flaky(reruns=4, reruns_delay=0.3, condition=sys.platform == "win32")
 def test_async_harness_duration_budget_cancels_before_adapter_timeout():
     class SlowHarness:
         name = "slow"
@@ -385,7 +380,9 @@ def test_async_harness_duration_budget_cancels_before_adapter_timeout():
         supports_resume = False
 
         async def execute(self, task, context=None, step_callback=None):
-            await asyncio.sleep(1.0)
+            # Never finishes on its own: only the budget can end it, so no clock
+            # race against the budget (Windows' ~15 ms timer) can flip the outcome.
+            await asyncio.Event().wait()
             finished.append(True)  # never reached when the budget cancels it
             return {"late": True}
 

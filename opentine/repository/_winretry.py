@@ -78,8 +78,10 @@ def open_fd(path: os.PathLike | str, flags: int, mode: int = 0o777) -> int:
 def read_bytes(path: os.PathLike | str, limit: int) -> bytes:
     """Up to ``limit`` bytes of ``path``; ``FileNotFoundError`` passes through."""
 
+    from opentine.repository._winshare import open_read_fd
+
     def read() -> bytes:
-        with open(path, "rb") as handle:
+        with os.fdopen(open_read_fd(path), "rb") as handle:
             return handle.read(limit)
 
     return retry(read)

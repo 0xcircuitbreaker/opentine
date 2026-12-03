@@ -14,6 +14,7 @@ from opentine.repository._paths import durable_directory, internal_files, intern
 from opentine.repository._ref_retry import RefCasMismatch, RefLockContended
 from opentine.repository._reflog import append_reflog, reflog_entry
 from opentine.repository._refs import normalize_ref
+from opentine.repository._winshare import open_read_fd
 
 MAX_REF_BYTES = 256
 
@@ -49,8 +50,9 @@ def list_all_refs(base: Path) -> dict[str, str]:
 
 def read_loose_oid(base: Path, normalized: str) -> str | None:
     path = internal_path(base, "refs", *Path(normalized).parts)
-    try:  # Windows: a ref mid-replace (delete pending) is briefly unopenable
-        fd = _winretry.open_fd(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    try:  # Windows: a ref mid-replace (delete pending) is briefly unopenable; the
+        # shared open never blocks the writer's replace in turn (_winshare)
+        fd = _winretry.retry(lambda: open_read_fd(path, getattr(os, "O_NOFOLLOW", 0)))
     except FileNotFoundError:
         return None
     try:

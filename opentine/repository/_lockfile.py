@@ -24,6 +24,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from opentine.repository import _winretry
+from opentine.repository._winshare import open_read_fd
 
 _MAX_STAMP = 512
 _SEQ = itertools.count()  # next() is atomic under the GIL and free-threaded builds
@@ -94,7 +95,9 @@ def _dead_identity(path: Path) -> tuple[int, int] | None:
     same-host. Five-field stamps must also match this boot and PID namespace.
     """
     try:
-        with open(path, "rb") as handle:
+        # Shared on Windows: a contender reading the stamp must not block the
+        # owner's release (unlink) of its lock (_winshare).
+        with os.fdopen(open_read_fd(path), "rb") as handle:
             identity = os.fstat(handle.fileno())
             raw = handle.read(_MAX_STAMP + 1)
         fields = raw.decode("ascii").split()

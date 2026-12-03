@@ -1,0 +1,127 @@
+"""Windows file handles that do not starve concurrent writers.
+
+Two Windows behaviours made contended repository and server locks serialise
+badly enough to stall:
+
+* Python's ``open``/``os.open`` never pass ``FILE_SHARE_DELETE``, so while any
+  process merely *reads* a ref (or a lock owner's stamp), the writer's
+  ``os.replace``/``unlink`` of that file fails with a sharing violation and sits
+  in :mod:`._winretry`'s backoff while still holding the ref lock. Sixteen
+  writers each polling the ref keep that window open almost continuously.
+  :func:`open_read_fd` opens for reading with full sharing, so a reader never
+  blocks a replace or unlink (it keeps reading the bytes it opened, as on POSIX).
+* ``msvcrt.locking`` only polls; a waiter sleeping between polls loses every
+  race to a holder that re-takes the lock at once. :func:`lock_exclusive` waits
+  in the kernel (``LockFileEx``), which grants the lock to queued waiters.
+
+Off Windows both fall back to the plain POSIX calls.
+"""
+
+from __future__ import annotations
+
+import os
+
+WINDOWS = os.name == "nt"
+_posix_open = os.open  # bound once: tests tell shared opens from plain ones
+
+_GENERIC_READ = 0x80000000
+_SHARE_ALL = 0x1 | 0x2 | 0x4  # FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
+_OPEN_EXISTING = 3
+_FILE_ATTRIBUTE_NORMAL = 0x80
+_LOCKFILE_EXCLUSIVE_LOCK = 0x2
+
+
+def _kernel32():  # pragma: no cover - Windows only
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    for name in ("LockFileEx", "UnlockFileEx"):
+        getattr(kernel32, name).restype = wintypes.BOOL
+    return ctypes, wintypes, kernel32
+
+
+def open_read_fd(path: os.PathLike | str, flags: int = 0) -> int:
+    """A read-only descriptor for ``path`` that never blocks its replace or unlink."""
+    if not WINDOWS:
+        return _posix_open(path, os.O_RDONLY | flags)
+    import msvcrt  # pragma: no cover - Windows only
+
+    ctypes, wintypes, kernel32 = _kernel32()  # pragma: no cover
+    handle = kernel32.CreateFileW(  # pragma: no cover
+        os.fspath(path),
+        _GENERIC_READ,
+        _SHARE_ALL,
+        None,
+        _OPEN_EXISTING,
+        _FILE_ATTRIBUTE_NORMAL,
+        None,
+    )
+    if handle is None or handle == wintypes.HANDLE(-1).value:  # pragma: no cover
+        error = ctypes.get_last_error()
+        raise ctypes.WinError(error)  # 2/3 -> FileNotFoundError, 5/32 -> PermissionError
+    try:  # pragma: no cover
+        return msvcrt.open_osfhandle(handle, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+    except BaseException:  # pragma: no cover
+        kernel32.CloseHandle(handle)
+        raise
+
+
+def _overlapped(ctypes, wintypes):  # pragma: no cover - Windows only
+    class Overlapped(ctypes.Structure):
+        _fields_ = [
+            ("Internal", ctypes.c_size_t),
+            ("InternalHigh", ctypes.c_size_t),
+            ("Offset", wintypes.DWORD),
+            ("OffsetHigh", wintypes.DWORD),
+            ("hEvent", wintypes.HANDLE),
+        ]
+
+    return Overlapped()
+
+
+def lock_exclusive(fd: int) -> None:
+    """Block until this process holds the exclusive lock on ``fd``'s first byte."""
+    if not WINDOWS:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        return
+    import msvcrt  # pragma: no cover - Windows only
+
+    ctypes, wintypes, kernel32 = _kernel32()  # pragma: no cover
+    handle = msvcrt.get_osfhandle(fd)  # pragma: no cover
+    overlapped = _overlapped(ctypes, wintypes)  # pragma: no cover
+    # No LOCKFILE_FAIL_IMMEDIATELY: the kernel queues this waiter. Locking a byte
+    # past end of file is allowed, so the lock file never needs content.
+    ok = kernel32.LockFileEx(  # pragma: no cover
+        wintypes.HANDLE(handle), _LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, ctypes.byref(overlapped)
+    )
+    if not ok:  # pragma: no cover
+        raise ctypes.WinError(ctypes.get_last_error())
+
+
+def unlock(fd: int) -> None:
+    if not WINDOWS:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        return
+    import msvcrt  # pragma: no cover - Windows only
+
+    ctypes, wintypes, kernel32 = _kernel32()  # pragma: no cover
+    overlapped = _overlapped(ctypes, wintypes)  # pragma: no cover
+    handle = wintypes.HANDLE(msvcrt.get_osfhandle(fd))  # pragma: no cover
+    if not kernel32.UnlockFileEx(handle, 0, 1, 0, ctypes.byref(overlapped)):  # pragma: no cover
+        raise ctypes.WinError(ctypes.get_last_error())

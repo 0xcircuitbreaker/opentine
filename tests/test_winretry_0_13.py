@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, StepKind
-from opentine.repository import Repo, _winretry
+from opentine.repository import Repo, _winretry, _winshare
 from opentine.repository import _ref_txn as txn
 from opentine.repository._lockfile import acquire, stamp
 from opentine.repository._prune_roots import UnsafePlan, file_roots
@@ -121,7 +121,7 @@ def test_single_ref_commit_retries_replace_and_lock_unlink(repo, monkeypatch):
 def test_ref_read_retries_a_delete_pending_open(repo, monkeypatch):
     a = _run(repo, "a", ref="heads/live")
     flaky, left = _flaky(_real_open, _named("live"), 5)
-    monkeypatch.setattr(os, "open", flaky)
+    monkeypatch.setattr(_winshare, "_posix_open", flaky)  # readers' shared open
     assert repo.read_ref("heads/live") == a and left["n"] == 0
 
 
@@ -129,7 +129,7 @@ def test_a_real_denial_is_not_retried_off_windows(repo, monkeypatch):
     _run(repo, "a", ref="heads/live")
     monkeypatch.setattr(_winretry, "WINDOWS", False)
     flaky, left = _flaky(_real_open, _named("live"), 5)
-    monkeypatch.setattr(os, "open", flaky)
+    monkeypatch.setattr(_winshare, "_posix_open", flaky)  # readers' shared open
     with pytest.raises(PermissionError):
         repo.read_ref("heads/live")
     assert left["n"] == 4
@@ -137,7 +137,7 @@ def test_a_real_denial_is_not_retried_off_windows(repo, monkeypatch):
 
 def test_prune_root_scan_retries_then_fails_closed(repo, monkeypatch):
     a = _run(repo, "a", ref="heads/live")
-    real_open = open
+    real_open = _real_open
 
     def flaky_open(path, *args, **kwargs):
         if Path(path).name == "live" and state["n"] != 0:
@@ -145,7 +145,7 @@ def test_prune_root_scan_retries_then_fails_closed(repo, monkeypatch):
             raise PermissionError(13, "Permission denied", str(path))
         return real_open(path, *args, **kwargs)
 
-    monkeypatch.setattr("builtins.open", flaky_open)
+    monkeypatch.setattr(_winshare, "_posix_open", flaky_open)  # readers' shared open
     state = {"n": 5}
     assert a in file_roots(repo.path)
     state["n"] = -1

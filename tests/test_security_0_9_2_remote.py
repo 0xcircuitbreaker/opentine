@@ -740,14 +740,27 @@ def test_concurrent_installs_cannot_overshoot_the_association_budget(tmp_path, m
         local.pack([local.attest(run, {"batch": batch, "n": n}, signer="x") for n in range(2)])
         for batch in range(2)
     ]
-    real = _association_budget.check_association_budget
+    real_check = _association_budget.check_association_budget
+    real_guard = _association_budget.association_guard
+    arrivals: list[bool] = []
+    both_arrived = threading.Event()
 
-    def slow_check(*args):
-        real(*args)
-        time.sleep(0.2)  # both installs would be past the check before either records
+    def arriving_guard(*args):
+        arrivals.append(True)  # this install reached the guard (and waits on it if held)
+        if len(arrivals) == len(packs):
+            both_arrived.set()
+        return real_guard(*args)
 
-    monkeypatch.setattr(_association_budget, "check_association_budget", slow_check)
+    def held_check(*args):
+        real_check(*args)
+        # Do not record until the other install has reached the guard too. Without
+        # the guard both would be past the check here, each against a count of zero.
+        both_arrived.wait()
+
+    monkeypatch.setattr(_association_budget, "association_guard", arriving_guard)
+    monkeypatch.setattr(_association_budget, "check_association_budget", held_check)
     outcomes: list[str] = []
+    errors: list[BaseException] = []
 
     def install(data: bytes) -> None:
         try:
@@ -755,12 +768,15 @@ def test_concurrent_installs_cannot_overshoot_the_association_budget(tmp_path, m
             outcomes.append("ok")
         except ValueError:
             outcomes.append("refused")
+        except BaseException as exc:  # noqa: BLE001 - surfaced below, never swallowed
+            errors.append(exc)
 
     threads = [threading.Thread(target=install, args=(data,)) for data in packs]
     for thread in threads:
         thread.start()
     for thread in threads:
-        thread.join(10)
+        thread.join()  # a hang is bounded by CI's per-test timeout, never swallowed
+    assert errors == []
     # Before 0.9.2 both passed against a count of zero: four associations, cap three.
     assert sorted(outcomes) == ["ok", "refused"]
     assert len(service.index.associated_objects("acme", run, 10)) == 2
