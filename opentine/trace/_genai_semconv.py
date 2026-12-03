@@ -38,8 +38,6 @@ MODERN_SEMCONV_VERSION = "1.36.0"
 #: release the attributes below follow instead of guessing.
 SCHEMA_URL = f"https://opentelemetry.io/schemas/{MODERN_SEMCONV_VERSION}"
 
-NAMESPACE = "gen_ai."
-
 OPERATION_NAME = "gen_ai.operation.name"
 REQUEST_MODEL = "gen_ai.request.model"
 RESPONSE_MODEL = "gen_ai.response.model"

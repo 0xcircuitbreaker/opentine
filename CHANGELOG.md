@@ -5,7 +5,8 @@
 - Install docs (README, Getting Started) no longer recommend the deprecated
   `[compat]` and `[crypto]` extras; use `[openai]` for OpenAI-compatible APIs.
   Both extras remain installable until 1.0.
-- Removed unused internal helpers (no public API change).
+- Removed unused internal helpers (no public API change), including the
+  unreferenced `opentine.kernel.RepoProtocol` class.
 
 ## 0.99.0 — Verified-results feed and hub (2026-11-29)
 

@@ -6,7 +6,7 @@ import math
 import re
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any, Protocol
+from typing import Any
 
 OBJECT_TYPES = frozenset({"blob", "event", "run", "attestation", "annotation"})
 OID_RE = re.compile(r"^(blob|event|run|attestation|annotation):sha256:([0-9a-f]{64})$")
@@ -242,9 +242,3 @@ def validate_links(envelope: ObjectEnvelope, exists=None) -> tuple[str, ...]:
 
 def verify_object(stored: bytes, oid: str, exists=None) -> bool:
     return validate_links(ObjectEnvelope.decode(stored, oid), exists) is not None
-
-
-class RepoProtocol(Protocol):
-    def put(self, object_type: str, payload: Any, schema: int = 1) -> str: ...
-    def get(self, oid: str) -> ObjectEnvelope: ...
-    def update_ref(self, name: str, new_oid: str, expected_old: str | None = None) -> None: ...

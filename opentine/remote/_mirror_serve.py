@@ -49,7 +49,6 @@ def attach_mirror(service: Any, options: dict[str, Any] | None) -> None:
         while not stop.wait(cfg["poll_seconds"]):
             store.poll(root, cfg)
 
-    service.mirror_poller = stop
     threading.Thread(target=loop, name="tine-mirror-poll", daemon=True).start()
 
 
