@@ -33,6 +33,7 @@ from opentine._rekor_proof import (
     verify_inclusion,
     verify_set,
 )
+from opentine.intoto import _b64 as strict_b64
 
 BUNDLE_MEDIA_TYPE = "application/vnd.dev.sigstore.bundle.v0.3+json"
 _MEDIA_TYPES = frozenset(
@@ -89,9 +90,7 @@ class ReceiptResult:
 
 
 def _b64(value: Any) -> bytes:
-    if not isinstance(value, str):
-        raise ValueError("receipt field is not a base64 string")
-    return base64.b64decode(value.encode("ascii"), validate=True)
+    return strict_b64(value, "receipt field is not a base64 string")
 
 
 def _int(value: Any) -> int:

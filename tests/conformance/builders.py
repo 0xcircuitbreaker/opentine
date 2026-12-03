@@ -150,11 +150,3 @@ SIG_HEADER = {
 
 def b64(data: bytes) -> str:
     return base64.b64encode(data).decode("ascii")
-
-
-def nested(depth: int, opener: str = "[", closer: str = "]") -> Any:
-    """A tagged value nested ``depth`` containers deep, innermost ``0``."""
-    node: Any = 0
-    for _ in range(depth):
-        node = [node] if opener == "[" else {"n": node}
-    return node

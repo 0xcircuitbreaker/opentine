@@ -23,7 +23,6 @@ from opentine._cli_common import _terminal, console
 from opentine._cli_errors import fail
 
 SCHEMA = "tine-cli-label/1"
-WRITE_VERBS = ("init", "assign", "reassign", "submit", "reveal")
 
 
 def _key(path: str) -> Any:

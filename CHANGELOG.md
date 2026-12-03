@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.99.2 — Cleanup (2026-12-03)
+
+- Install docs (README, Getting Started) no longer recommend the deprecated
+  `[compat]` and `[crypto]` extras; use `[openai]` for OpenAI-compatible APIs.
+  Both extras remain installable until 1.0.
+- Removed unused internal helpers (no public API change), including the
+  unreferenced `opentine.kernel.RepoProtocol` class.
+- `tine bisect` state, `tine issue sweep` state and `tine remote login`
+  credential files are now written with the shared atomic-write helper
+  (unique temp file, cleanup on failure, Windows replace retry).
+- The missing-`openai` ImportError now says `pip install opentine[openai]`
+  instead of the deprecated `[compat]` extra.
+
 ## 0.99.1 — Model request rules (2026-12-03)
 
 - Qwen4-Max (`qwen4-max`) is recognized as a thinking model on the

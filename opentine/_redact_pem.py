@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from opentine._redact_edits import Edit, apply
+from opentine._redact_edits import Edit
 
 _LABEL = b"[REDACTED PRIVATE KEY]"
 # "( BLOCK)?" covers OpenPGP armor ("-----BEGIN PGP PRIVATE KEY BLOCK-----"); the
@@ -161,8 +161,8 @@ def _before_break(value: bytes, floor: int, end: int) -> int:
     return end
 
 
-def redact_private_keys(value: bytes) -> bytes:
-    """Replace every PEM private-key block, and only the key material, with a label.
+def private_key_edits(value: bytes) -> list[Edit]:
+    """The edits that replace each PEM private-key block, and only the key material, with a label.
 
     ``unterminated`` is what keeps this scan linear, the property
     ``test_release_audit_round4`` holds the whole module to. Searching for the END
@@ -172,11 +172,6 @@ def redact_private_keys(value: bytes) -> bytes:
     The searches only ever start later than the one before, so once a marker finds
     no END, no later marker can find one either and the walk is not worth repeating.
     """
-    return apply(value, private_key_edits(value))
-
-
-def private_key_edits(value: bytes) -> list[Edit]:
-    """The edits :func:`redact_private_keys` makes: each block becomes its label."""
     edits: list[Edit] = []
     cursor = 0
     unterminated = False

@@ -87,10 +87,6 @@ class LiveRun:
         self._recorder: Recorder | None = None
         self._failed = False
 
-    @property
-    def open_spans(self) -> int:
-        return len(self._open)
-
     def _span(self, span_id: Any, parent_span_id: Any, fields: dict[str, Any]) -> LiveSpan:
         if self._recorder is None:
             self._recorder = Recorder.start(

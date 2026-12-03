@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import os
 import sys
 import time
 from pathlib import Path
 from typing import Any
 
+from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
 
 GRANT = "urn:ietf:params:oauth:grant-type:device_code"
@@ -111,13 +111,9 @@ def device_flow(args, http, endpoints: dict[str, str], *, sleep=time.sleep) -> d
 def store(path: Path, token: str) -> None:
     if not token or any(ch.isspace() for ch in token):
         raise ValueError("issuer returned an unusable token")
+    token.encode("ascii")  # a non-ASCII token is refused, as before
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    temporary = path.with_suffix(".tmp")
-    temporary.unlink(missing_ok=True)  # a leftover could carry wider permissions
-    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w", encoding="ascii") as handle:
-        handle.write(token + "\n")
-    os.replace(temporary, path)
+    atomic_write_text(path, token + "\n", mode=0o600)
 
 
 def cmd_remote_login(args: argparse.Namespace, console) -> None:

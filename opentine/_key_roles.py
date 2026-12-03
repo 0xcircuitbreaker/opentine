@@ -73,7 +73,6 @@ CURATOR = "curator"
 MONITOR = "monitor"
 STOPPER = "stopper"
 RUNNER = "runner"
-REVIEWER = "reviewer"
 ROLES = (OPTIMIZER, *GUARDED, STOPPER)
 REQUIRED = ("scorer", "dataset", "verdict")
 MAX_KEYS = 256

@@ -32,7 +32,7 @@ def room(monkeypatch, tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _vsa(tmp_path: Path, policy_check=None) -> tuple[Path, Path]:
+def _vsa(tmp_path: Path) -> tuple[Path, Path]:
     key = Ed25519PrivateKey.generate()
     admission = TrustPolicyAdmission(private_key=key)
     admission.admit(Identity("ci", "acme", ("writer",)), "update_ref",
