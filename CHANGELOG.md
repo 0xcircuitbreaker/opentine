@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Windows concurrency fixes
+## 0.99.3 — Windows concurrency fixes (2026-12-03)
 
 - Windows: these readers now open with `FILE_SHARE_DELETE`: loose refs,
   `packed-refs`, the ref transaction journal, lock-owner stamps, holds, prune
