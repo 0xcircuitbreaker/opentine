@@ -74,8 +74,9 @@ the zstd backport); it does not include `mcp` or `langchain`. The Anthropic adap
 1.x SDK (which no longer accepts `temperature` as a keyword; OpenTine sends it in
 the request body for the models that take it). Ollama needs no extra because it uses the core `httpx`
 dependency.
-`crypto` is retained for older installation instructions and installs nothing
-new: `cryptography` is already a required core dependency, so Ed25519 signing,
+The deprecated `crypto` and `compat` extras are retained for older installation
+instructions (see [docs/DEPRECATION.md](docs/DEPRECATION.md)); `compat` is the same
+as `openai`, and `crypto` installs nothing new: `cryptography` is already a required core dependency, so Ed25519 signing,
 signed pricing catalogs, and the encrypted reference remote work from a plain
 `pip install opentine`.
 
