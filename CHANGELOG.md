@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Cleanup
+## 0.99.2 — Cleanup (2026-12-03)
 
 - Install docs (README, Getting Started) no longer recommend the deprecated
   `[compat]` and `[crypto]` extras; use `[openai]` for OpenAI-compatible APIs.
@@ -12,6 +12,19 @@
   (unique temp file, cleanup on failure, Windows replace retry).
 - The missing-`openai` ImportError now says `pip install opentine[openai]`
   instead of the deprecated `[compat]` extra.
+
+## 0.99.1 — Model request rules (2026-12-03)
+
+- Qwen4-Max (`qwen4-max`) is recognized as a thinking model on the
+  OpenAI-compatible path, like the Qwen3 family.
+- Routing for Claude Fable 5.2 / Mythos 5.2 and GPT-6.2 Astra / Sol is covered
+  by tests: Claude 5.2 drops sampling parameters and thinks; GPT-6.2 omits
+  `temperature` on Responses and custom-base-URL Chat Completions.
+- Prices for these models are held until the catalog is re-signed: the
+  bundled pricing catalog is signed and the release key is not available, so
+  no pricing cards are added in this release. docs/PRICING.md lists the
+  confirmed rates.
+- Inkling has no adapter because Tinker documents no inference base URL.
 
 ## 0.99.0 — Verified-results feed and hub (2026-11-29)
 
