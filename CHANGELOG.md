@@ -10,6 +10,8 @@
 - `tine bisect` state, `tine issue sweep` state and `tine remote login`
   credential files are now written with the shared atomic-write helper
   (unique temp file, cleanup on failure, Windows replace retry).
+- The missing-`openai` ImportError now says `pip install opentine[openai]`
+  instead of the deprecated `[compat]` extra.
 
 ## 0.99.0 — Verified-results feed and hub (2026-11-29)
 

@@ -121,7 +121,7 @@ class ChatCompletions(ChatStreamMixin):
         try:
             import openai
         except ImportError:
-            raise ImportError("pip install opentine[compat]") from None
+            raise ImportError("pip install opentine[openai]") from None
         return openai.AsyncOpenAI(
             api_key=self._client_api_key(),
             base_url=self._base_url,
