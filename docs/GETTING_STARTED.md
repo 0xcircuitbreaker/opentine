@@ -38,7 +38,7 @@ pip install opentine
 The core install has no provider SDK in it. Add the one you intend to call:
 
 ```bash
-pip install "opentine[anthropic]"   # or [openai], [google], [compat], [all]
+pip install "opentine[anthropic]"   # or [openai], [google], [all]
 ```
 
 `ollama` needs no extra — it speaks HTTP through the core dependency. Check that

@@ -62,12 +62,10 @@ Provider SDKs are optional:
 
 ```bash
 pip install "opentine[anthropic]"
-pip install "opentine[openai]"
+pip install "opentine[openai]"  # also hosted and local OpenAI-compatible APIs
 pip install "opentine[google]"
-pip install "opentine[compat]"  # hosted and local OpenAI-compatible APIs
 pip install "opentine[mcp]"     # MCP server; works with MCP SDK 1.x and 2.x
 pip install "opentine[langchain]" # live callback capture for LangChain/LangGraph
-pip install "opentine[crypto]" # compatibility alias only; see below
 pip install "opentine[all,mcp]" # every provider SDK plus MCP
 ```
 

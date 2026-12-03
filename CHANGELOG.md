@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Cleanup
+
+- Install docs (README, Getting Started) no longer recommend the deprecated
+  `[compat]` and `[crypto]` extras; use `[openai]` for OpenAI-compatible APIs.
+  Both extras remain installable until 1.0.
+- Removed unused internal helpers (no public API change).
+
 ## 0.99.0 — Verified-results feed and hub (2026-11-29)
 
 - Verified-results feed: `tine feed publish` appends existing Ed25519-signed
