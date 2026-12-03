@@ -11,7 +11,7 @@
   bundled pricing catalog is signed and the release key is not available, so
   no pricing cards are added in this release. docs/PRICING.md lists the
   confirmed rates.
-  Inkling has no adapter because Tinker documents no inference base URL.
+- Inkling has no adapter because Tinker documents no inference base URL.
 
 ## 0.99.0 — Verified-results feed and hub (2026-11-29)
 
