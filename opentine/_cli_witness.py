@@ -73,6 +73,9 @@ def add_witness_parsers(sub: Any) -> None:
     submit.add_argument("--tiles", metavar="DIR", help="Local tile mirror for proofs")
     submit.add_argument("--out", metavar="FILE", help="Write the cosigned checkpoint here")
     submit.add_argument("--json", action="store_true", help="Emit a JSON object instead")
+    from opentine._cli_witness_feed import add_witness_feed_parser
+
+    add_witness_feed_parser(actions)  # 0.99: tine witness feed
     for parser in (cosign, vkey, serve, doctor):
         many = {"action": "append"} if parser in (serve, doctor) else {}
         parser.add_argument("--key", required=True, metavar="KEY", help="Ed25519 key file", **many)
@@ -105,6 +108,10 @@ def cmd_witness(args: argparse.Namespace) -> None:
 
     if args.witness_command == "submit":
         return _submit(args)
+    if args.witness_command == "feed":
+        from opentine._cli_witness_feed import cmd_witness_feed
+
+        return cmd_witness_feed(args, _state_default())
     if args.witness_command == "doctor":
         from opentine._witness_doctor import cmd_doctor
 

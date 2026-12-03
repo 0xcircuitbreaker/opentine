@@ -195,6 +195,8 @@ NOT_KINDS = (
     "opentine-program-db-1", "opentine-lineage-snapshot-1",
     # 0.98: attestation claims (experimental optimizer imports and checkpoints)
     "opentine-lineage-import-1", "opentine-lineage-checkpoint-1",
+    # 0.99: an attestation claim (hub listings, reports, delistings), a derived document (index)
+    "opentine-hub-record-1", "opentine-hub-index-1",
 )  # fmt: skip
 DEFERRED_SCHEMAS: dict[str, str] = {}
 #: Backticked SPEC heading words that are not kinds (capabilities, commands, fields).

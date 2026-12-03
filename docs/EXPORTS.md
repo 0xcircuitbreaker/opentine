@@ -255,6 +255,67 @@ mutation run, or the dataset version record digest and its signer).
 validate against the official schemas pinned in `tests/data/aibom`
 (docs/AIBOM.md).
 
+## Score exports linked to verifiable evals
+
+```
+tine exports hf-eval-results --model NAME --eval DIR [--eval DIR]... [--claim EVAL=SCORE]... [--output FILE] --repo PATH
+tine exports eee --model NAME --eval DIR [--eval DIR]... [--claim EVAL=SCORE]... [--output FILE] --repo PATH
+tine exports hf-eval-results|eee --verify FILE --eval DIR... --repo PATH
+```
+
+Since 0.99, these two commands write a results document for one model, with
+one result per eval folder. They are unsigned JSON: sorted keys, two-space
+indent, one trailing newline, the same bytes on stdout and in `--output`.
+Each score is the pass rate of the folder's verdicts (passed items divided by
+items, at most six decimal places, rounded half to even). Each score carries a
+`verifiable_bundle` link with three fields:
+
+- `bundle`: the eval id;
+- `digest`: the `sha256` of `verdicts.jsonl`;
+- `how_to_verify`: the commands that check the eval offline.
+
+A score is written only when the folder supports it. Every verdict line must
+verify, the folder must hold exactly one eval, and every signer must be a
+pinned eval signer that is not an optimizer key. Otherwise the command
+refuses with `export.unsupported-score` and writes nothing. It also refuses
+with that code when no eval signer is pinned, when the same eval is given
+twice, or when a `--claim EVAL=SCORE` differs from the recomputed score.
+
+`--verify FILE` checks a written document against the `--eval` folders:
+
+| Code | When |
+| --- | --- |
+| `export.missing-link` | a result has no link, or the links do not name exactly the given evals and their verdict digests |
+| `export.mismatch` | the document does not recompute from the evals byte for byte (an edited score, model or field) |
+| `export.malformed` | the file is not such a document |
+
+**Field names are assumed.** No fixture in this repository records either
+public format, so every field below is an assumption, and the document says
+so in `"fields": "assumed"`. These documents are exports only: other tools
+read them, and `tine verify` never does.
+
+| `hf-eval-results` field (assumed) | Value |
+| --- | --- |
+| `model` | `--model` |
+| `results[].dataset.id` | the dataset digest the eval pinned |
+| `results[].metric`, `results[].value` | `pass_rate` and its value |
+| `results[].source` | `{"name": "opentine", "verified": true}` |
+| `results[].details` | passed, total, scorer, threshold, mean score |
+| `results[].verifiable_bundle` | the link |
+
+| `eee` field (assumed) | Value |
+| --- | --- |
+| `model_info.name` | `--model` |
+| `evaluation_results[].evaluation_name` | the eval id |
+| `evaluation_results[].source_data.dataset` | the dataset digest |
+| `evaluation_results[].metric_config` | `pass_rate`, higher is better, range 0 to 1 |
+| `evaluation_results[].score_details` | score, passed, total, mean score |
+| `evaluation_results[].generation_config` | scorer, scorer version, threshold |
+| `evaluation_results[].verifiable_bundle` | the link |
+
+`--json` prints `tine-cli-exports/1`. `tine export hf-eval-results|eee` is
+another spelling of these commands.
+
 ## Offline fixtures
 
 `tests/data/exports` holds committed trust material for the offline tests: a
@@ -263,3 +324,28 @@ and log that issued it, and an upstream SLSA provenance envelope for
 `grader.bin` with the owner policy that trusts its signer. `python -m
 tests._export_fixtures_gen` regenerates them. `tests/test_095_acceptance.py`
 runs every export above end to end against them.
+
+## Eval results: Hugging Face `.eval_results` and Every Eval Ever (0.99)
+
+```
+tine feed export --format hf-eval-results [--bundle-url URL] [--out FILE] --repo PATH
+tine feed export --format eee [--bundle-url URL] [--out FILE] --repo PATH
+```
+
+Each verdict this node accepted as `federated` from an opted-in (`--list`)
+feed (docs/FEED.md), rechecked against the snapshot it accepted, becomes one row, written as one canonical JSON array to `--out` (`--json`
+prints the full output object). Like the other exports these are read by other
+tools and never by `tine verify`. Neither public format is recorded in this
+repository or its fixtures, so **every field name below is assumed** and the
+output says so (`assumed_fields: true`); the values come from the verdict's
+claim when it carries them, else `null`.
+
+| Format | Row fields (assumed) |
+| --- | --- |
+| `hf-eval-results` | `dataset` (claim `dataset`/`eval`), `task` (`task`/`convention`), `metric` (`metric`/`scorer`), `value` (`score`/`value`/`pass_rate`), `source.name` `opentine`, `source.verification` |
+| `eee` | `evaluation_name`, `model` (the attested target), `dataset`, `metric`, `score`, `provenance.tool` `opentine`, `provenance.verification` |
+
+`verification` links the row to what checks it: the feed origin, the verdict's
+attestation id, the feed size, the witnesses this node counted, the signer and
+`--bundle-url` (a verifiable bundle, `tine bundle create`), so a reader can
+re-run `tine feed subscribe` or `tine verify` on the source.

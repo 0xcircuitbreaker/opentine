@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-hub-record-1.schema.json",
+  "title": "opentine.hub.* claims",
+  "description": "A hub listing, report or delisting. A claim convention on an existing attestation, not an object kind.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "convention",
+        "kind",
+        "item",
+        "digest",
+        "title",
+        "tags",
+        "visibility"
+      ],
+      "properties": {
+        "convention": {
+          "const": "opentine.hub.listing"
+        },
+        "kind": {
+          "enum": [
+            "run",
+            "eval",
+            "verdict"
+          ]
+        },
+        "item": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "visibility": {
+          "const": "public"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "convention",
+        "listing",
+        "reason"
+      ],
+      "properties": {
+        "convention": {
+          "enum": [
+            "opentine.hub.report",
+            "opentine.hub.delist"
+          ]
+        },
+        "listing": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}

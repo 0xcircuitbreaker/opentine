@@ -100,6 +100,33 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.99: verified-results feed and hub
+
+No object kind, wire format, vector family or `tine verify` code was added (an
+E13 feed entry format was not granted). A feed is an `opentine-log/1` log
+whose entries are existing attestation ids, its checkpoint the log's signed
+note and its witnesses existing `cosignature/v1` lines; the snapshot, hub
+index and HF/EEE rows are CLI outputs published in `docs/schemas`
+(`tine-cli-feed-1`, `tine-cli-feed-ops-1`, `tine-cli-feed-hub-1`). Feed
+entries are held under the new never-released prefix `feed:`. `tine feed`,
+`tine witness feed` and the `tine serve` `feed` route add CLI and remote
+surface only; the `feed.*`, `verdict.*`, `witness.*`, `hub.*` and `export.*`
+codes are command-level.
+
+## 0.99: hub listings and score exports
+
+No object kind, wire format, vector family or `tine verify` code was added.
+Hub listings, reports and delistings are attestations under the claim
+conventions `opentine.hub.listing`, `opentine.hub.report` and
+`opentine.hub.delist`. They are held under the new never-released prefix
+`hub:`. The hub index is a derived document that is rebuilt from feeds. Both
+shapes are published in `docs/schemas` (`opentine-hub-record-1`,
+`opentine-hub-index-1`). The key-role policy gains two optional roles,
+`publisher` and `moderator`. `tine hub` and `tine exports
+hf-eval-results|eee` add CLI surface only. The `hub.*` and `export.*` codes
+are command-level, and the score documents are exports, not formats any
+verifier reads.
+
 ## 0.98: optimizer adapters and checkpoint snapshots
 
 No object kind, wire format, vector family or `tine verify` code was added.

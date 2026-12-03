@@ -21,8 +21,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-SCHEMA = "tine-cli-exports/1"
-VERBS = ("slsa", "test-result", "svr", "upstream")
+from opentine._cli_exports_scores import SCORE_VERBS, add_score_verbs, cmd_scores
+
+SCHEMA, VERBS = "tine-cli-exports/1", ("slsa", "test-result", "svr", "upstream", *SCORE_VERBS)
 
 
 def rewrite(argv: list[str]) -> list[str]:
@@ -43,6 +44,7 @@ def _signed(verb: argparse.ArgumentParser) -> None:
 def add_exports_parser(subparsers: argparse._SubParsersAction) -> None:
     parser = subparsers.add_parser("exports", help="SLSA provenance, in-toto test-result, SVR")
     verbs = parser.add_subparsers(dest="exports_command", required=True)
+    add_score_verbs(verbs)  # 0.99: hf-eval-results, eee
     slsa = verbs.add_parser("slsa", help="SLSA provenance v1 for a run or a lineage variant")
     slsa.add_argument("target", metavar="RUN|VARIANT", help="A .tine run, or a sha256: variant")
     slsa.add_argument("--lineage", metavar="DIR", help="Lineage folder (REPO/.tine/lineage)")
@@ -108,8 +110,7 @@ def _builder(args: argparse.Namespace, repo: Any) -> Callable[[str], dict]:
     from opentine._export_dsse import ExportError
     from opentine._lineage_trust import load_trust
 
-    verb = args.exports_command
-    store = repo.path if repo is not None else None
+    verb, store = args.exports_command, (repo.path if repo is not None else None)
     if verb == "test-result":
         trust = load_trust(store)
         return lambda fpr: results.test_result(Path(args.eval_dir), fpr, trust)
@@ -167,8 +168,7 @@ def _sign(args: argparse.Namespace, repo: Any, build: Callable) -> dict[str, Any
     from opentine._export_dsse import envelope_bytes, fingerprint, sign
     from opentine._export_write import write_private
 
-    key = _key(args)
-    fpr = fingerprint(key)
+    fpr = fingerprint(key := _key(args))
     if args.exports_command == "slsa":
         slsa.runner(repo.path if repo is not None else None, fpr)
     statement = build(fpr)
@@ -212,8 +212,9 @@ def cmd_exports(args: argparse.Namespace) -> None:
     from opentine._signing_keys import SignatureError
 
     verb = args.exports_command
-    command = f"exports {verb}"
-    repo = _repo(args.repo)
+    command, repo = f"exports {verb}", _repo(args.repo)
+    if verb in SCORE_VERBS:
+        return cmd_scores(args, repo)
     try:
         if verb == "upstream":
             row = _upstream(args, repo)

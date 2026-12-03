@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-hub-index-1.schema.json",
+  "title": "opentine.hub.index document",
+  "description": "The hub index: the trusted, not delisted listings found in the feeds, in canonical JSON, rebuilt byte-identically from the same records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "index",
+    "entries",
+    "delisted"
+  ],
+  "properties": {
+    "index": {
+      "const": "opentine.hub.index"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "listing",
+          "kind",
+          "item",
+          "digest",
+          "title",
+          "tags",
+          "publisher",
+          "listed_at",
+          "reports"
+        ],
+        "properties": {
+          "listing": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "kind": {
+            "enum": [
+              "run",
+              "eval",
+              "verdict"
+            ]
+          },
+          "item": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "publisher": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "listed_at": {
+            "type": "string"
+          },
+          "reports": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "delisted": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    }
+  }
+}

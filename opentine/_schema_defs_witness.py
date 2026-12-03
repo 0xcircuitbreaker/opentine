@@ -13,6 +13,8 @@ from __future__ import annotations
 from typing import Any
 
 from opentine._schema_defs import BOOL, STR, closed, doc, open_, strs
+from opentine._schema_defs_feed import COMMAND_SCHEMAS as _FEED_COMMANDS
+from opentine._schema_defs_feed import SCHEMAS as _FEED
 
 _URL: dict[str, Any] = {"type": "string", "pattern": "^https?://"}
 _CHECK = closed(
@@ -77,6 +79,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
 COMMAND_SCHEMAS: dict[str, str] = {
     "trust bundle create": "tine-cli-trust-bundle-1",
     "trust bundle verify": "tine-cli-trust-bundle-1",
+    **_FEED_COMMANDS,  # 0.99: the verified-results feed
 }
+SCHEMAS.update(_FEED)
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]

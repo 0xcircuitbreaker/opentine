@@ -34,6 +34,8 @@ from opentine._schema_defs_exports import COMMAND_SCHEMAS as _EXPORTS_COMMANDS
 from opentine._schema_defs_exports import SCHEMAS as _EXPORTS
 from opentine._schema_defs_governance import COMMAND_SCHEMAS as _GOV_COMMANDS
 from opentine._schema_defs_governance import SCHEMAS as _GOV
+from opentine._schema_defs_hub import COMMAND_SCHEMAS as _HUB_COMMANDS
+from opentine._schema_defs_hub import SCHEMAS as _HUB
 from opentine._schema_defs_ingest import COMMAND_SCHEMAS as _INGEST_COMMANDS
 from opentine._schema_defs_ingest import SCHEMAS as _INGEST
 from opentine._schema_defs_ingest_rule import COMMAND_SCHEMAS as _RULE_COMMANDS
@@ -114,6 +116,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
     **_GOV,
     **_MIXED,
     **_OPTIMIZER,
+    **_HUB,
 }
 COMMAND_SCHEMAS: dict[str, str] = {
     **_QUERY_COMMANDS,
@@ -150,6 +153,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     **_GOV_COMMANDS,
     **_MIXED_COMMANDS,
     **_OPTIMIZER_COMMANDS,
+    **_HUB_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]

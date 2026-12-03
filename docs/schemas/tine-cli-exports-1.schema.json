@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://opentine.com/schemas/tine-cli-exports-1.schema.json",
   "title": "tine exports slsa|test-result|svr|upstream --json",
-  "description": "`slsa`, `test-result` and `svr` sign an in-toto statement (SLSA provenance v1, test-result, simple verification result) in a DSSE envelope, or with `--verify` check one and recompute it from the recorded inputs; `upstream` pins a grader, harness or scorer with its upstream provenance checked against an owner policy, or lists the pins.",
+  "description": "`slsa`, `test-result` and `svr` sign an in-toto statement (SLSA provenance v1, test-result, simple verification result) in a DSSE envelope, or with `--verify` check one and recompute it from the recorded inputs; `upstream` pins a grader, harness or scorer with its upstream provenance checked against an owner policy, or lists the pins; `hf-eval-results` and `eee` write scores each linked to the eval that proves it, or check such a document.",
   "anyOf": [
     {
       "type": "object",
@@ -281,6 +281,83 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "format",
+        "results",
+        "bundles"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-exports/1"
+        },
+        "ok": {
+          "const": true
+        },
+        "command": {
+          "enum": [
+            "exports hf-eval-results",
+            "exports eee"
+          ]
+        },
+        "format": {
+          "enum": [
+            "hf-eval-results",
+            "eee"
+          ]
+        },
+        "results": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bundles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "output": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "verified",
+        "results"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-exports/1"
+        },
+        "ok": {
+          "const": true
+        },
+        "command": {
+          "enum": [
+            "exports hf-eval-results",
+            "exports eee"
+          ]
+        },
+        "verified": {
+          "const": true
+        },
+        "results": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
