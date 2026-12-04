@@ -68,13 +68,13 @@ def test_a_lock_stamp_check_uses_a_shared_read_handle(tmp_path, monkeypatch):
     lock = tmp_path / "t.lock"
     lock.write_bytes(_lockfile.stamp())  # this live process: never provably dead
     opened: list[str] = []
-    real = _winshare._posix_open
+    real = _winshare._shared_open
 
     def shared(path, flags, *args):
         opened.append(os.fspath(path))
         return real(path, flags, *args)
 
-    monkeypatch.setattr(_winshare, "_posix_open", shared)
+    monkeypatch.setattr(_winshare, "_shared_open", shared)
     plain = _record_plain_reads(monkeypatch, tmp_path)
     assert not _lockfile.provably_dead(lock)
     assert opened == [str(lock)]

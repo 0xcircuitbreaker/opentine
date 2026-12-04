@@ -22,7 +22,7 @@ from __future__ import annotations
 import os
 
 WINDOWS = os.name == "nt"
-_posix_open = os.open  # bound once: tests tell shared opens from plain ones
+_os_open = os.open  # bound once, so tests that watch os.open see only plain opens
 
 _GENERIC_READ = 0x80000000
 _SHARE_ALL = 0x1 | 0x2 | 0x4  # FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE
@@ -58,12 +58,20 @@ def _kernel32():  # pragma: no cover - Windows only
 
 def open_read_fd(path: os.PathLike | str, flags: int = 0) -> int:
     """A read-only descriptor for ``path`` that never blocks its replace or unlink."""
-    if not WINDOWS:
-        return _posix_open(path, os.O_RDONLY | flags)
-    import msvcrt  # pragma: no cover - Windows only
+    return _shared_open(path, os.O_RDONLY | flags)
 
-    ctypes, wintypes, kernel32 = _kernel32()  # pragma: no cover
-    handle = kernel32.CreateFileW(  # pragma: no cover
+
+def _platform_open(path: os.PathLike | str, flags: int) -> int:
+    if not WINDOWS:
+        return _os_open(path, flags)
+    return _windows_open(path, flags)  # pragma: no cover - Windows only
+
+
+def _windows_open(path: os.PathLike | str, flags: int) -> int:  # pragma: no cover
+    import msvcrt
+
+    ctypes, wintypes, kernel32 = _kernel32()
+    handle = kernel32.CreateFileW(
         os.fspath(path),
         _GENERIC_READ,
         _SHARE_ALL,
@@ -72,15 +80,20 @@ def open_read_fd(path: os.PathLike | str, flags: int = 0) -> int:
         _FILE_ATTRIBUTE_NORMAL,
         None,
     )
-    if handle is None or handle == wintypes.HANDLE(-1).value:  # pragma: no cover
+    if handle is None or handle == wintypes.HANDLE(-1).value:
         error = ctypes.get_last_error()
         raise ctypes.WinError(error)  # 2/3 -> FileNotFoundError, 5/32 -> PermissionError
-    try:  # pragma: no cover
+    try:
         mode = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0)
         return msvcrt.open_osfhandle(handle, mode | flags)
-    except BaseException:  # pragma: no cover
+    except BaseException:
         kernel32.CloseHandle(handle)
         raise
+
+
+# The one seam every shared read goes through, on every platform: tests replace it
+# to inject sharing errors or to tell shared opens from plain ones.
+_shared_open = _platform_open
 
 
 def _overlapped(ctypes, wintypes):  # pragma: no cover - Windows only
