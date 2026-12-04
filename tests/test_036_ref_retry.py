@@ -54,8 +54,10 @@ def test_sixteen_processes_lose_no_shared_ref_update(tmp_path):
         for n in range(WRITERS)
     ]
     failures = []
+    # No wall-clock limit here: CI's per-test timeout (with a stack dump) bounds a
+    # real hang, and a slow runner must not read as lost updates.
     for proc in procs:
-        out, err = proc.communicate(timeout=120)
+        out, err = proc.communicate()
         if proc.returncode:
             failures.append(err.decode(errors="replace")[-2000:])
     assert failures == []

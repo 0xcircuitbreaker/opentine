@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.99.3 — Windows concurrency fixes (2026-12-03)
+
+- Windows: these readers now open with `FILE_SHARE_DELETE`: loose refs,
+  `packed-refs`, the ref transaction journal, lock-owner stamps, holds, prune
+  root files, project slot locators, fan-out state records and the dictionary
+  `kinds.json` hint. A reader of one of them no longer blocks the writer's
+  `os.replace`/`unlink` (which then sat in sharing-violation backoff with the
+  ref lock held), so many writers polling one ref no longer starve each other.
+  Other files are still opened plainly.
+- Windows: the audit and association file locks wait in the kernel
+  (`LockFileEx`) instead of polling `msvcrt.locking` every 50 ms with a 30 s
+  deadline, so a waiter can no longer be starved by a holder that re-locks at
+  once.
+- Tests: removed wall-clock limits that silently swallowed hangs (thread and
+  subprocess join timeouts, a 30 s loop deadline); the concurrent-install budget
+  test now orders its threads with events instead of a sleep and surfaces any
+  thread exception. The `flaky` rerun marks (inert since `pytest-rerunfailures`
+  was dropped in 0.84.1) are replaced by deterministic tests.
+
 ## 0.99.2 — Cleanup (2026-12-03)
 
 - Install docs (README, Getting Started) no longer recommend the deprecated

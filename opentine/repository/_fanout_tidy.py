@@ -28,8 +28,8 @@ _MAX_BYTES = 16 * 1024 * 1024
 
 def _finished(path: Path) -> bool:
     try:
-        with open(path, "rb") as handle:
-            raw = handle.read(_MAX_BYTES + 1)
+        # Shared on Windows: the coordinator atomically replaces this record.
+        raw = _winretry.read_bytes(path, _MAX_BYTES + 1)
         data = json.loads(raw) if len(raw) <= _MAX_BYTES else None
     except (OSError, ValueError):
         return False

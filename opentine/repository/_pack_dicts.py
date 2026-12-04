@@ -21,6 +21,7 @@ from pathlib import Path
 
 from opentine import _codec, _codec_dict
 from opentine.kernel import KernelError, canonical_json
+from opentine.repository import _winretry
 from opentine.repository._paths import atomic_bytes, internal_path
 
 _DIR, _LATEST = "dicts", "kinds.json"
@@ -93,7 +94,8 @@ def _pays(content: bytes | None, stored: list[bytes]) -> bytes | None:
 def _latest(root: Path) -> dict[str, str]:
     """``kinds.json``: the digest of the dictionary last trained for each kind."""
     try:
-        value = json.loads(internal_path(root, _DIR, _LATEST).read_bytes()[:65536])
+        # Shared on Windows: a concurrent pack replaces or gc unlinks kinds.json.
+        value = json.loads(_winretry.read_bytes(internal_path(root, _DIR, _LATEST), 65536))
     except (OSError, ValueError):
         return {}
     if not isinstance(value, dict):

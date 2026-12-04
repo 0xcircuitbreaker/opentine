@@ -1,7 +1,8 @@
 """One writer at a time on a repository's budget ledgers (0.87).
 
 :func:`locked` serialises ledger appends across threads and processes: a
-reentrant in-process lock plus an OS file lock (``flock`` / ``msvcrt``) on
+reentrant in-process lock plus an OS file lock (``flock`` / ``LockFileEx`` via
+:func:`opentine.repository._winshare.lock_exclusive`) on
 ``budget-ledger.lock`` in the repository directory. Appends from ``tine budget``,
 the hooks and the ``tine record`` proxy therefore chain one after another, and
 the proxy's read-decide-reserve step is atomic, so concurrent requests cannot

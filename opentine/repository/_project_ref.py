@@ -19,6 +19,7 @@ from typing import Any
 
 from opentine import _project
 from opentine.kernel import canonical_json
+from opentine.repository import _winretry
 from opentine.repository._paths import atomic_bytes, internal_path
 from opentine.repository._refs import PROJECT_REF
 
@@ -78,13 +79,19 @@ def install(repo: Any, versions: list[dict[str, Any]]) -> int:
     return added
 
 
+_MAX_LOCATORS = 64 * 1024 * 1024
+
+
 def locators(repo: Any) -> dict[str, dict[str, str]]:
     """``{commitment: {"url", "salt"}}`` for this repository's private slots."""
     path = internal_path(repo.path, LOCATORS)
     try:
-        raw = path.read_bytes()
+        # Shared on Windows: remember() atomically replaces this file.
+        raw = _winretry.read_bytes(path, _MAX_LOCATORS + 1)
     except FileNotFoundError:
         return {}
+    if len(raw) > _MAX_LOCATORS:
+        raise ValueError(f"{LOCATORS} is too large")
     value = json.loads(raw)
     if not isinstance(value, dict):
         raise ValueError(f"{LOCATORS} is malformed")
