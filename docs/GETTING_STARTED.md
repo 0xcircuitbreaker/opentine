@@ -70,8 +70,8 @@ The providers `--model` accepts are `anthropic`, `google`, `ollama`, and
 `openai`; the hosted OpenAI-compatible adapters `bedrock`, `cerebras`,
 `cohere`, `deepinfra`, `deepseek`, `fireworks`, `glm`, `grok`, `groq`,
 `hermes`, `huggingface`, `inception`, `kimi`, `meta`, `minimax`, `ministral`,
-`mistral`, `nvidia`, `openrouter`, `qwen`, `sambanova`, `stepfun`, `together`,
-`upstage`, `vercel`, `xiaomi`, and `zai`; and the local OpenAI-compatible
+`mistral`, `nvidia`, `openrouter`, `qwen`, `sambanova`, `stepfun`, `tinker`,
+`together`, `upstage`, `vercel`, `xiaomi`, and `zai`; and the local OpenAI-compatible
 runtimes `aphrodite`, `docker-model-runner`, `dynamo`, `foundry-local`, `jan`,
 `koboldcpp`, `lemonade`, `litellm`, `llama-cpp-python`, `llamacpp`,
 `llamafile`, `lmdeploy`, `lmstudio`, `localai`, `mistralrs`, `mlx-lm`,

@@ -164,6 +164,18 @@ class Cohere(_Vendor):
     base_url, key_env = "https://api.cohere.ai/compatibility/v1", ("COHERE_API_KEY", "CO_API_KEY")
 
 
+class Tinker(_Vendor):
+    """Thinking Machines' Tinker OpenAI-compatible API (Beta): Inkling models.
+
+    It ignores unknown fields silently and documents neither streamed usage nor
+    tool calling, so ``stream_options`` is never sent and tools are unverified.
+    """
+
+    provider_id, default_model = "tinker", "thinkingmachines/Inkling-2-Mini"
+    base_url = "https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1"
+    key_env, base_url_env = ("TINKER_API_KEY",), "TINKER_BASE_URL"
+
+
 #: Bedrock model ids may carry a cross-region routing prefix: ``global.`` bills
 #: the list price, a geographic one (``us.``, ``eu.``…) 1.1x -- the card's
 #: ``regional`` modifier. A bare id prices from its card as is. OpenAI models
@@ -227,6 +239,7 @@ VENDORS = (
     Nvidia,
     SambaNova,
     StepFun,
+    Tinker,
     Upstage,
     Vercel,
     Xiaomi,

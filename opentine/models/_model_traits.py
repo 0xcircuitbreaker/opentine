@@ -65,3 +65,14 @@ def openai_omits_temperature(model: str, *, native: bool) -> bool:
     if native:
         return not name.startswith(_OPENAI_SAMPLING)
     return name.startswith(_OPENAI_REASONING) or bool(_OPENAI_LATER.match(name))
+
+
+#: Gemini generations from 3 on think (``gemini-4-neon`` and its 2026-11
+#: siblings included); ``gemini-omni-*`` video and older names do not.
+_GEMINI_THINKING = re.compile(r"gemini-(?:[3-9]|[1-9]\d+)(?:\D|$)")
+
+
+def gemini_thinks(model: str) -> bool:
+    """Whether a Gemini model reasons (``thinking`` names and 2.5 Pro included)."""
+    name = model.lower()
+    return "thinking" in name or "2.5-pro" in name or bool(_GEMINI_THINKING.match(name))

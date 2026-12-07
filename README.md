@@ -113,8 +113,8 @@ keeps its own default. Valid providers are `anthropic`, `openai`, `google`, and
 `ollama`; every hosted OpenAI-compatible adapter — `bedrock`, `cerebras`,
 `cohere`, `deepinfra`, `deepseek`, `fireworks`, `glm`/`zai`, `grok`, `groq`,
 `hermes`, `huggingface`, `inception`, `kimi`, `meta`, `minimax`, `ministral`,
-`mistral`, `nvidia`, `openrouter`, `qwen`, `sambanova`, `stepfun`, `together`,
-`upstage`, `vercel`, and `xiaomi`; and every local OpenAI-compatible runtime —
+`mistral`, `nvidia`, `openrouter`, `qwen`, `sambanova`, `stepfun`, `tinker`,
+`together`, `upstage`, `vercel`, and `xiaomi`; and every local OpenAI-compatible runtime —
 `aphrodite`, `docker-model-runner`, `dynamo`, `foundry-local`, `jan`,
 `koboldcpp`, `lemonade`, `litellm`, `llama-cpp-python`, `llamacpp`,
 `llamafile`, `lmdeploy`, `lmstudio`, `localai`, `mistralrs`, `mlx-lm`,
