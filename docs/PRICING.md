@@ -187,7 +187,7 @@ the provider's own figure; DeepInfra's `usage.estimated_cost` now is too. A
 Bedrock model id's routing prefix (`global.`, `us.`, `eu.`, …) and `openai.`
 are stripped before card lookup: `global.` prices at list, a geographic prefix
 at the `regional` tier. Hosted vendors without a card (DeepInfra, Cerebras,
-SambaNova, Upstage, Inception, NVIDIA, Hugging Face, Vercel, Cohere) record
+SambaNova, Upstage, Inception, NVIDIA, Hugging Face, Vercel, Cohere, Tinker) record
 `unknown`, never a guessed price.
 
 ### Models newer than the bundled snapshot
@@ -375,8 +375,47 @@ overlay supplies prices. Vendor-confirmed rates, per MTok:
 - Alibaba `qwen4-max`: $1.50 in / $4.50 out (Singapore); cache rates are
   console-only and are not guessed. `qwen4-max-preview` is retired and routes to
   `qwen4-max`.
-- Thinking Machines Inkling (Tinker): prices are published, but no inference
-  base URL or tool-calling support is documented, so no adapter is wired.
+- Thinking Machines Inkling (Tinker): see the 2026-12-07 list below; an
+  inference base URL is now documented and the `tinker` adapter is wired.
+
+### Held pending a re-signed catalog (2026-12-07)
+
+Confirmed against vendor pages on 2026-12-07; none is carded, so each reports
+cost `unknown` until a signed release or a local overlay supplies its rates.
+Per MTok unless noted:
+
+- OpenAI `gpt-6.2-astra`: $8 / $0.40 cached / $40; above 272K input $16 /
+  $0.80 / $60. `gpt-6.2-sol`: $2 / $0.10 / $10; above 272K $4 / $0.20 / $15.
+  Both: 1,050,000 context (922,000 max input), 128,000 max output; background
+  completion windows 2h -30% and 8h -40% (beta); no Flex.
+  `gpt-6.2-astra-healthcare` and `gpt-6.2-sol-healthcare` (2026-11-24,
+  Responses only): the same rates as their base models, no background discount
+  listed. `gpt-6-cyber` (2026-11-05, Trusted Access): $20 / $2 / $100; above
+  272K $40 / $4 / $150. `chat-latest` (moving alias, 2026-11-24 snapshot):
+  $5 / $0.50 / $30, no long-context rate listed.
+- OpenAI images `gpt-image-2.6-sunburst` and `gpt-image-2.6-flare`
+  (2026-11-04): text in $5 / cached $1.25; image in $8 / cached $2 (cached only
+  for images generated through Responses); image out $30; no per-image price.
+- OpenAI Live `gpt-live-1.1` and `gpt-live-1`: $0.05/min active, $0.02/min
+  standby, billed per second. Not token-priced, and the Live API is not wired.
+- Alibaba `qwen4-35b-a3b` (2026-12-04, International): $0.06 in / $0.36 out,
+  implicit cache $0.003, explicit cache write $0.075 (5 min) or $0.12 (1 h),
+  explicit cache read $0.003; 1M context, 128K output (256K thinking). Region
+  not stated on the vendor page. `qwen4-max`: $1.50 / $4.50 (International, the
+  same in thinking and non-thinking modes), implicit cache hit $0.075, 262,144
+  max output; Global-scope prices are not published.
+- Thinking Machines Tinker (`tinker` adapter): `thinkingmachines/Inkling-2-Mini`
+  and its `:peft:262144` variant $0.15 / $0.015 cached / $0.50 sample output;
+  `thinkingmachines/Inkling-2-Mini:peft:65536:free` $0 (rate limited);
+  `thinkingmachines/Inkling-2-Small` $0.30 / $0.03 / $1.00. Training prices are
+  not run costs and are not listed. Inkling (retiring 2026-12-14) is not added.
+- Google `gemini-4-carbon` $4 / $20 (from 2026-12-01; `gemini-4-argon` routes to
+  it 2026-12-15); `gemini-4-neon` $3 / $15; `gemini-4-hydrogen` $1.50 / $7.50;
+  `gemini-omni-1.2-flash` video output $12 (`gemini-omni-1.1-flash` routes to it
+  from 2026-12-03). `gemini-4-live` is priced as `gemini-3.8-live`.
+- MiniMax `MiniMax-M4`: $0.80 / $3.10 / $0.05 cache read.
+- Anthropic Haiku 5.5 is tiered by prompt size (up to 100K: $0.10 in, $0.50
+  out; above: $0.50 / $2.50); a re-signed card must model that tier.
 
 The direct GLM adapter prices the Z.AI global endpoint; a China-region key uses
 provider identity `glm-cn` and remains visibly unpriced unless a regional local

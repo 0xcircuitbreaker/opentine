@@ -12,6 +12,7 @@ from opentine.models._continuation import google_sdk_parts
 from opentine.models._endpoint_security import require_key_transport
 from opentine.models._google_billing import google_header_tier, google_meter, google_service_tier
 from opentine.models._google_stream import GoogleStreamState
+from opentine.models._model_traits import gemini_thinks
 from opentine.models._provider_meta import model_name, validated_rates
 from opentine.models._stream_content import google_content
 from opentine.models._stream_limits import SizeBudget
@@ -50,8 +51,7 @@ class Google:
 
     @property
     def supports_thinking(self) -> bool:
-        lowered = self._model.lower()
-        return "thinking" in lowered or lowered.startswith("gemini-3") or "2.5-pro" in lowered
+        return gemini_thinks(self._model)
 
     def _get_client(self):
         try:

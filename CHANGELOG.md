@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.99.4 — December model support (2026-12-07)
+
+- Inkling: a `tinker` hosted adapter for Thinking Machines' Tinker
+  OpenAI-compatible API (Beta), base URL
+  `https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1`, key
+  `TINKER_API_KEY` (`TINKER_BASE_URL` overrides). The default model is
+  `thinkingmachines/Inkling-2-Mini`; variant ids such as
+  `thinkingmachines/Inkling-2-Mini:peft:262144` pass through intact. Tool calling
+  and streamed usage are not documented by Tinker, so `stream_options` is not
+  sent and tool support is unverified.
+- Gemini 4 (`gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen`) and any
+  later generation now report thinking support; before, only `gemini-3*` did.
+- Routing is covered by tests for `qwen4-35b-a3b` (thinking on the Qwen
+  adapter), `MiniMax-M4`, and the OpenAI `gpt-6.2-*-healthcare`, `gpt-6-cyber`
+  and `chat-latest` names (no `temperature` on the native API).
+- Prices are held until the catalog is re-signed: the bundled pricing catalog
+  is signed and the release key is not available, so no pricing cards are
+  added and these models report cost `unknown` until a signed release or a
+  local overlay. docs/PRICING.md lists the confirmed rates.
+- Not wired: the OpenAI Live API (`gpt-live-1`, `gpt-live-1.1`, per-minute
+  billing) and Tinker Serving, whose model id differs between Thinking Machines'
+  own pages.
+
 ## 0.99.3 — Windows concurrency fixes (2026-12-03)
 
 - Windows: these readers now open with `FILE_SHARE_DELETE`: loose refs,
