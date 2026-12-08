@@ -280,21 +280,25 @@ def test_fs_refuses_writes_through_dotgit_aliases(name, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "args",
+    ("args", "reason"),
     [
-        ["rm", "-r", "../etc"],
-        ["mv", "a", "../../x"],
-        ["checkout", "HEAD", "--", "../x"],
-        ["restore", "--source=HEAD", "../x"],
-        ["add", ":(top)"],
-        ["add", ":/"],
-        ["reset", "HEAD", "--", "/etc/passwd"],
-        ["stash", "push", "--", "../x"],
-        ["diff", "HEAD", "--", "../secret"],
+        (["rm", "-r", "../etc"], "path '../etc' must stay inside the shell root"),
+        (["mv", "a", "../../x"], "path '../../x' must stay inside the shell root"),
+        (["checkout", "HEAD", "--", "../x"], "path '../x' must stay inside the shell root"),
+        (["checkout", "HEAD", "../x"], "path '../x' must stay inside the shell root"),
+        (["restore", "--source=HEAD", "../x"], "path '../x' must stay inside the shell root"),
+        (["add", "../x"], "path '../x' must stay inside the shell root"),
+        (["add", ":(top)"], "pathspec magic ':(top)' is not allowed"),
+        (["add", ":/"], "pathspec magic ':/' is not allowed"),
+        (["reset", "HEAD", "--", "/etc/passwd"], "path '/etc/passwd' must stay inside"),
+        (["stash", "push", "--", "../x"], "path '../x' must stay inside the shell root"),
+        (["diff", "HEAD", "--", "../secret"], "path '../secret' must stay inside the shell root"),
     ],
 )
-def test_pathspecs_must_stay_inside_the_root(tmp_path, args):
-    assert refusal(args, root=tmp_path) is not None
+def test_pathspecs_must_stay_inside_the_root(tmp_path, args, reason):
+    got = refusal(args, root=tmp_path)
+    assert got is not None
+    assert reason in got
 
 
 @pytest.mark.parametrize(
@@ -323,28 +327,32 @@ def test_paths_resolve_from_gits_real_working_directory(tmp_path):
     os.symlink(outside, sub / "l")
     # From the root, "l/secret" names nothing outside; from sub it escapes.
     assert refusal(["commit", "-F", "l/secret"], root=root) is None
-    assert refusal(["commit", "-F", "l/secret"], root=root, cwd=sub) is not None
-    assert refusal(["add", "l/secret"], root=root, cwd=sub) is not None
+    for args in (["commit", "-F", "l/secret"], ["add", "l/secret"]):
+        got = refusal(args, root=root, cwd=sub)
+        assert got is not None
+        assert "inside the shell root" in got
 
 
 # --- an option that takes no value must never hide the next token ----------
 
 
 @pytest.mark.parametrize(
-    "args",
+    ("args", "reason"),
     [
-        ["log", "--pretty", "--output=out.txt"],
-        ["show", "--pretty", "--output=../o"],
-        ["log", "--unified", "--output=out.txt"],
-        ["merge", "--squash", "--file=../secret"],
-        ["merge", "--squash", "-s", "evil"],
-        ["status", "--ignore-submodules", "--porcelain=v2", "--zz"],
-        ["diff", "-U", "--output=../x"],
-        ["branch", "-t", "--edit-description"],
+        (["log", "--pretty", "--output=out.txt"], "option '--output' is not allowed"),
+        (["show", "--pretty", "--output=../o"], "option '--output' is not allowed"),
+        (["log", "--unified", "--output=out.txt"], "option '--output' is not allowed"),
+        (["merge", "--squash", "--file=../secret"], "option '--file' is not allowed"),
+        (["merge", "--squash", "-s", "evil"], "strategy 'evil' is not one of git's own"),
+        (["status", "--ignore-submodules", "--porcelain=v2", "--zz"], "option '--zz' is not"),
+        (["diff", "-U", "--output=../x"], "option '--output' is not allowed"),
+        (["branch", "-t", "--edit-description"], "option '--edit-description' is not"),
     ],
 )
-def test_a_flag_is_not_read_as_taking_the_next_argument(tmp_path, args):
-    assert refusal(args, root=tmp_path) is not None
+def test_a_flag_is_not_read_as_taking_the_next_argument(tmp_path, args, reason):
+    got = refusal(args, root=tmp_path)
+    assert got is not None
+    assert reason in got
 
 
 @pytest.mark.parametrize(
