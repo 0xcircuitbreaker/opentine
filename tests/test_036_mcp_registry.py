@@ -124,12 +124,15 @@ def test_generated_tool_returns_the_cli_json_payload(fixture_repo, capsys, name)
         arguments["target"] = (fixture_repo / "run.oid").read_text()
     payload = tool(**arguments)
     argv = cli_argv(TOOLS[name], fixture_repo, **arguments)
+    code = None
     try:
         cli.main(argv)
-    except SystemExit:
-        pass
+    except SystemExit as exc:
+        code = exc.code
+    assert code in (0, None)
     assert payload == json.loads(capsys.readouterr().out)
     assert payload
+    assert not (isinstance(payload, dict) and "error" in payload)
 
 
 def test_every_cli_tool_is_covered_and_option_values_are_refused(fixture_repo):
