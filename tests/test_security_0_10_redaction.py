@@ -703,7 +703,8 @@ def _parses(blob):
         finally:
             sys.setrecursionlimit(limit)
 
-    size = threading.stack_size(256 * 1024 * 1024)
+    # 64 MiB: deep enough for 5000 levels, and below Windows' 256 MiB ceiling.
+    size = threading.stack_size(64 * 1024 * 1024)
     try:
         worker = threading.Thread(target=work)
         worker.start()
