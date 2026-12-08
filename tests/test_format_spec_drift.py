@@ -311,14 +311,30 @@ def test_repository_config_bytes_vector_matches(tmp_path: Path) -> None:
     assert written.decode().strip() in spec()
 
 
-def test_pack_magic_and_frame_offsets_match() -> None:
+def test_pack_magic_and_frame_offsets_match(tmp_path: Path) -> None:
     from opentine.repository.pack import MAGIC
 
     text = spec()
     assert len(MAGIC) == 10
     assert "TINEPACK3\\x00" in text
-    # header (10) + digest (32) = 42, the offset the reader slices at.
-    assert "42" in text
+    import hashlib
+    import zlib
+
+    from opentine.repository.pack import create_pack, inspect_pack
+    from opentine.repository.store import Repo
+
+    digest = hashlib.sha256().digest_size
+    body_at = len(MAGIC) + digest
+    layout = text.split("### Frame layout", 1)[1].split("```", 2)[1]
+    assert re.search(rf"^0\s+{len(MAGIC)}\s+magic", layout, re.M)
+    assert re.search(rf"^{len(MAGIC)}\s+{digest}\s+SHA-256", layout, re.M)
+    assert re.search(rf"^{body_at}\s+n\s+zlib", layout, re.M)
+    assert f"bytes[{len(MAGIC)}:{body_at}]" in text
+    # The reader must decode a frame laid out exactly as the spec says.
+    packed = create_pack(Repo.init(tmp_path), [])
+    body = zlib.decompress(packed[body_at:])
+    frame = MAGIC + hashlib.sha256(body).digest() + zlib.compress(body)
+    assert inspect_pack(frame) == inspect_pack(packed)
 
 
 def test_v2_integrity_digest_vector_matches() -> None:
