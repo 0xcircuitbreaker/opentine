@@ -19,12 +19,12 @@ Statements go to ``sink(tenant, document)``; the most recent ``keep`` also stay 
 from __future__ import annotations
 
 import hashlib
-import json
 from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine._canon_json import compact_sorted_ascii
 from opentine._utc import rfc3339_utc
 from opentine.remote.interfaces import AdmissionPolicy, Identity
 
@@ -73,7 +73,7 @@ def directory_sink(root: str | Path) -> Callable[[str, dict[str, Any]], None]:
     base = Path(root)
 
     def write(tenant: str, document: dict[str, Any]) -> None:
-        body = json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
+        body = compact_sorted_ascii(document)
         target = base / tenant
         target.mkdir(parents=True, exist_ok=True)
         (target / f"{hashlib.sha256(body).hexdigest()}.json").write_bytes(body)

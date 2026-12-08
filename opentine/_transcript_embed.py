@@ -27,7 +27,6 @@ and nothing is downloaded. ``weights_pin`` refuses weights with another digest.
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import re
 import zlib
@@ -35,6 +34,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from opentine._canon_json import compact_sorted_ascii
 from opentine._transcript_norm import RULES, normalise
 
 NAME = "transcript-hash/1"
@@ -50,7 +50,7 @@ _SEQ = re.compile(r"^step \d+ ")
 
 
 def digest_of(description: dict[str, Any]) -> str:
-    raw = json.dumps(description, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    raw = compact_sorted_ascii(description)
     return "sha256:" + hashlib.sha256(raw).hexdigest()
 
 

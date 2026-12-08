@@ -20,6 +20,7 @@ from typing import Any
 
 from opentine._cli_common import _terminal, console
 from opentine._cli_errors import error
+from opentine._owner_write import write_owner_only
 
 SCHEMA = "tine-cli-auditor/1"
 
@@ -98,12 +99,7 @@ def _folded(path: Path) -> PurePosixPath:
 
 def _write_private(path: Path, data: bytes) -> None:
     """Write the blind-audit opening owner-only (0600); it unseals the target."""
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(path, flags, 0o600)
-    with os.fdopen(fd, "wb") as handle:
-        handle.write(data)
-    if os.name != "nt":
-        os.chmod(path, 0o600)
+    write_owner_only(path, data, exclusive=True)
 
 
 def _secret(path: str) -> dict[str, Any]:

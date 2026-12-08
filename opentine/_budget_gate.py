@@ -25,6 +25,8 @@ import time
 from collections.abc import Callable
 from typing import IO, Any
 
+from opentine._canon_json import compact_sorted_ascii
+
 PROTOCOL = "opentine-budget/1"
 ERROR_CODE = -32002
 MAX_PAYLOAD = 8 * 1024 * 1024
@@ -132,7 +134,7 @@ class BudgetMcpGuard:
         end = b"\n" if raw.endswith(b"\n") else b""
 
         def line(value: Any) -> bytes:
-            return json.dumps(value, separators=(",", ":"), sort_keys=True).encode() + end
+            return compact_sorted_ascii(value) + end
 
         forward = None
         if rest:

@@ -25,6 +25,8 @@ from typing import Any
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
+from opentine._canon_json import compact_sorted_ascii
+
 FORMAT = "tine-webhook/1"
 DOMAIN = b"opentine-webhook/1\n"
 HEADER = "OpenTine-Signature"
@@ -55,7 +57,7 @@ def key_id(public_raw: bytes) -> str:
 
 
 def canonical_body(payload: dict[str, Any]) -> bytes:
-    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode()
+    return compact_sorted_ascii(payload)
 
 
 def signing_input(timestamp: int, body: bytes) -> bytes:

@@ -14,6 +14,7 @@ import math
 import re
 from decimal import Decimal
 
+from opentine._canon_json import ascii_strict
 from opentine._hec._core import HecError
 
 MAX_JSON_DEPTH = 512  # = opentine.kernel.MAX_JSON_DEPTH
@@ -156,7 +157,7 @@ def load(body: bytes, ctx, blob: bool = False) -> dict:
 
 def canonical_v2(o) -> bytes:
     """``_canon._canonical_bytes`` over plain parsed JSON (SPEC 0.3)."""
-    return json.dumps(o, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    return ascii_strict(o)
 
 
 def _v2_chunks(v):

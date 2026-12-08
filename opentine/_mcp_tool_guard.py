@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from opentine._canon_json import compact_sorted_ascii
 from opentine._mcp_tool_pins import UNPINNED, ToolPins, loads
 
 ERROR_CODE = -32004
@@ -83,7 +84,7 @@ class ToolDefGuard:
         end = b"\n" if raw.endswith(b"\n") else b""
 
         def line(value: Any) -> bytes:
-            return json.dumps(value, separators=(",", ":"), sort_keys=True).encode() + end
+            return compact_sorted_ascii(value) + end
 
         forward = self._pass(line(rest if batch else rest[0]))[0] if rest else None
         back = line(replies if batch else replies[0]) if replies else None

@@ -2,14 +2,13 @@
 
 This module is the shared base that ``graph``, ``migrations``, and ``signing``
 all import *downward* from. It must not import any ``opentine`` module other than
-its own stdlib-only leaf ``_canon_redact``, so that the format/migration/signing
-layers can reuse canonical hashing without creating import cycles.
+its own stdlib-only leaves ``_canon_redact`` and ``_canon_json``, so that the
+format/migration/signing layers can reuse canonical hashing without creating import cycles.
 """
 
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import os
 import stat
@@ -20,6 +19,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from opentine._canon_json import compact_sorted_ascii
 from opentine._canon_redact import MAX_CANONICAL_DEPTH, _redact, _too_deep
 
 #: Current on-disk ``.tine`` format version written by this build.
@@ -89,7 +89,7 @@ def _jsonable(value: Any, _depth: int = 0) -> Any:
 
 
 def _canonical_bytes(value: Any) -> bytes:
-    return json.dumps(_jsonable(value), sort_keys=True, separators=(",", ":")).encode()
+    return compact_sorted_ascii(_jsonable(value))
 
 
 def _integrity_digest(data: dict[str, Any]) -> str:
