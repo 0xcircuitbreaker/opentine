@@ -27,7 +27,7 @@ def _module():
     return module
 
 
-def _pyz_reasons(module) -> tuple[Counter, list[str]]:
+def _pyz_reasons(module) -> tuple[Counter, list[str], int]:
     from tests.conformance.engine import op_input
     from tests.conformance.generate import families
 
@@ -35,7 +35,7 @@ def _pyz_reasons(module) -> tuple[Counter, list[str]]:
     storage = set(module.inventory.STORAGE)
     from parity_reasons import ReasonTally
 
-    tally = ReasonTally()
+    tally, eligible = ReasonTally(), 0
     with module._built_pyz() as conform:
         for family in families():
             if family.filename.removesuffix(".json") in storage:
@@ -47,17 +47,21 @@ def _pyz_reasons(module) -> tuple[Counter, list[str]]:
                 if case.op not in conform.OPS and case.op not in conform.KEYED:
                     continue
                 payload, _ = op_input(case)
+                eligible += 1
                 try:
                     conform.answer(case.op, payload.raw, payload.value, case.args, keys)
                 except Exception as exc:  # noqa: BLE001 -- a refusal is the answer
                     tally.see("pyz", record, groups, True, getattr(exc, "code", None))
-    return tally.checked + Counter(), tally.problems
+                else:
+                    tally.problems.append(f"pyz accepted pinned reject: {case.id}")
+    return tally.checked + Counter(), tally.problems, eligible
 
 
 def test_every_pyz_refusal_names_its_pinned_reason():
-    checked, problems = _pyz_reasons(_module())
+    checked, problems, eligible = _pyz_reasons(_module())
     assert problems == []
-    assert checked["pyz"] >= 400
+    assert eligible >= 400
+    assert checked["pyz"] == eligible
 
 
 def test_the_pyz_classifier_keeps_an_existing_code_and_leaves_unknowns_unnamed():
