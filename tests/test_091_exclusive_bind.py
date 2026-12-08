@@ -11,6 +11,7 @@ test_052's malformed-import cases that way. The servers now bind with
 from __future__ import annotations
 
 import socket
+import sys
 
 import httpx
 import pytest
@@ -51,8 +52,15 @@ def test_on_windows_the_bind_is_exclusive_and_never_reuses(monkeypatch):
 
 
 def test_a_second_server_cannot_take_a_listening_port():
+    # Linux and macOS refuse a second bind on a LISTEN port whatever the options,
+    # so there only the Windows branch below checks the product's bind options;
+    # test_on_windows_the_bind_is_exclusive_and_never_reuses guards it everywhere.
     first = ThreadingWSGIServer(("127.0.0.1", 0), TimeoutRequestHandler)
     try:
+        if sys.platform == "win32":
+            opts = first.socket.getsockopt
+            assert opts(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE) == 1
+            assert opts(socket.SOL_SOCKET, socket.SO_REUSEADDR) == 0
         with pytest.raises(OSError):
             ThreadingWSGIServer(("127.0.0.1", first.server_port), TimeoutRequestHandler)
     finally:
