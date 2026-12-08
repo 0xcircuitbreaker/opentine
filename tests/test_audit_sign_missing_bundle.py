@@ -33,7 +33,16 @@ def test_deleting_the_bundle_with_an_owner_pinned_fails_closed(tmp_path):
     (store / "key-roles.toml").unlink()
     with pytest.raises(KeyRoleError, match="missing"):
         _key_roles_pin.resolve(store)
-    with pytest.raises(KeyRoleError):
+    with pytest.raises(KeyRoleError, match="trust bundle missing"):
+        _key_roles_pin.pinned(store)
+
+
+def test_deleting_only_the_bundle_never_falls_back_to_unsigned_roles(tmp_path):
+    store = _store(tmp_path)
+    pin_roles(store)
+    (store / "trust-bundle.note").unlink()
+    assert (store / "key-roles.toml").is_file()
+    with pytest.raises(KeyRoleError, match="trust bundle missing"):
         _key_roles_pin.pinned(store)
 
 

@@ -78,13 +78,16 @@ def test_xz_decoding_is_bounded_and_strict():
         _codec.unwrap(body(len(raw), frame[:-8] + b"\0" * 8), limit=len(raw))
 
 
-def test_xz_is_never_chosen_unless_asked(monkeypatch):
+def test_xz_is_never_chosen_unless_asked(monkeypatch, tmp_path, capsys):
     assert _codec.default_codec() != "xz"
     monkeypatch.delenv("OPENTINE_COMPRESS", raising=False)
     assert _codec.wanted() != "xz"
     assert _codec.archival_codec() in ("xz", "zlib")
-    with pytest.raises(SystemExit):
-        main(["gc", "--codec", "xz"])  # repository packs stay readable by 0.34-0.36
+    Repo.init(tmp_path / "r")
+    with pytest.raises(SystemExit) as exc:  # repository packs stay readable by 0.34-0.36
+        main(["gc", "--repo", str(tmp_path / "r"), "--codec", "xz"])
+    assert exc.value.code == 2
+    assert "invalid choice: 'xz'" in capsys.readouterr().err
 
 
 # -- --archival -------------------------------------------------------------------
@@ -133,9 +136,14 @@ def test_an_archival_archive_verifies_without_zstd(tmp_path, compress_on):
     assert report == {"objects": len(repo.iter_oids()), "main": run_id}
 
 
-def test_archival_and_codec_are_exclusive(tmp_path):
-    with pytest.raises(SystemExit):
-        main(["archive", "create", str(tmp_path / "a"), "--archival", "--codec", "zlib"])
+def test_archival_and_codec_are_exclusive(tmp_path, capsys):
+    Repo.init(tmp_path / "r")
+    with pytest.raises(SystemExit) as exc:
+        main(["archive", "create", str(tmp_path / "a"), "--repo", str(tmp_path / "r"),
+              "--archival", "--codec", "zlib"])  # fmt: skip
+    assert exc.value.code == 2
+    assert "not allowed with argument" in capsys.readouterr().err
+    assert not (tmp_path / "a").exists()
 
 
 @_XZ
