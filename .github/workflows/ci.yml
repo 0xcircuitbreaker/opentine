@@ -137,7 +137,8 @@ jobs:
         run: uv run python scripts/wheel_smoke.py
 
   plan:
-    # 0.54: pick the matrix (scripts/ci_plan.py). Pull requests get a slim matrix,
+    # 0.54: pick the matrix (scripts/ci_plan.py). Pull requests get a slim matrix
+    # (Ubuntu 3.11/3.14, Windows 3.11/3.12 at 4 shards each, macOS 3.13),
     # a TS-only pull request one Linux cell and a docs-only one none; push to main,
     # schedule and workflow_dispatch always get the full 3 OS x 4 Python matrix.
     name: Plan the test matrix

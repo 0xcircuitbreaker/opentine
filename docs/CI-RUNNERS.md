@@ -21,7 +21,7 @@ Test matrix:
 
 - **push to main, schedule, workflow_dispatch**: Ubuntu, macOS and Windows x
   Python 3.11, 3.12, 3.13 and 3.14 (12 cells). Nothing is filtered by path.
-- **pull request**: Ubuntu 3.11 and 3.14, Windows 3.12, macOS 3.13.
+- **pull request**: Ubuntu 3.11 and 3.14, Windows 3.11 and 3.12, macOS 3.13.
 - **pull request that changes only `ts/`, `ide/` and prose**: one Ubuntu 3.14 cell,
   because many Python tests read files under `ts/` and `ide/`.
 - **pull request that changes only Markdown under `docs/` or at the root**: the
