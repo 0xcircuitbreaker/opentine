@@ -115,7 +115,7 @@ def test_a_different_existing_note_is_never_overwritten(pr):
     plan = _ci_notes.plan(repo, base, two, merged)
     assert _ci_notes.apply(repo, plan["moves"])[0]["state"] == "conflict"
     assert _read(repo, merged) == "hand written\n"
-    with pytest.raises(Exception):
+    with pytest.raises(_ci_notes.GitLinkError, match="not a revision: '--upload-pack=x'"):
         _ci_notes.plan(repo, "--upload-pack=x", two, merged)
 
 
