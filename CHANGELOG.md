@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Test truth audit
+## 0.99.5 — Test truth audit (2026-12-08)
 
 - 21 tests strengthened so each now fails under a recorded mutation of the
   code it guards (pack golden round-trips, integrity red-team codes, git-ai
