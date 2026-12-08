@@ -199,10 +199,25 @@ def test_epoch_numbers_are_read_by_magnitude(value, expected):
      [{"id": "a", "start_time": float("inf"), "startTime": 1e300, "metrics": {"start": 1e300}}],
      [{"id": ["x"], "span_id": {"a": 1}, "trace_id": [], "events": 1, "attributes": 1}]],
 )  # fmt: skip
-def test_a_malformed_vendor_file_is_a_value_error_not_a_crash(fmt, document):
+def test_malformed_vendor_input_never_raises_anything_but_value_error(fmt, document):
     from opentine._vendor_io import import_events
 
     try:
-        import_events(fmt, json.dumps(document))
+        events = import_events(fmt, json.dumps(document))
     except ValueError:
-        pass
+        return
+    assert isinstance(events, list)
+
+
+@pytest.mark.parametrize(
+    ("fmt", "document", "message"),
+    [("langfuse", {"batch": 3, "data": 1.5, "spans": True, "scores": [[1]]}, "no langfuse spans"),
+     ("langfuse", [{"id": "a", "start_time": float("inf")}], "no langfuse spans"),
+     ("phoenix", [{"id": ["x"], "span_id": {"a": 1}, "trace_id": [], "events": 1, "attributes": 1}],
+      "malformed phoenix file")],
+)  # fmt: skip
+def test_an_invalid_vendor_file_is_rejected_with_value_error(fmt, document, message):
+    from opentine._vendor_io import import_events
+
+    with pytest.raises(ValueError, match=message):
+        import_events(fmt, json.dumps(document))

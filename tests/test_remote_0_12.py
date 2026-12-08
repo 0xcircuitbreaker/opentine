@@ -250,17 +250,21 @@ def test_an_unrelated_run_is_refused_then_forced_by_an_admin(tmp_path, monkeypat
     service, token, origin, first = _ff_setup(tmp_path, monkeypatch)
     other = origin.put_run(_run("other"), ref="heads/main").run_id
     url = URL
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="HTTP 403"):
         repository_client.push(origin, url, ref="heads/main")
-    with pytest.raises(Exception):  # a writer cannot force
+    with pytest.raises(ValueError, match="HTTP 403"):  # a writer cannot force
         repository_client.push(origin, url, ref="heads/main", force=True)
+    admin = service.authenticate({"authorization": "Bearer admin-token"})
+    assert service.list_refs(admin, "acme")["heads/main"] == first
     token["value"] = "admin-token"
     repository_client.push(origin, url, ref="heads/main", force=True)
-    admin = service.authenticate({"authorization": "Bearer admin-token"})
     assert service.list_refs(admin, "acme")["heads/main"] == other
     with sqlite3.connect(tmp_path / "remote.sqlite3") as db:
-        outcomes = {row[0] for row in db.execute("SELECT outcome FROM audit")}
-    assert "non-fast-forward" in outcomes and "forced" in outcomes
+        rows = set(db.execute("SELECT actor, action, outcome FROM audit"))
+    assert ("writer", "update_ref", "non-fast-forward") in rows
+    assert ("writer", "force_update_ref", "denied") in rows  # refused for want of the role
+    assert ("admin", "update_ref", "forced") in rows
+    assert ("writer", "update_ref", "forced") not in rows
 
 
 def test_descent_check_is_bounded():
