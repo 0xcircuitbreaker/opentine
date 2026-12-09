@@ -688,6 +688,7 @@ def test_a_quoted_assignment_in_an_ordinary_string_keeps_the_rest_of_the_string(
 def _parses(blob):
     # Deep documents parse in a thread with room to recurse, so a RecursionError
     # here is a real failure of the output, never something to swallow.
+    import json.scanner
     import sys
     import threading
 
@@ -697,7 +698,11 @@ def _parses(blob):
         limit = sys.getrecursionlimit()
         sys.setrecursionlimit(50_000)
         try:
-            result["value"] = json.loads(blob)
+            # The pure-Python scanner: its depth follows setrecursionlimit, while
+            # the C decoder's fixed limit is below 5000 levels on Windows.
+            decoder = json.JSONDecoder()
+            decoder.scan_once = json.scanner.py_make_scanner(decoder)
+            result["value"] = decoder.decode(blob.decode("utf-8"))
         except Exception as exc:  # noqa: BLE001 - reported below
             result["error"] = exc
         finally:

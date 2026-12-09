@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Cleanup: shared helpers
+## 0.99.6 — Cleanup: shared helpers (2026-12-09)
 
 - Canonical JSON encoders now live in `opentine/_canon_json.py`, one function
   per byte format: `compact_sorted_ascii` (and its `_str` and `_line` forms),
