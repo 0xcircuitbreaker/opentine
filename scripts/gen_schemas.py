@@ -2,7 +2,7 @@
 
 The schemas are spelled once, in ``opentine/_schema_defs*.py``, which is what
 ``tine schema show`` prints; ``docs/schemas`` is the rendered copy the web and
-other languages read, and ``tests/test_045_schemas.py`` fails when it is stale.
+other languages read, and ``tests/test_schemas.py`` fails when it is stale.
 Run this after editing a definition::
 
     uv run python scripts/gen_schemas.py

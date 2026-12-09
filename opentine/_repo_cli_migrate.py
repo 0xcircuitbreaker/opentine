@@ -13,10 +13,10 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from opentine._cli_verify_report import read_once, signature_block
 from opentine._repo_cli_keys import verification_keys, verification_pins
 from opentine._signing_keys import SignatureError
 from opentine._signing_pins import apply_pins, used_key_fingerprint
+from opentine.commands.verify_report import read_once, signature_block
 from opentine.core import Run
 
 

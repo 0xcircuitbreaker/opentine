@@ -34,9 +34,9 @@ def plan(args: Any, record: dict[str, Any], runs: list[str]) -> list[dict[str, A
 def _checkpoint(code: str, run_id: str) -> dict[str, Any]:
     from pathlib import Path
 
-    from opentine._cli_common import _find_run
     from opentine._entire_export import write_checkpoint
     from opentine._graph_serde import run_from_dict, run_to_dict
+    from opentine.commands.common import _find_run
     from opentine.core import Run
 
     path = _find_run(run_id)

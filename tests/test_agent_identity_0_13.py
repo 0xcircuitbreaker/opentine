@@ -442,6 +442,6 @@ def test_a_claimed_parent_run_is_never_read_as_a_path(home, capsys):
     assert shown["lineage_verified"] is False
     import argparse
 
-    from opentine._cli_who_trust import resolver
+    from opentine.commands.who_trust import resolver
 
     assert resolver(argparse.Namespace(repo=None)).run(str(outside)) is None

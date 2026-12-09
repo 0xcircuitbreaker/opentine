@@ -400,7 +400,7 @@ def test_parallel_only_flags_need_parallel(repo, capsys, tmp_path):
 
 
 def test_member_argv_strips_fan_out_flags_including_abbreviations():
-    from opentine._cli_fanout import _member_argv
+    from opentine.commands.fanout import _member_argv
 
     argv = ["run", "s.py", "--parallel", "3", "--jobs=2", "--vary", "model=a", "--json",
             "--save", "o.tine", "--budg", "1"]  # fmt: skip
@@ -412,8 +412,8 @@ def test_run_parallel_refuses_a_shared_save_path(repo):
 
 
 def test_run_parallel_flags_match_the_refusal_table():
-    from opentine._cli_fanout import PARALLEL_DEFAULTS
-    from opentine._cli_parser import _build_parser
+    from opentine.commands.fanout import PARALLEL_DEFAULTS
+    from opentine.commands.parser import _build_parser
 
     subs = next(a for a in _build_parser()._actions if hasattr(a, "choices") and a.choices)
     actions = {a.dest: a for a in subs.choices["run"]._actions}

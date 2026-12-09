@@ -254,7 +254,7 @@ whitespace or punctuation does not hide an item.
 The holdout folder holds only ciphertexts, salted hashes and signed claims.
 Released items go to the `--out` path you give; nothing in `seal`, `unseal`,
 or `exposure` writes an item into the object store. The
-test `tests/test_061_holdout_leaks.py` seals a holdout inside a repository,
+test `tests/test_holdout_leaks.py` seals a holdout inside a repository,
 unseals it, packs and bundles the repository and scans every file, every
 object, the pack and the unpacked bundle for each item's text; a control run
 that does contain an item shows the scanner finds it.

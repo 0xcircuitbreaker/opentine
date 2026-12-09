@@ -197,7 +197,7 @@ def test_foreign_host_header_is_refused(tmp_path):
 def test_render_time_redaction_covers_the_leak_corpus():
     """An unsaved (never redacted) run: every corpus secret is scrubbed on render."""
     from opentine._ui_model import run_doc, step_doc
-    from tests.test_security_0_10_redaction import LEAKS
+    from tests.test_security_redaction_disk_collector import LEAKS
 
     for name, text, needle in LEAKS:
         run = Run(user_prompt=text, model_info="m")

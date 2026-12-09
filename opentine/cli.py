@@ -6,9 +6,11 @@ import argparse
 import sys
 from collections.abc import Callable
 
-import opentine._cli_common as _common
-from opentine._cli_bisect import COMMANDS as BISECT_COMMANDS
-from opentine._cli_common import (
+import opentine.commands.common as _common
+from opentine._format_v4 import write_format
+from opentine._user_settings import apply_output_format, cmd_user_config, is_user_config
+from opentine.commands.bisect import COMMANDS as BISECT_COMMANDS
+from opentine.commands.common import (
     BRAND,
     BRAND_DIM,
     HARNESS_FACTORIES,
@@ -25,33 +27,33 @@ from opentine._cli_common import (
     _step_label,
     console,
 )
-from opentine._cli_eval import COMMANDS as EVAL_COMMANDS
-from opentine._cli_evidence import COMMANDS as EVIDENCE_COMMANDS
-from opentine._cli_execute import cmd_cost, cmd_price, cmd_run, cmd_run_harness, cmd_show
-from opentine._cli_export import cmd_export
-from opentine._cli_fanout import split_command
-from opentine._cli_fleet import COMMANDS as FLEET_COMMANDS
-from opentine._cli_flow import cmd_diff, cmd_fork, cmd_resume
-from opentine._cli_fold import rewrite as fold_rewrite
-from opentine._cli_git_refs import cmd_tag_v3
-from opentine._cli_gitlink import COMMANDS as GITLINK_COMMANDS
-from opentine._cli_globals import apply_global_flags, fips_errors
-from opentine._cli_groups import COMMANDS as GROUP_COMMANDS
-from opentine._cli_groups import notice as group_notice
-from opentine._cli_groups import rewrite as group_rewrite
-from opentine._cli_harnesses import cmd_harnesses
-from opentine._cli_help import COMMANDS as HELP_COMMANDS
-from opentine._cli_hook import COMMANDS as HOOK_COMMANDS
-from opentine._cli_import import cmd_import
-from opentine._cli_inspect import rewrite as inspect_rewrite
-from opentine._cli_json_fallback import dispatch, parse_reporting_usage
-from opentine._cli_listing import cmd_ls, cmd_reindex, cmd_search, cmd_tag
-from opentine._cli_media import COMMANDS as MEDIA_COMMANDS
-from opentine._cli_migrate import cmd_migrate
-from opentine._cli_parser import _add_filter_args, _add_harness_args, _build_parser
-from opentine._cli_plugin import COMMANDS as PLUGIN_COMMANDS
-from opentine._cli_record import COMMANDS as RECORD_COMMANDS
-from opentine._cli_render import (
+from opentine.commands.eval import COMMANDS as EVAL_COMMANDS
+from opentine.commands.evidence import COMMANDS as EVIDENCE_COMMANDS
+from opentine.commands.execute import cmd_cost, cmd_price, cmd_run, cmd_run_harness, cmd_show
+from opentine.commands.export import cmd_export
+from opentine.commands.fanout import split_command
+from opentine.commands.fleet import COMMANDS as FLEET_COMMANDS
+from opentine.commands.flow import cmd_diff, cmd_fork, cmd_resume
+from opentine.commands.fold import rewrite as fold_rewrite
+from opentine.commands.git_refs import cmd_tag_v3
+from opentine.commands.gitlink import COMMANDS as GITLINK_COMMANDS
+from opentine.commands.globals import apply_global_flags, fips_errors
+from opentine.commands.groups import COMMANDS as GROUP_COMMANDS
+from opentine.commands.groups import notice as group_notice
+from opentine.commands.groups import rewrite as group_rewrite
+from opentine.commands.harnesses import cmd_harnesses
+from opentine.commands.help import COMMANDS as HELP_COMMANDS
+from opentine.commands.hook import COMMANDS as HOOK_COMMANDS
+from opentine.commands.import_cmd import cmd_import
+from opentine.commands.inspect import rewrite as inspect_rewrite
+from opentine.commands.json_fallback import dispatch, parse_reporting_usage
+from opentine.commands.listing import cmd_ls, cmd_reindex, cmd_search, cmd_tag
+from opentine.commands.media import COMMANDS as MEDIA_COMMANDS
+from opentine.commands.migrate import cmd_migrate
+from opentine.commands.parser import _add_filter_args, _add_harness_args, _build_parser
+from opentine.commands.plugin import COMMANDS as PLUGIN_COMMANDS
+from opentine.commands.record import COMMANDS as RECORD_COMMANDS
+from opentine.commands.render import (
     STATUS_COLORS,
     _budget_str,
     _entries_table,
@@ -60,22 +62,20 @@ from opentine._cli_render import (
     _print_run_tree,
     _query_from_ls_args,
 )
-from opentine._cli_replay import cmd_replay
-from opentine._cli_rewind import COMMANDS as REWIND_COMMANDS
-from opentine._cli_run_model import cmd_run_model
-from opentine._cli_security import (
+from opentine.commands.replay import cmd_replay
+from opentine.commands.rewind import COMMANDS as REWIND_COMMANDS
+from opentine.commands.run_model import cmd_run_model
+from opentine.commands.security import (
     _verify_signature_if_requested,
     cmd_keygen,
     cmd_sign,
     cmd_verify,
 )
-from opentine._cli_stats import cmd_stats
-from opentine._cli_storage import STORAGE_COMMANDS
-from opentine._cli_unify import expand_alias, tag_is_v3, v3_argv
-from opentine._cli_view import COMMANDS as VIEW_COMMANDS
-from opentine._cli_who import COMMANDS as ACTION_COMMANDS
-from opentine._format_v4 import write_format
-from opentine._user_settings import apply_output_format, cmd_user_config, is_user_config
+from opentine.commands.stats import cmd_stats
+from opentine.commands.storage import STORAGE_COMMANDS
+from opentine.commands.unify import expand_alias, tag_is_v3, v3_argv
+from opentine.commands.view import COMMANDS as VIEW_COMMANDS
+from opentine.commands.who import COMMANDS as ACTION_COMMANDS
 from opentine.pricing_cli import cmd_pricing
 from opentine.remote.server import cmd_serve
 from opentine.repo_cli import REPO_COMMANDS, cmd_repo

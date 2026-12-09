@@ -165,7 +165,7 @@ def private_key_edits(value: bytes) -> list[Edit]:
     """The edits that replace each PEM private-key block, and only the key material, with a label.
 
     ``unterminated`` is what keeps this scan linear, the property
-    ``test_release_audit_round4`` holds the whole module to. Searching for the END
+    ``test_audit_v030_review4`` holds the whole module to. Searching for the END
     marker reads to the end of the blob when there is none, so a blob carrying *k*
     unterminated markers paid that walk *k* times: 8000 of them across 400KB took
     4.6s, and the cost is quadratic in a blob a recorded model response controls.

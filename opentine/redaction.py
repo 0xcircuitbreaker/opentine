@@ -37,7 +37,7 @@ from opentine._unicode_text import assert_unicode_text
 # is consumed explicitly. It must be consumed *after* the boundary check rather
 # than by widening the lookbehind to allow a preceding "-": that would make every
 # hyphen in the input a candidate start position and turn matching quadratic on
-# input like "a-b_c-d_"*1500 (see the linearity assertion in test_release_audit_round4).
+# input like "a-b_c-d_"*1500 (see the linearity assertion in test_audit_v030_review4).
 # An optional single leading "_" after the dashes (".npmrc"'s "//host/:_authToken=")
 # is one fixed character, so it adds no split ambiguity to the scan. The vendor
 # *_TOKEN / *_KEY compounds name credentials outright; bare "token"/"key" stay out.

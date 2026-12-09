@@ -8,7 +8,7 @@ compat index still describes the fixture set the compatibility gate iterates.
 Those are this module's job.
 
 This module shells ``git`` (gate 3) and is declared in
-``tests/test_release_audit_round11_misc.py::BINARY_DEPENDENT_TEST_MODULES``.
+``tests/test_audit_display_parity_binary_deps.py::BINARY_DEPENDENT_TEST_MODULES``.
 """
 
 from __future__ import annotations

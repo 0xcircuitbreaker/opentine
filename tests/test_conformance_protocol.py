@@ -6,7 +6,7 @@ exercised by the two self-gates -- those call the ops directly -- so a broken
 protocol layer would ship green. This module runs the real thing.
 
 It shells only ``[sys.executable, ...]``, which the binary-dependency meta-test
-in ``test_release_audit_round11_misc.py`` does not treat as an external binary,
+in ``test_audit_display_parity_binary_deps.py`` does not treat as an external binary,
 so it needs no entry in ``BINARY_DEPENDENT_TEST_MODULES``.
 """
 

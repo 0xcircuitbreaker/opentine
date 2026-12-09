@@ -3,7 +3,7 @@
 Written at test time (never committed, so no new vector family): good bundles
 in every shape ``_bundle.create`` writes (TINEPACK3, TINEPACK5, tine-sig/3
 sidecars, tombstones, ``--redacted-public`` copies) and tampered ones that
-reach each refusal of ``_bundle.verify``. tests/test_051_browser_bundles.py
+reach each refusal of ``_bundle.verify``. tests/test_browser_bundles.py
 compares ts/verifier's streaming reader with these verdicts in Node, and the
 Playwright harness (ts/browser-tests) in real browsers.
 

@@ -76,7 +76,7 @@ These jobs always stay hosted:
 - `audit-kit` (needs `sudo unshare --net`), `fips` (a privileged container),
   `parity`, `ts-verifier`, `browser-verifier`, and the macOS and Windows cells.
 
-`tests/test_054_ci_runner_policy.py` evaluates every `runs-on` in
+`tests/test_ci_runner_policy.py` evaluates every `runs-on` in
 `.github/workflows` for every pull-request event, both switch settings and every
 matrix OS, and fails if any can resolve to a non-hosted label. It also checks that
 the switch is off by default.
@@ -187,7 +187,7 @@ proxy address. Keep the router rules from step 1 as the outer layer.
 
 ### 9. Before turning it on
 
-1. `uv run pytest tests/test_054_ci_runner_policy.py` passes.
+1. `uv run pytest tests/test_ci_runner_policy.py` passes.
 2. Open a pull request from a throwaway fork and confirm every job ran on a hosted
    runner (the job log's "Runner name" and "Machine name").
 3. Run `ci.yml` by `workflow_dispatch` on `main` with the variable set and confirm

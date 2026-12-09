@@ -29,10 +29,10 @@ def add_otlp_grpc_args(parser: argparse.ArgumentParser) -> None:
 
 
 def serve(args: Any, console: Any, loopback: Callable[[str], bool]) -> None:
-    from opentine._cli_render import _save_run_receipt
     from opentine._otlp_collect import OtlpCollector
     from opentine._otlp_grpc import read_token, start_grpc, sweep_until
     from opentine._otlp_http import start
+    from opentine.commands.render import _save_run_receipt
 
     protocol = getattr(args, "otlp_protocol", "http")
     local = loopback(args.host)

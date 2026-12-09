@@ -35,12 +35,12 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, RunStatus, StepKind, cli
-from opentine._cli_common import _run_context
-from opentine._cli_json_flow import ACCOUNTING_FIELDS
-from opentine._cli_verify_replay import cache_replay, expected_slice
 from opentine._graph_analysis import retained_closure
 from opentine._graph_diff import _drift, _fields, diff_runs
 from opentine._graph_types import Step
+from opentine.commands.common import _run_context
+from opentine.commands.json_flow import ACCOUNTING_FIELDS
+from opentine.commands.verify_replay import cache_replay, expected_slice
 
 COMPAT = Path(__file__).parent / "fixtures" / "compat"
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -254,7 +254,7 @@ def test_verify_checks_the_bytes_a_plain_replay_would_have_written(workspace, mo
 
 def _sabotage(monkeypatch, mutate) -> None:
     """Corrupt only the SECOND derivation, through the seam both go through."""
-    from opentine import _cli_verify_replay as module
+    from opentine.commands import verify_replay as module
 
     original, seen = module.cache_replay, []
 
@@ -508,7 +508,7 @@ def test_force_replaces_the_destination(workspace, monkeypatch, capsys):
         (("--json",), "--json has no effect without --verify"),
         (("--ignore-cost-drift",), "--ignore-cost-drift has no effect without --verify"),
         (("--inspect", "--verify"), "--verify has no effect with --inspect/--dry-run"),
-    ],  # --dry-run --json is honoured since 0.36 (tests/test_036_cli_contract.py)
+    ],  # --dry-run --json is honoured since 0.36 (tests/test_cli_contract.py)
     ids=["json", "ignore-cost-drift", "inspect+verify"],
 )
 def test_replay_refuses_verification_flags_its_mode_ignores(
@@ -554,7 +554,7 @@ def _documented_keys(section: str) -> set[str]:
     The module documents two schemas now, so the parse is scoped to a section
     instead of reading every indented ``key`` in the file.
     """
-    from opentine import _cli_json_flow
+    from opentine.commands import json_flow as _cli_json_flow
 
     blocks = [
         block
@@ -575,11 +575,15 @@ def test_the_verdict_object_carries_exactly_its_documented_fields(workspace, mon
 
 def test_the_flow_writer_extends_the_json_contract_instead_of_restating_it():
     """One JSON writer in the CLI: this module must go through ``_cli_json.emit``."""
-    source = (Path(__file__).resolve().parents[1] / "opentine/_cli_json_flow.py").read_text("utf-8")
+    source = (Path(__file__).resolve().parents[1] / "opentine/commands/json_flow.py").read_text(
+        "utf-8"
+    )
 
-    assert "from opentine._cli_json import emit" in source
+    assert "from opentine.commands.json import emit" in source
     assert "print(" not in source and "json.dumps" not in source
-    assert "_cli_json" in (source.split('"""')[1])  # the docstring points at the contract
+    assert (
+        "opentine.commands.json" in (source.split('"""')[1])
+    )  # the docstring points at the contract
 
 
 def test_the_shared_helper_is_what_a_replay_of_old_data_retains(tmp_path):

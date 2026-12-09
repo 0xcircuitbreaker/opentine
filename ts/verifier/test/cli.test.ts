@@ -142,7 +142,7 @@ test("the CLI verifies a tine eval verdicts.jsonl and refuses a tampered verdict
   const run = (...args: string[]) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8" });
   // Each vector verdict is good on its own, but the vectors carry a placeholder
   // eval id, so as one eval file the id binding refuses them. The good-file path
-  // is exercised on a real 1k-item eval by tests/test_045_eval_verifiers.py.
+  // is exercised on a real 1k-item eval by tests/test_eval_verifiers.py.
   const mixed = run(good);
   assert.equal(mixed.status, 1, mixed.stderr);
   const report = JSON.parse(mixed.stdout);

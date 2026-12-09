@@ -34,7 +34,7 @@ OTLP_ENDPOINT = "http://127.0.0.1:4318"
 def detected() -> list[str]:
     """Agent CLIs present here that ``tine enable`` can wire, sorted."""
     from opentine import _agent_detect
-    from opentine._cli_enable import ENABLE_AGENTS
+    from opentine.commands.enable import ENABLE_AGENTS
 
     found = []
     for name, binary, folder, _capture in _agent_detect.agents():
@@ -84,7 +84,7 @@ def _key(dry_run: bool) -> dict[str, Any]:
 
 
 def _hooks(repo: Path, agents: list[str], dry_run: bool) -> list[dict[str, Any]]:
-    from opentine._cli_enable import _config, _enable_one, _set_capture
+    from opentine.commands.enable import _config, _enable_one, _set_capture
 
     rows = []
     for name in agents:

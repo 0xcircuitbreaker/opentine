@@ -16,9 +16,9 @@ every format below stays readable for ever (ROADMAP §2 invariant 1). A writer
 default changes only after the deprecation window in ROADMAP §2.
 
 The machine-checked inventory is `tests/freeze_inventory.py`;
-`tests/test_048_freeze_cutoff.py` enumerates kinds from SPEC headings,
+`tests/test_freeze_cutoff.py` enumerates kinds from SPEC headings,
 `docs/schemas/` and the vector families and fails on any the inventory does
-not list. `tests/test_050_parity.py` checks this page names every entry.
+not list. `tests/test_parity.py` checks this page names every entry.
 
 ## Object kinds and signed documents
 
@@ -461,7 +461,7 @@ returns `unchecked` (`claim.unknown-predicate`, or `claim.unnamed`) for any
 claim with no granted checker. No `verify` report shows that status yet:
 wiring it into the reports and the `--json` output schemas comes with the
 first grant. With no predicate granted there is no vector to add, so
-`tests/test_051_unknown_claim.py` and `ts/verifier/test/claim.test.ts` test
+`tests/test_unknown_claim.py` and `ts/verifier/test/claim.test.ts` test
 the helpers and the unchanged envelope check over the shared fixture
 `tests/data/unknown_claim_attestation.json`. The fixture holds a
 `tine-attest/1` and a `tine-attest/2` attestation that name an ungranted

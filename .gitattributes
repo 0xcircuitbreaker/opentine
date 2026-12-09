@@ -13,7 +13,7 @@
 # (images, archives, ...) so they are never EOL-converted.  As of this rule the
 # repository tracks no binary files and no intentionally-CRLF files (no
 # .bat/.cmd/.ps1, no CR byte in any tracked blob) — verified by
-# tests/test_release_audit_round9_inventory.py.  If a file that genuinely
+# tests/test_audit_inventory_crlf.py.  If a file that genuinely
 # needs CRLF is ever added (e.g. a Windows .bat script), mark it `-text` here
 # (so its CRLF bytes are stored and checked out verbatim — `eol=crlf` would
 # store LF and reintroduce the worktree/object-db skew) and teach the

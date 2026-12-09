@@ -158,7 +158,7 @@ def test_a_recorder_with_a_bigint_stringifies_it_and_warns(room):
 
 
 def test_cli_record_marks_its_run_lenient():
-    from opentine._cli_record import build_run
+    from opentine.commands.record import build_run
 
     run = build_run(["echo"], [], 0)
     assert run.__dict__.get("_v4_lenient") is True

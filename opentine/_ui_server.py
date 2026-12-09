@@ -121,8 +121,8 @@ def artifact_bytes(catalog: Catalog, run_id: str) -> tuple[int, bytes]:
 
 def oversight_queue(catalog: Catalog) -> tuple[int, Any]:
     """The queue exactly as ``tine oversight queue --json`` builds it, recomputed per request."""
-    from opentine._cli_oversight import SCHEMA
     from opentine._oversight_queue import queue
+    from opentine.commands.oversight import SCHEMA
     from opentine.repo import Repo
 
     if catalog.repo is None:

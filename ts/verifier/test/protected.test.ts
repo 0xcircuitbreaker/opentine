@@ -1,6 +1,6 @@
 /**
  * 0.60: the TS protected-surfaces check answers tests/data/integrity_check.json
- * exactly as `opentine._integrity.check` does (tests/test_060_integrity.py
+ * exactly as `opentine._integrity.check` does (tests/test_integrity.py
  * regenerates the fixture and checks the Python answers).
  */
 

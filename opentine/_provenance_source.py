@@ -44,7 +44,7 @@ def _basis(args: argparse.Namespace, state: str, fpr: str | None) -> str:
 def signature_claim(args: argparse.Namespace, path: Path, data: dict[str, Any]) -> dict[str, Any]:
     """The ``upgraded_from.signature`` block: the verdict on the source, right now."""
     from opentine._artifact_io import artifact_signature
-    from opentine._cli_security import signature_requested, signature_result
+    from opentine.commands.security import signature_requested, signature_result
     from opentine.core import Run
 
     block = artifact_signature(data)

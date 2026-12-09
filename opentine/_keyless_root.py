@@ -103,7 +103,7 @@ def trusted_root_path(args) -> str | None:
 
     reason = stale(path.parent)
     if reason and not getattr(args, "allow_stale_root", False):
-        from opentine._cli_errors import TRUST_REQUIRED, fail
+        from opentine.commands.errors import TRUST_REQUIRED, fail
 
         fail(f"{reason}; run `tine trust root update`, or pass --allow-stale-root", TRUST_REQUIRED)
     if reason:
@@ -135,7 +135,7 @@ def refuse_root_conflicts(args) -> None:
     ``--trusted-root`` never combines with ``--rekor-key``/``--fulcio-root``/``--ct-key``:
     a union would let a stray file widen a root's ``validFor``-scoped trust unseen.
     """
-    from opentine._cli_common import console
+    from opentine.commands.common import console
 
     if getattr(args, "trusted_root", None):
         loose = [d for d in ("rekor_key", "fulcio_root", "ct_key") if getattr(args, d, None)]

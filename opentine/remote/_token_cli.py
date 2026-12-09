@@ -46,7 +46,7 @@ def add_token_parser(actions: Any) -> argparse.ArgumentParser:
 
 
 def cmd_token(args: argparse.Namespace, console: Any) -> None:
-    from opentine._cli_json import emit
+    from opentine.commands.json import emit
     from opentine.remote._token_store import TokenStore, parse_ttl
 
     verb = args.token_action

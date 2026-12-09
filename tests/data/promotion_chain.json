@@ -1,5 +1,5 @@
 {
-  "about": "0.58 promote/revert/promote, only existing kinds; regenerate with tests/test_058_promotion_offline.py",
+  "about": "0.58 promote/revert/promote, only existing kinds; regenerate with tests/test_promotion_offline.py",
   "cases": [
     {
       "args": {},

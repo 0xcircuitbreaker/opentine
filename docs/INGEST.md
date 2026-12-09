@@ -232,12 +232,12 @@ repositories use, sealed per tenant:
 
 ### Live S3 test (owner-run)
 
-`tests/test_077_pack_store.py::test_live_s3_bucket_round_trip` runs only when
+`tests/test_pack_store.py::test_live_s3_bucket_round_trip` runs only when
 `TINE_TEST_S3_BUCKET` names a bucket the ambient AWS credentials can write:
 
 ```sh
 export TINE_TEST_S3_BUCKET=my-scratch-bucket AWS_PROFILE=...
-uv run pytest tests/test_077_pack_store.py -k live
+uv run pytest tests/test_pack_store.py -k live
 ```
 
 It writes under a random `opentine-test-<uuid>/` prefix and deletes what it

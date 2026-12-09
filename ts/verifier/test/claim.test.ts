@@ -3,7 +3,7 @@
  *
  * The envelope (the tine-attest/1 and /2 signature) still verifies exactly as
  * before; the claim is reported `unchecked:claim.unknown-predicate`, never
- * pass or fail. Same fixture as tests/test_051_unknown_claim.py.
+ * pass or fail. Same fixture as tests/test_unknown_claim.py.
  */
 
 import assert from "node:assert/strict";

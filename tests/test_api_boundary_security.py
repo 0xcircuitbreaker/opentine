@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-import opentine._cli_common as cli_common
+import opentine.commands.common as cli_common
 import opentine.index as run_index
 import opentine.mcp_server as legacy_mcp
 from opentine import Run, RunStatus, StepKind

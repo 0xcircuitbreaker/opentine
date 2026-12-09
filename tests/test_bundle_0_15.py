@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, _bundle
-from opentine._cli_bundle import add_bundle_parsers, cmd_bundle
+from opentine.commands.bundle import add_bundle_parsers, cmd_bundle
 from opentine.graph import StepKind
 from opentine.kernel import canonical_json
 from opentine.repository import Repo

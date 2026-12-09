@@ -96,7 +96,7 @@ def test_native_shims_round_trip_and_keep_user_hooks(tmp_path, agent):
 
 
 def test_enable_and_disable_restore_native_configs(tmp_path, monkeypatch):
-    from opentine._cli_enable import _disable_one, _enable_one
+    from opentine.commands.enable import _disable_one, _enable_one
 
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
@@ -134,7 +134,7 @@ def test_pi_session_imports_with_usage_and_tools():
 
 
 def test_pi_sessions_are_found_at_the_default_location(tmp_path, monkeypatch):
-    from opentine import _cli_import_sessions as sessions
+    from opentine.commands import import_sessions as sessions
 
     agent = tmp_path / "agent"
     target = agent / "sessions" / PI.name

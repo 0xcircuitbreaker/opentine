@@ -4,7 +4,7 @@ Split out of ``opentine._repo_cli_render`` for one reason only — the 250-line
 module gate — so the same rules hold here verbatim. Everything these tables
 print is *recorded content*: event oids, model ids, tool names, and, in
 ``repo-search``, a prefix of raw blob text a model read. All of it reaches the
-console through ``opentine._cli_common._terminal``, and the shortener and
+console through ``opentine.commands.common._terminal``, and the shortener and
 number-coercion helpers are imported from the sibling module rather than
 re-implemented, so a v3 oid can never be abbreviated two different ways.
 
@@ -22,9 +22,9 @@ from typing import Any
 
 from rich.table import Table
 
-from opentine._cli_common import BRAND, BRAND_DIM, _cost_str, _display_value, _terminal
-from opentine._cli_render import STATUS_COLORS
 from opentine._repo_cli_render import _number, _short_oid
+from opentine.commands.common import BRAND, BRAND_DIM, _cost_str, _display_value, _terminal
+from opentine.commands.render import STATUS_COLORS
 
 #: Tool names shown on the summary line before the path is elided.
 _PATH_STEPS = 8

@@ -359,7 +359,7 @@ def main(root: str) -> None:
         raise SystemExit(1)
     doc = {
         "comment": "Shared policy-language conformance vectors (0.74): run by "
-        "tests/test_075_policy_vectors.py and ts/verifier/test/policy.test.ts. "
+        "tests/test_policy_vectors.py and ts/verifier/test/policy.test.ts. "
         "A case with input null uses the shared input. files: policy-file text and "
         "whether it loads (ok) or is refused as JSON or as a policy.",
         "input": INPUT,

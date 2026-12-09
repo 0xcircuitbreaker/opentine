@@ -8,7 +8,7 @@ here, with the answers the Python reference gives for them:
 ``opentine._tsp_verify.verify_token`` for each ``token`` case and
 ``opentine._keyless_tsa.token_time`` for each ``keyless`` case. The TS verifier
 must give the same answers (``test/tsp.test.ts``), and
-``tests/test_052_ts_keyless_tsp.py`` re-checks that Python still does.
+``tests/test_ts_keyless_tsp.py`` re-checks that Python still does.
 """
 
 from __future__ import annotations

@@ -109,7 +109,7 @@ def _hooks(start: Path) -> list[dict[str, str]]:
 
 def _harnesses() -> list[dict[str, str]]:
     from opentine._agent_detect import present
-    from opentine._cli_harnesses import harness_rows
+    from opentine.commands.harnesses import harness_rows
 
     found = [row["name"] for row in harness_rows() if row["installed"]]
     agents = present()
@@ -122,7 +122,7 @@ def _harnesses() -> list[dict[str, str]]:
 
 
 def _repository(path: Path) -> list[dict[str, str]]:
-    from opentine._cli_git_sync import configured_remotes
+    from opentine.commands.git_sync import configured_remotes
     from opentine.repository import Repo
 
     try:

@@ -109,7 +109,7 @@ def test_growth_gated_autosave_total_work_is_linear(tmp_path):
 
 
 def test_cli_default_harness_autosave_is_amortized(monkeypatch):
-    from opentine import _cli_execute
+    from opentine.commands import execute as _cli_execute
 
     captured: dict[str, object] = {}
 

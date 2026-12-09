@@ -34,12 +34,12 @@ from pathlib import Path
 import pytest
 
 from opentine import cli
-from opentine._cli_json import emit, serialize
 from opentine.billing import BUNDLED_CATALOG, PricingCatalog, load_catalogs
+from opentine.commands.json import emit, serialize
 from opentine.repo_cli import REPO_COMMANDS
 
 ROOT = Path(cli.__file__).resolve().parents[1]
-PACKAGE = Path(cli.__file__).parent
+PACKAGE = Path(cli.__file__).parent / "commands"
 #: The v3 verbs that print bare JSON unconditionally. Their bytes are pinned by
 #: tests/test_repo_cli_routing.py; this file only pins the *policy*.
 PLUMBING_VERBS = ("fsck", "object", "migrate-v3", "fetch", "push")
@@ -62,7 +62,7 @@ def _payload(capsys, *argv: str) -> tuple[int, dict]:
 
 def _documented_keys(section: str) -> set[str]:
     """The keys one ``tine ...`` section of ``_cli_json_pricing``'s docstring lists."""
-    from opentine import _cli_json_pricing
+    from opentine.commands import json_pricing as _cli_json_pricing
 
     blocks = [
         block
@@ -199,7 +199,7 @@ def test_emit_is_serialize(capsys) -> None:
 
 def test_export_does_not_respell_the_serializer() -> None:
     """Export's stdout, file and wire bodies must all come from one function."""
-    source = (PACKAGE / "_cli_export.py").read_text(encoding="utf-8")
+    source = (PACKAGE / "export.py").read_text(encoding="utf-8")
 
     assert "json.dumps" not in source, "export grew its own JSON spelling again"
     assert source.count("serialize(") >= 2, "export must serialize both the file and the wire body"
@@ -234,19 +234,19 @@ def test_the_saved_receipt_has_exactly_one_home() -> None:
     """Script, --harness and --model modes must not each print their own tail."""
     owners = sorted(
         path.name
-        for path in PACKAGE.glob("_cli_*.py")
+        for path in PACKAGE.glob("*.py")
         if "BRAND}]Saved:" in path.read_text(encoding="utf-8")
     )
 
-    assert owners == ["_cli_import.py", "_cli_render.py"], (
+    assert owners == ["import_cmd.py", "render.py"], (
         "the tine run receipt was copied again; it belongs to _cli_render._save_run_receipt "
         "(_cli_import writes a different, one-line import receipt)"
     )
 
 
 def test_all_three_run_modes_end_in_the_shared_receipt() -> None:
-    execute = (PACKAGE / "_cli_execute.py").read_text(encoding="utf-8")
-    run_model = (PACKAGE / "_cli_run_model.py").read_text(encoding="utf-8")
+    execute = (PACKAGE / "execute.py").read_text(encoding="utf-8")
+    run_model = (PACKAGE / "run_model.py").read_text(encoding="utf-8")
 
     # script mode and --harness live in _cli_execute; --model in _cli_run_model.
     # The tail now also takes the overwrite waiver: script and --model pass the
@@ -261,7 +261,7 @@ def test_shared_receipt_writes_the_default_location_and_returns_it(
     tmp_path, capsys, monkeypatch
 ) -> None:
     from opentine import Run, RunStatus, StepKind
-    from opentine._cli_render import _save_run_receipt
+    from opentine.commands.render import _save_run_receipt
 
     run = Run(id="receipt_shared", model_info="mock-model", user_prompt="prompt")
     run.add_step(StepKind.done, {"text": "done"})
@@ -272,7 +272,7 @@ def test_shared_receipt_writes_the_default_location_and_returns_it(
     assert chosen == tmp_path / "explicit.tine" and chosen.is_file()
     assert "Saved:" in printed.replace("\n", "") and "receipt_" in printed
 
-    import opentine._cli_common as common
+    import opentine.commands.common as common
 
     monkeypatch.setattr(common, "RUNS_DIR", tmp_path / ".tine_runs")
     default = _save_run_receipt(run, None)
@@ -287,7 +287,7 @@ def test_shared_receipt_writes_the_default_location_and_returns_it(
 
 def test_readme_states_the_real_subcommand_count() -> None:
     """README's headline numbers are the router's, not numbers someone remembered."""
-    from opentine._cli_registry import VISIBLE_COMMANDS
+    from opentine.commands.registry import VISIBLE_COMMANDS
 
     readme = ROOT / "README.md"
     if not readme.is_file():  # pragma: no cover - source checkout only
@@ -315,7 +315,7 @@ def test_documented_json_verbs_all_actually_take_json() -> None:
     """Every verb the README lists under `--json` really accepts the flag."""
     import argparse
 
-    from opentine._cli_parser import _build_parser
+    from opentine.commands.parser import _build_parser
 
     parser = _build_parser()
     choices: dict[str, argparse.ArgumentParser] = {}

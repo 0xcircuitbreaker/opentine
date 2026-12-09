@@ -41,7 +41,7 @@ OTLP/HTTP).
 * `grpc.max_receive_message_length` is `--max-body-mb` (default 16 MiB), the
   same bound as an OTLP/HTTP body. A larger message is refused by grpc core
   with `RESOURCE_EXHAUSTED` before the handler runs
-  (`tests/test_048_otlp_grpc.py::test_grpc_refuses_malformed_and_oversized_messages`).
+  (`tests/test_otlp_grpc.py::test_grpc_refuses_malformed_and_oversized_messages`).
 * `grpc.max_send_message_length` is 64 KiB: replies are an empty or
   `partial_success` message.
 * `grpc.max_metadata_size` is 16 KiB, so headers cannot carry the payload.
@@ -139,7 +139,7 @@ gRPC-Web, so a page cannot reach the gRPC methods.
   1,000,000 inputs per run, seeded by the run id; crash inputs are uploaded as
   an artifact), `--hours 72` for the acceptance run, `--atheris` for
   coverage-guided fuzzing when `atheris` is installed.
-* `tests/test_048_otlp_ingest.py::test_the_scaled_fuzz_run_finds_no_crash`
+* `tests/test_otlp_ingest.py::test_the_scaled_fuzz_run_finds_no_crash`
   runs 3,000 inputs on every test run.
 * Results so far: 1,000,000 inputs (seed 4801) during development, no crash,
   slowest input about 10 ms. **The 72-hour run is outstanding.**

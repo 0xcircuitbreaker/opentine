@@ -14,16 +14,6 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from opentine import _cli_push_preview as push_preview
-from opentine._cli_common import _terminal
-from opentine._cli_git_sync import (
-    configured_remotes,
-    emit_all,
-    fetch_one,
-    push_hook,
-    resolve_remote,
-)
-from opentine._cli_search_index import remote_search, run_search
 from opentine._init_auto_cli import cmd_init_auto
 from opentine._repo_cli_json import (
     emit_context,
@@ -36,6 +26,16 @@ from opentine._repo_cli_migrate import migration_keys
 from opentine._repo_cli_query_render import render_diff, render_search
 from opentine._repo_cli_render import render_context, render_log, render_repo_show
 from opentine._repo_cli_token import MAX_TOKEN_FILE_BYTES, _token  # noqa: F401
+from opentine.commands import push_preview as push_preview
+from opentine.commands.common import _terminal
+from opentine.commands.git_sync import (
+    configured_remotes,
+    emit_all,
+    fetch_one,
+    push_hook,
+    resolve_remote,
+)
+from opentine.commands.search_index import remote_search, run_search
 from opentine.repo import Repo
 
 # The engine's own ref-or-oid resolver, imported rather than re-implemented: the

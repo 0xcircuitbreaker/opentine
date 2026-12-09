@@ -152,14 +152,14 @@ def diagnose(args: Any) -> dict[str, Any]:
 
 
 def _state_default() -> str:
-    from opentine._cli_witness import _state_default as default
+    from opentine.commands.witness import _state_default as default
 
     return default()
 
 
 def cmd_doctor(args: Any) -> None:
-    from opentine._cli_common import _terminal
-    from opentine._cli_errors import VERIFICATION_FAILED
+    from opentine.commands.common import _terminal
+    from opentine.commands.errors import VERIFICATION_FAILED
 
     result = diagnose(args)
     if args.json:

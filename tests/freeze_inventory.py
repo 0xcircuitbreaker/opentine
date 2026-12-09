@@ -1,6 +1,6 @@
 """The 0.48 freeze-cutoff inventory: every object kind and wire format, and its vectors.
 
-``tests/test_048_freeze_cutoff.py`` enumerates kinds from the tree (SPEC
+``tests/test_freeze_cutoff.py`` enumerates kinds from the tree (SPEC
 headings, ``docs/schemas``, ``docs/conformance/vectors``) and checks each is
 here, and that each entry's families are answered by Python, the TS verifier
 and ``tine-verify.pyz``. Since 0.50 (ROADMAP criterion 2) every entry's pyz

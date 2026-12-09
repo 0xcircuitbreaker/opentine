@@ -21,7 +21,7 @@ These come from `docs/audit-roadmap:docs/ROADMAP.md`.
 | F3 | Fleet members with `count>1` share one cwd and one identity | `fleet/_runner.py:91` | Per-member worktree and derived `agt_` key | 0.43 |
 | F4 | A SIGKILLed `fleet up` leaves members "running" forever | `parallel/_state.py` | Supervisor heartbeat and orphan report | 0.43 |
 | F5 | No live coordination | new | Leases, subscriptions, webhooks | 0.43 / 0.44 |
-| A1 | Errors go to stdout as Rich text even with `--json` (about 92 sites, 16 `_fail` copies) | `_cli_common.py:44` | One shared `fail()` that writes to stderr | 0.36 |
+| A1 | Errors go to stdout as Rich text even with `--json` (about 92 sites, 16 `_fail` copies) | `commands/common.py:44` | One shared `fail()` that writes to stderr | 0.36 |
 | A2 | Every failure exits with code 1 | — | Exit codes 3 (not found), 4 (verify failed), 5 (budget exhausted), 6 (trust required) | 0.36 |
 | A3 | Only 31 of 69 modules support `--json` | — | `--json` on every *subcommand* (counted from the registry, not by module) | 0.36 |
 | A4 | MCP has 14 tools against about 90 commands | `mcp_server.py:213-230` | Generate tools from the registry, **read-only unless they are annotated as writes** | 0.36 |
@@ -193,7 +193,7 @@ All three can be true, because they measured different corpora. **0.40 runs a ba
 | ID | Finding (evidence) | Release |
 |---|---|---|
 | X8 | OTLP receiver: DNS rebinding, crash on a scalar body, unbounded resources (`_otlp_http.py`) | 0.35 |
-| X12 | Replay sends an untrusted recorded prompt to a live agent (`_cli_replay.py:50-63`) | 0.35 |
+| X12 | Replay sends an untrusted recorded prompt to a live agent (`commands/replay.py:50-63`) | 0.35 |
 | X13 | 1000:1 ratio cliff (`_codec.py:135-141`) | 0.35 (reader), 0.37 (writer, peer ≥0.35) |
 | X15 | Remote: no quota; OIDC not wired; 16-byte tokens; 500s leak exception class | 0.36 (OIDC, tokens, 500s), 0.44 (quota) |
 | X17 | New compression modes need decoder window caps, delta chain limits and length padding | 0.37, 0.40 |
@@ -225,7 +225,7 @@ All three can be true, because they measured different corpora. **0.40 runs a ba
 
 | Gap | Evidence | Release |
 |---|---|---|
-| `tine stats` reads only the legacy `.tine_runs` index; v3 repos are wrong. This is a **correctness** bug. | `_cli_render.py`, `_cli_export.py` reference `.tine_runs` | 0.36 |
+| `tine stats` reads only the legacy `.tine_runs` index; v3 repos are wrong. This is a **correctness** bug. | `commands/render.py`, `commands/export.py` reference `.tine_runs` | 0.36 |
 | fsck performance budget (target ≤2.5 ms per event) | none | 0.37 |
 | `has()` should ask the pack index first | `_paths.py:55` | 0.37 |
 | Hold-aware deletion | `RetentionHook` interface only (`remote/interfaces.py:85`) | 0.35 (minimal), 0.39 (policy) |
@@ -736,7 +736,7 @@ Rules for this stretch:
   - *Status:* done on `wip/048-trust-semantics`. A bundle's `rfc3161Timestamps` token over the DSSE signature bytes gives a Rekor v2 keyless receipt a verified signing time (SPEC §8.12.1, vectors `77-keyless-tsa`). A delegation chain is refused when any key on it is revoked at or before the verified signing time, or at all without one (SPEC §4.10.1, vectors `76-delegation-revocation`). Both families are answered by Python, TS and the pyz.
 - **Projects:** PR checks and blame overlays resolve projects by `forge_repo_id`. Slack for the project kinds: any of the three that slipped from 0.47 lands here; one that misses 0.48 is dropped until after 1.0, with no cutoff exception.
 - **Freeze cutoff:** after this release no new object kind or wire format is added before 1.0.
-  - *Status (0.48 work, branch `wip/048-trust-semantics`):* the cutoff is documented in SPEC §5.5. `tests/test_048_freeze_cutoff.py` enumerates kinds from SPEC headings, `docs/schemas/` and the vector families against `tests/freeze_inventory.py`, and checks Python, the TS verifier and the built pyz answer each family. The audit added `78-fleet` vectors (the 0.43 fleet record had none) and pyz answers for the canonical-JSON, envelope, oid, agent, actions, delegation, tlog, eval-verdict and forge-claim families. The kinds 0.48.0 adds, `opentine.forge-check` (73), `opentine.review-finding` (74) and OMS model signatures (75), are inventoried and answered by Python, TS and the pyz. Still open, pinned and shrink-only: the pyz answers `.tine` artifacts and signatures as whole files rather than op by op (31, 35, 42, 47, 51); it never reads repository storage formats; and six pre-cutoff kinds have no vector family (`tine-verify-report/2`, `tine-custody/1`, `replay/v1`, `TINEAES6`, `opentine-line-attribution/1`, `tine-cost-statement/1`). 0.49 may add their vectors, because that adds tests, not kinds.
+  - *Status (0.48 work, branch `wip/048-trust-semantics`):* the cutoff is documented in SPEC §5.5. `tests/test_freeze_cutoff.py` enumerates kinds from SPEC headings, `docs/schemas/` and the vector families against `tests/freeze_inventory.py`, and checks Python, the TS verifier and the built pyz answer each family. The audit added `78-fleet` vectors (the 0.43 fleet record had none) and pyz answers for the canonical-JSON, envelope, oid, agent, actions, delegation, tlog, eval-verdict and forge-claim families. The kinds 0.48.0 adds, `opentine.forge-check` (73), `opentine.review-finding` (74) and OMS model signatures (75), are inventoried and answered by Python, TS and the pyz. Still open, pinned and shrink-only: the pyz answers `.tine` artifacts and signatures as whole files rather than op by op (31, 35, 42, 47, 51); it never reads repository storage formats; and six pre-cutoff kinds have no vector family (`tine-verify-report/2`, `tine-custody/1`, `replay/v1`, `TINEAES6`, `opentine-line-attribution/1`, `tine-cost-statement/1`). 0.49 may add their vectors, because that adds tests, not kinds.
 
 **Rationale:** OpenTine is the evidence layer under any forge, not a forge. Compliance claims ship only after primary-text review.
 
@@ -756,7 +756,7 @@ Rules for this stretch:
 - **FastCDC lazy fetch for payloads ≥8 MiB and the S3 store**, moved from the 1.0 track. *Justification: the hosted service needs object storage with lazy fetch, and chunking is a stored form, not a new canonical kind, so it does not cross the 0.48 cutoff.*
 - **Webhook and OTLP alerts [0.45+]. Jules importer [0.45+].** A2A importer, moved from the 1.0 track. *Justification: a thin importer that produces T0 runs; no format change.*
 - **Public witness** operated by the project, and independent witnesses recruited.
-  - *Status (branch `wip/049-witness-network`):* the operator kit is shipped: the runbook `docs/witness/OPERATING.md` (hardware, key ceremony, rotation, monitoring, incident response), a container definition in `deploy/witness/` (pinned base image, no secrets), the `opentine-witness-network/1` registry (`docs/witness/NETWORK.md`; a pinned config, not a kind) that `tine verify --offline --witnesses REGISTRY.json` checks against the majority-of-three policy, `tine witness doctor`, and `docs/witness/RECRUITING.md`. `tests/test_049_witness_network.py` requires 2-of-3 cosignatures from three local witness processes and fails closed on a split view. **Outstanding for humans:** operating the public witness, recruiting at least two independent operators, publishing the production registry and pinning the image by digest.
+  - *Status (branch `wip/049-witness-network`):* the operator kit is shipped: the runbook `docs/witness/OPERATING.md` (hardware, key ceremony, rotation, monitoring, incident response), a container definition in `deploy/witness/` (pinned base image, no secrets), the `opentine-witness-network/1` registry (`docs/witness/NETWORK.md`; a pinned config, not a kind) that `tine verify --offline --witnesses REGISTRY.json` checks against the majority-of-three policy, `tine witness doctor`, and `docs/witness/RECRUITING.md`. `tests/test_witness_network.py` requires 2-of-3 cosignatures from three local witness processes and fails closed on a split view. **Outstanding for humans:** operating the public witness, recruiting at least two independent operators, publishing the production registry and pinning the image by digest.
 
 **Acceptance:**
 

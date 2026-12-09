@@ -26,7 +26,7 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, RunStatus, StepKind, cli
-from opentine._cli_render import _print_diff_table
+from opentine.commands.render import _print_diff_table
 
 COMPAT = Path(__file__).parent / "fixtures" / "compat"
 DRIFT_BUCKETS = {"structural", "accounting", "only_source", "only_replay"}
@@ -78,7 +78,7 @@ def _payload(capsys, *argv: str) -> tuple[int, dict]:
 
 def _documented_keys(section: str) -> set[str]:
     """The keys one ``tine ...`` section of ``_cli_json_flow``'s docstring lists."""
-    from opentine import _cli_json_flow
+    from opentine.commands import json_flow as _cli_json_flow
 
     blocks = [
         block

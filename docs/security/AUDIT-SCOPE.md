@@ -95,4 +95,4 @@ this folder, criterion 1 is **not met**.
   (`scripts/fuzz_otlp.py`).
 - The nightly stress job (`.github/workflows/nightly-stress.yml`).
 - The air-gapped audit kit (`tine audit-kit`, 0.49).
-- The leave-the-service test (`tests/test_050_leave_service.py`).
+- The leave-the-service test (`tests/test_leave_service.py`).

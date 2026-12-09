@@ -10,7 +10,7 @@ log operator included — can show two users two different histories.
 > **Status (0.49).** The software, this runbook, the container definition
 > (`deploy/witness/`), the registry format (`NETWORK.md`) and `tine witness
 > doctor` are shipped and tested with three local witness processes
-> (`tests/test_049_witness_network.py`). **Outstanding, for humans:** standing
+> (`tests/test_witness_network.py`). **Outstanding, for humans:** standing
 > up the project's public witness on real infrastructure, running the key
 > ceremony below, recruiting at least two independent operators
 > (`RECRUITING.md`), publishing the signed production registry, and pinning

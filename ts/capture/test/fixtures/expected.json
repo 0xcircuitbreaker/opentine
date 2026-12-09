@@ -1,5 +1,5 @@
 {
-  "note": "The opentine-hook/1 events each adapter must produce for its fixture. tests/test_047_capture_sdk.py feeds these same events to the Python receiver, so the TS producer and the Python recorder are held to one file.",
+  "note": "The opentine-hook/1 events each adapter must produce for its fixture. tests/test_capture_sdk.py feeds these same events to the Python receiver, so the TS producer and the Python recorder are held to one file.",
   "cases": [
     {
       "fixture": "vercel-ai-v5.json",

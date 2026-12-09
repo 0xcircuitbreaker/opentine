@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.99.7 — Cleanup: layout (2026-12-09)
+
+- The 205 private CLI command modules moved from `opentine/_cli_*.py` into the
+  `opentine/commands/` package (`_cli_feed.py` is now `commands/feed.py`;
+  `_cli_import.py` is `commands/import_cmd.py`, since `import` is a keyword).
+  `opentine/cli.py`, the `tine` entry point and `python -m opentine.cli`
+  (used by installed git and agent hooks) are unchanged. The old modules were
+  private and undocumented as imports, so no shims remain: code that imported
+  `opentine._cli_*` must import `opentine.commands.*` instead.
+- Version-numbered test files were renamed to descriptive names.
+- `tests/cli_compat_table.py` handler strings were rewritten once to the new
+  module paths (a one-time exception to its append-only rule; no row was
+  added or removed).
+
 ## 0.99.6 — Cleanup: shared helpers (2026-12-09)
 
 - Canonical JSON encoders now live in `opentine/_canon_json.py`, one function

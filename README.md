@@ -1064,15 +1064,15 @@ forces the human rendering for one call. See [docs/CLI.md](docs/CLI.md).
 
 `--json` replaces the rich rendering with exactly one JSON object on stdout;
 without it the human rendering is unchanged. Every one of these objects is
-written by the single serializer `opentine/_cli_json.py:serialize` — keys
+written by the single serializer `opentine/commands/json.py:serialize` — keys
 sorted, two-space indent, every value passed through `json_safe` — so two
 commands cannot disagree about how JSON is spelled, and `tine export` uses the
 same function for stdout, `--output`, and the OTLP body it puts on the wire.
 The fields of each object are
-enumerated in `opentine/_cli_json.py` — for the two commands that compare runs
-in `opentine/_cli_json_flow.py`, for `import` and `tag` in
-`opentine/_cli_json_surface.py`, and for `pricing` in
-`opentine/_cli_json_pricing.py` — and are added to but never renamed
+enumerated in `opentine/commands/json.py` — for the two commands that compare runs
+in `opentine/commands/json_flow.py`, for `import` and `tag` in
+`opentine/commands/json_surface.py`, and for `pricing` in
+`opentine/commands/json_pricing.py` — and are added to but never renamed
 within a major version. Five v3 plumbing verbs — `fsck`, `object`,
 `migrate-v3`, `fetch`, and `push` — take no `--json` flag *by design*: they are
 machine reports with no human rendering to replace, so they always print bare

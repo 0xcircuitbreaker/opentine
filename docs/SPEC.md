@@ -41,7 +41,7 @@ Every part and every numbered section has an explicit HTML anchor on the line
 above its heading: `part-N` for "Part N" and `s-N.M` for section N.M (`s-2.8`,
 `s-9.3`). Anchors are only ever added. A section that is removed or renumbered
 keeps its old anchor on the nearest successor, so a link into a cited version
-of this document keeps resolving in later ones. `tests/test_045_spec.py` pins
+of this document keeps resolving in later ones. `tests/test_spec.py` pins
 the anchor set.
 
 Companion documents: [TINE_FORMAT.md](TINE_FORMAT.md) (format *policy* and the
@@ -624,7 +624,7 @@ type (`OBJECT_TYPES` has no extension point, §1.1) in `fsck`, in the pack
 reader and on every `get`. They accept a blob at any schema `1 <= schema <
 2**53`, decode it as opaque bytes and find no links in it, so a 0.34 `fsck`,
 pack reader (`install_pack`) and `pack` accept a repository holding trees
-(tested against the `v0.34.0` code in `tests/test_038_tree_snapshots.py`). A
+(tested against the `v0.34.0` code in `tests/test_tree_snapshots.py`). A
 0.34 reader does not *validate* tree links, but its `prune` reachability walk
 also collects every oid that appears in an object's raw bytes, so it keeps a
 reachable tree's children. An event's `tree` field is an unknown field to 0.34:
@@ -1815,7 +1815,7 @@ the v4 `signatures` list (and therefore in the repository's detached
 as they are). A hybrid writer (`_signing_pq.sign_hybrid`) always writes a
 classical `ed25519` block **first** and the composite block after it. The 0.34
 verifier, run from the real v0.34.0 sources in
-`tests/test_041_post_quantum.py`, refuses the post-quantum block as an unknown
+`tests/test_post_quantum.py`, refuses the post-quantum block as an unknown
 algorithm and accepts the run through the classical block (its "first block
 that verifies wins" rule, 9.6); given only a post-quantum block it fails
 closed. That test passing is why the blocks are inline rather than in a new
@@ -3026,7 +3026,7 @@ is **never** an attestation over the generated v3 objects.
 **0.48.0 is the last release that may add an object kind or a wire format
 before 1.0.** 0.49 and 0.50 fix, test and document; a kind or format that is
 not in this document at 0.48.0 waits for 1.x. The inventory of what exists is
-`tests/freeze_inventory.py`, and `tests/test_048_freeze_cutoff.py` enumerates
+`tests/freeze_inventory.py`, and `tests/test_freeze_cutoff.py` enumerates
 kinds from this document's headings, `docs/schemas/` and the vector families
 and fails on any it does not list. For each listed kind it checks that the
 reference adapter answers every op, the TS verifier has every reader and
@@ -3047,8 +3047,8 @@ missing `opentine-fleet/1` vectors (§4.11) and pyz answers for families 01-05,
 last: `opentine.forge-check` (§4.24, family 73), `opentine.review-finding`
 (§4.25, family 74) and the OMS model-signature check (§4.26, family 75), each
 answered by the reference, the TS verifier and the pyz (through
-`tests/test_048_forge.py`, `tests/test_048_review_finding.py` and
-`tests/test_048_oms.py`). As of 0.48.0 the cutoff is in force: 0.49.0,
+`tests/test_forge.py`, `tests/test_review_finding.py` and
+`tests/test_oms.py`). As of 0.48.0 the cutoff is in force: 0.49.0,
 0.50.0, 0.51.0, 0.52.0 and 0.53.0 add no object kind and no wire format.
 
 **The 0.50 freeze review** closed those lists without adding a kind or a
@@ -3708,7 +3708,7 @@ tenant-existence oracle. Since 0.52 a caller who may not read the tenant at all
 (another tenant's token, or one whose roles grant nothing there) gets that same
 uniform `404` from every tenant route, never `403`: a private, a nonexistent,
 an archived (revoked, removed or finished) and an out-of-scope object answer
-with identical status, headers and body (`tests/test_052_uniform_404.py`
+with identical status, headers and body (`tests/test_uniform_404.py`
 enumerates every route of the table); `403` is kept for a caller who can read
 the tenant but lacks a narrower permission; repeated failed
 authentication and exhausted quotas answer `429` with `Retry-After`; and the

@@ -1,7 +1,7 @@
 /**
  * 0.69: the TS history merge answers tests/data/history_merge.json exactly as
  * `opentine._history_merge_record.check` and the pyz port do
- * (tests/test_069_history_merge_fixture.py regenerates the fixture).
+ * (tests/test_history_merge_fixture.py regenerates the fixture).
  */
 
 import assert from "node:assert/strict";

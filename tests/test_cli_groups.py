@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from opentine import _cli_groups, _cli_registry, cli
+from opentine import cli
+from opentine.commands import groups as _cli_groups
+from opentine.commands import registry as _cli_registry
 
 from .cli_group_pairs import PAIRS
 from .test_cli_alias_compat import plain, v3  # noqa: F401  (fixtures)

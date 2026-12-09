@@ -146,7 +146,7 @@ def test_a_real_key_from_the_environment_is_still_transport_checked(monkeypatch)
 
 
 def test_build_model_points_a_preset_elsewhere_with_a_named_key(monkeypatch):
-    from opentine._cli_run_model import build_model
+    from opentine.commands.run_model import build_model
 
     monkeypatch.setenv("MY_LOCAL_KEY", "fake-local-key")
     adapter = build_model("llamacpp:qwen", "http://127.0.0.1:9931/v1", "MY_LOCAL_KEY")
@@ -158,7 +158,7 @@ def test_build_model_points_a_preset_elsewhere_with_a_named_key(monkeypatch):
 
 
 def test_build_model_refuses_a_missing_key_variable_and_a_cleartext_override(monkeypatch):
-    from opentine._cli_run_model import build_model
+    from opentine.commands.run_model import build_model
 
     monkeypatch.delenv("OPENTINE_ALLOW_INSECURE_ENDPOINTS", raising=False)
     monkeypatch.delenv("NOT_SET_ANYWHERE", raising=False)
@@ -170,7 +170,7 @@ def test_build_model_refuses_a_missing_key_variable_and_a_cleartext_override(mon
 
 
 def test_model_flags_are_refused_outside_a_model_run():
-    from opentine._cli_run_model import refuse_model_flags
+    from opentine.commands.run_model import refuse_model_flags
 
     args = argparse.Namespace(base_url="http://127.0.0.1:1/v1", api_key_env=None)
     with pytest.raises(SystemExit):

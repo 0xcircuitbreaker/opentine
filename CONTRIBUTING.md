@@ -151,7 +151,7 @@ Line length is 100. The lint rule set is `E`, `F`, `I`, `W`, `UP`.
 ### 5. A test that shells a binary must declare and guard it
 
 Any test module that spawns an external program **by name** must appear in
-`BINARY_DEPENDENT_TEST_MODULES` in `tests/test_release_audit_round11_misc.py`
+`BINARY_DEPENDENT_TEST_MODULES` in `tests/test_audit_display_parity_binary_deps.py`
 and must skip when that program is missing (`shutil.which(...)`, or by
 containing the `OSError` the spawn raises). `sys.executable` is exempt — it is
 the interpreter already running.
@@ -192,7 +192,7 @@ issue.
 
 | Path | What is in it |
 |---|---|
-| `opentine/` | The package. `kernel.py` is the trusted core; `cli.py` and `_cli_*.py` are the CLI; `repository/`, `trace/`, `models/`, `billing/`, `remote/`, `harnesses/`, `integrations/` are the layers. |
+| `opentine/` | The package. `kernel.py` is the trusted core; `cli.py` and `commands/` are the CLI; `repository/`, `trace/`, `models/`, `billing/`, `remote/`, `harnesses/`, `integrations/` are the layers. |
 | `tests/` | The suite, including the compat fixtures and the meta-tests described above. |
 | `examples/` | Runnable scripts; four of them run offline. |
 | `docs/` | [CONCEPTS.md](docs/CONCEPTS.md), [GETTING_STARTED.md](docs/GETTING_STARTED.md), [CAPTURE.md](docs/CAPTURE.md), [API.md](docs/API.md), [REPOSITORY.md](docs/REPOSITORY.md), [TINE_FORMAT.md](docs/TINE_FORMAT.md), [PRICING.md](docs/PRICING.md), [SECURITY_MODEL.md](docs/SECURITY_MODEL.md), [RELEASING.md](docs/RELEASING.md), [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). |

@@ -104,7 +104,7 @@ def wrap(mode: str | None, guard: Any, http: bool) -> Any:
 
 def cli_wrap(args: Any, guard: Any) -> Any:
     """:func:`wrap` for ``tine mcp-proxy``: a bad combination is a usage error."""
-    from opentine._cli_errors import fail
+    from opentine.commands.errors import fail
 
     try:
         return wrap(getattr(args, "tool_defs", None), guard, bool(args.http_upstream))

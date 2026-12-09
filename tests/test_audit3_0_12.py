@@ -18,7 +18,7 @@ from tests.test_pack4_0_12 import _repo as _pack_repo
 
 
 def _scored(tmp_path: Path):
-    from opentine._cli_bisect import _scores
+    from opentine.commands.bisect import _scores
 
     store = Repo.init(tmp_path / "r")
     run = Run(id="scored1")

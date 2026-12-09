@@ -31,7 +31,7 @@ credential anywhere else in the text (pre-existing on every release before):
 A string with one of these shapes now goes through the byte scanner
 (`opentine/_redact_strings.py`), which keeps a signed note's or checkpoint's
 base64 lines byte for byte. All-capital names are matched in both halves.
-Tests: `tests/test_0881_redaction_gaps.py`.
+Tests: `tests/test_redaction_gaps.py`.
 
 ## Publication redaction (Unreleased)
 
@@ -53,8 +53,8 @@ carries:
 Left alone on purpose: `pnpm@10.33.0`, `ms@4.0.0`, `@click.option`,
 `@types/node`, `lodash@npm:4.17.21`, `icon@2x.png`, `x@w.shape`,
 `user@localhost`, `git@github.com:org/repo`, `/var/homebrew`, `/homework`,
-`https://example.com/Users/list`. `tests/test_070_redaction_paths_emails.py`
-holds the full table of true and false positives; `tests/test_070_redaction_review.py`
+`https://example.com/Users/list`. `tests/test_redaction_paths_emails.py`
+holds the full table of true and false positives; `tests/test_redaction_review.py`
 the red-team rows. Tree entry names are redacted too (re-sorted; a clash refuses
 the copy).
 

@@ -90,7 +90,7 @@ def output_format() -> str | None:
 
 
 def _fail(message: str) -> NoReturn:
-    from opentine._cli_errors import fail
+    from opentine.commands.errors import fail
 
     fail(message, prefix="tine: ")
 
@@ -145,7 +145,7 @@ def cmd_user_config(args: argparse.Namespace) -> None:
             if key not in settings:
                 raise SystemExit(1)
             if args.json:
-                from opentine._cli_json import emit
+                from opentine.commands.json import emit
 
                 emit({"command": "config", "key": key, "value": settings[key]})
             else:

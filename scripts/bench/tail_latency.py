@@ -98,7 +98,7 @@ def _cli(args, tmp: Path):
 
 
 def _sse(args, tmp: Path):
-    from opentine._cli_watch import parse_sse
+    from opentine.commands.watch import parse_sse
     from opentine.remote import Identity, LocalKeyProvider, StaticTokenIdentityProvider, server
 
     ids = StaticTokenIdentityProvider({"t": Identity("bench", "acme", ("writer",))})

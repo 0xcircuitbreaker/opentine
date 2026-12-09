@@ -175,7 +175,7 @@ the platforms we test, but bytes are guaranteed only for the same Python build.
 from 1 to 960 minutes, 8 attempts each, planted horizon 60 minutes, slope
 -0.8 per doubling) from a seed. `scripts/gen_uplift_synthetic.py` writes the
 committed copy for seed 0 to `tests/data/uplift_synthetic.json`.
-`tests/test_073_uplift_fit.py` fits seeds 0..99 with 500 resamples each and
+`tests/test_uplift_fit.py` fits seeds 0..99 with 500 resamples each and
 requires the planted horizon to lie inside the 95% interval in at least 95 of
 the 100 seeds (at the time of writing it does in 98).
 

@@ -45,13 +45,13 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from opentine._cli_common import _terminal
-from opentine._cli_json import emit
 from opentine._repo_cli_claim import parse_claim
 from opentine._repo_cli_keys import verification_armed, verification_keys, verification_pins
 from opentine._repo_cli_render import _short_oid
 from opentine._signing_pins import apply_pins, used_key_fingerprint
 from opentine.attest_signing import verify_attestation
+from opentine.commands.common import _terminal
+from opentine.commands.json import emit
 from opentine.kernel import parse_oid
 from opentine.repo import Repo
 from opentine.repository.ops import resolve_target

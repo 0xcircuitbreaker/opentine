@@ -119,7 +119,7 @@ def _section(parser: argparse.ArgumentParser, depth: int, summary: str) -> list[
 
 
 def render() -> str:
-    from opentine._cli_parser import _build_parser
+    from opentine.commands.parser import _build_parser
 
     # Child ``prog`` strings are laid out by argparse's formatter, which wraps to
     # $COLUMNS: pin a wide terminal while the tree is built.

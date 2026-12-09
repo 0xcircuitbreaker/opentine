@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 import opentine.cli as cli
-from opentine._cli_parser import _build_parser
+from opentine.commands.parser import _build_parser
 from opentine.repo_cli import REPO_COMMANDS, add_repo_parsers, clone, cmd_repo
 from opentine.repository import Repo
 

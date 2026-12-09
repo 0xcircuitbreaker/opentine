@@ -108,9 +108,9 @@ def attest(args: Any, verdict: Any, path: str | Path) -> None:
     """``--attest``: write the envelope for *verdict* (a ``_cli_verify_replay.Verdict``)."""
     if not getattr(args, "attest", None):
         return
-    from opentine._cli_errors import USAGE, fail
     from opentine._export_write import write_private
     from opentine._signing_keys import SignatureError, ed25519_private_from_file
+    from opentine.commands.errors import USAGE, fail
     from opentine.core import Run
 
     if not getattr(args, "attest_key", None):

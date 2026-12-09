@@ -61,10 +61,10 @@ jobs:
       - name: Run stress tests
         shell: bash
         run: >-
-          uv run --locked pytest tests/stress tests/test_036_ref_retry.py
-          tests/test_052_worm_race.py tests/test_052_tenant_import_atomic.py
-          "tests/test_047_merge_queue.py::test_kill_9_workers_never_double_merge"
-          tests/test_049_lock_nlink.py tests/test_pack_race_0_17_1.py tests/test_winretry_0_13.py
+          uv run --locked pytest tests/stress tests/test_ref_retry.py
+          tests/test_worm_race.py tests/test_tenant_import_atomic.py
+          "tests/test_merge_queue.py::test_kill_9_workers_never_double_merge"
+          tests/test_lock_nlink.py tests/test_pack_race_0_17_1.py tests/test_winretry_0_13.py
           -v --durations=10 --junitxml "results/stress-${{ matrix.os }}.xml"
 
       - name: Keep results

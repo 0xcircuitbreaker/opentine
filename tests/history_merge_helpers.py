@@ -6,7 +6,7 @@ edited, one checked under another key, an unsigned one and the sides swapped.
 The reference (:mod:`opentine._history_merge_record`), the pyz
 (``opentine/_pyz/_histmerge.py``) and the TS verifier (``ts/verifier/src/histmerge.ts``)
 answer every case identically. Regenerate with
-``python -m tests.test_069_history_merge_fixture``.
+``python -m tests.test_history_merge_fixture``.
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def _every_kind() -> dict[str, tuple[dict, dict, dict]]:
 
 
 def build_fixture() -> dict:
-    from tests.test_069_history_merge_property import _base, _edit
+    from tests.test_history_merge_property import _base, _edit
 
     rng = random.Random(SEED)
     signer = key(SIGNER)

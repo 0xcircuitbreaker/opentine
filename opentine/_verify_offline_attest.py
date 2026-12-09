@@ -58,8 +58,8 @@ def _skip(reason: str, detail: str) -> list[Check]:
 
 
 def attestation_checks(args: argparse.Namespace, path: Path | None) -> list[Check]:
-    from opentine._cli_intoto import _check
     from opentine._fulcio_verify import leaf_from_material
+    from opentine.commands.intoto import _check
     from opentine.intoto import check_subject, read_envelopes
     from opentine.sigstore_bundle import split
 

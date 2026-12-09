@@ -1,7 +1,7 @@
 /**
  * Trust bundles (0.51, SPEC 8.26): a signed note over canonical JSON, opened
  * against the owner key a viewer pins. Bundles are signed here with Node's
- * Ed25519; tests/test_051_trust_bundle.py opens Python-signed ones in the
+ * Ed25519; tests/test_trust_bundle.py opens Python-signed ones in the
  * committed browser build.
  */
 

@@ -33,10 +33,10 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from opentine._cli_flags import KEY_MATERIAL_FLAGS, given
 from opentine._key_hygiene import ed25519_private, hmac_key
 from opentine._signing_keys import SignatureError, ed25519_public_from_file
 from opentine._signing_pins import normalize_pins
+from opentine.commands.flags import KEY_MATERIAL_FLAGS, given
 
 #: The three flags that can hand ``tine attest`` a *private* signing key.
 SIGNING_KEY_FLAGS = ("key_env", "key_file", "ed25519_key_file")

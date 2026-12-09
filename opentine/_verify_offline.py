@@ -51,7 +51,7 @@ def digest_check(path: Path) -> tuple[Check, Any]:
 
 
 def signature_check(args: argparse.Namespace, path: Path, integrity_ok: bool) -> Check:
-    from opentine._cli_security import signature_requested, signature_result
+    from opentine.commands.security import signature_requested, signature_result
     from opentine.core import Run
 
     if not integrity_ok:
@@ -118,11 +118,11 @@ def actions_checks(args: argparse.Namespace, run: Any) -> list[Check]:
 
 
 def _manifest_check(args: argparse.Namespace, run: Any) -> Check:
-    from opentine import _cli_who_trust as who_trust
     from opentine._actions_verdict import Trust, load_manifest, verify
     from opentine._agent_keys import agent_pins, trusted_fingerprints
     from opentine._key_hygiene import hmac_key
     from opentine._signing_pins import normalize_pins
+    from opentine.commands import who_trust as who_trust
     from opentine.signing import ed25519_public_from_file
 
     if run is None:

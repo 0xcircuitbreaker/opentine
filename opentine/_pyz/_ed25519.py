@@ -8,7 +8,7 @@ as bytes, so a non-canonical ``R`` never verifies. No secret is ever handled,
 so constant-time arithmetic is not needed: every input here is public.
 
 Checked against the RFC 8032 §7.1 vectors and Wycheproof's ``ed25519_test``
-(``tests/test_039_pyz_verifier.py``).
+(``tests/test_pyz_verifier.py``).
 """
 
 from __future__ import annotations

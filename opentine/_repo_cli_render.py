@@ -3,7 +3,7 @@
 Every string these renderers place on a terminal originates in a repository
 payload, which is *recorded content*: prompts, tool names, model strings, and
 object ids an attacker may have chosen. All of them go through
-``opentine._cli_common._terminal``, which strips terminal control bytes and
+``opentine.commands.common._terminal``, which strips terminal control bytes and
 escapes Rich markup. Nothing here interpolates a payload value raw.
 """
 
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._cli_common import BRAND, BRAND_DIM, _cost_str, _display_value, _terminal
-from opentine._cli_render import _print_run_tree
+from opentine.commands.common import BRAND, BRAND_DIM, _cost_str, _display_value, _terminal
+from opentine.commands.render import _print_run_tree
 
 #: Digest characters kept by :func:`_short_oid`; twelve hex characters of SHA-256
 #: is the same collision margin git's short hash trades on.

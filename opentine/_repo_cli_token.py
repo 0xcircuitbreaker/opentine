@@ -7,7 +7,7 @@ import os
 import stat
 import sys
 
-from opentine._cli_common import _terminal
+from opentine.commands.common import _terminal
 
 MAX_TOKEN_FILE_BYTES = 8192
 

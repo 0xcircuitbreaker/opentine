@@ -11,7 +11,7 @@ must exit 1. That is the only shape of test that can fail when an agent is
 nondeterministic, which is what the claim is about.
 
 Everything here therefore spawns a real external program. Per the shelling
-contract in ``tests/test_release_audit_round11_misc.py`` the module is declared
+contract in ``tests/test_audit_display_parity_binary_deps.py`` the module is declared
 in ``BINARY_DEPENDENT_TEST_MODULES`` and skips as a whole when ``sh`` is not on
 PATH, so an sdist validated on a machine without a POSIX shell stays green.
 Cache-mode verification, which shells nothing, remains the default CI gate.

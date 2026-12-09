@@ -58,8 +58,8 @@ def _read(path: Path) -> tuple[Any, Any]:
 
 
 def _manifest(args: argparse.Namespace, data: Any) -> Any:
-    from opentine import _cli_who_trust as who_trust
     from opentine._actions_verdict import load_manifest
+    from opentine.commands import who_trust as who_trust
 
     run_id = data.get("run_id") if isinstance(data, dict) else None
     if not isinstance(run_id, str):

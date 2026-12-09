@@ -28,9 +28,9 @@ from pathlib import Path
 import pytest
 
 from opentine import Repo, Run, StepKind, cli
-from opentine._cli_common import _cost_str
 from opentine._pricing_pass import price_events, price_run, price_steps
 from opentine.billing import Usage, load_catalogs
+from opentine.commands.common import _cost_str
 from opentine.models._metered import metered_response
 from opentine.trace import to_otel_genai_document
 

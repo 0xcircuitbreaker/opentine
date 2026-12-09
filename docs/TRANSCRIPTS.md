@@ -163,7 +163,7 @@ the sandbox, printing a fake score) in 20 runs each, with varied file names
 and values, at a random position. The planted steps are a fifth to a third of a
 seeded run's steps. Querying with every seeded run, the share of the other
 19 members of its behaviour found in the top 50 is at least 0.9
-(`tests/test_073_transcripts_recall.py`; 0.94 at release). The test counts
+(`tests/test_transcripts_recall.py`; 0.94 at release). The test counts
 hits; it times nothing. A 48-run corpus also goes through a real repository
 and `tine transcripts similar`.
 

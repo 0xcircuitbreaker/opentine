@@ -24,7 +24,7 @@ subreaper, the Windows kill-on-close job object), and the parent only watches:
 
 With no stop policy nothing of this runs (D12). ``tine run --model`` is
 supervised the same way, but its child keeps the in-process gate and watchdog
-(:mod:`opentine._cli_stop_run`) instead of the group kill, so a halt there
+(:mod:`opentine.commands.stop_run`) instead of the group kill, so a halt there
 refuses the next call and the child signs the record with its counts.
 """
 
@@ -148,7 +148,7 @@ def finish(runner: Any, code: int) -> None:
     killed its group, it exited 3, or it claims success): any record the child
     wrote is never counted in place of the parent's.
     """
-    from opentine._cli_stop_run import exit_if_halted
+    from opentine.commands.stop_run import exit_if_halted
 
     if runner.supervised.reason is None:
         try:

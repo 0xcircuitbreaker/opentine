@@ -87,7 +87,7 @@ def judge_scorer(spec: str, *, prompt: str | None = None, runs_dir: Path | None 
     recorded on its judge run and appended to the scorer's ``spent``.
     """
     from opentine import _judge_provenance
-    from opentine._cli_common import _runs_dir
+    from opentine.commands.common import _runs_dir
     from opentine.graph import Run, RunStatus, StepKind
 
     template = prompt or DEFAULT_PROMPT

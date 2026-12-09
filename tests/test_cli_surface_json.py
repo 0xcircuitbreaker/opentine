@@ -59,7 +59,7 @@ def _payload(capsys, *argv: str) -> tuple[int, dict]:
 
 def _documented_keys(section: str) -> set[str]:
     """The keys one ``tine ...`` section of ``_cli_json_surface``'s docstring lists."""
-    from opentine import _cli_json_surface
+    from opentine.commands import json_surface as _cli_json_surface
 
     blocks = [
         block

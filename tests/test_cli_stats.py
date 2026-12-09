@@ -28,8 +28,8 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, RunStatus, StepKind, cli
-from opentine._cli_stats import aggregate, group_rows
 from opentine._index_types import IndexEntry
+from opentine.commands.stats import aggregate, group_rows
 
 COMPAT = Path(__file__).parent / "fixtures" / "compat"
 TOKEN_KEYS = ("total_tokens", "input_tokens", "output_tokens")

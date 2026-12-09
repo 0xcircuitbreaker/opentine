@@ -1,6 +1,6 @@
 /**
  * 0.58: the TS lineage check answers tests/data/lineage_check.json exactly as
- * `opentine._lineage_check.check` does (tests/test_059_lineage_fixture.py
+ * `opentine._lineage_check.check` does (tests/test_lineage_fixture.py
  * regenerates the fixture and checks the Python answers).
  */
 

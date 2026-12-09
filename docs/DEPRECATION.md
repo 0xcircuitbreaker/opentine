@@ -107,7 +107,7 @@ set may still change: by adding, never by taking away from readers.
    Otherwise the change waits for a new format version, which then follows §3.
 3. A new MUST, SHOULD or MAY is added with conformance vectors in
    `docs/conformance/vectors`, and Python, the TS verifier and the pyz answer
-   them (`tests/test_048_freeze_cutoff.py`).
+   them (`tests/test_freeze_cutoff.py`).
 4. A section that defines a deprecated writer keeps its full reader rules,
    marked "Deprecated for writing", for as long as the format is readable, which
    is for ever.

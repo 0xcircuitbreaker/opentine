@@ -263,7 +263,7 @@ def test_usage_never_goes_negative_and_reasoning_moves_out_of_output():
 
 
 def test_every_catalogued_cli_is_a_harness_choice_with_a_documented_command():
-    from opentine._cli_common import HARNESS_FACTORIES
+    from opentine.commands.common import HARNESS_FACTORIES
 
     names = [row.name for row in ROWS]
     assert len(names) == len(set(names))
@@ -293,7 +293,7 @@ def test_names_from_0_9_still_import():
 def test_pi_runs_without_a_harness_command():
     from argparse import Namespace
 
-    from opentine._cli_common import _harness_from_args
+    from opentine.commands.common import _harness_from_args
 
     args = Namespace(
         harness="pi",
@@ -332,8 +332,8 @@ def test_a_recorded_gemini_run_is_priceable_after_the_fact(tmp_path):
 
 
 def test_tine_harnesses_lists_every_harness_as_json(capsys):
-    from opentine._cli_common import HARNESS_FACTORIES
     from opentine.cli import main
+    from opentine.commands.common import HARNESS_FACTORIES
 
     main(["harnesses", "--json"])
     rows = json.loads(capsys.readouterr().out)["harnesses"]

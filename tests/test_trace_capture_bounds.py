@@ -15,7 +15,7 @@ from opentine.trace import capture
 # FileNotFoundError('git') in any build environment that has no git binary (a
 # redistributor validating opentine-0.3.0.tar.gz), reporting a missing tool as a
 # capture defect.  CI always has git, so the coverage is never lost there --
-# tests/test_release_audit_round11_misc.py asserts this mark is inert in a checkout.
+# tests/test_audit_display_parity_binary_deps.py asserts this mark is inert in a checkout.
 pytestmark = pytest.mark.skipif(
     shutil.which("git") is None,
     reason="git is required to build the fixture repository these bounds are measured on",
