@@ -152,5 +152,8 @@ def test_drive_less_rooted_paths_escape_under_windows_rules(ws, monkeypatch):
 
     assert not _WinPath("\\Windows\\win.ini").is_absolute()
     monkeypatch.setattr(_shell_args, "Path", _WinPath)
-    assert _shell_args._escapes("\\Windows\\win.ini", ws, ws)
-    assert not _shell_args._escapes("sub\\a.txt", ws, ws)
+    # root and cwd are Windows paths too: joining a PosixPath with a Windows
+    # path keeps POSIX rules on Python 3.11.
+    win_ws = _WinPath("C:\\ws")
+    assert _shell_args._escapes("\\Windows\\win.ini", win_ws, win_ws)
+    assert not _shell_args._escapes("sub\\a.txt", win_ws, win_ws)
