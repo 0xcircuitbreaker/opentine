@@ -23,6 +23,7 @@ import queue
 import threading
 from typing import Any
 
+from opentine._canon_json import compact_sorted_ascii
 from opentine._json_shallow import unique_pairs
 from opentine._monitor_gate import Gate
 from opentine._monitor_verdict import META_KEY
@@ -153,7 +154,7 @@ class McpGuard:
 
 
 def _line(value: Any, raw: bytes) -> bytes:
-    text = json.dumps(value, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    text = compact_sorted_ascii(value)
     return text + b"\n" if raw.endswith(b"\n") else text
 
 

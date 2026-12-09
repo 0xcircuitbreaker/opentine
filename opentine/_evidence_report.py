@@ -21,11 +21,11 @@ from __future__ import annotations
 import base64
 import datetime
 import hashlib
-import json
 from html import escape
 from pathlib import Path
 from typing import Any
 
+from opentine._canon_json import compact_sorted_ascii_str
 from opentine._canon_redact import _redact
 from opentine._evidence_export import timeline_rows
 from opentine._view_html import _scrub
@@ -88,7 +88,7 @@ def evidence(source: Path, data: Any, report: dict[str, Any]) -> dict[str, Any]:
 
 
 def canonical(doc: dict[str, Any]) -> str:
-    return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return compact_sorted_ascii_str(doc)
 
 
 def _e(value: Any) -> str:

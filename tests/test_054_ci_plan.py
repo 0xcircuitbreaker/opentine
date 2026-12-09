@@ -47,6 +47,8 @@ def test_every_windows_cell_is_sharded_and_the_shards_cover_it_once():
 
 def test_a_pull_request_gets_the_slim_matrix():
     pairs = {(c["os"], c["python-version"]) for c in _cells("pull_request", ["opentine/x.py"])}
+    # The oldest supported Python runs on Windows in every pull request.
+    assert ("windows-latest", "3.11") in pairs
     assert pairs == set(_plan().PR_CELLS)
     assert {os for os, _ in pairs} == {"ubuntu-latest", "windows-latest", "macos-latest"}
 

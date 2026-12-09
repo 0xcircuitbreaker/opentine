@@ -19,11 +19,11 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from opentine import _oms
+from opentine._canon_json import compact_sorted_ascii
 from opentine._signed_record import RecordError
 
 BUNDLE_MEDIA_TYPE = "application/vnd.dev.sigstore.bundle.v0.3+json"
@@ -93,7 +93,7 @@ def statement(name: str, files: dict[str, str], ignore: list[str]) -> dict[str, 
 
 
 def payload_bytes(doc: dict[str, Any]) -> bytes:
-    return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode()
+    return compact_sorted_ascii(doc)
 
 
 def sign_dir(model: str | Path, private: Any, *, ignore: list[str], name: str | None = None,

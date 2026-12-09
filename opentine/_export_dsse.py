@@ -15,13 +15,13 @@ Every refusal is an :class:`ExportError` with a command-level code.
 from __future__ import annotations
 
 import binascii
-import hashlib
 from pathlib import Path
 from typing import Any
 
 from cryptography.exceptions import InvalidSignature
 
 from opentine import _json_shallow
+from opentine._hashio import sha256_file
 from opentine.intoto import PAYLOAD_TYPE, STATEMENT_TYPE, _b64, pae, sign_statement
 from opentine.kernel import canonical_json
 
@@ -34,10 +34,6 @@ class ExportError(ValueError):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(f"{code}: {message}")
         self.code = code
-
-
-def sha256_file(path: str | Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def fingerprint(private_key: Any) -> str:

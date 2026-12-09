@@ -30,6 +30,7 @@ import sys
 from pathlib import Path
 
 from opentine._cli_hook_agents import MARKER
+from opentine._owner_write import write_owner_only
 from opentine._version import __version__
 
 PLUGIN_NAME = "opentine"
@@ -108,7 +109,6 @@ def files(repo: Path) -> dict[str, str]:
 
 def forbidden_roots() -> list[Path]:
     """Claude Code's own config dirs: the bundle is never written into them."""
-    import os
 
     roots = [Path.home() / ".claude"]
     if value := os.environ.get("CLAUDE_CONFIG_DIR"):
@@ -117,12 +117,7 @@ def forbidden_roots() -> list[Path]:
 
 
 def _write_private(path: Path, data: bytes) -> None:
-    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0)
-    fd = os.open(path, flags | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    with os.fdopen(fd, "wb") as handle:
-        if hasattr(os, "fchmod"):  # an existing file (--force) keeps its old mode
-            os.fchmod(handle.fileno(), 0o600)
-        handle.write(data)
+    write_owner_only(path, data, exclusive=False)  # --force overwrites at 0600
 
 
 def write(target: Path, repo: Path, *, force: bool = False) -> list[Path]:

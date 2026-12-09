@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable
 from typing import Any
+
+from opentine._canon_json import compact_sorted_ascii
 
 
 def response(
@@ -32,7 +33,7 @@ def json_response(
     value: Any,
     headers: Iterable[tuple[str, str]] = (),
 ):
-    body = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    body = compact_sorted_ascii(value)
     return response(start_response, status, body, "application/json", headers)
 
 

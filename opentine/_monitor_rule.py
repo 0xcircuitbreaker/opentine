@@ -25,6 +25,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from opentine._canon_json import utf8_strict
+
 ACTIONS = ("allow", "flag", "resample", "defer", "block")
 VISIBILITY = ("captured", "redacted", "unavailable")
 DECISION = ("monitor", "monitor_digest", "input_digest", "reasoning", "score", "threshold",
@@ -33,8 +35,7 @@ REDACTED = "[redacted]"
 
 
 def canonical(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-                      allow_nan=False).encode("utf-8")  # fmt: skip
+    return utf8_strict(value)
 
 
 def digest(value: Any) -> str:

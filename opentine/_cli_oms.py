@@ -16,12 +16,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from opentine._canon_json import compact_sorted_ascii_line
 from opentine._cli_common import _terminal, console
 from opentine._cli_errors import USAGE, error
 
@@ -93,7 +93,7 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
         raise error(f"{exc.code}: {exc}", prefix="oms sign: ") from exc
     except (OSError, ValueError, PassphraseUnavailable) as exc:
         raise error(exc, prefix="oms sign: ") from exc
-    data = (json.dumps(bundle, sort_keys=True, separators=(",", ":")) + "\n").encode("ascii")
+    data = compact_sorted_ascii_line(bundle)
     try:
         write_private(out, data)
     except (OSError, ValueError) as exc:

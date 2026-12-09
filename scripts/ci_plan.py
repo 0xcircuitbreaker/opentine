@@ -30,11 +30,13 @@ from pathlib import Path
 PYTHONS = ("3.11", "3.12", "3.13", "3.14")
 OSES = ("ubuntu-latest", "macos-latest", "windows-latest")
 WINDOWS_SHARDS = 4
-#: The pull-request matrix: both ends of the supported range on Linux, one
-#: Windows and one macOS cell. Main and the nightly run keep the full matrix.
+#: The pull-request matrix: both ends of the supported range on Linux, Windows
+#: on the oldest supported Python and on 3.12, and one macOS cell. Main and the
+#: nightly run keep the full matrix.
 PR_CELLS = (
     ("ubuntu-latest", "3.11"),
     ("ubuntu-latest", "3.14"),
+    ("windows-latest", "3.11"),
     ("windows-latest", "3.12"),
     ("macos-latest", "3.13"),
 )

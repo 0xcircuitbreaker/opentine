@@ -14,12 +14,12 @@ summary and is labelled ``model-generated`` wherever it appears.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import re
 from typing import Any
 
 from opentine._actions import extract_actions
+from opentine._canon_json import utf8_lenient
 from opentine._local_providers import LOCAL_UNMETERED_PROVIDERS
 
 SCHEMA = "opentine-explain/1"
@@ -120,7 +120,7 @@ def summarize(run: Any) -> dict[str, Any]:
 
 
 def canonical(summary: dict[str, Any]) -> bytes:
-    return json.dumps(summary, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+    return utf8_lenient(summary)
 
 
 def digest(summary: dict[str, Any]) -> str:

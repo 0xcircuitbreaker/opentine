@@ -19,12 +19,14 @@ None of these is a new object kind: the kit only places existing ones.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
+
+from opentine._canon_json import compact_sorted_ascii_line
+from opentine._hashio import sha256_file as sha256_file  # re-exported for _audit_kit
 
 REPLAY_FILE = "attestations/replay.intoto.jsonl"
 REPLAY_KEY = "attestations/replay-signer.pub"
@@ -91,7 +93,7 @@ def _attest_now(run_file: Path, key: Any) -> bytes:
         shutil.rmtree(room, ignore_errors=True)
     digest = run_digest(run_file)
     envelope = sign_statement(build_statement(verdict, verdict.run_id, str(digest)), key)
-    return (json.dumps(envelope, sort_keys=True, separators=(",", ":")) + "\n").encode()
+    return compact_sorted_ascii_line(envelope)
 
 
 def verify_replay(kit: Path, run_file: Path) -> dict[str, str]:
@@ -199,11 +201,3 @@ def run_digest(path: Path) -> str:
     if not result.ok or not isinstance(result.actual, str):
         return ""
     return "sha256:" + result.actual.rsplit(":", 1)[-1]
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()

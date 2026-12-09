@@ -710,6 +710,8 @@ See [SECURITY_MODEL.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.
 section and `tine help --all` lists every one. Each one prints its own `--help`, which is
 authoritative when this page has drifted. `tine --version` (`-V`) prints the
 installed version.
+Every subcommand and flag is listed in [docs/CLI-REFERENCE.md](docs/CLI-REFERENCE.md),
+generated from the parser by `scripts/gen_cli_reference.py`.
 
 Everyday commands (`tine --help`):
 

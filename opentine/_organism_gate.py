@@ -24,6 +24,7 @@ import re
 import sys
 from typing import IO, Any
 
+from opentine._canon_json import compact_sorted_ascii
 from opentine._monitor_mcp import _strict
 from opentine._organism import now
 from opentine._organism_registry import (
@@ -166,7 +167,7 @@ class OrganismMcpGuard:
             },
         }
         end = b"\n" if raw.endswith(b"\n") else b""
-        return None, json.dumps(reply, separators=(",", ":"), sort_keys=True).encode() + end, raw
+        return None, compact_sorted_ascii(reply) + end, raw
 
     def check(self, raw: bytes) -> tuple[bytes | None, bytes | None, bytes | None]:
         try:
@@ -195,7 +196,7 @@ class OrganismMcpGuard:
         batch, end = isinstance(message, list), b"\n" if raw.endswith(b"\n") else b""
 
         def line(value: Any) -> bytes:
-            return json.dumps(value, separators=(",", ":"), sort_keys=True).encode() + end
+            return compact_sorted_ascii(value) + end
 
         forward = self._pass(line(rest if batch else rest[0]))[0] if rest else None
         back = line(replies if batch else replies[0]) if replies else None
