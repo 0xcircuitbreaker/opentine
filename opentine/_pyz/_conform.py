@@ -6,7 +6,7 @@ the ones vendored into it verbatim (``kernel``, ``_agent_identity``) are used,
 so a test can run the suite through this table and show the pyz agrees with
 the reference on every reader and verifier case of these families. The
 families the pyz answers through its file verifiers (records, projects,
-reviews, prompts, ...) are pinned by their own tests; ``tests/test_048_freeze``
+reviews, prompts, ...) are pinned by their own tests; ``tests/freeze_inventory.py``
 holds the whole inventory.
 """
 

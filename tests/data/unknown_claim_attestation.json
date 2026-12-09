@@ -1,5 +1,5 @@
 {
-  "about": "attestations whose claim names a predicate no verifier is granted (FREEZE.md ruling (b)); regenerate with tests/test_051_unknown_claim.py",
+  "about": "attestations whose claim names a predicate no verifier is granted (FREEZE.md ruling (b)); regenerate with tests/test_unknown_claim.py",
   "cases": [
     {
       "args": {

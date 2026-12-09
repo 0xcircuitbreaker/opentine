@@ -173,7 +173,7 @@ audit is held as `ingest-audit:SEGMENT` and never released.
 
 ### Acceptance fixture
 
-`tests/test_084_rl_acceptance.py` seals 10 segments of 1,000 episodes, which
+`tests/test_rl_acceptance.py` seals 10 segments of 1,000 episodes, which
 gives 10 audit seeds. For each segment it builds 10 tampered copies: 1% of
 episodes, half dropped and half altered, in shuffled order. That is 100
 trials. Each copy is audited for `c = 0.99, p = 0.005`. At least 99 of the

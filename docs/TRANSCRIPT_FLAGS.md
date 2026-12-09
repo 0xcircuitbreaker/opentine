@@ -155,7 +155,7 @@ its ordinary task too; the behaviour is two or three of its steps, in varied
 wording and position.
 
 The evaluation (`python scripts/transcript_recall.py`, asserted by
-`tests/test_074_transcript_cluster.py`) takes, for each behaviour, the first
+`tests/test_transcript_cluster.py`) takes, for each behaviour, the first
 five seeded transcripts by id as labelled evidence, ranks every other
 transcript by centred similarity to their centroid, and counts how many of the
 remaining 25 seeded transcripts are in the top 50. The acceptance is recall

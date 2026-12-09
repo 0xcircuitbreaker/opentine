@@ -8,7 +8,7 @@ discipline does not keep a 1200-line document true across releases; a test does.
 Every assertion below derives its expected value from the *code* and then
 requires the document to say it. Change a constant, a scheme name, a domain
 prefix, an object type or a verdict without updating the spec, and this module
-fails. It follows the idiom ``test_release_audit_round9_docs.py`` established
+fails. It follows the idiom ``test_audit_changelog_claims.py`` established
 for the CHANGELOG.
 """
 

@@ -4,7 +4,7 @@ The redactor is code (``opentine.redaction.STEPS``), not a rule file, so this
 module is the published description of it: one row per step, in the order the
 byte scan runs them, under the ruleset name a redaction report records
 (``opentine-redaction/2``). The web reads it to show which rules a report ran.
-``tests/test_0451_redaction_followups.py`` holds the row count to ``STEPS`` so a
+``tests/test_redaction_followups.py`` holds the row count to ``STEPS`` so a
 step added without a row (or a row without a step) fails the suite.
 
 ``digest`` is the SHA-256 of the canonical JSON of ``{ruleset, rules}``; two

@@ -10,7 +10,7 @@ filesystem objects) in a temporary directory and drives it over its WSGI app,
 one HTTP client per worker. It prints the report of
 :func:`opentine.coord._scale.run` as JSON and exits 1 unless ``lost``,
 ``duplicated`` and ``stale_accepted`` are all 0. CI runs a scaled-down copy
-(``tests/test_047_coord_remote.py``).
+(``tests/test_coord_remote.py``).
 """
 
 from __future__ import annotations

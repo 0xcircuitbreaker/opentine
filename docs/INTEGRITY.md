@@ -241,7 +241,7 @@ held. The index can be rebuilt by deleting it. A scan reads only the objects
 not yet scanned under the current set. `counts` reports `objects`, `read`,
 `cached` and `matches`. After a first scan, scanning a repository that grew by
 *k* objects reads *k* objects, however many it held before
-(`tests/test_061_canary.py` checks this by count at two repository sizes).
+(`tests/test_canary.py` checks this by count at two repository sizes).
 Registering a new canary changes the set digest, so the next scan reads every
 object once.
 
@@ -313,7 +313,7 @@ Unicode NFKC, case folding, a fixed table of Cyrillic and Greek lookalike
 letters, and dropping format characters such as zero-width spaces; the scan
 also drops all whitespace and decodes JSON `\uXXXX` escapes. A canary written
 in upper case, with extra or inserted spaces, a zero-width character or
-lookalike letters is still found (`tests/test_061_canary_review.py`).
+lookalike letters is still found (`tests/test_canary_review.py`).
 `canary-check` refuses a lengths file that scores none of the counted canaries
 (`dataset.canary-none-scored`), and `--margin-bits` must leave every judged
 canary a positive floor.
@@ -399,7 +399,7 @@ The pure check is `opentine._integrity.check`; the TS port is
 `checkProtected` in `ts/verifier/src/protected.ts`. Both answer the shared
 fixture `tests/data/integrity_check.json` (a parsed list, per-case
 observations, expected `[code, path]` pairs), which is outside the frozen
-vector family. `tests/test_060_integrity.py` regenerates the fixture from
+vector family. `tests/test_integrity.py` regenerates the fixture from
 `tests/integrity_helpers.py` and checks the Python answers;
 `ts/verifier/test/protected.test.ts` checks the TS answers.
 

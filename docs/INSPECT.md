@@ -76,7 +76,7 @@ stdout as raw bytes.
 
 The acceptance test imports and exports five fixtures shaped like Inspect logs
 for five pinned inspect_evals tasks and checks that sample ids and scores
-round-trip exactly (`tests/test_065_inspect_roundtrip.py`). The fixtures are
+round-trip exactly (`tests/test_inspect_roundtrip.py`). The fixtures are
 small and synthetic; `tests/fixtures/inspect/MANIFEST.json` pins the task
 names and the inspect_evals commit, and `scripts/gen_inspect_fixtures.py`
 regenerates them.

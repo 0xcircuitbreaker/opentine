@@ -3,7 +3,7 @@
  *
  * Promotion emits only existing kinds: the admission VSA (`vsa.verify`) and
  * attestations (`sig.verify`, attestation family). Same fixture as
- * tests/test_058_promotion_offline.py, which regenerates it.
+ * tests/test_promotion_offline.py, which regenerates it.
  */
 
 import assert from "node:assert/strict";

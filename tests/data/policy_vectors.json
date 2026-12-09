@@ -1,5 +1,5 @@
 {
- "comment": "Shared policy-language conformance vectors (0.74): run by tests/test_075_policy_vectors.py and ts/verifier/test/policy.test.ts. A case with input null uses the shared input. files: policy-file text and whether it loads (ok) or is refused as JSON or as a policy.",
+ "comment": "Shared policy-language conformance vectors (0.74): run by tests/test_policy_vectors.py and ts/verifier/test/policy.test.ts. A case with input null uses the shared input. files: policy-file text and whether it loads (ok) or is refused as JSON or as a policy.",
  "input": {
   "n": 3,
   "f": 2.5,

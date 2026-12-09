@@ -235,5 +235,5 @@ cases (values and error codes, including numeric limits, NFC/NFD, astral
 versus BMP ordering, surrogates and every bound) and policy cases (decision
 and per-rule outcomes). `scripts/gen_policy_vectors.py` regenerates the file
 and refuses to write it if the Python evaluator disagrees with an expected
-result; `tests/test_075_policy_vectors.py` and
+result; `tests/test_policy_vectors.py` and
 `ts/verifier/test/policy.test.ts` run it.

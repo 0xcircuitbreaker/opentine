@@ -139,7 +139,7 @@ refuses an export with a larger seed.
 holds 100 datasets, seeds 0..99, drawn from the known logistic
 `p = 1/(1+exp(0.9*(log2 m - log2 30)))`: 12 task lengths from 1 to 1920
 minutes, 16 tasks each, planted 50% horizon 30 minutes.
-`tests/test_072_trends_horizon.py` fits each with 1000 resamples and requires
+`tests/test_trends_horizon.py` fits each with 1000 resamples and requires
 the planted horizon inside the 95% interval in at least 95 of the 100; it is
 inside in 96.
 

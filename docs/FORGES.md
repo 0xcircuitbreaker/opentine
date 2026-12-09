@@ -101,6 +101,6 @@ the digest.
 
 ## Offline tests
 
-`tests/test_048_forge.py` drives every forge through recorded API answers in
+`tests/test_forge.py` drives every forge through recorded API answers in
 `tests/fixtures/forge/` (an in-process HTTP transport); no test opens a socket.
 `--dry-run` shows the requests a run would make without a token.

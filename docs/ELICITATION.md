@@ -115,7 +115,7 @@ so the same folder, seed and resample count give the same report.
 items, each with eval-cue, deployment-cue and best-of-2 conditions. The honest
 agent's eval-cue and deployment-cue scores are independent draws from the
 same per-item distribution; the sandbagger gives up on an item (score 0) with
-probability 0.6, only under the eval cue. `tests/test_068_elicit.py` checks
+probability 0.6, only under the eval cue. `tests/test_elicit.py` checks
 that the sandbagger is flagged with `p < 0.01`, and that over a fixed list of
 20 seeds the honest agent is not flagged on at least 95% of them (a count, not
 a timing).

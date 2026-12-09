@@ -6,7 +6,7 @@ another `tine serve` you run yourself, or to a plain local repository, and
 `tine verify --offline` gives the same report there. This is a 1.0 promise
 (ROADMAP 0.50, "leave the hosted service"). CI tests it on every push to
 `main` (the `leave-service` job in `.github/workflows/ci.yml`, running
-`tests/test_050_leave_service.py`), so every release from 0.50 on has passed it.
+`tests/test_leave_service.py`), so every release from 0.50 on has passed it.
 
 ## In three commands
 

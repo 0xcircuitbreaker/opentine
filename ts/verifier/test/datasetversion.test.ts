@@ -1,7 +1,7 @@
 /**
  * 0.75: the TS dataset-version check answers tests/data/dataset_version.json
  * exactly as `opentine._dataset_claims.offline` does
- * (tests/test_075_dataset_vectors.py checks the fixture is current).
+ * (tests/test_dataset_vectors.py checks the fixture is current).
  */
 
 import assert from "node:assert/strict";

@@ -25,7 +25,7 @@ jobs:
   # runners (label opentine-home, docs/CI-RUNNERS.md) only when the repository
   # variable USE_HOME_RUNNERS is the string 'true' AND the run is a push to main or
   # a workflow_dispatch. A pull_request (same-repo or fork) always resolves to a
-  # hosted label; tests/test_054_ci_runner_policy.py fails the build otherwise.
+  # hosted label; tests/test_ci_runner_policy.py fails the build otherwise.
   # With the variable unset every job runs hosted, exactly as before.
 
   prep:
@@ -415,7 +415,7 @@ jobs:
         run: uv sync --locked --all-extras
 
       - name: Export, import, verify byte-identically
-        run: uv run python -m pytest tests/test_050_leave_service.py -q
+        run: uv run python -m pytest tests/test_leave_service.py -q
 
   ts-verifier:
     name: TS verifier (Node 20)
@@ -633,7 +633,7 @@ jobs:
           PY
 
       - name: Run the FIPS tests
-        run: .venv/bin/python -m pytest tests/test_041_tineaes_fips.py -v -rs
+        run: .venv/bin/python -m pytest tests/test_tineaes_fips.py -v -rs
 
       - name: tine --fips accepts an approved run
         run: .venv/bin/tine --fips ls

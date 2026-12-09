@@ -128,7 +128,7 @@ retention. Layout, upload rules and checks are in docs/INGEST.md.
 
 ## Testing against real services
 
-`tests/test_049_worm_integration.py` runs the same scenario (write, read, a
+`tests/test_worm_integration.py` runs the same scenario (write, read, a
 lazy range read, refused deletes, legal hold; since 0.52 also a threaded delete
 racing an upload that reuses its chunks) against each service that is
 available, and skips the others with the reason:

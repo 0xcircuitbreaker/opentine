@@ -1,5 +1,5 @@
 {
-  "about": "0.58 lineage check cases (py and ts); regenerate with python -m tests.test_059_lineage_fixture DIR",
+  "about": "0.58 lineage check cases (py and ts); regenerate with python -m tests.test_lineage_fixture DIR",
   "cases": [
     {
       "expect": [

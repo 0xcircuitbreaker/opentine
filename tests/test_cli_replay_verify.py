@@ -508,7 +508,7 @@ def test_force_replaces_the_destination(workspace, monkeypatch, capsys):
         (("--json",), "--json has no effect without --verify"),
         (("--ignore-cost-drift",), "--ignore-cost-drift has no effect without --verify"),
         (("--inspect", "--verify"), "--verify has no effect with --inspect/--dry-run"),
-    ],  # --dry-run --json is honoured since 0.36 (tests/test_036_cli_contract.py)
+    ],  # --dry-run --json is honoured since 0.36 (tests/test_cli_contract.py)
     ids=["json", "ignore-cost-drift", "inspect+verify"],
 )
 def test_replay_refuses_verification_flags_its_mode_ignores(

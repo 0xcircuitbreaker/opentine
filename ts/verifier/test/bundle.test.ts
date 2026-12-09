@@ -4,7 +4,7 @@
  * pack the exact reader refuses, at any chunk size); records dropped into a
  * viewer get their family's verdict; and the browser zlib stand-in keeps
  * Node's contract. The Python corpus is compared in
- * tests/test_051_browser_bundles.py and ts/browser-tests.
+ * tests/test_browser_bundles.py and ts/browser-tests.
  */
 
 import assert from "node:assert/strict";

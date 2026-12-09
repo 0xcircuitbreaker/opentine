@@ -70,7 +70,7 @@ TOKEN_SHAPES = re.compile(
 #: Literal prefilter for TOKEN_SHAPES (``sub_step`` needles): each alternative
 #: above contains at least one of these, ASCII-lowercased. A value holding none of
 #: them cannot match, so the 50-way alternation never runs on ordinary prose.
-#: ``tests/test_038_redaction_differential.py`` checks every alternative.
+#: ``tests/test_redaction_differential.py`` checks every alternative.
 TOKEN_NEEDLES = tuple(
     b"sk akia asia gh github_pat_ xox xapp- xai- r8_ pplx- ya29. gocspx- whsec_ aiza k_live_ "
     b"k_test_ gl hf_ npm_ pypi- sg. hvs. eyj hooks.slack.com/ discord lsv2_ tskey- _v1_ dapi "

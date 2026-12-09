@@ -322,7 +322,7 @@ another spelling of these commands.
 certificate OMS bundle over `model/` with the `trusted_root.json` of the test CA
 and log that issued it, and an upstream SLSA provenance envelope for
 `grader.bin` with the owner policy that trusts its signer. `python -m
-tests._export_fixtures_gen` regenerates them. `tests/test_095_acceptance.py`
+tests._export_fixtures_gen` regenerates them. `tests/test_standard_exports_acceptance.py`
 runs every export above end to end against them.
 
 ## Eval results: Hugging Face `.eval_results` and Every Eval Ever (0.99)

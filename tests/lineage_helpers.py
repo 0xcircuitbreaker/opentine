@@ -146,6 +146,6 @@ def build_fixture(base: Path) -> dict:
         cases.append({"id": f"{name}-pinned", "variant": named[name], "trust": trust(),
                       "expect": [[f["code"], f["variant"]] for f in found]})  # fmt: skip
     return {"about": "0.58 lineage check cases (py and ts); regenerate with "
-                     "python -m tests.test_059_lineage_fixture DIR",
+                     "python -m tests.test_lineage_fixture DIR",
             "files": {k: base64.b64encode(b).decode() for k, b in sorted(files.items())},
             "cases": cases}  # fmt: skip

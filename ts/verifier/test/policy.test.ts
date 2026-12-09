@@ -1,6 +1,6 @@
 /**
  * 0.74: the policy language gives the same results in TypeScript as in Python, on the
- * shared vectors in tests/data/policy_vectors.json (tests/test_075_policy_vectors.py runs
+ * shared vectors in tests/data/policy_vectors.json (tests/test_policy_vectors.py runs
  * the same file; scripts/gen_policy_vectors.py regenerates it).
  */
 

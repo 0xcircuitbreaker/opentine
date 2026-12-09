@@ -87,4 +87,4 @@ The fixture's cli_version is now 0.13.3; its session lists the compact
 transcript, and 0/transcript.jsonl holds that session in the Entire Transcript
 Format (v 1), built by hand from the testdata line shape. The importer keeps
 reading full.jsonl, the agent's own format its per-agent parsers read. No Entire binary was
-run; tests/test_056_entire_0_13_3.py commits the tree under both backends.
+run; tests/test_entire_0_13_3.py commits the tree under both backends.

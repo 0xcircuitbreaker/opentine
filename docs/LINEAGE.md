@@ -135,8 +135,8 @@ it and refuses (exit 1, `lineage.too-large`) one over 200000 files or 1 GiB
 (`ts/verifier/src/lineage.ts`) take the folder as a map from relative path to
 bytes. Both answer `tests/data/lineage_check.json` (the folder in base64 and
 the `(code, variant)` pairs each case must report). The fixture is
-regenerated with `python -m tests.test_059_lineage_fixture DIR`, and
-`tests/test_059_lineage_fixture.py` fails when it is stale. It sits outside the
+regenerated with `python -m tests.test_lineage_fixture DIR`, and
+`tests/test_lineage_fixture.py` fails when it is stale. It sits outside the
 frozen conformance vector family.
 
 ## The graph, `why` and the archive

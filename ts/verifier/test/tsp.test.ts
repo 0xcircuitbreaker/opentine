@@ -2,7 +2,7 @@
  * 0.52: the TS verifier checks an RFC 3161 token's CMS signature and chain, and a
  * keyless bundle's tokens, as Python does. `fixtures/tsp-tokens.json` holds
  * tokens written once by `fixtures/make_tsp_fixtures.py` with the Python
- * reference's answers (`tests/test_052_ts_keyless_tsp.py` re-checks those).
+ * reference's answers (`tests/test_ts_keyless_tsp.py` re-checks those).
  */
 
 import assert from "node:assert/strict";

@@ -8,7 +8,7 @@ both the package (when ``cryptography`` lacks ML-DSA) and ``tine-verify.pyz``.
 The algorithm numbers below are FIPS 204's. ``verify`` is ML-DSA.Verify
 (Algorithm 3: pure, with a context string); ``verify_internal`` is Algorithm 8.
 Both are checked against NIST ACVP sigVer vectors in
-``tests/test_041_post_quantum.py``. One verification costs about 6 ms on
+``tests/test_post_quantum.py``. One verification costs about 6 ms on
 CPython 3.13 x86-64 (the NTTs and ExpandA dominate); ``cryptography`` takes well under
 a millisecond.
 """

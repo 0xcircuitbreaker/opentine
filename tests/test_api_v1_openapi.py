@@ -115,7 +115,7 @@ def test_the_server_dispatches_exactly_the_stable_routes(app, route):
     caps = app.service.capabilities()
     if route.status == "stable" and route.cap not in CONFIGURED:
         assert route.cap is None or route.cap in caps, route
-    if route.tag == "admin":  # 0.52: its own checks (tests/test_052_admin_api.py)
+    if route.tag == "admin":  # 0.52: its own checks (tests/test_admin_api.py)
         assert status == ADMIN_STATUS.get(route.operation, "404"), (route, status)
         assert status in {code for code, _ in route.responses}, route
     elif route.path.startswith("/share/") or route.cap in CONFIGURED:

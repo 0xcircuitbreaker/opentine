@@ -151,7 +151,7 @@ Line length is 100. The lint rule set is `E`, `F`, `I`, `W`, `UP`.
 ### 5. A test that shells a binary must declare and guard it
 
 Any test module that spawns an external program **by name** must appear in
-`BINARY_DEPENDENT_TEST_MODULES` in `tests/test_release_audit_round11_misc.py`
+`BINARY_DEPENDENT_TEST_MODULES` in `tests/test_audit_display_parity_binary_deps.py`
 and must skip when that program is missing (`shutil.which(...)`, or by
 containing the `OSError` the spawn raises). `sys.executable` is exempt — it is
 the interpreter already running.

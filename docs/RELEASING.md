@@ -273,7 +273,7 @@ interrupted, so the run stops there).
 - **CI (bounded).** The `fuzz-otlp` job in `ci.yml` runs
   `scripts/fuzz.py --iterations 20000` (per target, seeded by the run id)
   after the OTLP run, inside the job's `timeout-minutes: 30`; the suite runs
-  a few hundred inputs per target (`tests/test_053_fuzz_harness.py`).
+  a few hundred inputs per target (`tests/test_fuzz_harness.py`).
 - **The human run (72 h).** On a dedicated machine, from a clean checkout of
   the release candidate:
 

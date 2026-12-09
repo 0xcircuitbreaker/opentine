@@ -51,5 +51,5 @@ the vendors' public documentation says that it does. Status per vendor:
 | LangSmith | `feedback` (`key`, `score`, `value`, `comment`) — shown as feedback | **untested**: not documented |
 
 "Untested" means no live vendor instance was exercised: the shapes above are
-pinned by `tests/test_046_vendor_io.py` against the vendors' published API
+pinned by `tests/test_vendor_io.py` against the vendors' published API
 schemas, not against a running service. Report what your instance shows.

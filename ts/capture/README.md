@@ -43,7 +43,7 @@ non-empty string (cut to 512 code points), tool names are cut to 256, and an
 event over 8 MiB is refused before it is sent.
 
 The fixtures in `test/fixtures` are hand-written to the documented result
-shapes; `tests/test_047_capture_sdk.py` feeds the expected events to the
+shapes; `tests/test_capture_sdk.py` feeds the expected events to the
 Python recorder, so the producer and the receiver are held to one file.
 
 ```

@@ -15,7 +15,7 @@ canonical view. The stored block is the usual five header keys, ``value`` and
   relabelled as a lone ``ed25519`` or ``ml-dsa-65`` block.
 
 A 0.34 verifier skips a block whose ``alg`` it does not know and accepts the
-run through its classical Ed25519 block (``tests/test_041_post_quantum.py``
+run through its classical Ed25519 block (``tests/test_post_quantum.py``
 runs the real v0.34.0 code), so ``sign_hybrid`` always writes that classical
 block first.
 

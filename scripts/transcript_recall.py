@@ -4,7 +4,7 @@
 
 Prints the per-behaviour counts and recall as JSON and exits 1 when any
 behaviour's recall is below 0.9 (the 0.74 acceptance). Count based and
-deterministic; tests/test_074_transcript_cluster.py asserts the same.
+deterministic; tests/test_transcript_cluster.py asserts the same.
 """
 
 from __future__ import annotations

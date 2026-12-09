@@ -287,5 +287,5 @@ verifier:
   attestation family.
 
 The shared fixture is `tests/data/promotion_chain.json`. The tests that read
-it are `tests/test_058_promotion_offline.py` and
+it are `tests/test_promotion_offline.py` and
 `ts/verifier/test/promotion.test.ts`.

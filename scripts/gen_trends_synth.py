@@ -5,7 +5,7 @@ Each dataset draws, for every task length on a fixed grid, ``PER_LENGTH`` task
 outcomes from the known logistic ``p = 1 / (1 + exp(-SLOPE * (log2 m - log2 H)))``
 with ``random.Random(seed)``, seeds 0..99. ``H`` (the planted 50%-success
 horizon, in minutes) and the slope are stored with the outcomes, so the
-acceptance test (tests/test_072_trends_horizon.py) checks the fit against them.
+acceptance test (tests/test_trends_horizon.py) checks the fit against them.
 
     python scripts/gen_trends_synth.py [OUT]
 """

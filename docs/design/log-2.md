@@ -26,7 +26,7 @@ more than the right edge.
   level), checks the last entry against its leaf hash, then writes the one
   changed entry bundle and, per level, the one changed partial tile.
 - The bytes it writes are the bytes `_tlog.write_tiles` writes for the same
-  entries; `tests/test_045_tlog_tiles.py` pins that byte for byte. Checkpoints,
+  entries; `tests/test_tlog_tiles.py` pins that byte for byte. Checkpoints,
   leaf and node hashing, entry encoding, receipts
   (`opentine-tlog-receipt/1`) and proofs are unchanged, so every existing reader
   (0.36 to 0.44, the TS verifier and `tine-verify.pyz`) reads a 0.45 log.

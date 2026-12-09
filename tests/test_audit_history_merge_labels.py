@@ -9,7 +9,7 @@ move only through ``tine promote``, which runs every gate.
 from __future__ import annotations
 
 from tests.query_helpers import tine
-from tests.test_069_history_merge_cli import AT, _other_side, _snap, _write, room  # noqa: F401
+from tests.test_history_merge_cli import AT, _other_side, _snap, _write, room  # noqa: F401
 
 
 def test_a_hand_written_label_state_is_not_landed_by_merge(room, capsys) -> None:  # noqa: F811

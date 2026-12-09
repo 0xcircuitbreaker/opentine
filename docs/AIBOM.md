@@ -104,7 +104,7 @@ different version may write different bytes.
 
 The tests validate both documents against the official JSON schemas,
 vendored under `tests/data/aibom/` and pinned by sha256 in
-`tests/data/aibom/SHA256SUMS` (checked by `tests/test_078_aibom.py`):
+`tests/data/aibom/SHA256SUMS` (checked by `tests/test_aibom.py`):
 
 | File | Source | sha256 |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 """A repository and record folder holding every record kind a self-improving loop writes.
 
-Used by ``tests/test_080_verify_everywhere.py``. Records stored in the
+Used by ``tests/test_verify_everywhere.py``. Records stored in the
 repository go through their real writers (monitor verdicts, oversight
 decisions, budget ledger entries, containment findings); admission records are
 attestations under ``opentine.policy-admission/1``; the file-based records

@@ -7,7 +7,7 @@ by ``pytest.importorskip("langchain_core")`` and exercises the same handler
 through a real ``Runnable`` invocation.
 
 The suite's binary-dependent-test contract in
-``tests/test_release_audit_round11_misc.py`` covers modules that *shell* an
+``tests/test_audit_display_parity_binary_deps.py`` covers modules that *shell* an
 external program; this module shells nothing, so an importorskip guard is the
 whole requirement here.
 """
