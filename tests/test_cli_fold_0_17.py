@@ -106,7 +106,8 @@ def test_conflicting_flags_are_usage_errors(case, runs, capsys, monkeypatch) -> 
 
 
 def test_plain_log_and_show_are_not_rewritten() -> None:
-    from opentine import _cli_fold, cli
+    from opentine import cli
+    from opentine.commands import fold as _cli_fold
 
     parser = cli._build_parser()
     for argv in (["log"], ["log", "--oneline", "--limit", "2"], ["show", "r1", "--json"]):

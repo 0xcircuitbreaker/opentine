@@ -125,7 +125,7 @@ def test_base64_without_credentials_is_kept():
 
 
 def test_parallel_members_keep_the_cwd_off_sys_path():
-    from opentine._cli_fanout import _member_argv
+    from opentine.commands.fanout import _member_argv
 
     argv = _member_argv(["run", "s.py"])
     assert argv[:4] == [sys.executable, "-P", "-m", "opentine.cli"]
@@ -147,7 +147,7 @@ def test_member_logs_are_private_and_never_followed(tmp_path, loose_umask):
 
 @POSIX
 def test_fanout_log_dir_is_private(tmp_path, monkeypatch, loose_umask):
-    from opentine import _cli_fanout
+    from opentine.commands import fanout as _cli_fanout
 
     monkeypatch.setattr(_cli_fanout, "drive", lambda *a, **k: 0)
     state = SimpleNamespace(id="f", data={"members": [{}]})

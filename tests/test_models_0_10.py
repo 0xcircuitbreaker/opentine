@@ -385,7 +385,7 @@ def test_first_party_and_ambient_base_url_keep_sdk_credentials(monkeypatch):
 
 
 def test_cli_base_url_overrides_never_carry_a_vendors_ambient_key(monkeypatch):
-    from opentine._cli_run_model import build_model
+    from opentine.commands.run_model import build_model
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake-first-party")
     monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "fake-first-party-token")
@@ -436,7 +436,7 @@ _CLOUD_TAGS = ["glm-5.1:cloud", "qwen3-coder:480b-cloud", "gpt-oss:120b-cloud"]
 
 @pytest.mark.parametrize("model", _CLOUD_TAGS)
 def test_a_loopback_anthropic_endpoint_never_books_a_cloud_tag_unmetered(model):
-    from opentine._cli_run_model import compatible_anthropic
+    from opentine.commands.run_model import compatible_anthropic
     from opentine.models.anthropic import Anthropic
 
     identity = compatible_anthropic("http://127.0.0.1:11434")
@@ -506,7 +506,7 @@ _PRESET_ENV = ("FIREWORKS_BASE_URL", "GLM_BASE_URL", "GLM_REGION", "GLM_API_KEY"
 
 
 def test_base_url_gives_the_same_billing_identity_as_the_documented_env_route(monkeypatch):
-    from opentine._cli_run_model import build_model
+    from opentine.commands.run_model import build_model
 
     for name in _PRESET_ENV:
         monkeypatch.delenv(name, raising=False)
@@ -529,7 +529,7 @@ def test_base_url_gives_the_same_billing_identity_as_the_documented_env_route(mo
 
 @pytest.mark.parametrize("name", sorted(set(provider_names()) - {"google", "ollama"}))
 def test_every_preset_accepts_base_url_at_construction(name, monkeypatch):
-    from opentine._cli_run_model import build_model
+    from opentine.commands.run_model import build_model
 
     for variable in _PRESET_ENV:
         monkeypatch.delenv(variable, raising=False)

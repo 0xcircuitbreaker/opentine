@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 
 from opentine import _inspect_hook as hook
-from opentine._cli_inspect import rewrite
 from opentine._inspect_log import read_log
 from opentine._metr_task import MetrTaskError, read_family
 from opentine.cli import main
+from opentine.commands.inspect import rewrite
 from opentine.repository import Repo
 
 pytestmark = pytest.mark.filterwarnings("ignore::Warning")

@@ -25,12 +25,12 @@ from pathlib import Path
 import pytest
 
 from opentine import cli
-from opentine._cli_common import _terminal
-from opentine._cli_text import plain_text, without_userinfo
 from opentine._mcp_safety import SafeErrors, clip
 from opentine._step_usage import _usage_value
 from opentine.billing.catalog import BUNDLED_CATALOG, catalog_hash
 from opentine.billing.types import RateCard
+from opentine.commands.common import _terminal
+from opentine.commands.text import plain_text, without_userinfo
 from opentine.core import Run, RunStatus, StepKind
 from opentine.kernel import KernelError
 from opentine.mcp_repository import register_repository_tools
@@ -192,7 +192,7 @@ def _write_workspace_overlay(root: Path) -> None:
 
 
 def test_an_unsigned_workspace_overlay_is_announced(workspace, monkeypatch, capsys):
-    from opentine import _cli_guard
+    from opentine.commands import guard as _cli_guard
 
     monkeypatch.setattr(_cli_guard, "_warned", set())
     monkeypatch.setenv("XDG_CONFIG_HOME", str(workspace / "no-config"))
@@ -232,7 +232,7 @@ def test_a_dense_document_is_refused_before_it_is_parsed():
 
 @pytest.mark.parametrize("source_format", ["otel-json", "otel-spans", "langchain"])
 def test_tine_import_prescans_whole_documents(tmp_path, monkeypatch, source_format):
-    from opentine import _cli_import_read
+    from opentine.commands import import_read as _cli_import_read
 
     path = tmp_path / "bomb.json"
     path.write_bytes(_bomb(100_000))
@@ -256,7 +256,7 @@ def test_a_jsonl_structure_bomb_line_is_skipped_like_any_unusable_line(tmp_path)
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs a POSIX FIFO")
 def test_a_fifo_source_is_read_only_up_to_the_cap(tmp_path, monkeypatch):
-    from opentine import _cli_import_read
+    from opentine.commands import import_read as _cli_import_read
 
     monkeypatch.setattr(_cli_import_read, "MAX_TRACE_IMPORT_BYTES", 1000)
     fifo = tmp_path / "trace.fifo"
@@ -282,7 +282,7 @@ def test_a_fifo_source_is_read_only_up_to_the_cap(tmp_path, monkeypatch):
 
 
 def test_jsonl_on_stdin_is_read_in_bounded_lines(monkeypatch):
-    from opentine import _cli_import_read
+    from opentine.commands import import_read as _cli_import_read
 
     sizes: list[int] = []
 

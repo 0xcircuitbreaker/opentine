@@ -120,7 +120,8 @@ def test_manifest_remote_drops_userinfo_and_key_id_needs_a_key():
 
     import pytest
 
-    from opentine import _cli_push_preview, _push_preview
+    from opentine import _push_preview
+    from opentine.commands import push_preview as _cli_push_preview
 
     assert _push_preview.public_remote("https://u:secret@host:8/a/b@c") == "https://host:8/a/b@c"
     assert _push_preview.public_remote("/local/path") == "/local/path"

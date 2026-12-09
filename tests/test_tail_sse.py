@@ -73,7 +73,7 @@ def _get(app, query: str = "", token: str = "reader-token", tenant: str = "acme"
 
 
 def _frames(raw: bytes) -> list[dict]:
-    from opentine._cli_watch import parse_sse
+    from opentine.commands.watch import parse_sse
 
     return [f for f in parse_sse(iter(raw.decode().split("\n"))) if f.get("event")]
 

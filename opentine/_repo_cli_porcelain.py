@@ -40,10 +40,10 @@ import argparse
 import json
 from typing import Any
 
-from opentine._cli_json import emit
 from opentine._fork_edit import parse_edits
 from opentine._repo_cli_render import _short_oid
 from opentine._repo_cli_write import _receipt, _run_oid
+from opentine.commands.json import emit
 from opentine.repo import Repo
 from opentine.repository._refs import normalize_ref
 

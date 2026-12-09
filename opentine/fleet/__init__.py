@@ -4,7 +4,7 @@
 * :mod:`._runner` -- launching members on :class:`opentine.parallel.Executor`,
   the on-disk state, stop requests and cost.
 
-``tine fleet up/status/stop/cost`` is the CLI (:mod:`opentine._cli_fleet`).
+``tine fleet up/status/stop/cost`` is the CLI (:mod:`opentine.commands.fleet`).
 """
 
 from opentine.fleet._manifest import Agent, Fleet, load, parse

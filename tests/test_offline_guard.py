@@ -76,6 +76,6 @@ def test_hermetic_child_does_not_reexec(monkeypatch) -> None:
 
 
 def test_hermetic_is_refused_without_offline() -> None:
-    from opentine._cli_verify_offline import OFFLINE_DESTS
+    from opentine.commands.verify_offline import OFFLINE_DESTS
 
     assert "hermetic" in OFFLINE_DESTS

@@ -2,7 +2,7 @@
 
 import pytest
 
-from opentine._cli_auditor import _check_placement
+from opentine.commands.auditor import _check_placement
 
 
 def test_a_case_variant_of_the_repository_path_is_refused(tmp_path):

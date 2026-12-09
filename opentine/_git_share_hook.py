@@ -113,7 +113,7 @@ def cmd_share_line(args: argparse.Namespace) -> None:
     except (GitLinkError, OSError, ValueError):
         found = None
     if getattr(args, "json", False):
-        from opentine._cli_json import emit
+        from opentine.commands.json import emit
 
         emit(found or {"command": "share-line", "commit": None, "linked": False})
     elif found:

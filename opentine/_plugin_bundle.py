@@ -29,9 +29,9 @@ import os
 import sys
 from pathlib import Path
 
-from opentine._cli_hook_agents import MARKER
 from opentine._owner_write import write_owner_only
 from opentine._version import __version__
+from opentine.commands.hook_agents import MARKER
 
 PLUGIN_NAME = "opentine"
 SKILLS = {

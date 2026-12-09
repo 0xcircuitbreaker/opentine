@@ -2,7 +2,7 @@
 
 * errors go to stderr; under ``--json`` stdout carries ``{"error": {...}}``
   and nothing a JSON parser would choke on;
-* the per-module ``_fail`` helpers all delegate to ``opentine._cli_errors``;
+* the per-module ``_fail`` helpers all delegate to ``opentine.commands.errors``;
 * every leaf subcommand in the argparse registry accepts ``--json``;
 * ``fleet up`` and ``replay --dry-run`` honour ``--json``;
 * docs/CLI.md documents the exit codes.
@@ -19,8 +19,8 @@ from pathlib import Path
 import pytest
 
 from opentine import cli
-from opentine._cli_errors import CODES, fail, set_json_mode
-from opentine._cli_parser import _build_parser
+from opentine.commands.errors import CODES, fail, set_json_mode
+from opentine.commands.parser import _build_parser
 
 ROOT = Path(cli.__file__).resolve().parents[1]
 PACKAGE = Path(cli.__file__).parent
@@ -188,7 +188,7 @@ def test_exit_codes_are_documented() -> None:
 
 
 def test_a_wrapped_refusal_keeps_its_whole_message_in_the_error_object():
-    from opentine._cli_json_fallback import _last_line
+    from opentine.commands.json_fallback import _last_line
 
     text = "warning: noise\n\n--json need(s) --parallel N. `tine run`\nsaves its run.\n"
     assert _last_line(text) == "--json need(s) --parallel N. `tine run` saves its run."

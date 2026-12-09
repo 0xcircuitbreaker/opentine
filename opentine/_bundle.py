@@ -28,7 +28,7 @@ from pathlib import Path
 from opentine import _bundle_extra, _bundle_sigs
 from opentine._bundle_extra import NAME as _NAME
 from opentine._bundle_extra import namespace, tracking_ref
-from opentine._cli_git_sync import is_ancestor
+from opentine.commands.git_sync import is_ancestor
 from opentine.kernel import KernelError, _parse_int, canonical_json, parse_oid, validate_json_shape
 from opentine.repo import Repo
 from opentine.repository import _pack5, _pack6_build

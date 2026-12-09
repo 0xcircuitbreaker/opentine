@@ -27,7 +27,7 @@ MAX_RECALL_QUERY_CHARS = 4096
 
 
 def _memories(repo: Any, query: str, limit: int) -> list[dict[str, Any]]:
-    from opentine._cli_memory import recall_notes
+    from opentine.commands.memory import recall_notes
 
     keep = ("scope", "topic", "text", "tags", "subject", "digest", "signer", "state")
     try:

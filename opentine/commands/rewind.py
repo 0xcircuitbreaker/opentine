@@ -1,0 +1,209 @@
+"""``tine rewind RUN[@STEP]``: restore the files a run changed, as of a step.
+
+A dry run by default: it lists what would change, what cannot be recovered
+from the run (and why), what lies outside the target root, and what the user
+changed since the run. ``--apply`` writes atomically and refuses every write
+when any file has changed since the run, unless ``--force``.
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+from typing import Any, NoReturn
+
+from opentine._file_originals import KEY
+from opentine._rewind import (
+    Event,
+    Plan,
+    RewindError,
+    backward,
+    confined,
+    forward,
+    histories,
+    plan_file,
+)
+from opentine._rewind_write import control_reason, write_confined
+from opentine.commands.common import _find_run, _resolve_step_ref, _terminal, console
+from opentine.commands.errors import fail
+from opentine.commands.who_render import emit_or_print
+
+
+def add_rewind_parser(sub: Any) -> None:
+    rewind = sub.add_parser(
+        "rewind", help="Restore the files a run changed to how they were at a step"
+    )
+    rewind.add_argument(
+        "target", metavar="RUN[@STEP]", help="Run, and the step to rewind to (default: before it)"
+    )
+    rewind.add_argument("--root", metavar="DIR", help="Working tree to restore (default: cwd)")
+    rewind.add_argument("--apply", action="store_true", help="Write the files (default: dry run)")
+    rewind.add_argument(
+        "--force", action="store_true", help="Also overwrite files changed since the run"
+    )
+    rewind.add_argument(
+        "--allow-control-dirs",
+        action="store_true",
+        help="Also restore into .git/, .tine/, .github/workflows/ and other VCS/CI files",
+    )
+    rewind.add_argument(
+        "--tree",
+        action="store_true",
+        help="Restore the step's workspace snapshot exactly (also shell changes); "
+        "TARGET may be a tree id",
+    )
+    rewind.add_argument("--repo", metavar="DIR", help="Repository holding the snapshot")
+    rewind.add_argument("--json", action="store_true")
+
+
+def _fail(message: str) -> NoReturn:
+    fail(message, 2)
+
+
+def _refuse_held(root: Path, run: Any, name: str) -> None:
+    """A held run (``tine hold``) is kept as it was: ``--apply`` is refused (0.35)."""
+    from opentine.repository._holds import refuse_held_names
+
+    try:
+        refuse_held_names(root, {name, str(run.id)}, f"rewind of {name}")
+    except ValueError as exc:  # HoldError, or an unreadable holds file
+        _fail(str(exc))
+
+
+def _read(path: Path) -> str | None:
+    try:
+        return path.read_bytes().decode("utf-8")
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeDecodeError):
+        return "\0unreadable"
+
+
+def redo(state: str, edits: list) -> str | None:
+    return forward(state, Event(0, "edit", edits))
+
+
+def _decide(plan: Plan, current: str | None, force: bool) -> tuple[str, str, str | None]:
+    """``(status, reason, content to write)`` for one recoverable file."""
+    if plan.reverse_on_disk is not None:
+        if current is None:
+            return "unrecoverable", "missing, and the run recorded only edits to it", None
+        target = backward(current, plan.reverse_on_disk)
+        if target is None and redo(current, plan.reverse_on_disk) is not None:
+            return "unchanged", "", None  # the run's edits are already undone
+        if target is None:
+            return "unrecoverable", "the run's edits are no longer in it exactly once", None
+        return ("unchanged", "", None) if target == current else ("restore", "", target)
+    target = plan.target
+    if current == target:
+        return "unchanged", "", None
+    if plan.final is not None and current == plan.final:
+        return "restore", "", target
+    if plan.final is None:
+        reason = "the run's last content is not recorded, so a later change cannot be ruled out"
+    else:
+        reason = "missing now" if current is None else "changed since the run"
+    return ("restore", f"forced: {reason}", target) if force else ("conflict", reason, None)
+
+
+def cmd_rewind(args: argparse.Namespace) -> None:
+    from opentine.commands.rewind_tree import is_tree_target, rewind_tree, step_tree
+    from opentine.graph import Run
+
+    if is_tree_target(args.target):
+        rewind_tree(args, args.target, {"run": None, "step": None})
+        return
+    name, at, step_ref = args.target.rpartition("@") if "@" in args.target else ("", "", "")
+    name = name if at else args.target
+    found = _find_run(name)
+    if found is None:
+        _fail(f"No run matches {name}")
+    try:
+        run = Run.load(found)
+        step_id = _resolve_step_ref(run, step_ref) if step_ref else ""
+    except (OSError, ValueError, KeyError) as exc:
+        _fail(f"Cannot read {name}: {exc}")
+        raise  # unreachable
+    until = next((i for i, step in enumerate(run.steps) if step.id == step_id), -1)
+    if getattr(args, "tree", False):
+        if (tree := step_tree(run, until)) is None:
+            _fail(f"No workspace snapshot is linked from {args.target}")
+        if args.apply:
+            _refuse_held(Path(args.root or ".").resolve(), run, name)
+        rewind_tree(args, tree, {"run": run.id, "step": step_id or None, "step_index": until})
+        return
+    root = Path(args.root or ".").resolve()
+    rows: dict[str, list[dict[str, Any]]] = {
+        key: [] for key in ("restore", "unchanged", "conflict", "unrecoverable", "refused")
+    }
+    writes: list[tuple[Path, str]] = []
+    store = run.metadata.get(KEY) if isinstance(run.metadata, dict) else None
+    for key, events in sorted(histories(run, root).items()):
+        shown = key[len(root.as_posix()) + 1 :] if key.startswith(root.as_posix() + "/") else key
+        try:
+            path = confined(root, key)
+            if (why := control_reason(root, path)) and not getattr(
+                args, "allow_control_dirs", False
+            ):
+                raise RewindError(f"{why} (use --allow-control-dirs)")
+        except RewindError as exc:
+            rows["refused"].append({"path": shown, "reason": str(exc), "mode": "skipped"})
+            continue
+        plan = plan_file(key, events, until, store)
+        how = {"mode": plan.mode, **({"fallback": plan.note} if plan.note else {})}
+        if plan.target is None and plan.reverse_on_disk is None:
+            how["mode"] = "skipped"
+            rows["unrecoverable"].append({"path": shown, "reason": plan.reason, **how})
+            continue
+        status, reason, content = _decide(plan, _read(path), args.force)
+        how["mode"] = "skipped" if status == "unrecoverable" else how["mode"]
+        rows[status].append({"path": shown, "reason": reason, **how})
+        if content is not None:
+            writes.append((path, content))
+    blocked = bool(rows["conflict"])
+    applied = bool(args.apply) and not blocked
+    if applied:
+        _refuse_held(root, run, name)
+        try:
+            for path, content in writes:
+                write_confined(root, path, content.encode("utf-8"))
+        except (RewindError, OSError) as exc:
+            _fail(f"Stopped writing: {exc}")
+    payload = {
+        "run": run.id,
+        "step": step_id or None,
+        "step_index": until,
+        "root": root.as_posix(),
+        "dry_run": not args.apply,
+        "applied": applied,
+        **{status: entries for status, entries in rows.items()},
+    }
+    emit_or_print(args, "rewind", payload, lambda: _human(payload, args.apply, blocked))
+    if args.apply and blocked:
+        raise SystemExit(1)
+
+
+def _human(payload: dict[str, Any], apply: bool, blocked: bool) -> None:
+    verb = "Restored" if payload["applied"] else "Would restore"
+    labels = {
+        "restore": verb,
+        "conflict": "Changed since the run (use --force)",
+        "unrecoverable": "Cannot recover from the run",
+        "refused": "Refused",
+    }
+    for status, label in labels.items():
+        for row in payload[status]:
+            extra = f"  ({row['reason']})" if row["reason"] else ""
+            extra += f"  [{row['mode']}" + (f": {row['fallback']}]" if "fallback" in row else "]")
+            console.print(f"{label}: {_terminal(row['path'])}{_terminal(extra)}")
+    if not any(payload[status] for status in labels):
+        console.print("Nothing to rewind.")
+    if apply and blocked:
+        console.print("[red]Nothing written: files changed since the run.[/]")
+    elif not apply and payload["restore"]:
+        console.print("Dry run; pass --apply to write.")
+
+
+COMMANDS = {"rewind": cmd_rewind}
+
+__all__ = ["COMMANDS", "add_rewind_parser", "cmd_rewind"]

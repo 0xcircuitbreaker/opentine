@@ -27,9 +27,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import opentine.cli as cli
 from opentine import _organism, _organism_gate, _oversight_policy, _oversight_queue, _schemas
 from opentine import _weight_custody as wc
-from opentine._cli_custody_weights import gate
 from opentine._signing_pins import key_fingerprint
 from opentine._weight_custody_review import REFUSAL, REFUSED_HOLD
+from opentine.commands.custody_weights import gate
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, holds_path, read_holds, release
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401

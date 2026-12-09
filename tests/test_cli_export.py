@@ -31,7 +31,7 @@ import httpx
 import pytest
 
 from opentine import Run, RunStatus, StepKind, cli
-from opentine._cli_export import TRACES_PATH
+from opentine.commands.export import TRACES_PATH
 from opentine.trace import _genai_semconv as semconv
 from opentine.trace._otel_values import attributes as decoded_attributes
 from opentine.trace.exporters import COST_ATTRIBUTE

@@ -644,7 +644,7 @@ def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, exp
     if argv[:2] == ("dataset", "withdraw"):  # 0.75: a pinned contributor annotated its run
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-        from opentine._cli_dataset_contrib import _resolve
+        from opentine.commands.dataset_contrib import _resolve
         from opentine.repo import Repo
         from tests.dataset_contrib_helpers import annotate, pin_contributor
 

@@ -20,8 +20,8 @@ NAME = "key-lifecycle"
 
 def sources(args: argparse.Namespace) -> tuple[dict, ...]:
     """Registry, trusted agents.toml and trust-policy lifecycle tables."""
-    from opentine import _cli_who_trust as who_trust
     from opentine._key_lifecycle import agent_lifecycle, check_table, load_registry
+    from opentine.commands import who_trust as who_trust
 
     try:
         _, _, agents = who_trust.scope_paths(args)
@@ -33,8 +33,8 @@ def sources(args: argparse.Namespace) -> tuple[dict, ...]:
 
 def signer(args: argparse.Namespace, path: Path) -> tuple[str | None, str | None]:
     """``(fingerprint, claimed signed_at)`` of the key the signature verdict rests on."""
-    from opentine._cli_verify_report import read_once, signature_block
     from opentine._signing_pins import used_key_fingerprint
+    from opentine.commands.verify_report import read_once, signature_block
     from opentine.signing import ed25519_public_from_file
 
     pubkey = getattr(args, "pubkey", None)
@@ -66,8 +66,8 @@ def lifecycle_check(
 
 def refuse_out_of_window(fpr: str | None, claimed: str | None, args: Any = None) -> str | None:
     """Plain verify: exit 4 on a lifecycle failure; returns a note for the OK line."""
-    from opentine._cli_errors import VERIFICATION_FAILED, fail
     from opentine._key_lifecycle import evaluate, lifecycle_for
+    from opentine.commands.errors import VERIFICATION_FAILED, fail
 
     try:
         window = lifecycle_for(fpr, *sources(args or argparse.Namespace()))

@@ -107,7 +107,7 @@ def repo_facts(repo_path: str | None, run_digest: str | None) -> dict[str, dict[
     if not repo_path:
         why = "no --repo: no retention policy, custody log or governance record was examined"
         return {name: _fact(False, why) for name in _REPO_FACTS}
-    from opentine._cli_du import _repo
+    from opentine.commands.du import _repo
 
     try:
         repo = _repo(repo_path)

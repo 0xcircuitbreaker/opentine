@@ -24,7 +24,7 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 
-from opentine._cli_text import plain_text
+from opentine.commands.text import plain_text
 from opentine.kernel import canonical_json
 from opentine.repository import _tlog, _tlog_note
 from opentine.repository._paths import internal_path

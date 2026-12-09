@@ -131,7 +131,7 @@ class _Issuer(BaseHTTPRequestHandler):
 
 
 def test_remote_login_device_flow_stores_the_token_owner_only(remote, monkeypatch, capsys):
-    import opentine._cli_remote_login as login
+    import opentine.commands.remote_login as login
 
     monkeypatch.setattr(login.time, "sleep", lambda _s: None)
     issuer = HTTPServer(("127.0.0.1", 0), _Issuer)
@@ -152,6 +152,6 @@ def test_remote_login_device_flow_stores_the_token_owner_only(remote, monkeypatc
 
 
 def test_login_strips_terminal_escapes_from_issuer_text():
-    from opentine._cli_remote_login import _printable
+    from opentine.commands.remote_login import _printable
 
     assert _printable("https://x/\x1b]52;c;evil\x07go") == "https://x/]52;c;evilgo"

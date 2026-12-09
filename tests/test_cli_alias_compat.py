@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, StepKind, cli
-from opentine._cli_registry import ALIASES, VISIBLE_COMMANDS
+from opentine.commands.registry import ALIASES, VISIBLE_COMMANDS
 from opentine.repository import Repo
 
 from .cli_compat_table import ROWS
@@ -86,4 +86,4 @@ def test_registry_names_only_real_verbs() -> None:
 
 
 def test_builtin_help_beats_a_porcelain_alias(v3) -> None:
-    assert _resolve(["help"])[0] == "opentine._cli_help:cmd_help"
+    assert _resolve(["help"])[0] == "opentine.commands.help:cmd_help"

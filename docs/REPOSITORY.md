@@ -219,7 +219,7 @@ keeps scanning; `--rebuild-index` then exits with that reason.
 `scripts/bench/search_index.py` measures a cold 3-term query over 100,000 runs.
 
 The JSON objects come from the same writer as `tine show --json` — literally the
-one function `opentine/_cli_json.py:serialize`, which every `--json` surface in
+one function `opentine/commands/json.py:serialize`, which every `--json` surface in
 the CLI calls: keys are
 sorted, every value passes `json_safe`, and each object carries `command`, which
 names the schema below. Within a major version fields are added, never renamed

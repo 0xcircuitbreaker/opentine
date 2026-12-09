@@ -7,8 +7,8 @@ import json
 
 import pytest
 
-import opentine._cli_replay as replay
 import opentine.cli as cli
+import opentine.commands.replay as replay
 from opentine import _agent_identity as identity
 from opentine._actions_manifest import sign
 from opentine._actions_verdict import save_manifest, verify

@@ -15,11 +15,11 @@ import pytest
 
 from opentine import Run, RunStatus, StepKind, cli
 from opentine._artifact_io import read_artifact_bytes, read_artifact_json
-from opentine._cli_parser import _build_parser
 from opentine._format_v4 import FORMAT_ENV
 from opentine._pyz_build import build_bytes
 from opentine._signing_v4 import verify_artifact_v4
 from opentine._tine_v5 import ARTIFACT_V5_KIND, to_v4
+from opentine.commands.parser import _build_parser
 from opentine.kernel import canonical_json
 from opentine.signing import generate_ed25519
 

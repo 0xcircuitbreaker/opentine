@@ -13,8 +13,6 @@ from collections.abc import Callable
 
 import httpx
 
-from opentine._cli_common import _terminal
-from opentine._cli_git import COMMANDS as GIT_COMMANDS
 from opentine._repo_cli_parser import add_repo_parsers
 from opentine._repo_cli_plumbing import (
     cmd_clone,
@@ -35,6 +33,8 @@ from opentine._repo_cli_porcelain import cmd_repo_fork, cmd_repo_resume
 from opentine._repo_cli_verify import cmd_repo_verify
 from opentine._repo_cli_write import cmd_attest, cmd_evaluate, cmd_promote
 from opentine._signing_keys import SignatureError
+from opentine.commands.common import _terminal
+from opentine.commands.git import COMMANDS as GIT_COMMANDS
 
 # Re-exported so ``opentine.repo_cli.clone`` stays the live seam that transport tests
 # monkeypatch; opentine._repo_cli_plumbing.cmd_clone reads it back off this module.

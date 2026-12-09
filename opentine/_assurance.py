@@ -137,8 +137,8 @@ def _timestamped(path: Path, integrity: Any, args: Any) -> tuple[bool, str]:
 
 def assess(path: str | Path, args: Any = None) -> dict[str, Any]:
     """The run's ``assurance`` object: claimed and verified tier, and why."""
-    from opentine._cli_verify_report import read_once
     from opentine._graph_serde import load_run_data
+    from opentine.commands.verify_report import read_once
     from opentine.core import Run
 
     args = args or argparse.Namespace()

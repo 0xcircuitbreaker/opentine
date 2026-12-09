@@ -1,7 +1,7 @@
 """0.45 acceptance: every ``--json`` output validates against its published schema.
 
 Loaded by ``conftest.py`` for the whole suite. Every document the CLI writes
-through :func:`opentine._cli_json.serialize` -- so every ``--json`` object any
+through :func:`opentine.commands.json.serialize` -- so every ``--json`` object any
 test drives -- is checked against the ``tine-cli-envelope-1`` envelope and,
 when one is published, its command's own schema. A mismatch fails the test
 that produced it, so a schema cannot drift from real output unnoticed.
@@ -17,7 +17,8 @@ import json
 
 import pytest
 
-from opentine import _cli_json, _schemas
+from opentine import _schemas
+from opentine.commands import json as _cli_json
 
 
 def _is_envelope(document: object) -> bool:

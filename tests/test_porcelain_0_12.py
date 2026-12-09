@@ -11,7 +11,7 @@ import pytest
 
 from opentine import Run, StepKind, _hooks, _tineignore, cli
 from opentine import _porcelain_config as porcelain
-from opentine._cli_git_sync import is_ancestor
+from opentine.commands.git_sync import is_ancestor
 from opentine.repository import Repo
 
 

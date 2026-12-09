@@ -1,6 +1,6 @@
 """Recording imported events as a run, with the importer's agent identity.
 
-Split from :mod:`opentine._cli_import`. A transcript import names the agent CLI
+Split from :mod:`opentine.commands.import_cmd`. A transcript import names the agent CLI
 that wrote it, so its run gets an ``opentine-agent/1`` record (harness from the
 format, the first model seen, a fresh instance nonce) instead of reading as a
 ``legacy:`` label. Like every identity record it is a claim: the agent wrote

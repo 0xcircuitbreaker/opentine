@@ -104,7 +104,7 @@ def label_judge(spec: str, labels: list[str], *, prompt: str | None = None,
     import asyncio
 
     from opentine import _eval_judge, _judge_provenance
-    from opentine._cli_common import _runs_dir
+    from opentine.commands.common import _runs_dir
     from opentine.graph import Run, RunStatus, StepKind
 
     allowed = check_labels(labels)

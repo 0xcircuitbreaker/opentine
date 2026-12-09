@@ -112,8 +112,8 @@ def build_kit(out: Path, sources: list[Path], opts: dict[str, Any]) -> dict[str,
     from opentine import _audit_kit_parts as parts
     from opentine._audit_kit_ae import write_ae
     from opentine._audit_kit_page import report_html, report_markdown
-    from opentine._cli_json import serialize
     from opentine._pyz_build import build
+    from opentine.commands.json import serialize
 
     out.mkdir(parents=True, exist_ok=True)
     checks: list[dict[str, str]] = list(opts.get("pre_checks", []))

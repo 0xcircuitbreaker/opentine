@@ -182,14 +182,14 @@ def save(table: dict[str, Any]) -> None:
 
 
 def _fail(message: str) -> NoReturn:
-    from opentine._cli_errors import fail
+    from opentine.commands.errors import fail
 
     fail(message, prefix="trust policy: ")
 
 
 def apply(args: argparse.Namespace) -> None:
     """Fill unset verify flags from ``--policy NAME`` or ``trust.default``."""
-    from opentine._cli_flags import given
+    from opentine.commands.flags import given
 
     name, off = getattr(args, "trust_policy", None), getattr(args, "no_policy", False)
     if name and off:
@@ -225,7 +225,7 @@ def apply(args: argparse.Namespace) -> None:
 
 def emit_for(args: argparse.Namespace):
     """``emit`` that adds ``"policy"`` only when one was used (pinned JSON stays)."""
-    from opentine._cli_json import emit
+    from opentine.commands.json import emit
 
     name = getattr(args, "policy_used", None)
     return lambda payload: emit({**payload, "policy": name} if name else payload)

@@ -17,10 +17,10 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from opentine import _redact_rules, _schemas, cli, redaction
-from opentine._cli_errors import NOT_FOUND, USAGE, VERIFICATION_FAILED
 from opentine._pyz import _redactr
 from opentine._pyz_build import build_bytes
 from opentine._redact_report import ReportError, check
+from opentine.commands.errors import NOT_FOUND, USAGE, VERIFICATION_FAILED
 from opentine.graph import Run, StepKind
 from opentine.policies import PolicySet
 from opentine.repository import Repo

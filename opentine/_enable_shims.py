@@ -22,7 +22,7 @@ import shlex
 from pathlib import Path
 from typing import Any
 
-from opentine._cli_hook_agents import Agent, _tine
+from opentine.commands.hook_agents import Agent, _tine
 
 SHIM_MARKER = "hook capture --agent"
 EVENTS = {

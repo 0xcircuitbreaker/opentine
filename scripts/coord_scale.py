@@ -62,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--token-file", metavar="PATH")
     args = parser.parse_args(argv)
 
-    from opentine._cli_task_remote import RemoteTasks
+    from opentine.commands.task_remote import RemoteTasks
     from opentine.coord import _scale
 
     with tempfile.TemporaryDirectory() as room:

@@ -24,13 +24,13 @@ import stat
 import sys
 from pathlib import Path
 
-from opentine._cli_text import plain_text
 from opentine._signing_keys import (
     SignatureError,
     ed25519_private_from_file,
     hmac_key_from_env,
     hmac_key_from_file,
 )
+from opentine.commands.text import plain_text
 
 #: Estimated strength under which an HMAC key is called guessable.
 STRONG_KEY_BITS = 128

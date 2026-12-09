@@ -1,7 +1,7 @@
 """Round 11 release-audit regressions: no `tine` flag may be silently dropped.
 
 Round 10 closed the silent-ignore class in ``tine run``/``fork``/``replay`` and
-built ``opentine._cli_flags`` for it.  It then *reported* two more instances it
+built ``opentine.commands.flags`` for it.  It then *reported* two more instances it
 was not allowed to touch, which this module closes together with every sibling
 found by a mechanical sweep of the parser against the handlers:
 
@@ -42,9 +42,9 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, RunStatus, StepKind, cli
-from opentine._cli_flags import FLAG_DEFAULTS, KEY_MATERIAL_FLAGS
-from opentine._cli_parser import _build_parser
 from opentine._format_v4 import write_format
+from opentine.commands.flags import FLAG_DEFAULTS, KEY_MATERIAL_FLAGS
+from opentine.commands.parser import _build_parser
 from opentine.signing import generate_ed25519
 
 ROOT = Path(__file__).resolve().parents[1]

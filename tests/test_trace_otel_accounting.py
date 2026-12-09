@@ -27,7 +27,7 @@ from decimal import Decimal
 import pytest
 
 from opentine import Repo, Run, StepKind
-from opentine._cli_json import serialize
+from opentine.commands.json import serialize
 from opentine.trace import otel_genai_events, to_otel_genai, to_otel_genai_document
 from opentine.trace.exporters import BILLING_ATTRIBUTE, COST_ATTRIBUTE
 from opentine.trace.importers import native_events

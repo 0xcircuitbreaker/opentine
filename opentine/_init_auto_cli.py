@@ -18,8 +18,8 @@ def add_init_parser(subparsers: argparse._SubParsersAction) -> None:
 
 
 def cmd_init_auto(args: argparse.Namespace, console: Any) -> None:
-    from opentine._cli_common import _terminal
     from opentine._init_auto import run
+    from opentine.commands.common import _terminal
 
     if args.bare:
         raise SystemExit("--auto sets up a working repository; drop --bare")

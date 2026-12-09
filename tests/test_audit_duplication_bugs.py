@@ -148,8 +148,8 @@ def test_harness_mode_refuses_before_it_starts_the_agent(workspace, capsys):
     # --harness checkpoints straight into --save, so the refusal has to land
     # before the agent runs: the command names a binary that does not exist and
     # still exits on the slot, never on a failed spawn.
-    from opentine._cli_execute import cmd_run
-    from opentine._cli_parser import _build_parser
+    from opentine.commands.execute import cmd_run
+    from opentine.commands.parser import _build_parser
 
     keep = workspace / "keep.tine"
     keep.write_text("IRREPLACEABLE", encoding="utf-8")
@@ -174,10 +174,10 @@ def test_every_run_mode_claims_its_save_slot_before_it_writes():
     checkpoints have already written the destination by then -- must claim the
     slot with ``_require_output_slot`` *before* the agent starts.
     """
-    execute = (ROOT / "opentine" / "_cli_execute.py").read_text(encoding="utf-8")
+    execute = (ROOT / "opentine" / "commands" / "execute.py").read_text(encoding="utf-8")
     calls = []
-    for name in ("_cli_execute.py", "_cli_run_model.py"):
-        tree = ast.parse((ROOT / "opentine" / name).read_text(encoding="utf-8"))
+    for name in ("execute.py", "run_model.py"):
+        tree = ast.parse((ROOT / "opentine" / "commands" / name).read_text(encoding="utf-8"))
         calls += [
             node
             for node in ast.walk(tree)
@@ -190,8 +190,8 @@ def test_every_run_mode_claims_its_save_slot_before_it_writes():
 
 
 def test_run_declares_force_with_the_default_the_refusal_table_expects():
-    from opentine._cli_flags import FLAG_DEFAULTS
-    from opentine._cli_parser import _build_parser
+    from opentine.commands.flags import FLAG_DEFAULTS
+    from opentine.commands.parser import _build_parser
 
     subs = next(
         action

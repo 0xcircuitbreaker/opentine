@@ -25,7 +25,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, utils
 
 from opentine import Run
-from opentine._cli_parser import _build_parser
+from opentine.commands.parser import _build_parser
 from opentine.graph import StepKind
 from opentine.remote import (
     FilesystemObjectStore,

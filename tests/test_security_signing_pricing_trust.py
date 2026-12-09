@@ -99,7 +99,7 @@ def test_an_old_signed_release_catalog_in_a_workspace_does_not_roll_prices_back(
 
 
 def test_the_cli_names_the_skipped_workspace_catalog(workspace, capsys, monkeypatch):
-    from opentine import _cli_guard
+    from opentine.commands import guard as _cli_guard
 
     monkeypatch.setattr(_cli_guard, "_warned", set())
     (workspace / ".tine").mkdir()
@@ -263,7 +263,9 @@ def test_a_copy_of_the_public_key_beside_its_pub_file_is_refused(workspace):
 
 
 def test_verify_reads_the_artifact_once_for_verdict_and_fingerprint(workspace, monkeypatch):
-    from opentine import _cli_security, _cli_verify_report, _graph_persistence
+    from opentine import _graph_persistence
+    from opentine.commands import security as _cli_security
+    from opentine.commands import verify_report as _cli_verify_report
 
     cli.main(["keygen", "--out", str(workspace / "ed")])
     from opentine.signing import ed25519_private_from_file

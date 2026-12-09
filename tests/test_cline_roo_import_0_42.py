@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _cli_import_sessions as sessions
 from opentine import cli
-from opentine._cli_import_read import detect_and_read
+from opentine.commands import import_sessions as sessions
+from opentine.commands.import_read import detect_and_read
 from opentine.core import Run
 from opentine.trace._transcript_cline import cline_events, usage_of
 

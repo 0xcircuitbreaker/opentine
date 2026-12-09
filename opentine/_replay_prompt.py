@@ -32,8 +32,8 @@ def recorded_prompt_signed(path: Path, run: Any) -> bool:
     The prompt and identity are re-read from the verified bytes and must equal
     the ones about to be sent.
     """
-    from opentine import _cli_who_trust as who_trust
     from opentine._graph_serde import load_run_data
+    from opentine.commands import who_trust as who_trust
     from opentine.core import Run
 
     record = run_identity(run) or {}
@@ -76,7 +76,7 @@ def _signature_blocks(data: Any) -> list[Any]:
 
 def replay_task(args: argparse.Namespace, run: Any, path: Path) -> str:
     """The prompt to send, or exit 1 when the recorded one is not trusted."""
-    from opentine._cli_common import console
+    from opentine.commands.common import console
 
     task = args.prompt or run.user_prompt
     if not task:

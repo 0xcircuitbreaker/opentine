@@ -31,7 +31,7 @@ from pathlib import Path
 import pytest
 
 from opentine import cli
-from opentine._cli_parser import _build_parser
+from opentine.commands.parser import _build_parser
 from opentine.mcp_repository import register_repository_tools
 from opentine.repo_cli import REPO_COMMANDS
 from opentine.repository import Repo

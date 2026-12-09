@@ -74,7 +74,7 @@ def test_policy_json_refuses_deep_nesting_in_a_small_stack(size):
 def test_keyless_bundle_reader_refuses_deep_nesting_in_a_small_stack(tmp_path, size):
     import inspect
 
-    from opentine import _cli_keyless
+    from opentine.commands import keyless as _cli_keyless
 
     assert "shallow_loads(Path(args.bundle)" in inspect.getsource(_cli_keyless._verify)
     deep = ("[" * 100_000 + "]" * 100_000).encode()

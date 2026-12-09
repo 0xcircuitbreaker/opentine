@@ -21,7 +21,7 @@ These come from `docs/audit-roadmap:docs/ROADMAP.md`.
 | F3 | Fleet members with `count>1` share one cwd and one identity | `fleet/_runner.py:91` | Per-member worktree and derived `agt_` key | 0.43 |
 | F4 | A SIGKILLed `fleet up` leaves members "running" forever | `parallel/_state.py` | Supervisor heartbeat and orphan report | 0.43 |
 | F5 | No live coordination | new | Leases, subscriptions, webhooks | 0.43 / 0.44 |
-| A1 | Errors go to stdout as Rich text even with `--json` (about 92 sites, 16 `_fail` copies) | `_cli_common.py:44` | One shared `fail()` that writes to stderr | 0.36 |
+| A1 | Errors go to stdout as Rich text even with `--json` (about 92 sites, 16 `_fail` copies) | `commands/common.py:44` | One shared `fail()` that writes to stderr | 0.36 |
 | A2 | Every failure exits with code 1 | — | Exit codes 3 (not found), 4 (verify failed), 5 (budget exhausted), 6 (trust required) | 0.36 |
 | A3 | Only 31 of 69 modules support `--json` | — | `--json` on every *subcommand* (counted from the registry, not by module) | 0.36 |
 | A4 | MCP has 14 tools against about 90 commands | `mcp_server.py:213-230` | Generate tools from the registry, **read-only unless they are annotated as writes** | 0.36 |
@@ -193,7 +193,7 @@ All three can be true, because they measured different corpora. **0.40 runs a ba
 | ID | Finding (evidence) | Release |
 |---|---|---|
 | X8 | OTLP receiver: DNS rebinding, crash on a scalar body, unbounded resources (`_otlp_http.py`) | 0.35 |
-| X12 | Replay sends an untrusted recorded prompt to a live agent (`_cli_replay.py:50-63`) | 0.35 |
+| X12 | Replay sends an untrusted recorded prompt to a live agent (`commands/replay.py:50-63`) | 0.35 |
 | X13 | 1000:1 ratio cliff (`_codec.py:135-141`) | 0.35 (reader), 0.37 (writer, peer ≥0.35) |
 | X15 | Remote: no quota; OIDC not wired; 16-byte tokens; 500s leak exception class | 0.36 (OIDC, tokens, 500s), 0.44 (quota) |
 | X17 | New compression modes need decoder window caps, delta chain limits and length padding | 0.37, 0.40 |
@@ -225,7 +225,7 @@ All three can be true, because they measured different corpora. **0.40 runs a ba
 
 | Gap | Evidence | Release |
 |---|---|---|
-| `tine stats` reads only the legacy `.tine_runs` index; v3 repos are wrong. This is a **correctness** bug. | `_cli_render.py`, `_cli_export.py` reference `.tine_runs` | 0.36 |
+| `tine stats` reads only the legacy `.tine_runs` index; v3 repos are wrong. This is a **correctness** bug. | `commands/render.py`, `commands/export.py` reference `.tine_runs` | 0.36 |
 | fsck performance budget (target ≤2.5 ms per event) | none | 0.37 |
 | `has()` should ask the pack index first | `_paths.py:55` | 0.37 |
 | Hold-aware deletion | `RetentionHook` interface only (`remote/interfaces.py:85`) | 0.35 (minimal), 0.39 (policy) |

@@ -16,7 +16,7 @@ The report counts what the acceptance criterion asks for:
   accepted (0 is required).
 
 *make_tasks* returns an object with the :mod:`opentine.coord._tasks` call shape
-(:class:`opentine._cli_task_remote.RemoteTasks`, or a local adapter); it is
+(:class:`opentine.commands.task_remote.RemoteTasks`, or a local adapter); it is
 called once per thread so each worker has its own connection.
 """
 

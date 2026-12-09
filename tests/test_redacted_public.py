@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 
 from opentine import _bundle, _redacted_copy, _redacted_derive, _schemas, _tombstone, cli
-from opentine._cli_errors import VERIFICATION_FAILED
 from opentine._pyz import _records
 from opentine._pyz_build import build_bytes
 from opentine._signed_record import RecordError
+from opentine.commands.errors import VERIFICATION_FAILED
 from opentine.graph import Run, StepKind
 from opentine.policies import PolicySet
 from opentine.redaction import redact_blob

@@ -344,7 +344,7 @@ def test_a_script_and_model_together_are_refused(monkeypatch, tmp_path, capsys):
 
 
 def test_a_harness_and_model_together_are_refused(monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr("opentine._cli_execute.OpentineHarness", _StubHarness)
+    monkeypatch.setattr("opentine.commands.execute.OpentineHarness", _StubHarness)
     _mock_the_model_call(monkeypatch, "anthropic")
 
     with pytest.raises(SystemExit) as exc:
@@ -416,7 +416,7 @@ def test_script_mode_still_writes_its_run(monkeypatch, tmp_path):
 
 
 def test_harness_mode_still_writes_its_run(monkeypatch, tmp_path):
-    monkeypatch.setattr("opentine._cli_execute.OpentineHarness", _StubHarness)
+    monkeypatch.setattr("opentine.commands.execute.OpentineHarness", _StubHarness)
 
     _invoke(
         monkeypatch,

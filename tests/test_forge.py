@@ -19,9 +19,9 @@ import httpx
 import pytest
 
 from opentine import _bundle, _forge_check, _forge_post, _schemas, cli
-from opentine._cli_errors import VERIFICATION_FAILED
 from opentine._pyz import _forgecheck as pyz
 from opentine._signed_record import RecordError
+from opentine.commands.errors import VERIFICATION_FAILED
 from opentine.repository import Repo
 from tests.conformance import tagged
 

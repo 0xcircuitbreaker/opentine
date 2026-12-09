@@ -79,8 +79,8 @@ def replay_attestation(
 
 
 def _attest_now(run_file: Path, key: Any) -> bytes:
-    from opentine._cli_verify_replay import _cache_verdict
     from opentine._intoto_replay import build_statement
+    from opentine.commands.verify_replay import _cache_verdict
     from opentine.core import Run
     from opentine.intoto import sign_statement
 

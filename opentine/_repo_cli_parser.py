@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import argparse
 
-from opentine._cli_push_preview import add_push_parser
-from opentine._cli_search_index import add_index_arguments
 from opentine._init_auto_cli import add_init_parser
 from opentine._repo_cli_keys import add_key_args
+from opentine.commands.push_preview import add_push_parser
+from opentine.commands.search_index import add_index_arguments
 
 
 def add_repo_parsers(subparsers: argparse._SubParsersAction) -> None:
-    from opentine._cli_git import add_git_parsers
+    from opentine.commands.git import add_git_parsers
 
     add_git_parsers(subparsers)
     add_init_parser(subparsers)  # 0.56: with --auto
@@ -122,7 +122,7 @@ def add_repo_parsers(subparsers: argparse._SubParsersAction) -> None:
 
 
 def _add_write_parsers(subparsers: argparse._SubParsersAction) -> None:
-    from opentine._cli_promote import add_signed_promote_args
+    from opentine.commands.promote import add_signed_promote_args
 
     """The three mutating verbs plus ``repo-verify``, the reader of what they sign.
 

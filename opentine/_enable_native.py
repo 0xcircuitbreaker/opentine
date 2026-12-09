@@ -27,8 +27,8 @@ import shlex
 from pathlib import Path
 from typing import Any
 
-from opentine._cli_hook_agents import _tine
 from opentine._enable_shims import SHIM_MARKER
+from opentine.commands.hook_agents import _tine
 
 TIMEOUT = 30
 OWN_KEY = "opentine-capture"

@@ -18,9 +18,9 @@ from pathlib import Path
 import pytest
 
 from opentine import Repo, cli
-from opentine._cli_import_read import detect_and_read
 from opentine._pricing_pass import price_events
 from opentine.billing import Usage, bill
+from opentine.commands.import_read import detect_and_read
 from opentine.integrations._lc_payloads import token_usage
 from opentine.trace import otel_genai_events
 from opentine.trace._import_detect import detect_format
@@ -1023,7 +1023,7 @@ def test_a_symlinked_subagents_folder_is_not_followed(tmp_path):
 
 
 def test_session_listing_counts_subagent_transcripts(tmp_path, monkeypatch):
-    from opentine._cli_import_sessions import sessions
+    from opentine.commands.import_sessions import sessions
 
     home = tmp_path / "claude"
     project = home / "projects" / "-work"

@@ -48,7 +48,7 @@ def _current_input(repo: Any, root: Path, run: str, doc: dict[str, Any] | None,
                    params: list[str], assembly: dict[str, Any]) -> str:  # fmt: skip
     """The digest of the input ``tine policy check`` assembles for *run* now."""
     from opentine import _policy, _policy_input
-    from opentine._cli_policy import _params
+    from opentine.commands.policy import _params
 
     document = _policy_input.build(repo, root, run, eval_dirs=list(assembly["evals"]),
                                    holdouts=list(assembly["holdouts"]),

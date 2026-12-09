@@ -9,8 +9,8 @@ import httpx
 import pytest
 
 from opentine import _bundle, _tombstone, cli
-from opentine._cli_errors import NOT_FOUND, VERIFICATION_FAILED
 from opentine._signed_record import RecordError
+from opentine.commands.errors import NOT_FOUND, VERIFICATION_FAILED
 from opentine.graph import Run, StepKind
 from opentine.policies import PolicySet
 from opentine.repository import Repo, _tombstones

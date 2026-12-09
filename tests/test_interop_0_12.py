@@ -26,8 +26,8 @@ import pytest
 from opentine._atif import atif_events
 from opentine._atif_export import to_atif
 from opentine._atif_parse import model_provider
-from opentine._cli_hook_agents import AGENTS, MARKER, read_config, with_ours, without_ours
-from opentine._cli_import_read import detect_and_read
+from opentine.commands.hook_agents import AGENTS, MARKER, read_config, with_ours, without_ours
+from opentine.commands.import_read import detect_and_read
 from opentine.trace._transcript_opencode import opencode_events
 
 
@@ -265,7 +265,7 @@ def test_opencode_symlinked_database_is_refused(tmp_path):
 
 
 def test_opencode_sessions_are_listed_from_the_default_location(tmp_path, monkeypatch):
-    from opentine._cli_import_sessions import resolve
+    from opentine.commands.import_sessions import resolve
 
     (tmp_path / "opencode").mkdir()
     _opencode(tmp_path / "opencode")
@@ -296,7 +296,7 @@ def _homes(tmp_path, monkeypatch):
 
 
 def test_hook_install_keeps_other_hooks_is_idempotent_and_uninstalls(tmp_path, monkeypatch):
-    from opentine._cli_hook import cmd_hook
+    from opentine.commands.hook import cmd_hook
 
     _homes(tmp_path, monkeypatch)
     settings = tmp_path / "claude" / "settings.json"
@@ -322,7 +322,7 @@ def test_hook_install_keeps_other_hooks_is_idempotent_and_uninstalls(tmp_path, m
 
 
 def test_hook_dry_run_writes_nothing_and_bad_config_is_refused(tmp_path, monkeypatch):
-    from opentine._cli_hook import cmd_hook
+    from opentine.commands.hook import cmd_hook
 
     _homes(tmp_path, monkeypatch)
     cmd_hook(_hook_args(tmp_path, "install", dry_run=True))
@@ -336,7 +336,7 @@ def test_hook_dry_run_writes_nothing_and_bad_config_is_refused(tmp_path, monkeyp
 
 
 def test_hook_refuses_a_symlinked_config_and_a_missing_repo(tmp_path, monkeypatch):
-    from opentine._cli_hook import cmd_hook
+    from opentine.commands.hook import cmd_hook
 
     target = tmp_path / "dotfiles.json"
     target.write_text("{}")

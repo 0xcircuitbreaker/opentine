@@ -1,7 +1,7 @@
 """Implementation of the explicit ``tine pricing`` lifecycle commands.
 
 Every subcommand takes ``--json`` and emits the object documented in
-:mod:`opentine._cli_json_pricing`; the rich rendering below stays the default.
+:mod:`opentine.commands.json_pricing`; the rich rendering below stays the default.
 """
 
 from __future__ import annotations
@@ -14,10 +14,10 @@ import httpx
 from rich.console import Console
 from rich.table import Table
 
-from opentine._cli_common import _terminal
-from opentine._cli_json_pricing import emit_check, emit_list, emit_show, emit_update
 from opentine.billing import BUNDLED_CATALOG, PricingCatalog, install_catalog, load_catalogs
 from opentine.billing.catalog import MAX_CATALOG_BYTES, CatalogError, user_catalog_path
+from opentine.commands.common import _terminal
+from opentine.commands.json_pricing import emit_check, emit_list, emit_show, emit_update
 
 
 def add_pricing_parser(subparsers: argparse._SubParsersAction) -> None:

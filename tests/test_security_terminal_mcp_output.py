@@ -167,8 +167,8 @@ def test_migrate_preview_escapes_the_artifacts_digest(tmp_path, monkeypatch, cap
 
 
 def test_run_tree_and_step_labels_keep_emoji_shortcodes_literal(tmp_path, capsys):
-    from opentine._cli_common import _step_label
-    from opentine._cli_render import _print_run_tree
+    from opentine.commands.common import _step_label
+    from opentine.commands.render import _print_run_tree
 
     run = Run(run_id="emoji")
     run.model_info = "gpt :white_check_mark: :lock:"

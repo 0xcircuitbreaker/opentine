@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from opentine import _weight_custody as wc
 from opentine import _weight_custody_check as wcc
-from opentine._cli_custody_weights import gate
+from opentine.commands.custody_weights import gate
 from opentine.repository import Repo
 from opentine.repository._holds import edit_holds, holds_path
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401

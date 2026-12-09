@@ -197,7 +197,7 @@ def _args(root, **extra):
 
 
 def test_enable_dry_run_shows_the_edit_and_writes_nothing(tmp_path, monkeypatch, capsys):
-    from opentine._cli_enable import cmd_enable
+    from opentine.commands.enable import cmd_enable
 
     root = _repo(tmp_path, monkeypatch, capture=False)
     claude, codex, _ = _homes(tmp_path, monkeypatch)
@@ -209,8 +209,8 @@ def test_enable_dry_run_shows_the_edit_and_writes_nothing(tmp_path, monkeypatch,
 
 
 def test_enable_installs_thin_shims_and_disable_restores_bytes(tmp_path, monkeypatch):
-    from opentine._cli_enable import cmd_disable, cmd_enable
     from opentine._hook_protocol import enabled
+    from opentine.commands.enable import cmd_disable, cmd_enable
     from opentine.repo import Repo
 
     root = _repo(tmp_path, monkeypatch, capture=False)
@@ -233,7 +233,7 @@ def test_enable_installs_thin_shims_and_disable_restores_bytes(tmp_path, monkeyp
 
 
 def test_disable_after_a_user_edit_removes_only_the_shims(tmp_path, monkeypatch):
-    from opentine._cli_enable import cmd_disable, cmd_enable
+    from opentine.commands.enable import cmd_disable, cmd_enable
 
     root = _repo(tmp_path, monkeypatch, capture=False)
     claude, _, _ = _homes(tmp_path, monkeypatch)

@@ -136,7 +136,7 @@ def test_another_writer_cannot_use_a_holders_fencing_token(remote):
 
 
 def test_the_scaled_claim_test_loses_and_duplicates_nothing(remote):
-    from opentine._cli_task_remote import RemoteTasks
+    from opentine.commands.task_remote import RemoteTasks
     from opentine.coord import _scale
 
     _service, http = remote

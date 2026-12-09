@@ -7,7 +7,9 @@ import warnings
 
 import pytest
 
-from opentine import _cli_deprecated, _cli_groups, _cli_registry
+from opentine.commands import deprecated as _cli_deprecated
+from opentine.commands import groups as _cli_groups
+from opentine.commands import registry as _cli_registry
 
 
 @pytest.mark.parametrize("call", [

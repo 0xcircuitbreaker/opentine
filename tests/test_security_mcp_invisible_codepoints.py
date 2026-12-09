@@ -14,8 +14,8 @@ import sys
 import unicodedata
 
 from opentine import Run
-from opentine._cli_text import plain_text
 from opentine._mcp_safety import hidden_name, visible
+from opentine.commands.text import plain_text
 from opentine.graph import StepKind
 from tests.test_security_terminal_mcp_output import _FakeServer, _v3
 

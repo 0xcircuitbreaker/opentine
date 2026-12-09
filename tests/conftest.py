@@ -61,7 +61,7 @@ def pytest_configure(config):
     # CLI output can pass locally and fail on CI (e.g. "Pass --force" split across
     # a wrap). Force one width everywhere so rendering is deterministic.
     os.environ["COLUMNS"] = "200"
-    from opentine import _cli_common
+    from opentine.commands import common as _cli_common
 
     _cli_common.console._width = 200
     # The console may have been built before the pins above (see module top);

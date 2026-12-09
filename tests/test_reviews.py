@@ -19,10 +19,10 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from opentine import _eval_verdict, _review, _schemas, cli
-from opentine._cli_errors import VERIFICATION_FAILED
 from opentine._pyz import _review as pyz
 from opentine._pyz import _reviewfile as pyz_file
 from opentine._pyz_build import build_bytes
+from opentine.commands.errors import VERIFICATION_FAILED
 from opentine.repository import Repo
 from opentine.repository import _review_store as store
 from tests.conformance import tagged

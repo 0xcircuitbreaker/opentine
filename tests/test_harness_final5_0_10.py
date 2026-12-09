@@ -16,7 +16,7 @@ import random
 
 import pytest
 
-from opentine._cli_common import HARNESS_FACTORIES
+from opentine.commands.common import HARNESS_FACTORIES
 from opentine.harnesses import ClaudeCodeHarness, GenericHarness, OpentineHarness
 from opentine.harnesses._dialect_base import count, money
 from opentine.harnesses._key_mask import PLACEHOLDER, KeyLines, buffered

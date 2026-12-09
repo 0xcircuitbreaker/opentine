@@ -8,7 +8,7 @@ entry point ``opentine.cli.main(argv)``:
   events with ``Recorder.import_events``, and persist the result as a portable
   v2 artifact and/or into a v3 repository.
 * ``--json`` must emit one parseable object with the fields documented in
-  ``opentine._cli_json`` while leaving the default human rendering untouched.
+  ``opentine.commands.json`` while leaving the default human rendering untouched.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from opentine import Repo, Run, RunStatus, StepKind, cli
-from opentine._cli_import import read_events
+from opentine.commands.import_cmd import read_events
 from opentine.trace import framework_events, otel_genai_events, to_otel_genai_document
 
 #: Pins the deprecated v2 writer (tests/conftest.py legacy_v2_writer).

@@ -1,7 +1,7 @@
 """Stable machine-readable JSON for the v3 repository verbs.
 
 Every function here builds a plain dict and hands it to the one writer,
-``opentine._cli_json.emit``. That is deliberate: ``emit`` applies ``json_safe``,
+``opentine.commands.json.emit``. That is deliberate: ``emit`` applies ``json_safe``,
 sorts keys, and is the reason each object carries a ``command`` naming its
 schema. Re-implementing any of that here would let the v3 surface drift away
 from the .tine surface one field at a time. The same rules therefore hold:
@@ -119,9 +119,9 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from opentine._cli_json import emit
-from opentine._cli_json_rows import _step
 from opentine._repo_cli_render import entry_kind
+from opentine.commands.json import emit
+from opentine.commands.json_rows import _step
 
 
 def _entries(entries: list[Any]) -> list[dict[str, Any]]:

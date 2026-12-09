@@ -17,16 +17,16 @@ import httpx
 import pytest
 from rich.console import Console
 
-import opentine._cli_render as render
 import opentine._graph_serde as graph_serde
+import opentine.commands.render as render
 from opentine import Run, RunStatus, StepKind, cli
-from opentine import _cli_common as common
-from opentine import _cli_replay as replay
 from opentine import mcp_server as legacy_mcp
 from opentine._artifact_io import artifact_integrity, read_artifact_json
-from opentine._cli_text import announce_recorded_task
 from opentine._graph_types import Graph, Step
 from opentine._repo_cli_plumbing import _token
+from opentine.commands import common as common
+from opentine.commands import replay as replay
+from opentine.commands.text import announce_recorded_task
 from opentine.mcp_repository import register_repository_tools
 from opentine.repository import Repo
 from opentine.repository._http import require_secure_remote
@@ -384,7 +384,7 @@ def test_json_payloads_are_unchanged_by_the_hardening():
 
 @pytest.mark.parametrize("verb", ["fetch", "push", "clone"])
 def test_remote_verbs_parse_a_token_file(verb, tmp_path):
-    from opentine._cli_parser import _build_parser
+    from opentine.commands.parser import _build_parser
 
     extra = [str(tmp_path / "dest")] if verb == "clone" else []
     args = _build_parser().parse_args(

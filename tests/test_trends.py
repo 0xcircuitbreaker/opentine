@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from opentine import _schemas, cli
-from opentine._cli_trends import export_bytes
 from opentine._trends import compute
+from opentine.commands.trends import export_bytes
 from opentine.kernel import canonical_json
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401 - autouse fixture
 from tests.promote_helpers import AT, RUN_C, key

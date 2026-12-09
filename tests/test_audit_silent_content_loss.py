@@ -27,8 +27,8 @@ from pathlib import Path
 import pytest
 
 from opentine import Repo, Run, StepKind, cli
-from opentine._cli_json import serialize
 from opentine._graph_analysis import retained_closure
+from opentine.commands.json import serialize
 from opentine.kernel import MAX_JSON_DEPTH
 from opentine.trace import Recorder, TraceEvent, otel_genai_events, to_otel_genai_document
 from opentine.trace import _genai_semconv as semconv

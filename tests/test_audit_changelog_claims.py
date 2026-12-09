@@ -21,7 +21,7 @@ import argparse
 import re
 from pathlib import Path
 
-from opentine._cli_parser import _build_parser
+from opentine.commands.parser import _build_parser
 from opentine.models._chat import ChatCompletions
 
 CHANGELOG = Path(__file__).resolve().parent.parent / "CHANGELOG.md"

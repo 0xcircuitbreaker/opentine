@@ -44,11 +44,11 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from opentine._cli_common import _terminal
-from opentine._cli_json import emit
 from opentine._repo_cli_claim import parse_claim, parse_scores
 from opentine._repo_cli_keys import signing_key
 from opentine._repo_cli_render import _short_oid
+from opentine.commands.common import _terminal
+from opentine.commands.json import emit
 from opentine.kernel import KernelError, parse_oid
 from opentine.repo import Repo
 from opentine.repository.ops import resolve_target
@@ -198,9 +198,9 @@ def _cas_refusal(repo: Repo, ref: str, expected_old: str | None) -> ValueError:
 
 
 def cmd_promote(args: argparse.Namespace, console) -> None:
-    # 0.58: the signed promotion gate (opentine._cli_promote)
+    # 0.58: the signed promotion gate (opentine.commands.promote)
     if args.baseline or getattr(args, "sign_policy", False):
-        from opentine._cli_promote import cmd_signed_promote
+        from opentine.commands.promote import cmd_signed_promote
 
         return cmd_signed_promote(args)
     if not args.name:

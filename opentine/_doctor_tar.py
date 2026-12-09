@@ -32,7 +32,7 @@ def wanted(path: str) -> bool:
 
 def _agents() -> list[dict[str, Any]]:
     from opentine import _agent_detect
-    from opentine._cli_enable import ENABLE_AGENTS, _config
+    from opentine.commands.enable import ENABLE_AGENTS, _config
 
     rows = []
     for name, binary, folder, capture in _agent_detect.agents():
@@ -48,8 +48,8 @@ def _agents() -> list[dict[str, Any]]:
 
 
 def _hook_files() -> dict[str, Any]:
-    from opentine._cli_enable import ENABLE_AGENTS, _config
-    from opentine._cli_hook_agents import read_config
+    from opentine.commands.enable import ENABLE_AGENTS, _config
+    from opentine.commands.hook_agents import read_config
 
     out: dict[str, Any] = {}
     for name in ENABLE_AGENTS:

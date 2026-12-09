@@ -15,7 +15,7 @@ import argparse
 from typing import Any
 
 from opentine._assurance import TIERS, assess, line, rank
-from opentine._cli_errors import NOT_FOUND, TRUST_REQUIRED, VERIFICATION_FAILED, fail
+from opentine.commands.errors import NOT_FOUND, TRUST_REQUIRED, VERIFICATION_FAILED, fail
 
 
 def add_proxy_parser(sub: Any) -> None:
@@ -34,10 +34,10 @@ def add_proxy_parser(sub: Any) -> None:
 
 def cmd_proxy(args: argparse.Namespace) -> None:
     from opentine import _assurance
-    from opentine._cli_common import _terminal, console
-    from opentine._cli_json import emit
     from opentine._key_store import PassphraseUnavailable
     from opentine._proxy_key import migrate
+    from opentine.commands.common import _terminal, console
+    from opentine.commands.json import emit
     from opentine.signing import SignatureError
 
     verb = getattr(args, "proxy_command", None)
@@ -93,7 +93,7 @@ def assurance_for(args: argparse.Namespace, path: Any, *, show: bool = False) ->
     except (OSError, SignatureError, ValueError) as exc:
         fail(f"cannot assess assurance: {exc}", 1)
     if show:
-        from opentine._cli_common import console
+        from opentine.commands.common import console
 
         console.print(line(found))
     return found
@@ -117,7 +117,7 @@ def enforce_floor(args: argparse.Namespace, assurance: dict[str, Any]) -> None:
     else:
         return
     if getattr(args, "json", False):  # the report already went to stdout
-        from opentine._cli_errors import report, set_json_mode
+        from opentine.commands.errors import report, set_json_mode
 
         previous = set_json_mode(False)  # one JSON object on stdout, the reason on stderr
         report(message, VERIFICATION_FAILED)
@@ -128,7 +128,7 @@ def enforce_floor(args: argparse.Namespace, assurance: dict[str, Any]) -> None:
 
 def cmd_compare_capture(args: argparse.Namespace) -> None:
     from opentine import _capture_diverge
-    from opentine._cli_common import _find_run, console
+    from opentine.commands.common import _find_run, console
 
     paths = [_find_run(args.run_id), _find_run(args.compare_capture)]
     for given, found in zip((args.run_id, args.compare_capture), paths, strict=True):
@@ -139,7 +139,7 @@ def cmd_compare_capture(args: argparse.Namespace) -> None:
     except (OSError, RecursionError, ValueError) as exc:
         fail(f"cannot compare captures: {exc}", 1)
     if getattr(args, "json", False):
-        from opentine._cli_json import emit
+        from opentine.commands.json import emit
 
         emit(result)
     else:

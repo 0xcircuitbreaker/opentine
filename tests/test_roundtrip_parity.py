@@ -28,8 +28,8 @@ from decimal import Decimal
 import pytest
 
 from opentine import Repo, Run, StepKind
-from opentine._cli_json import serialize
 from opentine._graph_analysis import retained_closure
+from opentine.commands.json import serialize
 from opentine.trace import _genai_semconv as semconv
 from opentine.trace import otel_genai_events, to_otel_genai, to_otel_genai_document
 from opentine.trace.recorder import Recorder

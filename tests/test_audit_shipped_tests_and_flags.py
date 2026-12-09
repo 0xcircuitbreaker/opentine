@@ -31,8 +31,8 @@ import pytest
 
 import tests.test_audit_inventory_crlf as inventory
 from opentine import Run, RunStatus, StepKind, cli
-from opentine._cli_flags import FLAG_DEFAULTS
-from opentine._cli_parser import _build_parser
+from opentine.commands.flags import FLAG_DEFAULTS
+from opentine.commands.parser import _build_parser
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (
@@ -201,7 +201,7 @@ def test_harness_run_refuses_a_checkpoint_throttle_with_no_destination(
     monkeypatch, tmp_path, capsys, extra
 ):
     """`Autosaver.enabled` is False without a path, so the throttle alone saves nothing."""
-    monkeypatch.setattr("opentine._cli_execute.OpentineHarness", _StubHarness)
+    monkeypatch.setattr("opentine.commands.execute.OpentineHarness", _StubHarness)
 
     with pytest.raises(SystemExit) as exc:
         _invoke(
@@ -226,7 +226,7 @@ def test_harness_run_refuses_a_checkpoint_throttle_with_no_destination(
 
 
 def test_harness_run_still_honours_a_throttle_that_has_a_destination(monkeypatch, tmp_path):
-    monkeypatch.setattr("opentine._cli_execute.OpentineHarness", _StubHarness)
+    monkeypatch.setattr("opentine.commands.execute.OpentineHarness", _StubHarness)
     _invoke(
         monkeypatch,
         tmp_path,
@@ -360,7 +360,7 @@ def test_flag_default_table_matches_the_parser_for_every_subcommand():
 def _source_lines() -> str:
     keep = []
     for path in sorted((ROOT / "opentine").rglob("*.py")) + sorted((ROOT / "scripts").glob("*.py")):
-        if "__pycache__" in path.parts or path.name == "_cli_parser.py":
+        if "__pycache__" in path.parts or path == ROOT / "opentine" / "commands" / "parser.py":
             continue
         for line in path.read_text(encoding="utf-8").splitlines():
             stripped = line.strip()

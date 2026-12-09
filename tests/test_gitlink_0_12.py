@@ -239,8 +239,8 @@ def test_inserted_lines_reads_patches_for_the_target_file_only():
 def test_hooks_run_python_isolated():
     # Audit 0.12 #1: git and agent hooks run inside project directories, where a
     # cloned repo could ship its own `opentine/` package.
-    from opentine._cli_hook_agents import AGENTS, _tine, command
     from opentine._git_link_hook import _script
+    from opentine.commands.hook_agents import AGENTS, _tine, command
 
     assert " -I -m opentine.cli" in _script()
     argv = _tine()
@@ -365,7 +365,7 @@ def test_tineignore_applies_when_capturing_from_a_subdirectory(repo):
 def test_every_help_page_prints_on_a_windows_cp1252_console():
     import argparse
 
-    from opentine._cli_parser import _build_parser
+    from opentine.commands.parser import _build_parser
 
     def walk(parser, path):
         parser.format_help().encode("cp1252")  # raises on e.g. U+2192

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from opentine._cli_verify_replay import cache_replay
 from opentine._mixed_check import check
 from opentine._mixed_match import Pool, Unmatched, normalise, parse_serve, request_key
 from opentine._mixed_replay import SERVED, MixedReplayError, run_mixed
+from opentine.commands.verify_replay import cache_replay
 from opentine.core import Run, RunStatus, StepKind
 from tests.mixed_replay_helpers import FIXED, UNFIXED, incident, rebuild, write_code
 

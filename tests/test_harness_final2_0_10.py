@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from opentine._cli_common import HARNESS_FACTORIES
+from opentine.commands.common import HARNESS_FACTORIES
 from opentine.harnesses import ClaudeCodeHarness, GenericHarness, OpentineHarness
 from opentine.harnesses._key_mask import PLACEHOLDER, KeyLines
 from tests.test_harness_core_0_10 import KEY_BODY, _printer, _record, _stored_bytes

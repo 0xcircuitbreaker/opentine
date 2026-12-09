@@ -57,7 +57,7 @@ def _call(app, method: str, path: str, body: bytes = b"", token="writer-token", 
 
 
 def _frames(text: str) -> list[dict]:
-    from opentine._cli_watch import parse_sse
+    from opentine.commands.watch import parse_sse
 
     return list(parse_sse(iter(text.split("\n"))))
 

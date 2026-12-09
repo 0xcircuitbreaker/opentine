@@ -23,7 +23,6 @@ from rich.console import Console
 from opentine import Run, StepKind
 from opentine._artifact_io import parse_artifact_json
 from opentine._canon import _redact
-from opentine._cli_common import HARNESS_FACTORIES
 from opentine._graph_run import _step_cost_decimal
 from opentine._graph_types import Step
 from opentine.billing._values import as_date
@@ -33,6 +32,7 @@ from opentine.billing.catalog import (
     catalog_paths,
     user_catalog_path,
 )
+from opentine.commands.common import HARNESS_FACTORIES
 from opentine.harnesses import GeminiCLIHarness, GrokBuildHarness
 from opentine.harnesses._types import cost_from_text, duration_seconds
 from opentine.kernel import KernelError

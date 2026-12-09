@@ -163,7 +163,7 @@ def test_export_redacts_secrets_kept_under_field_names(old_artifact, tmp_path, c
 
 
 def test_printed_endpoints_lose_their_query_string():
-    from opentine._cli_text import endpoint_for_display
+    from opentine.commands.text import endpoint_for_display
 
     shown = endpoint_for_display("https://bob:pw@collector.example/v1/traces?token=SECRET#frag")
     assert shown == "https://collector.example/v1/traces"

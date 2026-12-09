@@ -630,7 +630,7 @@ def _call(adapter) -> None:
 def test_custom_header_env_never_reaches_a_compatible_or_local_server(env_headers):
     pytest.importorskip("anthropic")
     pytest.importorskip("openai")
-    from opentine._cli_run_model import build_model
+    from opentine.commands.run_model import build_model
     from opentine.models.openai import OpenAI
 
     url, seen = env_headers

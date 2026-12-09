@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, StepKind, _schemas, cli
-from opentine._cli_log_follow import follow
 from opentine._tail import Follower, check_event, decode_cursor, encode_cursor
+from opentine.commands.log_follow import follow
 from opentine.kernel import ObjectEnvelope
 from opentine.repository import Repo
 

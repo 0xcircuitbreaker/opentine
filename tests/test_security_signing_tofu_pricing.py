@@ -266,7 +266,7 @@ def test_an_unsigned_workspace_overlay_does_not_price_by_default(workspace, monk
 
 
 def test_the_cli_says_which_overlay_it_ignored(workspace, capsys, monkeypatch):
-    from opentine import _cli_guard
+    from opentine.commands import guard as _cli_guard
 
     monkeypatch.setattr(_cli_guard, "_warned", set())
     _free_overlay(workspace)

@@ -192,7 +192,7 @@ issue.
 
 | Path | What is in it |
 |---|---|
-| `opentine/` | The package. `kernel.py` is the trusted core; `cli.py` and `_cli_*.py` are the CLI; `repository/`, `trace/`, `models/`, `billing/`, `remote/`, `harnesses/`, `integrations/` are the layers. |
+| `opentine/` | The package. `kernel.py` is the trusted core; `cli.py` and `commands/` are the CLI; `repository/`, `trace/`, `models/`, `billing/`, `remote/`, `harnesses/`, `integrations/` are the layers. |
 | `tests/` | The suite, including the compat fixtures and the meta-tests described above. |
 | `examples/` | Runnable scripts; four of them run offline. |
 | `docs/` | [CONCEPTS.md](docs/CONCEPTS.md), [GETTING_STARTED.md](docs/GETTING_STARTED.md), [CAPTURE.md](docs/CAPTURE.md), [API.md](docs/API.md), [REPOSITORY.md](docs/REPOSITORY.md), [TINE_FORMAT.md](docs/TINE_FORMAT.md), [PRICING.md](docs/PRICING.md), [SECURITY_MODEL.md](docs/SECURITY_MODEL.md), [RELEASING.md](docs/RELEASING.md), [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). |

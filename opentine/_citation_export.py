@@ -131,7 +131,7 @@ def render(fmt: str, path: Path, run: Any) -> bytes:
     f = facts(path, run)
     if fmt == "citation":
         return to_cff(f).encode("utf-8")
-    from opentine._cli_json import serialize
+    from opentine.commands.json import serialize
 
     if fmt == "run-crate":
         from opentine._run_crate import to_run_crate
@@ -143,9 +143,9 @@ def render(fmt: str, path: Path, run: Any) -> bytes:
 def cli_export(
     fmt: str, path: Path, run: Any, output: Path | None, compress: Any, endpoint: Any
 ) -> None:
-    from opentine._cli_common import BRAND, _terminal, console
     from opentine._codec_io import standard_frame
     from opentine._export_write import write_private
+    from opentine.commands.common import BRAND, _terminal, console
 
     if endpoint is not None:
         raise ValueError(f"--format {fmt} writes a file; it cannot be pushed to --endpoint")
