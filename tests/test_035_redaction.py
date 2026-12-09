@@ -18,6 +18,7 @@ import time
 import pytest
 
 from opentine import Run
+from opentine._redact_extra import extra_secret_names
 from opentine._redact_obfuscated import REDACTION_RULESET
 from opentine.policies import PolicySet, RedactionPolicy, run_redaction
 from opentine.redaction import redact_text
@@ -127,7 +128,12 @@ def test_runs_record_the_redaction_ruleset_and_old_runs_still_load(tmp_path):
     # A pre-0.35 policy has no ruleset key: it still applies and still loads.
     old = Run(run_id="old", policies={"redaction": {"extra_secret_keys": ["customer_ssn"]}})
     with run_redaction(old.policies):
-        pass
+        assert "customer_ssn" in extra_secret_names()
+    with run_redaction(
+        policies | {"redaction": {**policies["redaction"], "extra_secret_keys": ["customer_ssn"]}}
+    ):
+        assert "customer_ssn" in extra_secret_names()
+    assert "customer_ssn" not in extra_secret_names()
     assert "ruleset" not in Run.load(old.save(tmp_path / "old.tine")).policies["redaction"]
 
 

@@ -104,9 +104,18 @@ def test_a_swapped_body_fails_closed(blobs):
     blobs.delete(f"acme/packs/{one}.tpk")
     blobs.put(f"acme/packs/{one}.tpk", other)
     reader = PackedObjectStore(blobs, KEYS)
-    with pytest.raises(Exception):  # noqa: B017 - the AEAD context or the digest refuses it
+    from cryptography.exceptions import InvalidTag
+
+    from opentine.kernel import KernelError
+
+    with pytest.raises((InvalidTag, KernelError)) as refused:  # integrity layer, not envelope
+        reader._body("acme", one)
+    assert "object id mismatch" not in str(refused.value)
+    with pytest.raises((InvalidTag, KernelError)) as refused:
         reader.get("acme", _blobs(1, b"a")[0][0])
-    assert len(reader.fsck("acme")["bad"]) == 2
+    assert "object id mismatch" not in str(refused.value)
+    bad = reader.fsck("acme")["bad"]
+    assert len(bad) == 2 and all("object id mismatch" not in entry for entry in bad)
 
 
 def test_delete_rewrites_the_pack_and_honours_holds(blobs, tmp_path):

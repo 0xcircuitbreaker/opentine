@@ -685,6 +685,41 @@ def test_a_quoted_assignment_in_an_ordinary_string_keeps_the_rest_of_the_string(
     assert "abcdef123" not in out["x"] and out["x"].startswith("sh -c")
 
 
+def _parses(blob):
+    # Deep documents parse in a thread with room to recurse, so a RecursionError
+    # here is a real failure of the output, never something to swallow.
+    import json.scanner
+    import sys
+    import threading
+
+    result = {}
+
+    def work():
+        limit = sys.getrecursionlimit()
+        sys.setrecursionlimit(50_000)
+        try:
+            # The pure-Python scanner: its depth follows setrecursionlimit, while
+            # the C decoder's fixed limit is below 5000 levels on Windows.
+            decoder = json.JSONDecoder()
+            decoder.scan_once = json.scanner.py_make_scanner(decoder)
+            result["value"] = decoder.decode(blob.decode("utf-8"))
+        except Exception as exc:  # noqa: BLE001 - reported below
+            result["error"] = exc
+        finally:
+            sys.setrecursionlimit(limit)
+
+    # 64 MiB: deep enough for 5000 levels, and below Windows' 256 MiB ceiling.
+    size = threading.stack_size(64 * 1024 * 1024)
+    try:
+        worker = threading.Thread(target=work)
+        worker.start()
+        worker.join()
+    finally:
+        threading.stack_size(size)
+    assert "error" not in result, result.get("error")
+    return result["value"]
+
+
 @pytest.mark.parametrize(
     "raw",
     [
@@ -699,14 +734,15 @@ def test_redact_blob_never_raises_and_keeps_json_valid(raw):
     from opentine.redaction import redact_blob
 
     out = redact_blob(raw)
-    try:
-        json.loads(raw)
-    except (ValueError, RecursionError):
+    if b"\xff" in raw:
+        assert out == raw  # invalid UTF-8 passes through untouched
         return
-    try:
-        json.loads(out)
-    except RecursionError:
-        pass
+    _parses(raw)
+    _parses(out)
+    assert out[:1] == raw[:1] and out[-1:] == raw[-1:]
+    assert out.count(b"[") == out.count(b"]")
+    assert len(out) <= 4 * len(raw)
+    assert b"abcdef123456" not in out
 
 
 # Round 7: when the byte scan breaks a JSON document, the rebuilt document must

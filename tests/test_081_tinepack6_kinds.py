@@ -49,14 +49,12 @@ def _round_trip(objects: list[tuple[str, bytes]], shallow: list[str]) -> set[str
 @pytest.mark.parametrize("fixture", COMPAT, ids=[p.parent.name for p in COMPAT])
 def test_every_golden_compat_repository_round_trips(fixture, tmp_path):
     shutil.copytree(fixture, tmp_path / "repo")
-    try:
-        repo = Repo.open(tmp_path / "repo")
-        oids = repo.iter_oids()
-    except (KernelError, ValueError) as exc:  # a layout this release only migrates
-        pytest.skip(f"not openable in place: {exc}")
+    repo = Repo.open(tmp_path / "repo")
+    oids = repo.iter_oids()
     assert oids
     data = create_pack(repo, oids)
     _, objects, shallow = inspect_pack(data)
+    assert {oid for oid, _ in objects} == set(oids)
     assert _round_trip(objects, shallow)
 
 

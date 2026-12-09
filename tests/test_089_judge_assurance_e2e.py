@@ -8,6 +8,8 @@ ensemble; outbound injection is advisory.
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 import pytest
 
 from opentine import _judge_provenance
@@ -53,8 +55,13 @@ def test_an_accurate_judge_passes_with_an_interval(room, capsys):
     found = report(room.repo, "q", settings(resamples=200))
     judge = found["judges"][0]
     assert judge["floor_ok"] and judge["coverage"] != "1.000000"  # abstain lowers coverage
-    assert judge["judge_vs_consensus"]["lower"] is not None
-    assert judge["multi_rater"]["lower"] is not None
+    floor = Fraction(settings()["floor"])
+    for name in ("judge_vs_consensus", "multi_rater"):
+        stat = {k: Fraction(judge[name][k]) for k in ("lower", "value", "upper")}
+        assert -1 <= stat["lower"] <= stat["value"] <= stat["upper"] <= 1, name
+        assert stat["lower"] >= floor, name
+    multi = judge["multi_rater"]
+    assert (multi["lower"], multi["upper"]) == ("0.695361", "0.955975")  # seeded bootstrap
     code, row = _promote(room, capsys, judge_assurance="required")
     assert code == 1 and _codes(row) == {"promote.judge-unvalidated"}
     assert validate(room, capsys)[0] == 0

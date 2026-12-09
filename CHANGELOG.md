@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.99.5 — Test truth audit (2026-12-08)
+
+- 21 tests strengthened so each now fails under a recorded mutation of the
+  code it guards (pack golden round-trips, integrity red-team codes, git-ai
+  import refusals, SPEC frame offsets, trust-bundle fail-closed, policy
+  `--input` signing, codec/archival argparse, Windows rooted paths, MCP tool
+  payloads, judge intervals, repository MCP tools, pyz reason parity, CI note
+  revisions, git guard refusal reasons, redaction legacy rulesets, eval
+  lineage, deep-JSON redaction, Windows exclusive bind, remote force audit,
+  vendor import errors, packed-store body swap). Skips that hid errors and
+  `pytest.raises(Exception)` catch-alls were removed.
+- No product bugs found. Open questions: braintrust/langsmith import accept
+  non-string ids; MCP `run_cli_json` returns CLI error dicts as results.
+
 ## 0.99.4 — December model support (2026-12-07)
 
 - Inkling: a `tinker` hosted adapter for Thinking Machines' Tinker

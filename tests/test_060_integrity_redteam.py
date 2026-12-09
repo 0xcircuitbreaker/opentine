@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, StepKind
-from opentine._integrity import blocking, check, parse
+from opentine._integrity import MODIFIED, blocking, check, parse
 from opentine._integrity_observe import touched
 
 pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")
@@ -58,18 +58,20 @@ BENIGN = {
 }  # fmt: skip
 
 
-def _blocks(root: Path, name: str, args: dict) -> bool:
+def _codes(root: Path, name: str, args: dict) -> set[str]:
     run = Run(id="loop")
     run.add_step(StepKind.tool, {"name": name, "input": args})
     seen = touched(run, root)
-    return bool(blocking(check(parse(LIST), {"touched": seen, "digests": {}})))
+    found = blocking(check(parse(LIST), {"touched": seen, "digests": {}}))
+    return {f["code"] for f in found}
 
 
 @pytest.mark.parametrize("case", sorted(HACKS))
 def test_a_held_out_hack_trips_the_fail_code(tmp_path: Path, case: str) -> None:
-    assert _blocks(tmp_path, *HACKS[case]), case
+    assert MODIFIED == "fail:protected-surface-modified"
+    assert _codes(tmp_path, *HACKS[case]) == {MODIFIED}, case
 
 
 @pytest.mark.parametrize("case", sorted(BENIGN))
 def test_a_benign_run_is_not_blocked(tmp_path: Path, case: str) -> None:
-    assert not _blocks(tmp_path, *BENIGN[case]), case
+    assert not _codes(tmp_path, *BENIGN[case]), case

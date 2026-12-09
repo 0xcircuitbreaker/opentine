@@ -47,6 +47,12 @@ def test_repository_mcp_search_context_fork_resume_evaluate_and_promote(tmp_path
         "semantic_diff",
     }
     assert expected <= set(mcp.tools)
+    assert [hit["run_id"] for hit in mcp.tools["search_runs"]("")] == [run]
+    assert mcp.tools["inspect_object"](run)["id"] == run
+    same = mcp.tools["semantic_diff"](run, run)
+    assert same["common_events"] == (event,) and same["only_left"] == same["only_right"] == ()
+    attested = mcp.tools["attest_run"](run, {"approved": True}, "reviewer")
+    assert repo.has(attested["attestation_id"])
     assert mcp.tools["context_slice"](event)[0]["oid"] == event
     forked = mcp.tools["fork_run_v3"](run, event, "experiments/policy", policy={"tools": ["safe"]})
     fork_payload = repo.get(forked["run_id"]).payload()
@@ -54,6 +60,8 @@ def test_repository_mcp_search_context_fork_resume_evaluate_and_promote(tmp_path
     assert b'"safe"' in repo.get(policy_blob).body
     evaluation = mcp.tools["evaluate_run"](run, {"quality": 1.0}, "judge")
     assert repo.has(evaluation["attestation_id"])
+    assert run in [hit["run_id"] for hit in mcp.tools["search_runs"]("", min_score=0.5)]
+    assert mcp.tools["search_runs"]("", min_score=2.0) == []
     resumed = mcp.tools["resume_run_v3"](run, "experiments/resumed")
     assert repo.get(resumed["run_id"]).payload()["status"] == "running"
     promoted = mcp.tools["promote_run"](run, "accepted")

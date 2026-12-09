@@ -156,7 +156,9 @@ def test_promote_policy_denies_by_default_and_advisory_never_blocks(setup, tmp_p
     assert code == 0 and [r["outcome"] for r in body["rules"]] == ["true", "false"]
 
 
-def test_input_file_mode_is_never_signed(setup, tmp_path, capsys):
+def test_input_file_mode_is_never_signed(setup, tmp_path, capsys, monkeypatch):
+    from opentine import _key_hygiene, _policy_record
+
     repo, run = setup
     doc = tmp_path / "in.json"
     doc.write_bytes(b'{"integrity": {"fail_codes": [], "taints": 0}}')
@@ -165,9 +167,16 @@ def test_input_file_mode_is_never_signed(setup, tmp_path, capsys):
                       "--input", str(doc), *base)  # fmt: skip
     assert code == 0 and body["recorded"] is None
     key = _key_file(tmp_path, "policy", POLICY_KEY)
-    code, body = _cli(capsys, "policy", "check", "no-integrity-fail", "--subject", "x",
+
+    def _never(*_a, **_k):
+        raise AssertionError("--input mode must never load a key or record")
+
+    monkeypatch.setattr(_key_hygiene, "ed25519_private", _never)
+    monkeypatch.setattr(_policy_record, "record", _never)
+    code, body = _cli(capsys, "policy", "check", "no-integrity-fail", "--subject", run,
                       "--input", str(doc), "--key", key, *base)  # fmt: skip
-    assert code != 0
+    assert code == 1
+    assert body["error"]["message"].endswith("--input is never signed: drop --key")
 
 
 def test_list_names_every_standard_policy(capsys, tmp_path):

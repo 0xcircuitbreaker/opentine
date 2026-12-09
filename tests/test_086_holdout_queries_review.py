@@ -26,9 +26,15 @@ def test_spreading_queries_over_lineage_names_still_crosses_the_budget(hold, cap
 
 
 def test_a_lineage_name_outside_the_pattern_is_refused(hold, capsys) -> None:  # noqa: F811
-    for bad in ("*", "x" * 200, "../up"):
+    before = counts(hold.folder(), hold.root)
+    for i, bad in enumerate(("*", "x" * 200, "../up")):
+        out = hold.base / "evals" / f"bad-{i}"
         argv = ["eval", "run", (hold.base / "out" / "released.jsonl").as_posix(), "--outputs",
                 (hold.base / "outs.jsonl").as_posix(), "--scorer", "exact", "--key",
-                hold.keys[EVAL], "--out", (hold.base / "evals" / "bad").as_posix(), "--repo",
+                hold.keys[EVAL], "--out", out.as_posix(), "--repo",
                 hold.root.as_posix(), "--json", "--lineage", bad]  # fmt: skip
-        assert tine(capsys, *argv)[0] != 0
+        code, row = tine(capsys, *argv)
+        assert code != 0
+        assert "--lineage must match" in row["error"]["message"]
+        assert not out.exists()
+    assert counts(hold.folder(), hold.root) == before

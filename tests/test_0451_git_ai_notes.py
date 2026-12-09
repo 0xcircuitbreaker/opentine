@@ -169,10 +169,27 @@ def test_export_of_native_attribution_imports_back(repo, capsys) -> None:
 
 
 def test_import_refuses_flags_it_cannot_honour(repo, capsys, tmp_path) -> None:
-    with pytest.raises(SystemExit):
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as exc:
         cli.main(["import", str(repo), "--format", "git-ai", "--save", str(tmp_path / "x")])
+    assert exc.value.code == 1
+    assert "--save: no effect with --format git-ai" in _flat(capsys.readouterr().out)
+    source = tmp_path / "t.json"
+    source.write_text("{}", "utf-8")
+    argv = ["import", str(source), "--format", "agent-trace", "--save", str(tmp_path / "o.tine")]
+    with pytest.raises(SystemExit) as exc:
+        cli.main([*argv, "--sign-key", "k"])
+    assert exc.value.code == 1
+    out = _flat(capsys.readouterr().out)
+    assert "--sign-key signs imported Git AI notes: use it with --format git-ai." in out
+    # Control: without --sign-key the same import fails for another reason.
     with pytest.raises(SystemExit):
-        cli.main(["import", "t.json", "--format", "agent-trace", "--sign-key", "k"])
+        cli.main(argv)
+    assert "--sign-key" not in _flat(capsys.readouterr().out)
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
 
 
 def test_ai_share_outputs_follow_the_published_schema(repo, capsys) -> None:

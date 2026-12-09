@@ -133,4 +133,27 @@ def test_rooted_paths_without_a_drive_count_as_escapes(ws):
     from opentine.tools._shell_args import _escapes
 
     assert _escapes("/etc/passwd", ws, ws)
-    assert _escapes("\\Windows\\win.ini", ws, ws) or sys.platform != "win32"
+    assert _escapes("/etc/passwd", ws, ws)
+    if sys.platform == "win32":
+        assert _escapes("\\Windows\\win.ini", ws, ws)
+
+
+def test_drive_less_rooted_paths_escape_under_windows_rules(ws, monkeypatch):
+    from pathlib import PureWindowsPath
+
+    from opentine.tools import _shell_args
+
+    class _WinPath(PureWindowsPath):  # Windows path rules on any runner
+        def is_symlink(self):
+            return False
+
+        def resolve(self):
+            raise ValueError("not resolvable off Windows")
+
+    assert not _WinPath("\\Windows\\win.ini").is_absolute()
+    monkeypatch.setattr(_shell_args, "Path", _WinPath)
+    # root and cwd are Windows paths too: joining a PosixPath with a Windows
+    # path keeps POSIX rules on Python 3.11.
+    win_ws = _WinPath("C:\\ws")
+    assert _shell_args._escapes("\\Windows\\win.ini", win_ws, win_ws)
+    assert not _shell_args._escapes("sub\\a.txt", win_ws, win_ws)
