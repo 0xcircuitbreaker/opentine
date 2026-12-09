@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Cleanup: layout
+## 0.99.7 — Cleanup: layout (2026-12-09)
 
 - The 205 private CLI command modules moved from `opentine/_cli_*.py` into the
   `opentine/commands/` package (`_cli_feed.py` is now `commands/feed.py`;
