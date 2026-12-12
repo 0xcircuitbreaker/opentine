@@ -1,6 +1,6 @@
 """``tine mcp-proxy --tool-defs block``: refuse calls to a changed tool definition (0.88).
 
-The default, ``advisory``, only records (:mod:`opentine._mcp_tool_pins`, D12: it
+The default, ``advisory``, only records (:mod:`opentine.mcp.tool_pins`, D12: it
 never blocks). ``block`` (stdio only) adds this guard as the outermost one: it
 sees every ``tools/list`` answer before a byte of it reaches the client
 (:meth:`ToolDefGuard.observe`, called by the relay), keeps its own pin, and
@@ -15,7 +15,7 @@ import json
 from typing import Any
 
 from opentine._canon_json import compact_sorted_ascii
-from opentine._mcp_tool_pins import UNPINNED, ToolPins, loads
+from opentine.mcp.tool_pins import UNPINNED, ToolPins, loads
 
 ERROR_CODE = -32004
 MODES = ("advisory", "block")

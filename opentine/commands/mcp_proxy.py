@@ -17,7 +17,7 @@ subject's budget is reached (:mod:`opentine._budget_gate`, docs/BUDGETS.md).
 0.72: ``--organism-gate`` refuses a ``tools/call`` that loads a tagged model
 organism without an approval for ``--organism-run`` (docs/MODEL_ORGANISMS.md).
 0.88: ``--tool-defs block`` refuses calls to a tool whose definition is not the
-session pin (:mod:`opentine._mcp_tool_guard`); recording it is always on.
+session pin (:mod:`opentine.mcp.tool_guard`); recording it is always on.
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def _fail(message: str) -> NoReturn:
 
 
 def _address(listen: str, allow: bool) -> tuple[str, int]:
-    from opentine._mcp_proxy_http import is_loopback
+    from opentine.mcp.proxy_http import is_loopback
 
     host, _, port = listen.rpartition(":")
     host = host.strip("[]") or "127.0.0.1"
@@ -156,7 +156,7 @@ def _organism(args: argparse.Namespace, inner: Any, session: str) -> Any:
 def _serve_http(args: argparse.Namespace, command: list[str], recorder: Any) -> int:
     import subprocess
 
-    from opentine import _mcp_proxy_http
+    from opentine.mcp import proxy_http as _mcp_proxy_http
 
     server = _mcp_proxy_http.start(args.address, args.http_upstream, recorder, args.guard)
     host = server.server_address[0]
@@ -174,9 +174,9 @@ def _serve_http(args: argparse.Namespace, command: list[str], recorder: Any) -> 
 
 
 def cmd_mcp_proxy(args: argparse.Namespace) -> None:
-    from opentine import _mcp_proxy_stdio
-    from opentine._mcp_proxy_record import McpRecorder
-    from opentine._mcp_tool_guard import cli_wrap as wrap_tool_defs
+    from opentine.mcp import proxy_stdio as _mcp_proxy_stdio
+    from opentine.mcp.proxy_record import McpRecorder
+    from opentine.mcp.tool_guard import cli_wrap as wrap_tool_defs
 
     command = list(args.cmd or [])
     command = command[1:] if command[:1] == ["--"] else command

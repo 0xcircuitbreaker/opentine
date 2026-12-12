@@ -15,7 +15,7 @@ and ``.mcp.json`` at the plugin root.
   ``SubagentStart``/``SubagentStop`` append ids to its journal for
   ``tine import --fleet`` (:mod:`opentine._hook_journal`).
 * ``.mcp.json`` starts ``opentine.mcp_server --read-only``: allowlisted read
-  tools only (:mod:`opentine._mcp_readonly`).
+  tools only (:mod:`opentine.mcp.readonly`).
 * The bundle is **machine-local**: it names this interpreter and the
   repository by absolute path (so the user name and directory layout too).
   Export it on each machine; do not publish or share it. Files are written

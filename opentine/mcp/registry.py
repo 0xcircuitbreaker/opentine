@@ -2,11 +2,11 @@
 
 0.36 (A4). The server registers a tool only if it is listed here, and a tool
 annotated ``writes=True`` only when writes are opted into (``--allow-writes`` or
-``OPENTINE_MCP_ALLOW_WRITES=1``, see :mod:`opentine._mcp_readonly`). So the
+``OPENTINE_MCP_ALLOW_WRITES=1``, see :mod:`opentine.mcp.readonly`). So the
 read-only default exposes no write tool, and the write mode exposes exactly the
 annotated set: a tool added without an entry is never exposed in either mode.
 
-``CLI_TOOLS`` are generated (:mod:`opentine._mcp_cli_tools`): each one runs its
+``CLI_TOOLS`` are generated (:mod:`opentine.mcp.cli_tools`): each one runs its
 ``tine ... --json`` counterpart in process and returns that payload, so the tool
 and the command cannot drift apart. ``HANDWRITTEN`` lists the tools written
 before 0.36, whose names and schemas stay as they were.
@@ -58,7 +58,7 @@ HANDWRITTEN: tuple[ToolSpec, ...] = (
     _hand("inspect_object"),
     _hand("context_slice"),
     _hand("semantic_diff"),
-    _hand("recall"),  # 0.44: the derived FTS5 index, read-only (_mcp_recall)
+    _hand("recall"),  # 0.44: the derived FTS5 index, read-only (opentine.mcp.recall)
     _hand("fork_run", writes=True),
     _hand("fork_run_v3", writes=True),
     _hand("resume_run_v3", writes=True),

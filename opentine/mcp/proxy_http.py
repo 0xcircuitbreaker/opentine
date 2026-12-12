@@ -21,9 +21,9 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from opentine._http_guard import GuardedHandler, LingeringGuardedServer
-from opentine._mcp_proxy_record import CLIENT, MAX_MESSAGE, SERVER, McpRecorder
 from opentine._otlp_http import LOOPBACK_NAMES, _host_name
 from opentine._record_proxy import _HOP
+from opentine.mcp.proxy_record import CLIENT, MAX_MESSAGE, SERVER, McpRecorder
 
 MAX_BODY = 4 * MAX_MESSAGE
 

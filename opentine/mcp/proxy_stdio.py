@@ -26,7 +26,7 @@ import threading
 from contextlib import nullcontext
 from typing import IO, Any
 
-from opentine._mcp_proxy_record import CLIENT, MAX_MESSAGE, SERVER, McpRecorder
+from opentine.mcp.proxy_record import CLIENT, MAX_MESSAGE, SERVER, McpRecorder
 
 CHUNK = 65536
 

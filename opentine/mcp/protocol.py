@@ -3,7 +3,7 @@
 The support window is :data:`WINDOW`: MCP 2026-07-28, negotiated per request
 (``server/discover`` and the request ``_meta`` protocol version, SDK 2.x), and
 2025-11-25 through the ``initialize`` handshake, kept for existing clients
-(MCP tasks stay a 2025-11-25 feature, :mod:`opentine._mcp_tasks`).
+(MCP tasks stay a 2025-11-25 feature, :mod:`opentine.mcp.tasks`).
 
 There is no silent downgrade. The SDK answers an ``initialize`` that asks for a
 version newer than its newest handshake version with that older version; this

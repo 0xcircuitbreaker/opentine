@@ -10,8 +10,8 @@ import time
 import tracemalloc
 
 from opentine import Run
-from opentine._mcp_safety import visible
 from opentine.graph import StepKind
+from opentine.mcp.safety import visible
 from opentine.trace._substrings import all_in
 from opentine.trace._transcript_claude import claude_transcript_events
 from opentine.trace._transcript_usage import count

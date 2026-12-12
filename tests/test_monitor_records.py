@@ -10,7 +10,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from opentine import cli
 from opentine import schemas as _schemas
-from opentine._mcp_proxy_record import McpRecorder
+from opentine.mcp.proxy_record import McpRecorder
 from opentine.monitors import parse
 from opentine.monitors.gate import Gate
 from opentine.monitors.mcp import McpGuard

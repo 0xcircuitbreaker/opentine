@@ -25,7 +25,6 @@ from pathlib import Path
 import pytest
 
 from opentine import cli
-from opentine._mcp_safety import SafeErrors, clip
 from opentine._step_usage import _usage_value
 from opentine.billing.catalog import BUNDLED_CATALOG, catalog_hash
 from opentine.billing.types import RateCard
@@ -33,6 +32,7 @@ from opentine.commands.common import _terminal
 from opentine.commands.text import plain_text, without_userinfo
 from opentine.core import Run, RunStatus, StepKind
 from opentine.kernel import KernelError
+from opentine.mcp.safety import SafeErrors, clip
 from opentine.mcp_repository import register_repository_tools
 from opentine.repository import Repo
 from opentine.repository._search_scores import best_score

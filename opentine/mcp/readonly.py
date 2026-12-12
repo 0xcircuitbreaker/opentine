@@ -2,7 +2,7 @@
 
 The Claude Code plugin (``tine plugin export``) points its ``.mcp.json`` here.
 Registration goes through an **allowlist** derived from the one tool registry
-(:mod:`opentine._mcp_registry`): a tool without an entry is left out until it is
+(:mod:`opentine.mcp.registry`): a tool without an entry is left out until it is
 reviewed and listed, never exposed by default, and a tool annotated
 ``writes=True`` only with writes opted into -- so the model reading untrusted
 run content cannot fork, resume, attest, evaluate or promote anything through
@@ -15,7 +15,7 @@ import os
 from collections.abc import Callable
 from typing import Any
 
-from opentine._mcp_registry import exposed
+from opentine.mcp.registry import exposed
 
 READ_ONLY_TOOLS = exposed(allow_writes=False)
 WRITE_MODE_TOOLS = exposed(allow_writes=True)

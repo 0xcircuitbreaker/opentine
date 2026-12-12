@@ -14,9 +14,9 @@ import sys
 import unicodedata
 
 from opentine import Run
-from opentine._mcp_safety import hidden_name, visible
 from opentine.commands.text import plain_text
 from opentine.graph import StepKind
+from opentine.mcp.safety import hidden_name, visible
 from tests.test_security_terminal_mcp_output import _FakeServer, _v3
 
 #: Default_Ignorable_Code_Point (Unicode 16 DerivedCoreProperties), written out

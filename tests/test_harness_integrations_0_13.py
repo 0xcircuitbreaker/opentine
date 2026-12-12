@@ -213,8 +213,8 @@ class _FakeServer:
 
 
 def test_read_only_mcp_registers_only_allowlisted_tools():
-    from opentine._mcp_actions import register_actions_and_repository
-    from opentine._mcp_readonly import READ_ONLY_TOOLS, ReadOnlyTools
+    from opentine.mcp.actions import register_actions_and_repository
+    from opentine.mcp.readonly import READ_ONLY_TOOLS, ReadOnlyTools
 
     server = _FakeServer()
     view = ReadOnlyTools(server)

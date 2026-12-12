@@ -27,8 +27,8 @@ def _ui(tmp_path) -> Any:
 
 
 def _mcp(tmp_path) -> Any:
-    from opentine import _mcp_proxy_http
-    from opentine._mcp_proxy_record import McpRecorder
+    from opentine.mcp import proxy_http as _mcp_proxy_http
+    from opentine.mcp.proxy_record import McpRecorder
 
     return _mcp_proxy_http.McpHttpProxy(("127.0.0.1", 0), "http://127.0.0.1:9/",
                                         McpRecorder.__new__(McpRecorder))  # fmt: skip

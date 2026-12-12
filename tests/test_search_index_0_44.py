@@ -125,7 +125,7 @@ class _FakeMCP:
 
 
 def test_mcp_recall_is_read_only_bounded_and_index_only(repo):
-    from opentine._mcp_readonly import READ_ONLY_TOOLS
+    from opentine.mcp.readonly import READ_ONLY_TOOLS
     from opentine.mcp_repository import register_repository_tools
 
     assert "recall" in READ_ONLY_TOOLS

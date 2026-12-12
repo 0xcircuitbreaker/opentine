@@ -11,7 +11,7 @@ A JSON file is a *tool set* when it holds a list of tool definitions (a
 ``tools/list`` result, ``{"tools": [...]}`` or a bare list), each an object with
 a ``name`` and one of ``inputSchema``, ``input_schema`` or ``parameters``. Tools
 are compared by name and the same ``tool_def_digest`` ``tine mcp-proxy``
-records on each call (``_mcp_tool_pins``), so a tool that keeps its name
+records on each call (``opentine.mcp.tool_pins``), so a tool that keeps its name
 while its schema changes is ``changed``.
 """
 
@@ -22,8 +22,8 @@ import tomllib
 from typing import Any
 
 from opentine import _json_shallow
-from opentine._mcp_tool_pins import tool_def_digest
 from opentine.kernel import canonical_json
+from opentine.mcp.tool_pins import tool_def_digest
 
 CONFIG_SUFFIXES = (".json", ".toml", ".yaml", ".yml")
 _SCHEMA_KEYS = ("inputSchema", "input_schema", "parameters")

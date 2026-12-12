@@ -20,10 +20,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from opentine import _mcp_tool_pins
 from opentine._assurance import proxy_marker, witness_save
 from opentine._v4_values import mark_lenient
 from opentine.core import Run, RunStatus, StepKind
+from opentine.mcp import tool_pins as _mcp_tool_pins
 from opentine.redaction import redact_text, redact_value
 
 #: The most of one message kept for the recorder; the relay still forwards every byte.

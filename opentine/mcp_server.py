@@ -8,13 +8,13 @@ from itertools import islice
 from pathlib import Path
 from typing import Any
 
-from opentine._mcp_readonly import ReadOnlyTools, writes_allowed
-from opentine._mcp_safety import MAX_MCP_RUN_BYTES as MAX_MCP_RUN_BYTES
-from opentine._mcp_safety import clip as _clip
-from opentine._mcp_safety import confined_run as _confined_run
-from opentine._mcp_safety import construct, safe_errors, scrubbed, server_class, total_bytes
-from opentine._mcp_safety import hidden_name as _hidden_name
 from opentine.core import Run
+from opentine.mcp.readonly import ReadOnlyTools, writes_allowed
+from opentine.mcp.safety import MAX_MCP_RUN_BYTES as MAX_MCP_RUN_BYTES
+from opentine.mcp.safety import clip as _clip
+from opentine.mcp.safety import confined_run as _confined_run
+from opentine.mcp.safety import construct, safe_errors, scrubbed, server_class, total_bytes
+from opentine.mcp.safety import hidden_name as _hidden_name
 
 MAX_MCP_SCAN_RUNS = 5_000
 MAX_MCP_LIST_RUNS = 200
@@ -236,7 +236,7 @@ def create_server(
         """Expose a run as an MCP resource."""
         return format_run_for_llm(Run.load(find_run(run_id, runs_dir)))
 
-    from opentine._mcp_actions import register_actions_and_repository
+    from opentine.mcp.actions import register_actions_and_repository
 
     register_actions_and_repository(mcp, runs_dir, repo_path)  # + the generated tools
     return server

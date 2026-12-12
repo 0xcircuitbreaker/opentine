@@ -1,4 +1,4 @@
-"""MCP tools generated from :data:`opentine._mcp_registry.CLI_TOOLS`.
+"""MCP tools generated from :data:`opentine.mcp.registry.CLI_TOOLS`.
 
 Each tool builds the ``tine`` argv its registry entry names, runs it in process
 with ``--json`` and returns the parsed payload -- the same bytes the command
@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from opentine._mcp_registry import CLI_TOOLS, Param, ToolSpec
+from opentine.mcp.registry import CLI_TOOLS, Param, ToolSpec
 
 MAX_MCP_ARG_CHARS = 1024
 MAX_MCP_LIMIT = 1_000
@@ -108,7 +108,7 @@ def _tool(spec: ToolSpec, runs_dir: str | Path, repo_path: str | Path) -> Callab
 
 def register_cli_tools(mcp: Any, runs_dir: str | Path, repo_path: str | Path) -> None:
     """Register every generated tool; the server's proxy decides which are exposed."""
-    from opentine._mcp_safety import safe_errors
+    from opentine.mcp.safety import safe_errors
 
     mcp = safe_errors(mcp)
     for spec in CLI_TOOLS:

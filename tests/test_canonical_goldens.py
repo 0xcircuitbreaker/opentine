@@ -18,7 +18,6 @@ import pytest
 from opentine import (
     _evidence_report,
     _explain,
-    _mcp_tool_pins,
     _oms_sign,
     _transcript_embed,
     _tuf_meta,
@@ -27,6 +26,7 @@ from opentine import (
 )
 from opentine._canon import _canonical_bytes
 from opentine._hec._strict_json import canonical_v2
+from opentine.mcp import tool_pins as _mcp_tool_pins
 from opentine.monitors import rule as _monitor_rule
 from opentine.monitors.mcp import _line
 

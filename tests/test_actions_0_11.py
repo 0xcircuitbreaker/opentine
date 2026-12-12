@@ -331,7 +331,7 @@ class _Server:
 
 
 def test_mcp_find_actions(runs, tmp_path):
-    from opentine._mcp_actions import register_action_tools
+    from opentine.mcp.actions import register_action_tools
 
     server = _Server()
     register_action_tools(server, runs, tmp_path)

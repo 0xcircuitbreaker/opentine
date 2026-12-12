@@ -14,10 +14,11 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _mcp_proxy_http, cli
+from opentine import cli
 from opentine import schemas as _schemas
 from opentine._http_linger import LingeringCloseMixin
-from opentine._mcp_proxy_record import McpRecorder
+from opentine.mcp import proxy_http as _mcp_proxy_http
+from opentine.mcp.proxy_record import McpRecorder
 from opentine.monitors import load
 from opentine.monitors import verdict as _monitor_verdict
 from opentine.monitors.gate import Gate
