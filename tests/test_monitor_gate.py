@@ -5,11 +5,13 @@ from __future__ import annotations
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _key_roles, _monitor_stop, _monitor_verdict
+from opentine import _key_roles
 from opentine import schemas as _schemas
 from opentine._key_roles import normalize_key
-from opentine._monitor_gate import Gate
-from opentine._monitors import MonitorError, parse
+from opentine.monitors import MonitorError, parse
+from opentine.monitors import stop as _monitor_stop
+from opentine.monitors import verdict as _monitor_verdict
+from opentine.monitors.gate import Gate
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, release
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401

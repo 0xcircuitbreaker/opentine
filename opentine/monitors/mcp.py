@@ -25,8 +25,8 @@ from typing import Any
 
 from opentine._canon_json import compact_sorted_ascii
 from opentine._json_shallow import unique_pairs
-from opentine._monitor_gate import Gate
-from opentine._monitor_verdict import META_KEY
+from opentine.monitors.gate import Gate
+from opentine.monitors.verdict import META_KEY
 
 ERROR_CODE = -32001
 MAX_ADVISORY_QUEUE = 1024

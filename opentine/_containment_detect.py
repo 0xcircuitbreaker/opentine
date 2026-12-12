@@ -21,7 +21,7 @@ hard failure, never a block):
 
 ``tine containment scan RUN --key KEY`` signs each finding as an
 ``opentine.containment-finding/1`` claim on the run and holds it
-(``containment:finding:RUN``). The gate (:mod:`opentine._monitor_gate`) runs
+(``containment:finding:RUN``). The gate (:mod:`opentine.monitors.gate`) runs
 the same detectors on every action it sees and records findings the same way.
 """
 

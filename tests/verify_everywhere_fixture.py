@@ -16,9 +16,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _budget_ledger, _containment_records, _monitor_verdict, _oversight
+from opentine import _budget_ledger, _containment_records, _oversight
 from opentine._signing_pins import key_fingerprint
 from opentine.attest_signing import sign_attestation
+from opentine.monitors import verdict as _monitor_verdict
 from opentine.repository import Repo
 from opentine.repository._attest import attest
 from tests.promote_helpers import key

@@ -60,8 +60,8 @@ def spend_and_contain(world: World, run: str) -> None:
 
 def monitor(world: World, run: str, calls: list[dict[str, Any]], at: str) -> list[str]:
     """Score each tool call; sign and hold every verdict that is not ``allow``."""
-    from opentine import _monitor_verdict as mv
-    from opentine._monitors import RuleMonitor
+    from opentine.monitors import RuleMonitor
+    from opentine.monitors import verdict as mv
     from opentine.repository import Repo
 
     rules = RuleMonitor(MONITOR["id"], MONITOR["rules"])

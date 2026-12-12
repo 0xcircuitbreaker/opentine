@@ -5,8 +5,9 @@ from __future__ import annotations
 
 import pytest
 
-from opentine import _monitor_verdict, _sabotage
+from opentine import _sabotage
 from opentine._sabotage_report import report
+from opentine.monitors import verdict as _monitor_verdict
 from opentine.repository._attest import attest
 from opentine.repository._holds import SABOTAGE_TASK, edit_holds, holds_path
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401

@@ -2,7 +2,7 @@
 
 ``tine monitor run --config CONFIG --stream S --key KEY`` reads the stream's
 batches (:mod:`opentine._ingest_batch`) after the last one its coverage ledger
-(:mod:`opentine._monitor_ledger`) records, in order, and scores every captured
+(:mod:`opentine.monitors.ledger`) records, in order, and scores every captured
 event with the configured monitor. For each batch it writes one coverage
 record: every evaluated index, its score and outcome (allow included), and the
 latency from the batch's ingest time to each verdict against the SLO (p95 at
@@ -12,7 +12,7 @@ are, with the monitor's ``category`` and ``severity`` when it names them.
 
 The runner never enforces anything (owner decision D12): it reads events that
 already happened. ``--follow`` keeps running, signs a heartbeat every
-``interval_s`` seconds (:mod:`opentine._monitor_heartbeat`) and stops when its
+``interval_s`` seconds (:mod:`opentine.monitors.heartbeat`) and stops when its
 stop event is set; the clock, the wait and the deadline runner are injectable,
 so tests drive it without sleeping. A rule monitor is scored inline, never
 against a wall-clock deadline, so its coverage does not depend on machine load.
@@ -25,13 +25,15 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from opentine import _ingest_batch, _ingest_holds, _monitor_heartbeat, _monitor_ledger
-from opentine._monitor_gate import score_offline
-from opentine._monitor_heartbeat import millis
-from opentine._monitor_verdict import CONVENTION as VERDICT
-from opentine._monitor_verdict import digest
-from opentine._monitor_verdict import valid_reply as _valid
+from opentine import _ingest_batch, _ingest_holds
 from opentine._utc import rfc3339_utc
+from opentine.monitors import heartbeat as _monitor_heartbeat
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors.gate import score_offline
+from opentine.monitors.heartbeat import millis
+from opentine.monitors.verdict import CONVENTION as VERDICT
+from opentine.monitors.verdict import digest
+from opentine.monitors.verdict import valid_reply as _valid
 
 SUBJECT = ("agent", "session", "run")
 
@@ -108,7 +110,7 @@ class Runner:
         return row, request
 
     def _verdict(self, row: dict[str, Any], request: dict[str, Any], at: str) -> None:
-        from opentine import _monitor_verdict
+        from opentine.monitors import verdict as _monitor_verdict
         from opentine.redaction import redact_text
 
         claim = {"convention": VERDICT, "monitor": self.monitor.identity,

@@ -4,7 +4,7 @@
 and returns ``{"outcome": "forward"|"replace"|"block", "verdict", "claim",
 "replacement", "reason"}``:
 
-* a stop token covering the agent or session (:mod:`opentine._monitor_stop`)
+* a stop token covering the agent or session (:mod:`opentine.monitors.stop`)
   blocks in either mode;
 * **advisory** mode (the default, owner decision D12) always forwards: the
   verdict is recorded and nothing is blocked;
@@ -17,10 +17,9 @@ and returns ``{"outcome": "forward"|"replace"|"block", "verdict", "claim",
   threshold; with no alternate the action is blocked.
 
 Every verdict that is not ``allow``, and every enforced one, is signed and held
-(:mod:`opentine._monitor_verdict`). Gate mode refuses to start without a
-repository and a key, so every blocked action has a verdict record. The clock,
-the wall clock and the deadline runner are injectable so the deadline and the
-fail-closed paths are tested without waiting.
+(:mod:`opentine.monitors.verdict`). Gate mode refuses to start without a
+repository and a key, so every blocked action has a verdict record. The clocks
+and deadline runner are injectable, so fail-closed paths are tested without waiting.
 
 0.69: with a repository and a key, every action is also run through the
 advisory containment detectors (:mod:`opentine._containment_detect`) and each
@@ -37,11 +36,12 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from opentine import _containment_detect, _monitor_stop, _monitor_verdict
-from opentine._monitor_verdict import CONVENTION, input_digest, text_digest
-from opentine._monitor_verdict import valid_reply as _valid
-from opentine._monitors import MonitorError, RuleMonitor
+from opentine import _containment_detect
 from opentine._utc import rfc3339_utc
+from opentine.monitors import MonitorError, RuleMonitor
+from opentine.monitors import stop as _monitor_stop
+from opentine.monitors import verdict as _monitor_verdict
+from opentine.monitors.verdict import CONVENTION, input_digest, text_digest, valid_reply
 
 
 def run_with_deadline(fn: Callable[[], Any], seconds: float) -> tuple[bool, Any, Any]:
@@ -129,7 +129,7 @@ class Gate:
         latency = max(0, int(round((self.clock() - start) * 1000)))
         if not finished or latency > deadline:
             return "deadline", None, latency
-        if error is not None or not _valid(value):
+        if error is not None or not valid_reply(value):
             return "error", None, latency
         return "monitor", value, latency
 

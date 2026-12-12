@@ -4,16 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from opentine import (
-    _ingest_holds,
-    _monitor_coverage,
-    _monitor_ledger,
-    _monitor_suspicion,
-    _trust_bundle,
-)
+from opentine import _ingest_holds, _trust_bundle
 from opentine._ingest_policy import anchor
-from opentine._monitor_runner import Runner
-from opentine._monitor_verdict import monitors
+from opentine.monitors import coverage as _monitor_coverage
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors import suspicion as _monitor_suspicion
+from opentine.monitors.runner import Runner
+from opentine.monitors.verdict import monitors
 from opentine.repository._holds import MONITOR_LEDGER
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import (  # noqa: F401

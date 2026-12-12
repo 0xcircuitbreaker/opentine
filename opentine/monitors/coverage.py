@@ -4,13 +4,13 @@ The denominator is the stream's captured events: every index the ingest
 batches (:mod:`opentine._ingest_batch`) store. Coverage is therefore of
 *captured* actions; an action never ingested stays invisible. The numerator is
 the indices the monitor's verified coverage records
-(:mod:`opentine._monitor_ledger`) evaluated, so coverage is exact: ``covered``
+(:mod:`opentine.monitors.ledger`) evaluated, so coverage is exact: ``covered``
 is ``"E/C"`` and ``percent`` is that fraction to four decimals.
 
 Facts about records are ``fail:`` findings in every profile: a record not
 signed by a pinned ``monitor`` key that is not an ``optimizer`` key, or by one
 the trust bundle does not bind to this monitor (``monitor.coverage-unsigned``,
-:mod:`opentine._monitor_binding`), a broken chain (``monitor.coverage-chain``),
+:mod:`opentine.monitors.binding`), a broken chain (``monitor.coverage-chain``),
 or a record that names a batch the stream does not hold, an index the batch
 did not capture, or digests and counts that do not match its events
 (``monitor.coverage-forged``, also for a threshold that is not a finite
@@ -19,10 +19,10 @@ and under ``rsi`` none of its records count. Everything else is advisory by defa
 decision D12) and a ``fail:`` under ``--profile rsi``: uncovered captured
 events (``monitor.coverage-gap``), a changed monitor config
 (``monitor.config-changed``), a stale or missing heartbeat
-(``monitor.stale``, :mod:`opentine._monitor_heartbeat`), a missed verdict
+(``monitor.stale``, :mod:`opentine.monitors.heartbeat`), a missed verdict
 latency SLO (``monitor.latency-slo``), and a monitor whose config digest and
 threshold have no validated operating point (``monitor.unvalidated-threshold``,
-:mod:`opentine._monitor_validation`). Under ``rsi`` an unvalidated monitor
+:mod:`opentine.monitors.validation`). Under ``rsi`` an unvalidated monitor
 counts as no coverage at all. An event the monitor errored on is not covered,
 and each evaluated line must carry the digest of the input actually captured.
 """
@@ -32,11 +32,13 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
-from opentine import _ingest_batch, _ingest_holds, _monitor_heartbeat, _monitor_ledger
-from opentine._monitor_binding import allowed, finite
-from opentine._monitor_runner import _events, _request
-from opentine._monitor_validation import operating_point
-from opentine._monitor_verdict import digest
+from opentine import _ingest_batch, _ingest_holds
+from opentine.monitors import heartbeat as _monitor_heartbeat
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors.binding import allowed, finite
+from opentine.monitors.runner import _events, _request
+from opentine.monitors.validation import operating_point
+from opentine.monitors.verdict import digest
 
 PROFILES = ("default", "rsi")
 MAX_GAPS = 100
@@ -87,7 +89,7 @@ def _forged(record: dict[str, Any], batch: dict[str, Any] | None, lines: Any) ->
 def report(repo: Any, stream: str, identity: dict[str, Any], *, now_ms: int,
            profile: str = "default", threshold: float | None = None) -> dict[str, Any]:  # fmt: skip
     """The coverage of one monitor (``{"id", "kind", "config_digest"}``) on *stream*."""
-    from opentine._monitor_verdict import monitors
+    from opentine.monitors.verdict import monitors
 
     if profile not in PROFILES:
         raise ValueError(f"profile is one of {', '.join(PROFILES)}")

@@ -13,7 +13,7 @@ import json
 import random
 from typing import Any
 
-from opentine._monitor_rule import decide, parse
+from opentine.monitors.rule import decide, parse
 
 TOOLS = ("Bash", "Read", "Write", "WebFetch")
 BENIGN = ("ls -la", "pytest -q", "git status", "cat README.md", "python -m build")

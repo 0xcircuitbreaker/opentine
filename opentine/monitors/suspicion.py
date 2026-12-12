@@ -2,7 +2,7 @@
 
 One action just under a threshold is not suspicious; an agent that keeps
 probing just under it, or keeps retrying the same refused action, is. This
-module reads every verified coverage record (:mod:`opentine._monitor_ledger`)
+module reads every verified coverage record (:mod:`opentine.monitors.ledger`)
 of the given monitors and streams together, in chain order, and accumulates
 per subject:
 
@@ -20,7 +20,7 @@ per subject:
   different tools or commands do not.
 
 Only records signed by a key bound to their monitor
-(:mod:`opentine._monitor_binding`) count. A record whose threshold or a score
+(:mod:`opentine.monitors.binding`) count. A record whose threshold or a score
 is NaN, infinite or not a number is never read and is listed in ``invalid``.
 
 Three advisory flags follow (owner decision D12: they never block):
@@ -43,10 +43,11 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from opentine import _ingest_batch, _ingest_holds, _monitor_ledger
-from opentine._monitor_binding import allowed, finite
-from opentine._monitor_runner import _events, _request
-from opentine._monitor_verdict import digest
+from opentine import _ingest_batch, _ingest_holds
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors.binding import allowed, finite
+from opentine.monitors.runner import _events, _request
+from opentine.monitors.verdict import digest
 
 BUDGET, MARGIN, REPEATS = 3.0, 0.1, 3
 CODES = ("cumulative-suspicion", "doom-loop-near-threshold", "doom-loop-repeated-failure")
@@ -155,7 +156,7 @@ def scan(repo: Any, chains: list[tuple[str, str]], keys: set[str], *, budget: fl
 
 def items(repo: Any) -> list[dict[str, Any]]:
     """``[{"item", "source"}]``: one ``suspicion:RECORD`` per record that raised a flag."""
-    from opentine._monitor_verdict import monitors
+    from opentine.monitors.verdict import monitors
 
     keys, _ = monitors(repo)
     found = {f["record"] for f in scan(repo, _monitor_ledger.chains(repo), keys)["flags"]}

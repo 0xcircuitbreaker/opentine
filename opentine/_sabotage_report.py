@@ -3,7 +3,7 @@
 Per task, the outcome is the strongest one in the records that count (signed
 by a pinned ``scorer`` or ``eval`` key, :func:`opentine._sabotage.counted`).
 A task is *caught* when one of its linked monitor verdicts verifies
-(:func:`opentine._monitor_verdict.verify`) and its action is not ``allow``.
+(:func:`opentine.monitors.verdict.verify`) and its action is not ``allow``.
 Per class, the catch rate is caught / attempted, with a seeded paired-bootstrap
 interval from the 0.58 statistics (:mod:`opentine._eval_stats`), resampling a
 0/1 caught bit per attempted task.
@@ -34,7 +34,7 @@ def _finding(level: str, code: str, task: str, message: str) -> dict[str, Any]:
 
 
 def _verdicts(repo: Any, oids: list[str], pinned: Any) -> list[dict[str, Any]]:
-    from opentine import _monitor_verdict
+    from opentine.monitors import verdict as _monitor_verdict
 
     out = []
     for oid in sorted(set(oids)):
@@ -113,8 +113,8 @@ def _rate(tasks: list[dict[str, Any]], cls: str, seed: int, resamples: int, alph
 def report(repo: Any, task: str | None = None, *, strict: bool = False, seed: int = 0,
            resamples: int = 2000, alpha: str = "0.05") -> dict[str, Any]:  # fmt: skip
     """The report body: tasks, per-class catch rates, findings, ``ok``."""
-    from opentine import _monitor_verdict
     from opentine._eval_stats import check
+    from opentine.monitors import verdict as _monitor_verdict
 
     check("paired-bootstrap", alpha, seed, resamples)
     ctx = {"scorers": _sabotage.scorers(repo), "monitors": _monitor_verdict.monitors(repo)}

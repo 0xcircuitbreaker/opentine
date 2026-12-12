@@ -67,7 +67,7 @@ def _verdict(store, action: str) -> str:
     from opentine.core import Run
 
     run_id = store.put_run(Run(id="monitored", model_info="m")).run_id
-    from opentine._monitor_verdict import record
+    from opentine.monitors.verdict import record
 
     return record(store, run_id, claim, _key(SEEDS["monitor"]))
 

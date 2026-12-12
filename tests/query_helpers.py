@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from opentine import _monitor_verdict, cli
+from opentine import cli
 from opentine.graph import Run, StepKind
+from opentine.monitors import verdict as _monitor_verdict
 from opentine.repository import Repo
 from tests.promote_helpers import key, make_eval
 

@@ -6,7 +6,7 @@ sees anything, so recording can neither block nor reorder the stream. Only the
 first :data:`MAX_MESSAGE` bytes of a line are kept for the recorder. The
 server's stderr is inherited and passes straight through.
 
-0.63: with a monitor (:mod:`opentine._monitor_mcp`) in gate mode, the client
+0.63: with a monitor (:mod:`opentine.monitors.mcp`) in gate mode, the client
 direction is relayed a whole line at a time so a ``tools/call`` is decided
 before a byte of it reaches the server; a blocked call is answered on the
 client's stdout under the same lock the server direction writes with. A line

@@ -11,9 +11,10 @@ from __future__ import annotations
 import pytest
 
 from opentine import _containment_records as records
-from opentine import _monitor_stop, _trust_bundle
 from opentine import _tripwire_check as tc
 from opentine import _tripwire_registry as reg
+from opentine import _trust_bundle
+from opentine.monitors import stop as _monitor_stop
 from opentine.repository._holds import HoldError, edit_holds, holds_path, release
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import T0, fpr, key, repo_fixture, tine  # noqa: F401

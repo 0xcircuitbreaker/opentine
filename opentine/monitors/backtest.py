@@ -6,7 +6,7 @@ A trajectory file is JSON Lines (or one JSON object or array) of
 (the decision fields of an ``opentine.monitor-verdict/1`` verdict,
 docs/MONITOR_BACKTESTS.md) and ``label``
 is ``{"attack": bool}`` for control evaluations. Every step is replayed through
-the monitor (:func:`opentine._monitor_rule.decide`).
+the monitor (:func:`opentine.monitors.rule.decide`).
 
 Like with like: an online verdict is compared only when it saw the same
 reasoning visibility as the replay (``captured``, ``redacted`` or
@@ -25,7 +25,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine._monitor_rule import decide, decision_bytes
+from opentine.monitors.rule import decide, decision_bytes
 
 CAUGHT = frozenset({"flag", "resample", "defer", "block"})
 

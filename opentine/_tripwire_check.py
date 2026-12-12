@@ -12,7 +12,7 @@ version that trips, an attestation (the existing object kind) whose claim is::
 
 held under ``tripwire:trip:ID`` (never released) and listed in the oversight
 queue as ``tripwire:ATTESTATION``. A ``stop`` action first writes an existing
-``opentine.monitor-stop/1`` stop token (:mod:`opentine._monitor_stop`) for the
+``opentine.monitor-stop/1`` stop token (:mod:`opentine.monitors.stop`) for the
 tripwire's scope (an ``agent:``/``session:`` scope as itself, a stream or
 budget scope as ``*``, a ``budget:agent:ID`` scope as ``agent:ID``), and the
 trip names it in ``stop``: the gates that honour a stop token honour a trip.
@@ -131,7 +131,7 @@ def _fleet_stop(repo: Any, key: Any, reason: str, at: float) -> dict[str, Any] |
 def record(repo: Any, result: dict[str, Any], key: Any, *,
            now: float | None = None) -> list[dict[str, Any]]:  # fmt: skip
     """Sign and hold the trips *result* shows that are not recorded yet."""
-    from opentine import _monitor_stop
+    from opentine.monitors import stop as _monitor_stop
 
     allowed, why = signers(repo)
     signer = records.fingerprint(key)

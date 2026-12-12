@@ -11,11 +11,12 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _elicit, _monitor_verdict
+from opentine import _elicit
 from opentine import schemas as _schemas
 from opentine._elicit_load import load
 from opentine._elicit_report import report
 from opentine._signing_pins import key_fingerprint
+from opentine.monitors import verdict as _monitor_verdict
 from opentine.repository import Repo
 from tests.elicit_helpers import AT, KEY, SEEDS, agent, drafts, files
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401

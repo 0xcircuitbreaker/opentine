@@ -12,11 +12,12 @@ from __future__ import annotations
 import pytest
 
 from opentine import _containment_records as records
-from opentine import _monitor_stop, _oversight_queue
+from opentine import _oversight_queue
 from opentine import _tripwire_check as tc
 from opentine import _tripwire_registry as reg
 from opentine import _tripwire_signals as signals
-from opentine._monitor_runner import Runner
+from opentine.monitors import stop as _monitor_stop
+from opentine.monitors.runner import Runner
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import (  # noqa: F401
     T0,

@@ -21,7 +21,7 @@ a miss on an attack and a false alarm on a benign item, so errors never help.
 config digest *and* threshold, after recomputing its rates and intervals from
 its counts; a changed threshold or config has no operating point until it is
 validated again. Under the ``rsi`` profile a monitor without one does not
-count as coverage (:mod:`opentine._monitor_coverage`).
+count as coverage (:mod:`opentine.monitors.coverage`).
 """
 
 from __future__ import annotations
@@ -93,8 +93,8 @@ def rate(k: int, n: int) -> dict[str, Any]:
 def evaluate(config: dict[str, Any], data: bytes) -> dict[str, Any]:
     """Score the labelled set *data*: ``{"labelled", "counts", "tpr", "fpr", "threshold"}``."""
     from opentine import _json_shallow
-    from opentine._monitor_gate import score_offline
-    from opentine._monitor_verdict import valid_reply
+    from opentine.monitors.gate import score_offline
+    from opentine.monitors.verdict import valid_reply
 
     counts = dict.fromkeys(("tp", "fn", "fp", "tn", "errors"), 0)
     seen = dict.fromkeys(LABELS, 0)

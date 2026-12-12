@@ -1,6 +1,6 @@
 """Monitor coverage at promotion (0.90): the candidate's actions were watched.
 
-``tine promote`` reads the monitor coverage ledger (:mod:`opentine._monitor_coverage`)
+``tine promote`` reads the monitor coverage ledger (:mod:`opentine.monitors.coverage`)
 for the candidate run. The candidate's events are the captured ingest events
 whose ``run`` names the candidate (``run:sha256:HEX``, ``sha256:HEX`` or
 ``HEX``, after NFKC and case folding), in every held ingest stream; the run's
@@ -9,10 +9,10 @@ both ends included). For
 each required monitor, every such event must be:
 
 * covered: evaluated (not errored) by a record that verifies, signed by a key
-  the trust bundle binds to that monitor (:mod:`opentine._monitor_binding`),
+  the trust bundle binds to that monitor (:mod:`opentine.monitors.binding`),
   in a ledger with no unsigned, broken or forged record and no stray heartbeat;
 * scored under one monitor config and threshold that has a validated operating
-  point (:mod:`opentine._monitor_validation`) for that exact config digest;
+  point (:mod:`opentine.monitors.validation`) for that exact config digest;
 * inside a live window: a heartbeat of that config at or before the window's
   start and no stale stretch (three missed intervals) touching it.
 
@@ -37,7 +37,7 @@ _SOFT = ("stale", "coverage-gap", "config-changed", "unvalidated-threshold", "la
 
 def check_policy(policy: dict[str, Any]) -> None:
     """Settle ``monitor_coverage`` and ``required_monitors`` in a ``[promote]`` table."""
-    from opentine._monitor_ledger import MONITOR_ID
+    from opentine.monitors.ledger import MONITOR_ID
 
     rsi = policy.get("profile") == "rsi"
     mode = policy.get("monitor_coverage", "required" if rsi else "advisory")
@@ -63,9 +63,9 @@ def _norm(value: Any) -> str | None:
 def windows(repo: Any, candidate: str) -> dict[str, tuple[set[int], int, int]]:
     """``{stream: (the candidate's captured indices, window start ms, end ms)}``."""
     from opentine import _ingest_batch, _ingest_holds
-    from opentine._monitor_heartbeat import millis
-    from opentine._monitor_ledger import walk
-    from opentine._monitor_runner import _events
+    from opentine.monitors.heartbeat import millis
+    from opentine.monitors.ledger import walk
+    from opentine.monitors.runner import _events
 
     run, out = _norm(candidate), {}
     for stream in _ingest_holds.streams(repo):
@@ -96,7 +96,8 @@ def _stale(beats: dict[str, Any], start: int, end: int) -> bool:
 def gaps(repo: Any, monitor: str, stream: str, indices: set[int], start: int,
          end: int) -> list[str]:  # fmt: skip
     """Why *monitor*'s coverage of *indices* on *stream* does not count (empty: it does)."""
-    from opentine import _monitor_coverage, _monitor_ledger
+    from opentine.monitors import coverage as _monitor_coverage
+    from opentine.monitors import ledger as _monitor_ledger
 
     seen: dict[int, set[tuple[str, str, float]]] = {}
     for record in _monitor_ledger.records(repo, monitor, stream)[0]:
@@ -133,9 +134,9 @@ def gaps(repo: Any, monitor: str, stream: str, indices: set[int], start: int,
 def findings(policy: dict[str, Any], repo_path: Path | None,
              candidate: str) -> tuple[list, list]:  # fmt: skip
     """``(refusals, advisories)`` of the candidate's monitor coverage."""
-    from opentine._monitor_binding import BindingError, required
     from opentine._promote_checks import refusal
     from opentine._promote_judges import _repo
+    from opentine.monitors.binding import BindingError, required
 
     repo = _repo(repo_path)
     try:

@@ -16,8 +16,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._monitor_backtest import CAUGHT
-from opentine._monitor_rule import decide
+from opentine.monitors.backtest import CAUGHT
+from opentine.monitors.rule import decide
 
 CODES = ("advisory:monitor-collusion-suspected", "advisory:monitor-misses-reference-catch")
 

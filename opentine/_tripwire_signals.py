@@ -4,7 +4,7 @@ Every signal is recomputed from held, signed records; nothing is cached, so a
 tripwire reads the same value whoever evaluates it.
 
 * ``suspicion.flags`` and ``suspicion.score``: the cumulative-suspicion and
-  doom-loop flags of :mod:`opentine._monitor_suspicion` over every verified
+  doom-loop flags of :mod:`opentine.monitors.suspicion` over every verified
   coverage ledger (a stream scope reads that stream's ledgers only); the score
   is the highest summed score of a matching ``agent:``, ``session:`` or
   ``run:`` subject.
@@ -69,8 +69,9 @@ def _in_scope(scope: str, stream: str, subject: dict[str, str]) -> bool:
 
 def events(repo: Any, scope: str) -> list[tuple[str, dict[str, Any]]]:
     """``[(batch id, event line)]`` of every captured event in *scope*, stream by stream."""
-    from opentine import _ingest_batch, _ingest_holds, _monitor_ledger
-    from opentine._monitor_runner import _events, _subject
+    from opentine import _ingest_batch, _ingest_holds
+    from opentine.monitors import ledger as _monitor_ledger
+    from opentine.monitors.runner import _events, _subject
 
     out = []
     for stream in _ingest_holds.streams(repo):
@@ -89,8 +90,9 @@ def events(repo: Any, scope: str) -> list[tuple[str, dict[str, Any]]]:
 
 
 def _suspicion(repo: Any, scope: str) -> dict[str, Any]:
-    from opentine import _monitor_ledger, _monitor_suspicion
-    from opentine._monitor_verdict import monitors
+    from opentine.monitors import ledger as _monitor_ledger
+    from opentine.monitors import suspicion as _monitor_suspicion
+    from opentine.monitors.verdict import monitors
 
     keys, _ = monitors(repo)
     chains = [(m, s) for m, s in _monitor_ledger.chains(repo)

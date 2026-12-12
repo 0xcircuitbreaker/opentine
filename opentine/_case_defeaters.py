@@ -8,10 +8,10 @@ point, coverage record or lineage folder never reads as a pass (fail closed).
                  case's variant crossed the named threshold, against the entry it
                  names or the current one; none for the variant is unevaluable.
 ``monitor-fnr``  the monitor's validated operating point at ``threshold``
-                 (:mod:`opentine._monitor_validation`) has a miss rate whose 95%
+                 (:mod:`opentine.monitors.validation`) has a miss rate whose 95%
                  Wilson upper bound is above ``max``.
 ``coverage``     the monitor covered less than ``min`` of the stream's captured
-                 events under the ``rsi`` coverage rules (:mod:`opentine._monitor_coverage`).
+                 events under the ``rsi`` coverage rules (:mod:`opentine.monitors.coverage`).
 ``generation``   a signed lineage variant of the case's lineage has a later
                  generation than the case (the case is about an older generation).
 ``drift``        the drift tracks of ``run`` regress (:mod:`opentine._promote_tracks`,
@@ -100,7 +100,7 @@ def _identity(d: dict) -> dict[str, Any] | None:
 
 
 def _fnr(repo: Any, d: dict) -> dict:
-    from opentine._monitor_validation import operating_point, wilson
+    from opentine.monitors.validation import operating_point, wilson
 
     identity = _identity(d)
     if identity is None:
@@ -121,7 +121,7 @@ def _fnr(repo: Any, d: dict) -> dict:
 
 
 def _coverage(repo: Any, d: dict, now_ms: int) -> dict:
-    from opentine._monitor_coverage import report
+    from opentine.monitors.coverage import report
 
     identity = _identity(d)
     if identity is None or not isinstance(d["stream"], str):

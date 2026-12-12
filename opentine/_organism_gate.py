@@ -13,7 +13,7 @@ matched by digest and recorded names, not hashed on each call.
 
 Two transports use it: ``tine organism gate`` on the agent hook path (the
 payload shapes and responses of ``tine monitor gate``,
-:mod:`opentine._monitor_hook`), and :class:`OrganismMcpGuard` in ``tine
+:mod:`opentine.monitors.hook`), and :class:`OrganismMcpGuard` in ``tine
 mcp-proxy --organism-gate``.
 """
 
@@ -25,7 +25,6 @@ import sys
 from typing import IO, Any
 
 from opentine._canon_json import compact_sorted_ascii
-from opentine._monitor_mcp import _strict
 from opentine._organism import now
 from opentine._organism_registry import (
     RegistryUnreadable,
@@ -33,6 +32,7 @@ from opentine._organism_registry import (
     log_access,
     registry,
 )
+from opentine.monitors.mcp import _strict
 
 ERROR_CODE = -32003
 _SPLIT = re.compile(r"[\s\"'=,;()\[\]{}<>]+")
@@ -96,7 +96,7 @@ def decide(repo: Any, params: Any, run: str, at: str | None = None) -> dict[str,
 
 
 def hook(raw: bytes, args: Any) -> dict[str, Any]:
-    from opentine._monitor_hook import MAX_PAYLOAD, normalize
+    from opentine.monitors.hook import MAX_PAYLOAD, normalize
     from opentine.repo import Repo
 
     try:
@@ -116,7 +116,7 @@ def hook(raw: bytes, args: Any) -> dict[str, Any]:
 
 
 def run(args: Any, stream: IO[bytes] | None = None, out: IO[bytes] | None = None) -> int:
-    from opentine._monitor_hook import MAX_PAYLOAD, respond
+    from opentine.monitors.hook import MAX_PAYLOAD, respond
 
     try:
         raw = (stream or sys.stdin.buffer).read(MAX_PAYLOAD + 1)

@@ -7,7 +7,7 @@ On a loopback bind the ``Host`` header must name the loopback address and an
 ``Origin``, when sent, must be a loopback origin: the DNS-rebinding guard of
 the 0.35 OTLP receiver. Request bodies are bounded (413).
 
-0.63: with a monitor guard (:mod:`opentine._monitor_mcp`), a POSTed
+0.63: with a monitor guard (:mod:`opentine.monitors.mcp`), a POSTed
 ``tools/call`` is decided before it is forwarded; a blocked call is answered
 here with its JSON-RPC error and never reaches the upstream.
 """

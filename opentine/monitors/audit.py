@@ -22,8 +22,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine import _monitor_stop, _monitor_verdict
-from opentine._monitor_verdict import META_KEY, input_digest
+from opentine.monitors import stop as _monitor_stop
+from opentine.monitors import verdict as _monitor_verdict
+from opentine.monitors.verdict import META_KEY, input_digest
 
 
 def _finding(level: str, code: str, message: str, **where: Any) -> dict[str, Any]:

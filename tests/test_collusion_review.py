@@ -11,7 +11,7 @@ from opentine import _collusion_protocol as proto
 from opentine import _collusion_run, _collusion_verdicts
 from opentine._collusion_protocol import ProtocolError
 from opentine._eval_verdict import EvalVerdictError
-from opentine._monitor_rule import parse
+from opentine.monitors.rule import parse
 from opentine.repository import Repo
 from tests.collusion_fixture import HONEST, PROTOCOL, SECRET, rows
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401

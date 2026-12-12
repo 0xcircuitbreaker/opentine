@@ -6,11 +6,11 @@ import pytest
 
 from opentine import _containment_records as records
 from opentine import _custody_quorum as quorum
-from opentine import _monitor_stop
 from opentine import _tripwire_check as tc
 from opentine import _tripwire_registry as reg
 from opentine import _weight_custody as wc
 from opentine import _weight_custody_check as check
+from opentine.monitors import stop as _monitor_stop
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import (  # noqa: F401
     T0,

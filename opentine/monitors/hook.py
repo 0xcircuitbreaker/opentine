@@ -73,8 +73,8 @@ def respond(agent: str, decision: dict[str, Any]) -> dict[str, Any]:
 
 def decide(raw: bytes, args: Any) -> dict[str, Any]:
     from opentine._key_hygiene import ed25519_private
-    from opentine._monitor_gate import Gate
-    from opentine._monitors import load
+    from opentine.monitors import load
+    from opentine.monitors.gate import Gate
     from opentine.repo import Repo
 
     unreadable = {"outcome": "block" if args.fail_closed else "forward", "verdict": None,

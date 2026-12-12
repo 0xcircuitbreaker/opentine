@@ -29,7 +29,7 @@ from datetime import datetime
 from typing import Any
 
 from opentine import _ingest_holds
-from opentine._monitor_ledger import chain_name, walk
+from opentine.monitors.ledger import chain_name, walk
 from opentine.repository._holds import MONITOR_HEARTBEAT
 
 CONVENTION = "opentine.monitor-heartbeat/1"
@@ -55,9 +55,10 @@ def head(repo: Any, monitor: str, stream: str) -> str | None:
 def beat(repo: Any, monitor: dict[str, Any], stream: str, key: Any, *, at_ms: int,
          interval_s: int = INTERVAL_S) -> dict[str, Any]:  # fmt: skip
     """Sign, store and chain one heartbeat bound to the current ingest head."""
-    from opentine import _ingest_batch, _monitor_ledger
+    from opentine import _ingest_batch
     from opentine._ingest_policy import anchor
     from opentine._utc import rfc3339_utc
+    from opentine.monitors import ledger as _monitor_ledger
 
     name = chain_name(monitor["id"], stream)
     previous = head(repo, monitor["id"], stream)

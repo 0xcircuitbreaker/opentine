@@ -115,7 +115,7 @@ def stored(repo: Any) -> list[dict[str, Any]]:
     """Monitor verdicts and protected-surface taints from the object store."""
     from opentine import _containment_records as records
     from opentine._integrity_run import TAINT
-    from opentine._monitor_verdict import CONVENTION
+    from opentine.monitors.verdict import CONVENTION
 
     out = []
     for row in records.scan(repo, (CONVENTION, TAINT)):

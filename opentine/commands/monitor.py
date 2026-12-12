@@ -1,12 +1,12 @@
 """``tine monitor stop|stops|verdicts|verify|gate`` (0.63): monitor verdicts and stops.
 
 ``stop --scope SCOPE --key KEY`` signs and holds a stop token
-(:mod:`opentine._monitor_stop`); ``stops`` lists them; ``verdicts`` lists the
+(:mod:`opentine.monitors.stop`); ``stops`` lists them; ``verdicts`` lists the
 held monitor verdicts and whether each verifies; ``verify [--run RUN...]``
 checks offline that every blocked or replaced action in the given runs has its
-verdict record (:mod:`opentine._monitor_audit`) and exits 1 on a ``fail:``
+verdict record (:mod:`opentine.monitors.audit`) and exits 1 on a ``fail:``
 finding (``--strict``: on an advisory too); ``gate`` is the hook-path monitor
-an agent CLI runs before each tool call (:mod:`opentine._monitor_hook`).
+an agent CLI runs before each tool call (:mod:`opentine.monitors.hook`).
 ``backtest`` and ``collusion`` are in :mod:`opentine.commands.monitor_eval`;
 ``run``, ``heartbeat``, ``coverage``, ``validate`` and ``suspicion`` in
 :mod:`opentine.commands.monitor_ledger`.
@@ -74,7 +74,7 @@ def _runs(repo: Any, names: list[str]) -> list[tuple[str, Any]]:
 
 
 def _verdict_rows(repo: Any) -> list[dict[str, Any]]:
-    from opentine import _monitor_verdict
+    from opentine.monitors import verdict as _monitor_verdict
 
     pinned = _monitor_verdict.monitors(repo)
     rows = []
@@ -89,7 +89,7 @@ def _verdict_rows(repo: Any) -> list[dict[str, Any]]:
 
 
 def _body(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str], int]:
-    from opentine import _monitor_stop
+    from opentine.monitors import stop as _monitor_stop
 
     verb = args.monitor_command
     if verb == "stop":
@@ -107,7 +107,7 @@ def _body(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str
         rows = _verdict_rows(repo)
         lines = [f"{r['verdict']} {r['action']} {r['tool']} ({r['verification']})" for r in rows]
         return {"verdicts": rows}, lines or ["no held verdicts"], 0
-    from opentine._monitor_audit import audit
+    from opentine.monitors.audit import audit
 
     body = audit(repo, _runs(repo, args.run))
     found = body["findings"]
@@ -130,7 +130,7 @@ def cmd_monitor(args: argparse.Namespace) -> None:
     if args.monitor_command in LEDGER_VERBS:
         return run_ledger(args)
     if args.monitor_command == "gate":
-        from opentine._monitor_hook import run
+        from opentine.monitors.hook import run
 
         raise SystemExit(run(args))
     from opentine.commands.json import emit

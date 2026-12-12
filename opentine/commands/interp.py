@@ -142,7 +142,7 @@ def _calibrate(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], lis
 
 
 def _monitor(args: argparse.Namespace) -> Any:
-    from opentine._monitors import load
+    from opentine.monitors import load
 
     monitor = load(args.config)["monitor"]
     if monitor.identity.get("kind") != "probe":
@@ -182,8 +182,8 @@ HANDLERS = {"store": _store, "list": _list, "export": _export, "calibrate": _cal
 
 def cmd_interp(args: argparse.Namespace) -> None:
     from opentine import _interp_custody as ic
-    from opentine._monitors import MonitorError
     from opentine.commands.json import emit
+    from opentine.monitors import MonitorError
     from opentine.repo import Repo
 
     verb = args.interp_command

@@ -29,8 +29,8 @@ _FIELDS = {"version", "signers", "required"}
 
 def section_of(doc: Any) -> dict[str, Any] | None:
     """``{"signers": {id: [fpr]}, "required": [id]}`` of a bundle section; ``None`` if bad."""
-    from opentine._monitor_ledger import MONITOR_ID
     from opentine._trust_bundle import _PIN
+    from opentine.monitors.ledger import MONITOR_ID
 
     if not isinstance(doc, dict) or doc.get("version") != 1 or set(doc) - _FIELDS:
         return None

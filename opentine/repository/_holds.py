@@ -35,7 +35,7 @@ HOLDOUT_QUERY = "holdout-query:"  # 0.86: a holdout query record (opentine._hold
 #: 0.61: a memory quarantine (opentine._memory_quarantine): never released.
 MEMORY_QUARANTINE = "memory-quarantine:"
 #: 0.63: rows that keep a monitor verdict that was not ``allow`` and a monitor stop
-#: token (opentine._monitor_verdict, opentine._monitor_stop): released never.
+#: token (opentine.monitors.verdict, opentine.monitors.stop): released never.
 MONITOR_VERDICT, MONITOR_STOP = "monitor-verdict:", "monitor-stop:"
 #: 0.64: an oversight decision or review request (opentine._oversight): never released.
 OVERSIGHT_DECISION = "oversight-decision:"

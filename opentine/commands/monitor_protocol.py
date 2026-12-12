@@ -85,8 +85,8 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
     from opentine import _collusion_verdicts as cv
     from opentine._collusion_run import run
     from opentine._json_shallow import loads
-    from opentine._monitor_backtest import read_trajectories
-    from opentine._monitor_rule import load
+    from opentine.monitors.backtest import read_trajectories
+    from opentine.monitors.rule import load
 
     if (args.verdicts or args.record) and not args.key:
         raise ValueError("--verdicts and --record need --key")

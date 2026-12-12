@@ -1,6 +1,6 @@
 """The monitor coverage ledger: ``opentine.monitor-coverage/1`` records.
 
-A monitor that evaluates an ingest stream (:mod:`opentine._monitor_runner`)
+A monitor that evaluates an ingest stream (:mod:`opentine.monitors.runner`)
 writes one coverage record per ingest batch it evaluated. The record is a
 signed ``annotation`` (no new object kind) on the stream's anchor blob whose
 ``value`` follows the convention::
@@ -33,7 +33,7 @@ import re
 from typing import Any
 
 from opentine import _ingest_holds
-from opentine._monitor_verdict import ACTIONS, digest
+from opentine.monitors.verdict import ACTIONS, digest
 from opentine.repository._holds import MONITOR_LEDGER
 
 CONVENTION = "opentine.monitor-coverage/1"

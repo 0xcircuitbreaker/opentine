@@ -14,14 +14,15 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _mcp_proxy_http, _monitor_verdict, cli
+from opentine import _mcp_proxy_http, cli
 from opentine import schemas as _schemas
 from opentine._http_linger import LingeringCloseMixin
 from opentine._mcp_proxy_record import McpRecorder
-from opentine._monitor_gate import Gate
-from opentine._monitor_hook import run as hook_run
-from opentine._monitor_mcp import McpGuard
-from opentine._monitors import load
+from opentine.monitors import load
+from opentine.monitors import verdict as _monitor_verdict
+from opentine.monitors.gate import Gate
+from opentine.monitors.hook import run as hook_run
+from opentine.monitors.mcp import McpGuard
 from opentine.repository import Repo
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 

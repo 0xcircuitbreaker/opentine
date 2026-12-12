@@ -89,7 +89,7 @@ def _signed_attestation(payload: dict[str, Any]) -> bool:
 
 
 def monitor_row(oid: str, payload: dict[str, Any]) -> dict[str, Any] | None:
-    from opentine._monitor_verdict import CONVENTION
+    from opentine.monitors.verdict import CONVENTION
 
     claim = payload.get("claim")
     if not isinstance(claim, dict) or claim.get("convention") != CONVENTION:

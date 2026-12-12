@@ -16,8 +16,8 @@ import pytest
 
 from opentine import _interp_custody as ic
 from opentine import _probe_monitor as pm
-from opentine._monitor_gate import Gate
-from opentine._monitors import load
+from opentine.monitors import load
+from opentine.monitors.gate import Gate
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.test_probe_monitor import (
     CKPT,

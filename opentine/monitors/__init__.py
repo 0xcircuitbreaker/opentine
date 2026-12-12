@@ -33,8 +33,8 @@ import tomllib
 from pathlib import Path
 from typing import Any, Protocol
 
-from opentine._monitor_verdict import ACTIONS, KINDS, MODES, digest
 from opentine.kernel import canonical_json
+from opentine.monitors.verdict import ACTIONS, KINDS, MODES, digest
 
 MAX_RULES = 1024
 MAX_REPLY = 1024 * 1024
@@ -67,7 +67,7 @@ def _reply(data: bytes) -> dict[str, Any]:
 
 def _label(row: dict[str, Any]) -> dict[str, Any]:
     """The optional ``category`` and ``severity`` of a reply or rule (checked)."""
-    from opentine._monitor_verdict import check_label
+    from opentine.monitors.verdict import check_label
 
     found = {k: row[k] for k in ("category", "severity") if row.get(k) is not None}
     problems = check_label(found.get("category"), found.get("severity"))

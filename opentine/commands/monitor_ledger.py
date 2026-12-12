@@ -4,15 +4,15 @@ Registered under ``tine monitor`` by :mod:`opentine.commands.monitor`.
 
 ``run --config C --stream S --key K`` evaluates the stream's pending ingest
 batches with the monitor and writes coverage records
-(:mod:`opentine._monitor_runner`); ``--follow`` keeps running and signs a
+(:mod:`opentine.monitors.runner`); ``--follow`` keeps running and signs a
 heartbeat every ``--interval`` seconds until interrupted. ``heartbeat`` signs
 one heartbeat. ``coverage`` reports the proven fraction of captured events the
 monitor evaluated, gaps, config changes, stale heartbeats, the latency SLO and
-the operating point (:mod:`opentine._monitor_coverage`); it exits 1 on a
+the operating point (:mod:`opentine.monitors.coverage`); it exits 1 on a
 ``fail:`` finding (``--strict``: on an advisory too). ``validate`` signs the
-monitor's operating point on a labelled set (:mod:`opentine._monitor_validation`).
+monitor's operating point on a labelled set (:mod:`opentine.monitors.validation`).
 ``suspicion`` lists cumulative-suspicion and doom-loop flags
-(:mod:`opentine._monitor_suspicion`), advisory unless ``--strict``.
+(:mod:`opentine.monitors.suspicion`), advisory unless ``--strict``.
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ def add_ledger_parsers(verbs: argparse._SubParsersAction) -> None:
 
 def _run(args: argparse.Namespace, repo: Any, config: dict[str, Any], now: int) -> tuple:
     from opentine._key_hygiene import ed25519_private
-    from opentine._monitor_runner import Runner
+    from opentine.monitors.runner import Runner
 
     clock = (lambda: now) if args.at else None
     runner = Runner(repo, config, args.stream, ed25519_private(args.key), interval_s=args.interval,
@@ -86,13 +86,13 @@ def _run(args: argparse.Namespace, repo: Any, config: dict[str, Any], now: int) 
 
 
 def _body(args: argparse.Namespace, repo: Any, now: int) -> tuple[dict[str, Any], list[str], int]:
-    from opentine import _monitor_ledger
-    from opentine._monitors import load
+    from opentine.monitors import ledger as _monitor_ledger
+    from opentine.monitors import load
 
     verb = args.monitor_command
     if verb == "suspicion":
-        from opentine._monitor_suspicion import scan
-        from opentine._monitor_verdict import monitors
+        from opentine.monitors.suspicion import scan
+        from opentine.monitors.verdict import monitors
 
         chains = [c for c in _monitor_ledger.chains(repo) if not args.stream or c[1] in args.stream]
         body = scan(repo, chains, monitors(repo)[0], budget=args.budget, margin=args.margin,
@@ -107,8 +107,8 @@ def _body(args: argparse.Namespace, repo: Any, now: int) -> tuple[dict[str, Any]
     identity = _monitor_ledger.identity(config)
     if verb == "validate":
         from opentine._key_hygiene import ed25519_private
-        from opentine._monitor_validation import evaluate, record
         from opentine._utc import rfc3339_utc
+        from opentine.monitors.validation import evaluate, record
 
         point = evaluate(config, Path(args.labelled).read_bytes())
         row = record(repo, identity, point, ed25519_private(args.key), rfc3339_utc(now / 1000))
@@ -116,7 +116,7 @@ def _body(args: argparse.Namespace, repo: Any, now: int) -> tuple[dict[str, Any]
         return row, [f"{identity['id']} at {point['threshold']}: TPR {tpr['value']} "
                      f"{tpr['wilson']}, FPR {fpr['value']} {fpr['wilson']} "
                      f"({row['record']})"], 0  # fmt: skip
-    from opentine._monitor_coverage import report
+    from opentine.monitors.coverage import report
 
     body = report(repo, args.stream, identity, now_ms=now, profile=args.profile,
                   threshold=config["threshold"])  # fmt: skip

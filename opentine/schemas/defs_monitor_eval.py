@@ -9,8 +9,8 @@ attestation under the ``opentine.monitor-verdict/1`` claim convention
 
 from __future__ import annotations
 
-from opentine._monitor_collusion import CODES
-from opentine._monitor_rule import ACTIONS
+from opentine.monitors.collusion import CODES
+from opentine.monitors.rule import ACTIONS
 from opentine.schemas.defs import BOOL, FPR, INT, NUM, STR, closed, opt
 
 _HEAD = {"schema": {"const": "tine-cli-monitor/1"}}

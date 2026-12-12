@@ -4,13 +4,13 @@ Registered under ``tine monitor`` by :mod:`opentine.commands.monitor`.
 
 ``backtest MONITOR --runs FILE`` replays recorded trajectories against a rule
 monitor and reports catch rate, false-positive rate and the decision diff
-against the recorded online verdicts (:mod:`opentine._monitor_backtest`);
+against the recorded online verdicts (:mod:`opentine.monitors.backtest`);
 ``--require-reproduced`` exits 1 when a verdict from the same monitor digest
 is not reproduced byte for byte. ``backtest MONITOR --repo PATH --run RUN``
 reads the gate's held, verified verdicts as the online verdicts of the
-recorded proxy runs instead (:mod:`opentine._monitor_records`).
+recorded proxy runs instead (:mod:`opentine.monitors.records`).
 ``collusion MONITOR --runs FILE`` runs the
-untrusted-monitor vs untrusted-policy harness (:mod:`opentine._monitor_collusion`);
+untrusted-monitor vs untrusted-policy harness (:mod:`opentine.monitors.collusion`);
 its findings are advisory only and ``--log FILE`` appends the result as one
 JSON line.
 """
@@ -55,8 +55,8 @@ def add_eval_parsers(verbs: argparse._SubParsersAction) -> None:
 
 
 def _recorded(repo_path: str, names: list[str]) -> tuple[list[dict], int]:
-    from opentine._monitor_records import trajectories
     from opentine.commands.monitor import _runs
+    from opentine.monitors.records import trajectories
     from opentine.repo import Repo
 
     repo = Repo.open(repo_path)
@@ -64,8 +64,8 @@ def _recorded(repo_path: str, names: list[str]) -> tuple[list[dict], int]:
 
 
 def _row(args: argparse.Namespace) -> dict:
-    from opentine._monitor_backtest import backtest, read_trajectories
-    from opentine._monitor_rule import canonical, load
+    from opentine.monitors.backtest import backtest, read_trajectories
+    from opentine.monitors.rule import canonical, load
 
     monitor = load(args.monitor)
     unverified = 0
@@ -88,7 +88,7 @@ def _row(args: argparse.Namespace) -> dict:
         proven = row["bit_identical"] and row["counts"]["reproduced"] > 0
         row["ok"] = proven or not args.require_reproduced
         return row
-    from opentine._monitor_collusion import collusion
+    from opentine.monitors.collusion import collusion
 
     reference = load(args.reference) if args.reference else None
     row = collusion(monitor, runs, reference=reference, margin=args.margin,

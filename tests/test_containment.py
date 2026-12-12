@@ -143,8 +143,8 @@ def test_without_a_policy_every_host_is_egress(tmp_path):
 
 
 def test_the_gate_records_findings_without_changing_its_decision(repo):
-    from opentine._monitor_gate import Gate
-    from opentine._monitors import parse
+    from opentine.monitors import parse
+    from opentine.monitors.gate import Gate
 
     monitor = {"id": "rules", "kind": "rule", "threshold": 0.5, "rules": []}
     cfg = parse({"version": 1, "mode": "gate", "deadline_ms": 100, "monitor": monitor})

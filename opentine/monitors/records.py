@@ -1,12 +1,12 @@
 """Gate verdict records as backtest trajectories (``tine monitor backtest --repo``, 0.63).
 
-The gate (:mod:`opentine._monitor_gate`) signs and holds an
+The gate (:mod:`opentine.monitors.gate`) signs and holds an
 ``opentine.monitor-verdict/1`` attestation for every action that is not
 ``allow``, and ``tine mcp-proxy --save`` records each ``tools/call`` as a run
 step. This module joins the two: every ``tools/call`` step of a recorded run
 becomes one backtest step ``{"tool", "input", "reasoning"}`` and, when a held
 verdict records that action, its online verdict in the backtest shape
-(:mod:`opentine._monitor_backtest`).
+(:mod:`opentine.monitors.backtest`).
 
 Which verdict belongs to a step:
 
@@ -33,10 +33,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine import _monitor_verdict
-from opentine._monitor_audit import _marks
-from opentine._monitor_rule import digest, seen
-from opentine._monitor_verdict import input_digest
+from opentine.monitors import verdict as _monitor_verdict
+from opentine.monitors.audit import _marks
+from opentine.monitors.rule import digest, seen
+from opentine.monitors.verdict import input_digest
 
 
 def verdicts(repo: Any) -> tuple[dict[str, dict[str, Any]], int]:

@@ -7,9 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _monitor_verdict, _sabotage
+from opentine import _sabotage
 from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
+from opentine.monitors import verdict as _monitor_verdict
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, release
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401

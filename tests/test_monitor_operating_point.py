@@ -6,8 +6,10 @@ import json
 
 import pytest
 
-from opentine import _monitor_coverage, _monitor_ledger, _monitor_validation
-from opentine._monitor_runner import Runner
+from opentine.monitors import coverage as _monitor_coverage
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors import validation as _monitor_validation
+from opentine.monitors.runner import Runner
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import (  # noqa: F401
     CONFIG,
