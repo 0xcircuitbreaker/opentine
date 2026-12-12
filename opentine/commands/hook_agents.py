@@ -26,10 +26,11 @@ import os
 import shlex
 import shutil
 import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from opentine._canon import atomic_write_text
 
 #: Every command opentine installs carries this, and nothing else is ever touched.
 MARKER = "import latest --from-default-location"
@@ -164,15 +165,7 @@ def write_config(path: Path, document: dict[str, Any]) -> Path | None:
             shutil.copy2(path, backup)
     path.parent.mkdir(parents=True, exist_ok=True)
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
-    fd, name = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps(document, indent=2) + "\n")
-        os.chmod(name, mode)
-        os.replace(name, path)
-    except BaseException:
-        Path(name).unlink(missing_ok=True)
-        raise
+    atomic_write_text(path, json.dumps(document, indent=2) + "\n", mode=mode)
     return backup
 
 
