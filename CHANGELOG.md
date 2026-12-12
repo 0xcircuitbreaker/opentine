@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased — Cleanup: module packages
+
+- Private module clusters moved into packages, with `git mv` and no shims
+  (none of them was public): `opentine/_schemas.py` and `_schema_defs*.py`
+  into `opentine/schemas/`; `_redact_*` / `_redacted_*` into `opentine/redact/`
+  (`opentine/redaction.py` stays the public module); `_query_*` into
+  `opentine/query/`; `_monitors.py` and `_monitor_*` into `opentine/monitors/`;
+  `_promote*` into `opentine/promotion/`; `_mcp_*` into `opentine/mcp/`
+  (`opentine/mcp_server.py` and `opentine/mcp_repository.py` are unchanged).
+  Code that imported the old private names must import the new paths.
+- The remaining 96 version-named test files were renamed by subject (the six
+  `test_harness_final*_0_10.py` files by what each pins), with CI lists,
+  `tests/test_durations.json` and doc references updated.
+- The Gemini `$patch` linearity test now counts tool-call lookups instead of
+  timing two runs, so it is deterministic under load and still fails if the
+  per-message index is rebuilt for every update.
+- Ten hand-rolled atomic writers now use the shared helpers
+  (`_canon.atomic_write_text`, `_codec_io.atomic_write_bytes`,
+  `repository._paths.atomic_bytes`): the plugin allow list, agent hook configs,
+  fan-out state, remote object writes and reseal, tombstones, the share store,
+  upload metadata, webhook registrations and the tenant import journal. They
+  gain unique temp names, Windows replace retries and, where they already
+  fsynced, a full fsync. A newly created webhook or journal file is now 0600.
+  File contents are unchanged.
+
 ## 0.99.7 — Cleanup: layout (2026-12-09)
 
 - The 205 private CLI command modules moved from `opentine/_cli_*.py` into the
