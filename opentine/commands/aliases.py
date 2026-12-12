@@ -45,7 +45,7 @@ TOP_LEVEL: frozenset[str] = frozenset({
 })  # fmt: skip
 
 # Release in which a group's spellings appeared.
-_SINCE: dict[str, str] = {"key": "0.85", "plugins": "0.85", "pricing": "0.85"}
+_SINCE: dict[str, str] = {"key": "0.85", "plugins": "0.85", "pricing": "0.85", "hub": "0.99.10"}
 _DEFAULT_SINCE = "0.16"
 
 # Old spellings that print the deprecation notice (docs/DEPRECATION.md §8).
@@ -58,6 +58,8 @@ DEPRECATED_SINCE: dict[tuple[str, ...], str] = {
     **{("share", v): "0.99.9" for v in ("create", "revoke", "list")},
     ("exports",): "0.99.9",
     ("remote", "rm"): "0.99.9",
+    # CLI layout batch 2: ``tine hub verdicts|delist-verdict|export`` is the hub command.
+    **{("feed", v): "0.99.10" for v in ("hub", "report", "export")},
 }
 
 # Group spellings preferred as canonical over the first one ``GROUPS`` lists.

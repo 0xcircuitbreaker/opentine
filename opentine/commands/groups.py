@@ -112,7 +112,7 @@ def add_group_parsers(sub: argparse._SubParsersAction, summaries: dict[str, str]
                         key[depth - 1], help=text, description=text
                     )
                     nodes[key[:depth]] = child.add_subparsers(metavar="SUBCOMMAND")
-            text = summaries.get(prefix[0], "")
+            text = NODES.get((group, *key)) or summaries.get(prefix[0], "")
             nodes[key[:-1]].add_parser(key[-1], help=text, add_help=False)
         if adder := OWNED.get(group):  # a real subcommand, not a rewrite
             adder(nodes[()])

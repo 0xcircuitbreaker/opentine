@@ -10,6 +10,9 @@ repository's hub records as one feed file; ``index`` builds the index from
 feeds (and this repository's records) under this repository's pinned trust,
 byte-identically on every rebuild; ``search`` reads an index. ``--json``
 prints ``tine-cli-hub/1``; refusals carry ``hub.*`` command-level codes.
+``index`` also reads checkpointed feeds and remembers delistings
+(:mod:`opentine._hub_feeds`). ``verdicts|delist-verdict|export`` rewrite onto
+``tine feed hub|report|export`` (:mod:`opentine.commands.feed`, 0.99.10).
 """
 
 from __future__ import annotations
@@ -47,6 +50,8 @@ def add_hub_parser(subparsers: argparse._SubParsersAction) -> None:
     index = verbs.add_parser("index", help="Build the hub index from feeds")
     index.add_argument("--feed", action="append", default=[], metavar="PATH")
     index.add_argument("--no-local", action="store_true", help="Ignore this repository's records")
+    index.add_argument("--log-vkey", action="append", metavar="VKEY",
+                       help="Pin a checkpointed feed's log key")  # fmt: skip
     for verb in (records, index):
         verb.add_argument("--output", metavar="PATH", help="Write here, not stdout")
         verb.add_argument("--force", action="store_true", help="Replace an existing --output")
@@ -158,8 +163,19 @@ def _write(args: argparse.Namespace, data: bytes, row: dict[str, Any]) -> dict[s
     return row
 
 
+def _checkpointed(store: Path | None, snapshots: list, vkeys: list[str]) -> tuple[list, int]:
+    """Hub records of checkpointed feeds; a refused feed is reported on stderr and counted."""
+    from opentine import _hub_feeds
+    from opentine.commands.feed import _vkeys
+
+    payloads, refused = _hub_feeds.read_snapshots(store, snapshots, _vkeys(vkeys))
+    for line in refused:
+        print(f"hub index: refused {line}", file=sys.stderr)
+    return payloads, len(refused)
+
+
 def run_verb(args: argparse.Namespace) -> dict[str, Any]:
-    from opentine import _hub_index
+    from opentine import _hub_feeds, _hub_index
     from opentine import _hub_records as hr
     from opentine._key_hygiene import ed25519_private
     from opentine.kernel import canonical_json
@@ -173,12 +189,16 @@ def run_verb(args: argparse.Namespace) -> dict[str, Any]:
         repo = _repo(args.repo, required=False)
         store = Path(repo.path) if repo is not None else None
         publishers, moderators = _hub_index.trust(store)
-        payloads, bad = _hub_index.read_feeds([Path(p) for p in args.feed])
+        payloads, bad, snapshots = _hub_index.read_feed_files([Path(p) for p in args.feed])
+        checked, refused = _checkpointed(store, snapshots, args.log_vkey or [])
+        payloads += checked
+        _hub_feeds.remember(store, payloads)  # a later feed cannot drop a delisting
+        payloads += _hub_feeds.remembered(store)
         if repo is not None and not args.no_local:
             payloads += hr.held(repo)
         index = _hub_index.build(payloads, publishers, moderators)
         row = {"entries": len(index["entries"]), "delisted": len(index["delisted"]),
-               "unreadable_feeds": bad}  # fmt: skip
+               "unreadable_feeds": bad + refused}  # fmt: skip
         return _write(args, _hub_index.encode(index), row)
     repo = _repo(args.repo)
     if verb == "records":

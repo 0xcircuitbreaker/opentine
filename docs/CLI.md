@@ -2870,9 +2870,9 @@ tine feed cosign CHECKPOINT... [--repo PATH] [--json]
 tine feed push URL [--token-env ENV] [--repo PATH] [--json]
 tine feed subscribe SOURCE... [--log-vkey V]... [--witness-vkey V]... [--witnesses N] [--json]
 tine feed status [--repo PATH] [--json]
-tine feed hub [--query TEXT] [--write FILE] [--repo PATH] [--json]
-tine feed report VERDICT --reason TEXT [--repo PATH] [--json]
-tine feed export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] [--json]
+tine hub verdicts [--query TEXT] [--write FILE] [--repo PATH] [--json]
+tine hub delist-verdict VERDICT --reason TEXT [--repo PATH] [--json]
+tine hub export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] [--json]
 ```
 
 A feed is an append-only list of existing signed attestations on the existing

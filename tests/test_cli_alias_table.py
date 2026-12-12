@@ -30,7 +30,9 @@ TAILS: dict[str, list[str]] = {
     "migrate": ["r1"], "repo reset": ["heads/x", "r1"], "clone": ["origin", "p"],
     "share link create": ["r1"], "share link revoke": ["s1"],
     "export": ["slsa", "r1"], "remote remove": ["origin"], "agent touched": ["--path", "a"],
-    "promote": ["r1"], "sign": ["r1"], "trust verify-tag": ["t1"], "repo worktree": ["list"],
+    "promote": ["r1"], "hub export": ["--format", "eee"],
+    "hub delist-verdict": ["V", "--reason", "r"], "sign": ["r1"], "trust verify-tag": ["t1"],
+    "repo worktree": ["list"],
 }  # fmt: skip
 _NOISE = {"tine_argv", "group_handler"}
 # Same-parser aliases that record which spelling was typed (pinned by the compat table).

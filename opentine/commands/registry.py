@@ -69,20 +69,28 @@ GROUPS: dict[str, tuple[str, dict[tuple[str, ...], tuple[str, ...]]]] = {
             {("lint",): ("keys", "lint")}),
     "plugins": ("Plugins: list, check, allow, export", {("export",): ("plugin", "export")}),
     "pricing": ("Pricing catalog and post-hoc repricing", {("reprice",): ("price",)}),
+    # CLI layout batch 2 (0.99.10): the one hub command also reads the feed hub.
+    "hub": ("Opt-in hub listings, federated verdicts and their exports",
+            {("verdicts",): ("feed", "hub"), ("delist-verdict",): ("feed", "report"),
+             ("export",): ("feed", "export")}),
 }  # fmt: skip
 
 # Groups that are also a pre-0.16 verb: the words are added to that verb's parser.
-EXTENDED: frozenset[str] = frozenset({"agent", "key", "plugins", "pricing"})
+EXTENDED: frozenset[str] = frozenset({"agent", "key", "plugins", "pricing", "hub"})
 
 # A flag that swaps the target verb: ``tine repo migrate --to-v3 X`` -> ``migrate-v3 X``.
 SWITCHES: dict[tuple[str, ...], dict[str, tuple[str, ...]]] = {
     ("repo", "migrate"): {"--to-v3": ("migrate-v3",)},
 }
 
-# Summaries for the intermediate group words in ``tine repo --help``.
+# Summaries for the intermediate group words in ``tine repo --help`` (and some leaves).
 NODES: dict[tuple[str, ...], str] = {
     ("repo", "storage"): "Disk usage, gc, repack, prune, compress, fsck, reindex",
     ("repo", "integrate"): "Agent-CLI hooks, plugins, harnesses and git links",
+    # Leaf words whose verb's own summary would not describe them.
+    ("hub", "verdicts"): "The index of listed feeds' federated verdicts",
+    ("hub", "delist-verdict"): "Delist a federated verdict from this node's index",
+    ("hub", "export"): "Federated verdicts as HF/EEE rows",
 }
 
 # Old top-level verb -> its new spelling. A verb listed here prints a one-line

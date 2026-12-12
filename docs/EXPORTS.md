@@ -328,8 +328,8 @@ runs every export above end to end against them.
 ## Eval results: Hugging Face `.eval_results` and Every Eval Ever (0.99)
 
 ```
-tine feed export --format hf-eval-results [--bundle-url URL] [--out FILE] --repo PATH
-tine feed export --format eee [--bundle-url URL] [--out FILE] --repo PATH
+tine hub export --format hf-eval-results [--bundle-url URL] [--out FILE] --repo PATH
+tine hub export --format eee [--bundle-url URL] [--out FILE] --repo PATH
 ```
 
 Each verdict this node accepted as `federated` from an opted-in (`--list`)

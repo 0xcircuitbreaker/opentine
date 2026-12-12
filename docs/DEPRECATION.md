@@ -139,6 +139,9 @@ list: they follow §3.
 | `tine share list` | 0.99.9 | `tine share link list` | 1.0 |
 | `tine exports VERB` | 0.99.9 | `tine export VERB` | 1.0 |
 | `tine remote rm NAME` | 0.99.9 | `tine remote remove NAME` | 1.0 |
+| `tine feed hub` | 0.99.10 | `tine hub verdicts` (`--json` keeps `tine-cli-feed-hub/1` under the old spelling) | 1.0 |
+| `tine feed report VERDICT` | 0.99.10 | `tine hub delist-verdict VERDICT` | 1.0 |
+| `tine feed export` | 0.99.10 | `tine hub export` | 1.0 |
 | `--sign-key` (cost, custody record, fleet record, import git-ai, attribution writes, attach) | 0.85 | `--key` | 1.0 |
 | `opentine.tools.python.execute_unsafe_legacy` | 0.85 | `execute()` with a `PythonPolicy` | 1.0 |
 | `opentine.policies.secure_profile`, `dev_profile`, `isolated_profile` | 0.85 | build a `PolicySet` and bind each tool's own policy (an Agent records these profiles, it does not enforce them) | 1.0 |
@@ -157,6 +160,11 @@ Not deprecated: the low-level verbs `repo-show`, `repo-diff`, `repo-fork`,
 `repo-resume`, `repo-search` and `repo-log` stay separate verbs with their own
 `--json` schemas (low-level repository verbs; `tine help --all` lists them); they
 are not folded into `show`, `diff`, `fork`, `resume`, `search` or `log`.
+
+The `--json` schema of a deprecated spelling is keyed by the argv typed: `tine feed
+hub|report|export --json` prints `tine-cli-feed-hub/1` byte for byte as before; the
+canonical `tine hub verdicts|delist-verdict|export --json` prints
+`tine-cli-hub-verdicts/1`.
 
 ## 9. Release notes
 

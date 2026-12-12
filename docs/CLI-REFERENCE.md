@@ -2662,6 +2662,24 @@ Sign a delisting (moderator or the publisher)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine hub delist-verdict`
+
+Delist a federated verdict from this node's index
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine hub export`
+
+Federated verdicts as HF/EEE rows
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine hub index`
 
 Build the hub index from feeds
@@ -2670,6 +2688,7 @@ Build the hub index from feeds
 | --- | --- |
 | `--feed PATH` |  |
 | `--no-local` | Ignore this repository's records |
+| `--log-vkey VKEY` | Pin a checkpointed feed's log key |
 | `--output PATH` | Write here, not stdout |
 | `--force` | Replace an existing --output |
 | `--repo PATH` | Repository |
@@ -2732,6 +2751,15 @@ Search a hub index
 | `--tag TAG` |  |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine hub verdicts`
+
+The index of listed feeds' federated verdicts
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine import`

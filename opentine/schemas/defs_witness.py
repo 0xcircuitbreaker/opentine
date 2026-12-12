@@ -15,6 +15,8 @@ from typing import Any
 from opentine.schemas.defs import BOOL, STR, closed, doc, open_, strs
 from opentine.schemas.defs_feed import COMMAND_SCHEMAS as _FEED_COMMANDS
 from opentine.schemas.defs_feed import SCHEMAS as _FEED
+from opentine.schemas.defs_hub_verdicts import COMMAND_SCHEMAS as _HUB_VERDICT_COMMANDS
+from opentine.schemas.defs_hub_verdicts import SCHEMAS as _HUB_VERDICTS
 
 _URL: dict[str, Any] = {"type": "string", "pattern": "^https?://"}
 _CHECK = closed(
@@ -80,7 +82,9 @@ COMMAND_SCHEMAS: dict[str, str] = {
     "trust bundle create": "tine-cli-trust-bundle-1",
     "trust bundle verify": "tine-cli-trust-bundle-1",
     **_FEED_COMMANDS,  # 0.99: the verified-results feed
+    **_HUB_VERDICT_COMMANDS,  # 0.99.10: its canonical hub spelling
 }
 SCHEMAS.update(_FEED)
+SCHEMAS.update(_HUB_VERDICTS)
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]

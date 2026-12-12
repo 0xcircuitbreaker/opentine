@@ -333,4 +333,12 @@ PAIRS: tuple[tuple, ...] = (
     ),
     ("plain", ["share-link", "revoke", "0123"], ["share", "link", "revoke", "0123"]),
     ("plain", ["share-link", "list", "--json"], ["share", "link", "list", "--json"]),
+    # CLI layout batch 2: ``tine hub`` spells the feed hub verbs.
+    ("plain", ["feed", "hub", "--query", "q"], ["hub", "verdicts", "--query", "q"]),
+    (
+        "plain",
+        ["feed", "report", "V", "--reason", "r"],
+        ["hub", "delist-verdict", "V", "--reason", "r"],
+    ),
+    ("plain", ["feed", "export", "--format", "eee"], ["hub", "export", "--format", "eee"]),
 )

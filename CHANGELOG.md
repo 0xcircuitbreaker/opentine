@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased — Command layout, part 2
+
+- `tine hub` is the one hub command. `tine hub verdicts`, `tine hub delist-verdict`
+  and `tine hub export` are the canonical spellings of `tine feed hub`,
+  `tine feed report` and `tine feed export`.
+- `tine hub index` reads checkpointed feeds (`tine feed show` snapshots holding hub
+  records) through the feed checkpoint and consistency code. It refuses and reports
+  a feed that is unpinned (`hub.feed-unpinned`, pin with `--log-vkey`), signed by an
+  optimizer key (`hub.feed-optimizer`), rolled back, forked, truncated or not
+  self-consistent (`feed.*`). Refused feeds are counted in `unreadable_feeds`.
+- Fixed: a feed that left out a delisting could bring the listing back on the next
+  `tine hub index`. Every delisting the hub reads is now remembered
+  (`.tine/hub-feeds/delists.json`) and applied on every later build.
+- `tine hub verdicts --json` prints `tine-cli-hub-verdicts/1`, which also lists
+  under `refused` the listed feeds whose cached verdicts a recheck no longer
+  confirms.
+
+### Compatibility
+
+- New deprecations (removed at 1.0): `tine feed hub`, `tine feed report` and
+  `tine feed export`. Their `--json` output is keyed by the argv typed and stays
+  `tine-cli-feed-hub/1`, byte for byte. No frozen schema, verify code or exit code
+  changed.
+- The low-level `repo-*` verbs are still not deprecated (docs/DEPRECATION.md).
+
 ## 0.99.9 — Command layout, part 1 (2026-12-12)
 
 - `tine share link {create,revoke,list}` is the canonical spelling for share links;

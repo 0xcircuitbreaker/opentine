@@ -10254,4 +10254,38 @@ ROWS: tuple[tuple, ...] = (
         False,
         {"command": "exports", "eval_dir": "ev", "key": "k", "output": "o"},
     ),
+    # CLI layout batch 2: ``tine hub verdicts|delist-verdict|export`` (was ``tine feed ...``)
+    # and checkpointed feeds in ``tine hub index``.
+    (
+        "plain:hub verdicts --query refunds --json",
+        "plain",
+        ["hub", "verdicts", "--query", "refunds", "--json"],
+        "opentine.commands.feed:cmd_feed",
+        False,
+        {"command": "feed", "feed_command": "hub", "query": "refunds", "json": True},
+    ),
+    (
+        "plain:hub delist-verdict V --reason spam",
+        "plain",
+        ["hub", "delist-verdict", "V", "--reason", "spam"],
+        "opentine.commands.feed:cmd_feed",
+        False,
+        {"command": "feed", "feed_command": "report", "verdict": "V", "reason": "spam"},
+    ),
+    (
+        "plain:hub export --format eee --out o.json",
+        "plain",
+        ["hub", "export", "--format", "eee", "--out", "o.json"],
+        "opentine.commands.feed:cmd_feed",
+        False,
+        {"command": "feed", "feed_command": "export", "format": "eee", "out": "o.json"},
+    ),
+    (
+        "plain:hub index --feed f.json --log-vkey K",
+        "plain",
+        ["hub", "index", "--feed", "f.json", "--log-vkey", "K"],
+        "opentine.commands.hub:cmd_hub",
+        False,
+        {"command": "hub", "hub_command": "index", "feed": ["f.json"], "log_vkey": ["K"]},
+    ),
 )

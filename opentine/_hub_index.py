@@ -18,7 +18,8 @@ de-duplicated by digest and sorted, and :func:`encode` is canonical JSON, so the
 same records give the same bytes on every node, whatever order the feeds
 arrive in.
 
-A feed file is JSON: one attestation payload, a list of them, or an object
+A feed file is JSON: a checkpointed ``tine feed show`` snapshot (read by
+:mod:`opentine._hub_feeds`), or one attestation payload, a list of them, or an object
 whose ``entries`` list holds payloads (each optionally wrapped as
 ``{"attestation": payload}``); a directory is read recursively (``*.json``).
 """
@@ -60,7 +61,18 @@ def _files(paths: list[Path], missing: list[Path]) -> list[Path]:
 
 def read_feeds(paths: list[Path]) -> tuple[list[dict[str, Any]], int]:
     """``(hub record payloads, unreadable or missing files)`` from the feeds at *paths*."""
+    found, bad, _snapshots = read_feed_files(paths)
+    return found, bad
+
+
+def read_feed_files(
+    paths: list[Path],
+) -> tuple[list[dict[str, Any]], int, list[tuple[Path, bytes]]]:
+    """:func:`read_feeds`, with checkpointed feed snapshots set aside (:mod:`_hub_feeds`)."""
+    from opentine._hub_feeds import is_snapshot
+
     found: list[dict[str, Any]] = []
+    snapshots: list[tuple[Path, bytes]] = []
     missing: list[Path] = []
     files = _files(paths, missing)
     bad = len(missing)
@@ -74,13 +86,16 @@ def read_feeds(paths: list[Path]) -> tuple[list[dict[str, Any]], int]:
         except (OSError, ValueError, UnicodeDecodeError, RecursionError):
             bad += 1
             continue
+        if is_snapshot(doc):
+            snapshots.append((path, raw))
+            continue
         for payload in _payloads(doc):
             claim = payload.get("claim") if isinstance(payload, dict) else None
             if isinstance(claim, dict) and claim.get("convention") in hr.CONVENTIONS:
                 found.append(payload)
         if len(found) > MAX_RECORDS:
             raise hr.HubError("hub.too-large", f"more than {MAX_RECORDS} hub records")
-    return found, bad
+    return found, bad, snapshots
 
 
 def trust(store: Path | None) -> tuple[set[str], set[str]]:
@@ -184,4 +199,4 @@ def search(index: dict[str, Any], text: str = "", kind: str | None = None,
     return out
 
 
-__all__ = ["INDEX", "build", "encode", "load", "read_feeds", "search", "trust"]
+__all__ = ["INDEX", "build", "encode", "load", "read_feed_files", "read_feeds", "search", "trust"]
