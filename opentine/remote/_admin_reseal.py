@@ -15,14 +15,12 @@ replaces the old one.
 
 from __future__ import annotations
 
-import os
-import tempfile
 from dataclasses import dataclass
 
 from opentine import _codec
-from opentine._canon import _fsync_dir
 from opentine.remote._object_file import read_object_file
 from opentine.remote._sealed import SEALED, SEALED4, SEALED5, SEALED6, seal_object
+from opentine.repository._paths import atomic_bytes
 
 
 @dataclass(frozen=True)
@@ -75,17 +73,5 @@ def reseal(
         if dry_run:
             continue
         raw = objects.get(tenant, oid)  # decrypts and checks the content id
-        fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                handle.write(seal_object(objects.keys, tenant, oid, raw, codec))
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(temporary, path)
-            _fsync_dir(path.parent)
-        finally:
-            try:
-                os.unlink(temporary)
-            except FileNotFoundError:
-                pass
+        atomic_bytes(path, seal_object(objects.keys, tenant, oid, raw, codec))
     return ResealResult(tenant, rewritten, unchanged)
