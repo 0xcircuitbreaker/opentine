@@ -117,6 +117,7 @@ include = [
     "/actions",
     "/.gitattributes",
     "/.github/dependabot.yml",
+    "/.github/pip-audit-ignores.txt",
     "/.github/workflows",
     "/.gitignore",
     "/CHANGELOG.md",
