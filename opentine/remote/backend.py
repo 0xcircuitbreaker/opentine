@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
-import tempfile
 import threading
 from collections.abc import Iterator
 from contextlib import AbstractContextManager
@@ -27,6 +26,7 @@ from opentine.remote._schema import initialize
 from opentine.remote._sealed import OBJECT, seal_object, storage_codec, unseal
 from opentine.remote.interfaces import KeyProvider, RetentionHook
 from opentine.repository._holds import held_oids
+from opentine.repository._paths import atomic_bytes
 from opentine.repository._refs import normalize_ref
 
 _TENANT = re.compile(r"^[a-z0-9][a-z0-9._-]{0,127}$")
@@ -109,20 +109,8 @@ class FilesystemObjectStore:
                 raise ValueError("object id collision")
             return
         path.parent.mkdir(parents=True, exist_ok=True)
-        fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                codec = None if tenant in self.uncompressed_tenants else self.codec
-                handle.write(seal_object(self.keys, tenant, oid, data, codec))
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(temporary, path)
-            _fsync_dir(path.parent)
-        finally:
-            try:
-                os.unlink(temporary)
-            except FileNotFoundError:
-                pass
+        codec = None if tenant in self.uncompressed_tenants else self.codec
+        atomic_bytes(path, seal_object(self.keys, tenant, oid, data, codec))
 
     def touch(self, tenant: str, oid: str) -> bool:
         """Restart an object's age (purge's grace window); ``False`` if it is gone."""
