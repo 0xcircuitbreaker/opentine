@@ -157,3 +157,14 @@ def test_help_json_names_one_canonical_and_its_aliases() -> None:
     want = {"canonical": "key lint", "since": "0.85", "deprecated": True, "permanent": False}
     assert rows["keys lint"] == {"alias": "keys lint", **want}
     assert len(rows) == len(aliases.table())
+
+
+@pytest.mark.parametrize("argv", [["export", "slsa", "r1"], ["export", "test-result", "e"]])
+def test_the_canonical_export_spelling_never_warns(argv, plain, capsys, monkeypatch) -> None:
+    # `tine export VERB` is rewritten to `tine exports VERB` before parsing; the
+    # notice must see the argv as typed, not the rewritten deprecated spelling.
+    monkeypatch.delenv("OPENTINE_NO_DEPRECATION", raising=False)
+    cli.parse(argv)
+    assert "is now" not in capsys.readouterr().err
+    cli.parse(["exports", *argv[1:]])
+    assert "`tine exports` is now `tine export`" in capsys.readouterr().err

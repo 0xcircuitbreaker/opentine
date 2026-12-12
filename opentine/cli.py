@@ -135,8 +135,8 @@ def main(argv: list[str] | None = None) -> None:
 def parse(argv: list[str], parser=None) -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     """Alias expansion and the parse ``main`` does, without running anything."""
     parser = parser or _build_parser()
-    argv = inspect_rewrite(expand_alias(parser, list(argv)))  # `tine import inspect LOG`
-    group_notice(argv)
+    group_notice(argv := expand_alias(parser, list(argv)))  # as typed, before `export`->`exports`
+    argv = inspect_rewrite(argv)  # `tine import inspect LOG`
     head, tail = split_command(
         group_rewrite(argv)
     )  # `tine repo storage gc` -> `tine gc`  # `tine fan-out ... -- CMD`: CMD is never parsed
