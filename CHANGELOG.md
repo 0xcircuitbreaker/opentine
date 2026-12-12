@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Cleanup: module packages
+## 0.99.8 — Cleanup: module packages (2026-12-12)
 
 - Private module clusters moved into packages, with `git mv` and no shims
   (none of them was public): `opentine/_schemas.py` and `_schema_defs*.py`
