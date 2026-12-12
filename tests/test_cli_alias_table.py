@@ -101,8 +101,13 @@ def test_deprecated_rows_match_the_policy_table() -> None:
     for row in aliases.table():
         if row.deprecated:
             assert f"`tine {' '.join(row.old)}" in doc, row
-    # The single-word fallback stays frozen (tests/test_deprecations.py); rows extend it.
-    assert set(registry.DEPRECATED) <= {row.old[0] for row in aliases.table() if row.deprecated}
+    # The single-word fallback stays frozen (tests/test_deprecations.py): it is exactly
+    # the pre-layout (0.85) rows; layout rows are multi-word and never join it, because
+    # a bare `tine share` or `tine remote` is canonical.
+    frozen = {row.old[0] for row in aliases.table() if row.deprecated and row.since == "0.85"}
+    assert set(registry.DEPRECATED) == frozen
+    layout = {row.old for row in aliases.table() if row.deprecated and row.since == "0.99.9"}
+    assert layout == {old for old, since in aliases.DEPRECATED_SINCE.items() if since == "0.99.9"}
 
 
 def test_the_installed_hooks_call_only_permanent_argv() -> None:

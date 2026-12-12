@@ -153,6 +153,11 @@ noun for the catalog and for repricing. `tine verify --sign-key` keeps its
 spelling: `verify` takes keys to trust, so a bare `--key` there would be
 ambiguous. The extras stay installable until removal.
 
+Not deprecated: the low-level verbs `repo-show`, `repo-diff`, `repo-fork`,
+`repo-resume`, `repo-search` and `repo-log` stay separate verbs with their own
+`--json` schemas (low-level repository verbs; `tine help --all` lists them); they
+are not folded into `show`, `diff`, `fork`, `resume`, `search` or `log`.
+
 ## 9. Release notes
 
 Every release's CHANGELOG has a **Compatibility** section. It lists any new

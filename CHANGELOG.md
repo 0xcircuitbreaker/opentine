@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Command layout
+## 0.99.9 — Command layout, part 1 (2026-12-12)
 
 - `tine share link {create,revoke,list}` is the canonical spelling for share links;
   `tine share-link ...` and `tine share {create,revoke,list}` keep working.
@@ -15,6 +15,12 @@
   `tine share-link ACTION`, `tine share create|revoke|list`, `tine exports VERB`,
   `tine remote rm`. Permanent argv (hooks, IDEs, CI) never warns. No `--json`
   schema or exit code changed.
+- The low-level `repo-show`, `repo-diff`, `repo-fork`, `repo-resume`, `repo-search`
+  and `repo-log` verbs are not deprecated and keep their own schemas.
+- Exported artifacts are unchanged: the `how_to_verify` text inside standard exports
+  still names `tine exports ...`, intentionally, because it is part of the exported
+  artifact's content; that spelling keeps working until 1.0.
+- `tine remote add` now names `tine remote remove` in its "already exists" error.
 
 ## 0.99.8 — Cleanup: module packages (2026-12-12)
 

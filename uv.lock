@@ -1582,7 +1582,7 @@ wheels = [
 
 [[package]]
 name = "opentine"
-version = "0.99.8"
+version = "0.99.9"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
