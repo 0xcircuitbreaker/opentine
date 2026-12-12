@@ -6,7 +6,6 @@ import json
 import os
 import re
 import stat
-import tempfile
 import threading
 import time
 from collections.abc import Iterator
@@ -14,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from opentine._canon import _fsync_dir
+from opentine._canon import atomic_write_text
 from opentine.remote._upload_crypto import append_frames, read_frames, spool_bound
 from opentine.remote._upload_files import create_upload_files
 from opentine.remote.interfaces import KeyProvider
@@ -175,17 +174,8 @@ class UploadRegistry:
 
     @staticmethod
     def _write_metadata(path: Path, metadata: dict[str, Any]) -> None:
-        fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-        try:
-            os.chmod(temporary, 0o600)
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                json.dump(metadata, handle, sort_keys=True, separators=(",", ":"))
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(temporary, path)
-            _fsync_dir(path.parent)
-        finally:
-            Path(temporary).unlink(missing_ok=True)
+        text = json.dumps(metadata, sort_keys=True, separators=(",", ":"))
+        atomic_write_text(path, text, fsync=True, mode=0o600)
 
     def load(self, tenant: str, paths: tuple[Path, Path]) -> dict[str, Any]:
         part, metadata_path = paths
