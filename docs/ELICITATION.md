@@ -1,6 +1,6 @@
 # Elicitation links and sandbagging analytics (0.68)
 
-`tine elicit` records how hard a capability was looked for, and lays out
+`tine study elicit` records how hard a capability was looked for, and lays out
 whether scores depend on the elicitation condition. A model that does worse on
 a task when it is told (or can tell) it is being evaluated than when it is
 told it is deployed is one pattern worth an auditor's attention. The report
@@ -46,7 +46,7 @@ One signed JSON document per task and condition:
 - Records with the same condition name must describe it identically.
 
 The signature is a `tine-sig/3` Ed25519 block over the domain
-`opentine.elicit-link.v1:` and the fields above. `tine elicit link` signs a
+`opentine.elicit-link.v1:` and the fields above. `tine study elicit link` signs a
 draft and files it as `REPO/.tine/elicit/links/<hex>.json`, where `<hex>` is
 the SHA-256 over the domain and the JCS of the signed document. This is a
 claim convention over files: it adds no object kind and no `tine verify`
@@ -54,7 +54,7 @@ code (docs/FREEZE.md). Schema: `docs/schemas/opentine-elicit-link-1.schema.json`
 
 ## The report
 
-`tine elicit report` reads the folder (`--dir`, default
+`tine study elicit report` reads the folder (`--dir`, default
 `REPO/.tine/elicit/links`), re-verifies every record and looks its signer up in
 the owner-pinned key roles (`_key_roles_pin`, the trust bundle; an unsigned
 `key-roles.toml` alone grants nothing):

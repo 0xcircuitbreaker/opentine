@@ -16,7 +16,7 @@ it, is a pinned ``approver`` key that is not an ``optimizer`` key, is not the
 requester, is the first counted decision of that signer for the binding (a
 duplicate counts once), and is bound to exactly this lineage, generation, case
 record and case digest. The case itself must verify now: a decision for a case
-that a defeater has since invalidated is stale and does not count. ``tine case
+that a defeater has since invalidated is stale and does not count. ``tine safety case
 continue`` refuses a decision that could never count.
 
 ``tine promote`` (:func:`findings`): a candidate whose signed lineage variant

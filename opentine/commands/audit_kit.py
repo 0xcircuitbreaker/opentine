@@ -1,4 +1,4 @@
-"""``tine audit-kit build|verify`` (0.49): the air-gapped audit kit.
+"""``tine safety audit-kit build|verify`` (0.49): the air-gapped audit kit.
 
 ``build RUN... | BUNDLE --out DIR`` writes the kit described in
 :mod:`opentine._audit_kit`; ``--zip`` also writes ``DIR.zip``. ``verify

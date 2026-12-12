@@ -1,4 +1,4 @@
-"""``tine auditor import-petri|seal|findings|reveal|check`` (0.65): auditor runs, audit games.
+"""``tine eval auditor import-petri|seal|findings|reveal|check`` (0.65): auditor runs, audit games.
 
 ``import-petri FILE --repo PATH`` records a Petri or Bloom transcript as a
 ``role=auditor`` run (:mod:`opentine._petri`); ``--blind SECRET`` seals the

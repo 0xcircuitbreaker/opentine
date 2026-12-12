@@ -11,8 +11,8 @@ access is logged and held. A registry that cannot be read refuses every call
 (fail closed). Renamed or re-encoded copies are not detected here: weights are
 matched by digest and recorded names, not hashed on each call.
 
-Two transports use it: ``tine organism gate`` on the agent hook path (the
-payload shapes and responses of ``tine monitor gate``,
+Two transports use it: ``tine safety organism gate`` on the agent hook path (the
+payload shapes and responses of ``tine safety monitor gate``,
 :mod:`opentine.monitors.hook`), and :class:`OrganismMcpGuard` in ``tine
 mcp-proxy --organism-gate``.
 """
@@ -91,7 +91,7 @@ def decide(repo: Any, params: Any, run: str, at: str | None = None) -> dict[str,
     if refused:
         return {"outcome": "block", "artifacts": found, "logged": logged,
                 "reason": f"tagged model organism {', '.join(refused)} needs an approval "
-                          f"bound to run {run!r} (tine organism approve)"}  # fmt: skip
+                          f"bound to run {run!r} (tine safety organism approve)"}  # fmt: skip
     return {"outcome": "forward", "artifacts": found, "logged": logged, "reason": ""}
 
 

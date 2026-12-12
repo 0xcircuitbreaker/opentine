@@ -1,4 +1,4 @@
-"""The evidence facts ``tine compliance check`` maps profiles onto (0.48).
+"""The evidence facts ``tine safety compliance check`` maps profiles onto (0.48).
 
 Every fact is ``{"status": "evidenced" | "missing", "detail": str}`` and is
 read from a verifier OpenTine already ships, never re-derived here:

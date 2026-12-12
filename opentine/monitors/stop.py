@@ -1,6 +1,6 @@
 """Signed stop tokens (0.63): ``tine hold`` extended to a kill switch hooks check.
 
-``tine monitor stop --scope SCOPE --key KEY`` writes an attestation (the
+``tine safety monitor stop --scope SCOPE --key KEY`` writes an attestation (the
 existing object kind) whose claim follows ``opentine.monitor-stop/1``::
 
     {"convention": "opentine.monitor-stop/1", "scope": SCOPE,

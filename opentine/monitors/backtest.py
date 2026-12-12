@@ -1,4 +1,4 @@
-"""Replay recorded trajectories against a monitor offline (``tine monitor backtest``, 0.63).
+"""Replay recorded trajectories against a monitor offline (``tine safety monitor backtest``, 0.63).
 
 A trajectory file is JSON Lines (or one JSON object or array) of
 ``{"run", "label"?, "steps": [{"tool", "input", "reasoning", "reasoning_text"?,

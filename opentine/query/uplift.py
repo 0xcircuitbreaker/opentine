@@ -5,18 +5,18 @@
 * ``uplift_records``: one row per ``opentine.uplift-record/1`` attestation:
   baselines, runs and speed records, with the lineage ``generation`` they name;
 * ``trend_points``: one row per variant of the 0.58 lineage folder that
-  ``tine trends`` would report, with its ``generation`` (depth in the parent
+  ``tine study trends`` would report, with its ``generation`` (depth in the parent
   graph), the point estimates (mean score, pass rate, cost per success) and its
   flags. The row's ``oid`` is the variant's lineage record, so it joins
   ``lineage_variants`` and ``lineage_edges``. Intervals, horizons and
-  regressions need the bootstrap and stay in ``tine trends``.
+  regressions need the bootstrap and stay in ``tine study trends``.
 
 ``signed`` is 1 only when the Ed25519 signature verifies *and* the payload's
 ``signer`` names the key that signed (for a trend point: its lineage record).
 Under ``--verify`` an uplift row is ``verified`` only for a pinned ``scorer`` or
 ``eval`` signer that holds no ``optimizer`` role; a trend point is re-derived
 from the lineage folder and must match column for column. Rows are derived and
-non-authoritative: ``tine uplift`` and ``tine trends`` decide.
+non-authoritative: ``tine study uplift`` and ``tine study trends`` decide.
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ def _mean(values: list[int], scale: int) -> str | None:
 
 
 def trend_rows(store: Path, files: dict[str, bytes]) -> dict[str, list[dict[str, Any]]]:
-    """``trend_points`` for the lineage *files*, trusted as ``tine trends`` would."""
+    """``trend_points`` for the lineage *files*, trusted as ``tine study trends`` would."""
     import hashlib
 
     from opentine._eval_stats import MICRO, micro

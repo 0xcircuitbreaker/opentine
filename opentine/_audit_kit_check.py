@@ -1,4 +1,4 @@
-"""``tine audit-kit verify``: re-check an audit kit with the network refused (0.49).
+"""``tine safety audit-kit verify``: re-check an audit kit with the network refused (0.49).
 
 Every in-process check runs inside :func:`opentine._offline_guard.no_network`,
 so a check that tried to reach the network would fail rather than pass:

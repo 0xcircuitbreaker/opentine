@@ -244,7 +244,7 @@ What it does **not** prove:
 
 A v3 `attestation` is the object that says *someone approved this run*. Through 0.8.1 its `signer` was a bare label: anyone who could write to the repository could write `signer: security-team`, and nothing could tell. From 0.9.0 an attestation can be **signed**, with the same algorithms, key flags and verdicts as artifact signing.
 
-`tine trust attest` / `tine trust evaluate` / `Repo.attest(..., key=...)` store a signature block at the attestation payload's `signature` key. The block commits to a canonical *signed view* of the attestation, recomputed from the stored object at verification time:
+`tine trust attest` / `tine eval score` / `Repo.attest(..., key=...)` store a signature block at the attestation payload's `signature` key. The block commits to a canonical *signed view* of the attestation, recomputed from the stored object at verification time:
 
 - **covered:** every payload key except `signature` — `target_id` (which run), `claim` (what is asserted), `signer` (whose assertion), `evidence_ids` (what backs it), and any field a later writer adds — plus the signature header (`alg`, `key_id`, `scheme`, `signed_at`, `signer`). Editing the claim, retargeting the approval at another run, renaming the signer, adding or dropping evidence, or downgrading the algorithm all report **mismatch**.
 - **excluded:** the signature `value` itself (it is what is being computed; the rest of the block is inside the view), and the object id and envelope. The oid is the digest of the stored payload *including* the signature, so it cannot be signed — and needs no coverage, because content addressing already makes payload → oid tamper-evident and the payload is signed in full.
@@ -793,7 +793,7 @@ v2) or an evidence folder with only the Python 3.11+ standard library: run it as
   connect and name lookup in its process with a refusal. Offline verification
   never touches the network (ROADMAP §2).
 - **zstd.** zstd needs a native decoder, so zstd-coded content is refused with
-  `digest.zstd-unsupported` and the hint to re-export. `tine evidence export
+  `digest.zstd-unsupported` and the hint to re-export. `tine export evidence
   --with-verifier` re-encodes zstd runs to the archival codec (xz, else zlib)
   over the same uncompressed bytes, which leaves digests, roots and signatures
   unchanged, and puts the pyz in the folder under the manifest.
@@ -860,9 +860,9 @@ security boundary. A model holding the fork tool can create runs and consume
 storage under `experiments/`, and the tools run with whatever filesystem access
 the host process has.
 
-## `tine view` HTML
+## `tine export html` HTML
 
-`tine view` writes one static page per run. Every recorded string is scrubbed
+`tine export html` writes one static page per run. Every recorded string is scrubbed
 by the redaction pass again when the page is rendered (an artifact written by
 an older or foreign tool may never have been redacted) and is HTML-escaped. The
 page carries a Content-Security-Policy meta tag (`default-src 'none'`, the one

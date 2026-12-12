@@ -291,7 +291,7 @@ the terminal already holds the repository.
 tine trust attest <run-ref-or-oid> --signer NAME (--claim JSON | --claim-file PATH) \
     [--evidence OID]... [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] \
     [--key-id ID] [--repo .] [--json]
-tine trust evaluate <run-ref-or-oid> --evaluator NAME --score NAME=VALUE... \
+tine eval score <run-ref-or-oid> --evaluator NAME --score NAME=VALUE... \
     [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] [--key-id ID] [--json]
 tine trust promote <run-ref-or-oid> --name NAME [--expected-old OID] [--json]
 tine repo-verify <attestation-oid | run-ref-or-oid> \
@@ -595,7 +595,7 @@ mapped to a tool nor listed as deliberately CLI-only.
 | `semantic_diff` | `tine repo-diff` |
 | `fork_run_v3` | `tine repo-fork` |
 | `resume_run_v3` | `tine repo-resume` |
-| `evaluate_run` | `tine trust evaluate` |
+| `evaluate_run` | `tine eval score` |
 | `attest_run` | `tine trust attest` |
 | `promote_run` | `tine trust promote` |
 
@@ -619,7 +619,7 @@ so making the surfaces agree turns CI red and forces the argument to be re-made.
    the operator typed and what it resolved to, because it is an audit artifact.
    Shared keys always carry the same values.
 4. **The CLI refuses non-finite evaluation scores; MCP passes them through.**
-   `tine trust evaluate --score q=nan` is refused at the argument door, naming the
+   `tine eval score --score q=nan` is refused at the argument door, naming the
    flag, before any engine call, because `repo-search` averages scores.
    `evaluate_run` takes an already-typed `dict[str, float]` and adds no check of
    its own, so the value travels into `canonical_json` and is refused there as a

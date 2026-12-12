@@ -1,6 +1,6 @@
 """The asynchronous monitor runner: a monitor over an ingest stream.
 
-``tine monitor run --config CONFIG --stream S --key KEY`` reads the stream's
+``tine safety monitor run --config CONFIG --stream S --key KEY`` reads the stream's
 batches (:mod:`opentine._ingest_batch`) after the last one its coverage ledger
 (:mod:`opentine.monitors.ledger`) records, in order, and scores every captured
 event with the configured monitor. For each batch it writes one coverage

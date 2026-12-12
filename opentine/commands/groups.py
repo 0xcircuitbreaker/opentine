@@ -19,7 +19,15 @@ import argparse
 import os
 import sys
 
-from opentine.commands.registry import DEPRECATED, EXTENDED, FLAG_VERBS, GROUPS, NODES, SWITCHES
+from opentine.commands.registry import (
+    DEPRECATED,
+    EXPORT_WORDS,
+    EXTENDED,
+    FLAG_VERBS,
+    GROUPS,
+    NODES,
+    SWITCHES,
+)
 
 
 def rewrite(argv: list[str]) -> list[str]:
@@ -28,6 +36,9 @@ def rewrite(argv: list[str]) -> list[str]:
         return ["bundle", "verify", bundle]
     if moved := _flag_verb(argv):
         return moved
+    if len(argv) > 1 and argv[0] == "export" and (old := EXPORT_WORDS.get((argv[1],))):
+        if not os.path.exists(argv[1]):  # `tine export html` on a run file named html
+            return [*old, *argv[2:]]
     if not argv or argv[0] not in GROUPS:
         return argv
     group, words = argv[0], GROUPS[argv[0]][1]

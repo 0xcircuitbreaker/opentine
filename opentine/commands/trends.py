@@ -1,4 +1,4 @@
-"""``tine trends [--json] [--export FILE]`` (0.72): capability trends over lineage generations.
+"""``tine study trends [--json] [--export FILE]`` (0.72): capability trends by generation.
 
 Reads the 0.58 lineage folder and the records it cites
 (:mod:`opentine._trends_collect`), computes per-variant and per-generation

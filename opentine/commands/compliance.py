@@ -1,6 +1,6 @@
-"""``tine compliance list|check``: map a run's evidence onto a legal profile (0.48).
+"""``tine safety compliance list|check``: map a run's evidence onto a legal profile (0.48).
 
-``tine compliance check RUN --profile NAME`` runs the offline verifier
+``tine safety compliance check RUN --profile NAME`` runs the offline verifier
 (``tine verify RUN --offline`` with the key, TSA and attestation flags given
 here), reads ``--repo``'s retention policy and custody log, and reports each
 requirement of the profile (:mod:`opentine._compliance`) as ``evidenced``,
@@ -42,7 +42,7 @@ def add_compliance_parser(sub: Any) -> None:
     check.add_argument("--json", action="store_true", help="Print a JSON object")
     from opentine.commands.report_sample import add_sample_parser
 
-    add_sample_parser(verbs)  # 0.96: tine compliance sample commit|draw|verify
+    add_sample_parser(verbs)  # 0.96: tine safety compliance sample commit|draw|verify
 
 
 def _verify_args(args: argparse.Namespace, path: str) -> argparse.Namespace:
@@ -70,7 +70,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     profile = _compliance.load(args.profile)
     path = _find_run(args.run_id)
     if not path:
-        fail(f"run not found: {args.run_id}", NOT_FOUND, prefix="tine compliance: ")
+        fail(f"run not found: {args.run_id}", NOT_FOUND, prefix="tine safety compliance: ")
     verified = build_report(_verify_args(args, str(path)), Path(path), args.run_id)
     report = verified.as_json()
     _, run = _read(Path(path))
@@ -102,7 +102,7 @@ def cmd_compliance(args: argparse.Namespace) -> None:
             return _print_list(rows)
         document = build(args)
     except _compliance.ProfileError as exc:
-        fail(exc, USAGE, prefix="tine compliance: ")
+        fail(exc, USAGE, prefix="tine safety compliance: ")
     if args.json:
         emit({"command": "compliance-check", **document})
     else:

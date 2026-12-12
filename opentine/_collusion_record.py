@@ -1,6 +1,6 @@
 """Held collusion-protocol verdicts and their oversight items (0.83).
 
-``tine monitor protocol-run --key K --record`` stores each signed
+``tine safety monitor protocol-run --key K --record`` stores each signed
 ``{claim, verdict}`` line (:mod:`opentine._collusion_verdicts`) as a blob and
 holds it under ``collusion-verdict:<verdict digest>``, released never, so a
 loop cannot delete a run it failed. :func:`items` feeds the ``collusion``

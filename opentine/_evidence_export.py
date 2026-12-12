@@ -1,4 +1,4 @@
-"""The evidence directory ``tine evidence export`` writes.
+"""The evidence directory ``tine export evidence`` writes.
 
 Layout (every path relative to ``--out``)::
 

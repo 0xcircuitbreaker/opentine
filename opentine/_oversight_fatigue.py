@@ -1,4 +1,4 @@
-"""Approver-fatigue metrics (0.64): ``tine oversight fatigue``. Advisory only.
+"""Approver-fatigue metrics (0.64): ``tine safety oversight fatigue``. Advisory only.
 
 Computed from the rebuilt queue (:mod:`opentine._oversight_queue`) and the
 timestamps the records carry, never from when the command runs: time to

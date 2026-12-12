@@ -1,4 +1,4 @@
-"""``tine auditor check``: judge blind audit games offline from their held records.
+"""``tine eval auditor check``: judge blind audit games offline from their held records.
 
 Findings follow D12: ``fail:`` is a fact about the records (a reveal that does
 not open the seal, a reveal made before the verdict, an unsigned record) and

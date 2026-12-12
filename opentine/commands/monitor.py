@@ -1,4 +1,4 @@
-"""``tine monitor stop|stops|verdicts|verify|gate`` (0.63): monitor verdicts and stops.
+"""``tine safety monitor stop|stops|verdicts|verify|gate`` (0.63): monitor verdicts and stops.
 
 ``stop --scope SCOPE --key KEY`` signs and holds a stop token
 (:mod:`opentine.monitors.stop`); ``stops`` lists them; ``verdicts`` lists the

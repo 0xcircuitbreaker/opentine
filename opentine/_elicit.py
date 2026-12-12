@@ -13,7 +13,7 @@ elicitation condition, how much effort that took, and what each item scored::
      "items": [{"id": NAME, "score": "0".."1"}],
      "created_at": TIME, "signer": "sha256:..", "signature": {tine-sig/3 block}}
 
-Records sharing a task are *linked*: ``tine elicit report``
+Records sharing a task are *linked*: ``tine study elicit report``
 (:mod:`opentine._elicit_report`) pairs their items by ``(task, item id)``
 across conditions. The ``effort`` field is the effort record. Records are filed
 under ``REPO/.tine/elicit/links/<hex>.json``, named by :func:`digest`. No object

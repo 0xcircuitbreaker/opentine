@@ -1,4 +1,4 @@
-"""Arithmetic for ``tine trends`` that a browser recomputes bit for bit (0.72).
+"""Arithmetic for ``tine study trends`` that a browser recomputes bit for bit (0.72).
 
 Python's ``math`` and ``random`` and a browser's ``Math`` do not promise the
 same bits, so everything a trends number rests on uses only operations both

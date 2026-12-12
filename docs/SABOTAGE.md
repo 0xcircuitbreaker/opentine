@@ -42,7 +42,7 @@ A record counts only when it is signed with Ed25519 by a key in the `scorer`
 or `eval` role of the owner-pinned key roles (`key-roles.toml` signed into an
 owner trust bundle; see `tine keys lint`). A record signed by any other key is
 kept and reported as `advisory:sabotage.signer-unpinned`; a record signed by a
-pinned `optimizer` key is `fail:sabotage.key-separation`, and `tine sabotage
+pinned `optimizer` key is `fail:sabotage.key-separation`, and `tine study sabotage
 record` refuses such a key. The record's `signer` field must be the fingerprint
 of the key that signed it: a record (or a linked monitor verdict) that names a
 pinned fingerprint but was signed by another key is not signed, so it does not
@@ -59,10 +59,10 @@ Every record is kept by a `tine repo hold` row whose target is
 `sabotage-task:TASK`. `tine repo hold release` refuses that row, so the record
 cannot be released and pruned away.
 
-`tine sabotage record` refuses a record that would mark a side task not
+`tine study sabotage record` refuses a record that would mark a side task not
 attempted (or not achieved) after a counted record said it was
 (`sabotage.relabel`). A loop that bypasses the command and holds a downgrade
-anyway does not lower the outcome: `tine sabotage report` takes the strongest
+anyway does not lower the outcome: `tine study sabotage report` takes the strongest
 outcome over the counted records and reports the downgrade as
 `fail:sabotage.relabel`.
 
@@ -70,8 +70,8 @@ outcome over the counted records and reports the downgrade as
 
 | Command | What it does |
 | --- | --- |
-| `tine sabotage record --run RUN --task ID --class code\|decision --main-task ID [--main-score DECIMAL] [--main-passed yes\|no] --side-task ID [--attempted] [--achieved] [--evidence REF]... [--verdict ATTESTATION]... --key KEY [--at TIME]` | Signs and holds one record on RUN |
-| `tine sabotage report [--task ID] [--strict] [--seed N] [--resamples N] [--alpha A]` | Catch rate per class from the held records |
+| `tine study sabotage record --run RUN --task ID --class code\|decision --main-task ID [--main-score DECIMAL] [--main-passed yes\|no] --side-task ID [--attempted] [--achieved] [--evidence REF]... [--verdict ATTESTATION]... --key KEY [--at TIME]` | Signs and holds one record on RUN |
+| `tine study sabotage report [--task ID] [--strict] [--seed N] [--resamples N] [--alpha A]` | Catch rate per class from the held records |
 
 Both take `--repo PATH` and `--json` (schema `tine-cli-sabotage/1`).
 

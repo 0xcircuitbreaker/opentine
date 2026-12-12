@@ -42,6 +42,18 @@ TAILS: dict[str, list[str]] = {
     "share publish": ["hf", "r1", "--dataset", "d"], "share tenant": ["export", "--out", "o"],
     "trust timestamp": ["data", "r1"], "trust verify-report": ["data", "r1"],
     "trust witness": ["vkey", "--key", "k", "--name", "n"], "fork --onto": ["m", "r1"],
+    # CLI layout batch 4.
+    "eval score": ["r1", "--evaluator", "e", "--score", "1"],
+    "eval judge": ["agreement", "--queue", "q"], "eval label": ["next", "n", "--reviewer", "r"],
+    "eval inspect": ["verify", "l"], "eval auditor": ["check"], "study experiment": ["check", "m"],
+    "study reproduce": ["x", "--sample", "1", "--key", "k"], "study uplift": ["suite", "s"],
+    "study elicit": ["report"], "study sabotage": ["report"], "safety case": ["list"],
+    "safety threshold": ["list"], "safety tripwire": ["list"], "safety organism": ["status"],
+    "safety oversight": ["queue"], "safety containment": ["violations", "r1"],
+    "safety integrity": ["check", "r1"], "safety interp": ["list"], "safety monitor": ["stops"],
+    "safety incident": ["list"], "safety compliance": ["list"],
+    "safety audit-kit": ["verify", "k"], "export bom": ["r1", "--format", "cyclonedx"],
+    "export evidence": ["r1", "--out", "d"], "export html": ["r1"],
 }  # fmt: skip
 # Rows whose canonical spelling carries a renamed flag: the old spelling's own tail.
 OLD_TAILS: dict[str, list[str]] = {"rebase": ["--onto-model", "m", "r1"]}
@@ -187,3 +199,16 @@ def test_the_canonical_export_spelling_never_warns(argv, plain, capsys, monkeypa
     assert "is now" not in capsys.readouterr().err
     cli.parse(["exports", *argv[1:]])
     assert "`tine exports` is now `tine export`" in capsys.readouterr().err
+
+
+def test_export_words_reach_the_old_verbs_unless_a_file_is_so_named(plain, capsys, monkeypatch):
+    monkeypatch.delenv("OPENTINE_NO_DEPRECATION", raising=False)
+    assert cli.parse(["export", "html", "r1"])[1].command == "view"
+    assert cli.parse(["export", "bom", "n", "--format", "spdx"])[1].command == "bom"
+    assert "is now" not in capsys.readouterr().err
+    cli.parse(["view", "r1"])
+    assert "`tine view` is now `tine export html`" in capsys.readouterr().err
+    cli.parse(["bom", "export", "n", "--format", "spdx"])  # permanent: frozen argv
+    assert capsys.readouterr().err == ""
+    (plain / "html").write_text("{}", "utf-8")
+    assert cli.parse(["export", "html"])[1].command == "export"

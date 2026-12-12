@@ -74,7 +74,7 @@ def add_eval_parsers(sub: Any) -> None:
     for verb in (run, verify, compare, ci):
         verb.add_argument("--json", action="store_true", help="Print a JSON object")
     add_dataset_parser(sub)
-    add_label_parser(sub)  # 0.89: tine label (rubric label queues)
+    add_label_parser(sub)  # 0.89: tine eval label (rubric label queues)
 
 
 def _pubkey(args: argparse.Namespace) -> bytes | None:

@@ -6,8 +6,8 @@ sign the baseline once with a `policy`-role key, and every later check reports
 an edit outside the marked regions.
 
 ```bash
-tine integrity region-pin --glob "evolve/**" --key policy.key --repo .
-tine integrity region-check --repo . --json
+tine safety integrity region-pin --glob "evolve/**" --key policy.key --repo .
+tine safety integrity region-check --repo . --json
 ```
 
 - The signer must be a `policy`-role key from the owner-pinned trust bundle
@@ -17,14 +17,14 @@ tine integrity region-check --repo . --json
   whose claim follows the `opentine.integrity.regions/1` convention. No new
   object kind and no new `tine verify` code are added; the findings are
   command-level `fail:` codes.
-- `tine integrity check` adds the region findings whenever a pin is filed.
+- `tine safety integrity check` adds the region findings whenever a pin is filed.
 - `tine promote`: the policy key `regions` is `"advisory"` by default
   (findings are advice and never block) and `"required"` under
   `profile = "rsi"`, where any finding refuses `promote.region-modified` and a
   missing or unsigned pin refuses `promote.regions-unpinned`.
 
 **Upgrading an rsi profile.** From 0.87.0 a promotion under `profile = "rsi"`
-without a signed region pin is refused. File a pin (`tine integrity
+without a signed region pin is refused. File a pin (`tine safety integrity
 region-pin`) before the next promotion.
 
 The full layout, the finding table and the limits are in

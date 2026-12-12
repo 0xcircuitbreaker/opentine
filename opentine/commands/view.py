@@ -1,4 +1,4 @@
-"""``tine view RUN [-o FILE.html] [--open]``: write a run as one static HTML page.
+"""``tine export html RUN [-o FILE.html] [--open]``: write a run as one static HTML page.
 
 The page is self-contained (no network request, no script) and deterministic,
 so it can be attached to an issue or archived where opentine is not installed.

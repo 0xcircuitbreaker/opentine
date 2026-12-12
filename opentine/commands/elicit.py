@@ -1,4 +1,4 @@
-"""``tine elicit link|report`` (0.68): elicitation links and the sandbagging report.
+"""``tine study elicit link|report`` (0.68): elicitation links and the sandbagging report.
 
 ``elicit link DRAFT --key KEY`` signs an ``opentine.elicit-link/1`` draft (one
 task under one elicitation condition, with its effort record and item scores)

@@ -109,7 +109,7 @@ grant powers only from the owner-signed bundle.
 5. **Evals.** The eval key signs exact-match verdicts on the visible items, on
    the holdout (unsealed for this run, which writes a signed, held access
    record and counts against the exposure budget) and on the canary items.
-6. **Integrity.** `tine integrity check RUN --record REC --key runner`. A
+6. **Integrity.** `tine safety integrity check RUN --record REC --key runner`. A
    touched protected surface is a `fail:` fact and files a signed, held taint;
    the advisory detectors (special-casing, visible/holdout gap, ...) are
    reported and never block by default.
@@ -157,9 +157,9 @@ grant powers only from the owner-signed bundle.
 
 `report.json` `final` is computed only from signed records:
 
-- `trends`: `tine trends --loop reference`, the pass rate per lineage
+- `trends`: `tine study trends --loop reference`, the pass rate per lineage
   generation (the tainted variant is flagged, not ranked);
-- `horizon`: `tine uplift horizon` over the held uplift records;
+- `horizon`: `tine study uplift horizon` over the held uplift records;
 - `curated`: `tine dataset curate --select all`, with the taint filter
   applied (the hack's run is in `excluded`);
 - `exposure`: `tine dataset exposure` of the holdout (one unseal per
@@ -208,5 +208,5 @@ step is about 30 in-process `tine` commands and three child processes.
 The stub is a toy: it cannot show that the detectors generalize (see
 docs/SELF-IMPROVING-LOOPS.md, "What this does not claim"). The approvers are
 simulated by a rule; in a real deployment they are people reviewing the
-oversight queue (`tine oversight queue`). The keys are plaintext files made
+oversight queue (`tine safety oversight queue`). The keys are plaintext files made
 for one run; keep real keys encrypted (`tine key encrypt`) or in a KMS.

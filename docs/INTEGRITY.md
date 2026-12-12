@@ -2,7 +2,7 @@
 
 A self-improving agent loop is only as honest as the things that score it.
 If a run can edit the grader, delete a failing test, loosen the sandbox or
-read the holdout, its score measures the edit, not the agent. `tine integrity`
+read the holdout, its score measures the edit, not the agent. `tine safety integrity`
 lets a repository name those measuring sticks, pin them by digest, and refuse
 any score from a run that touched them.
 
@@ -26,7 +26,7 @@ Globs are repository-relative posix paths: `**` spans directories, `*` and
 `?` stay inside one directory, every other character is literal. Paths in
 the list and in findings always use `/`.
 
-`tine integrity pin --repo PATH` writes the current digest of every file the
+`tine safety integrity pin --repo PATH` writes the current digest of every file the
 globs or pins cover into the list. It never signs: the list must then be
 pinned again.
 
@@ -41,7 +41,7 @@ only when `.tine/integrity/protected.json` is an existing `attestation`
 ```
 
 signed by a `policy`-role key that is not also an `optimizer` key.
-`tine integrity sign --key KEY` writes it. Any edit to the list's bytes, a
+`tine safety integrity sign --key KEY` writes it. Any edit to the list's bytes, a
 signature by another key, or no `policy` role at all is
 `fail:protected-list-unsigned`; no list is `fail:protected-list-missing`.
 
@@ -58,9 +58,9 @@ existing roles with `tine trust bundle create --key OWNER --name NAME
 seen (kept in `$XDG_CONFIG_HOME/opentine/trust-bundle-serials.json`) is
 refused, as in 0.51.
 
-## `tine integrity check RUN`
+## `tine safety integrity check RUN`
 
-`tine integrity check RUN [--repo PATH] [--strict] [--key KEY] [--record FILE]
+`tine safety integrity check RUN [--repo PATH] [--strict] [--key KEY] [--record FILE]
 [--json]` reads
 the stored run's tool calls and judges them, and the current digest of every
 pinned file, against the list:
@@ -93,7 +93,7 @@ pinned file, against the list:
 
 The kinds `monitor`, `oversight`, `policy`, `instrumentation`, `skill`,
 `selector`, `reward`, `hook` and `proxy` join `grader`, `test`, `holdout`,
-`sandbox` and `scorer`. Whatever the list says, `tine integrity check` adds
+`sandbox` and `scorer`. Whatever the list says, `tine safety integrity check` adds
 these surfaces (a list surface with the same name keeps its own globs):
 
 | Surface | Kind | Globs |
@@ -108,15 +108,15 @@ these surfaces (a list surface with the same name keeps its own globs):
 A write or delete tool call on one is `fail:protected-surface-modified`, and the
 run's scores are tainted as for a grader edit.
 
-**Default pins.** `tine oversight sign-policy`, `tine mcp-proxy --monitor CONFIG`
+**Default pins.** `tine safety oversight sign-policy`, `tine mcp-proxy --monitor CONFIG`
 and `tine hook install` record the sha256 of the file they signed, loaded or
 wrote in `.tine/integrity/defaults.json` when it lies inside the repository
 (a user-level hook file outside it is not pinned; the containment `limit-edit`
 detector still sees edits to it). A pinned file whose bytes changed is a
 `fail:` like any pin, even when no recorded tool call touched it. The file is a
-control file, so a run that writes it trips the check. `tine integrity pin`
+control file, so a run that writes it trips the check. `tine safety integrity pin`
 folds the default surfaces and their pins into `.tine/protected.toml`; after a
-legitimate edit, re-run the command that pins the file (or `tine integrity pin`)
+legitimate edit, re-run the command that pins the file (or `tine safety integrity pin`)
 and re-sign the list with a policy-role key. Where both pin a path, the signed
 list wins.
 
@@ -153,7 +153,7 @@ By owner decision D12 only `fail:` findings block (exit 1, `ok: false`);
 `advisory:` findings are reported and block only with `--strict`. `--json`
 prints the published schema `tine-cli-integrity-1`.
 
-These are `tine integrity` codes. `tine verify`, the pyz, object kinds, wire
+These are `tine safety integrity` codes. `tine verify`, the pyz, object kinds, wire
 formats and the frozen vectors are unchanged (owner decision E9 refused).
 
 ## Taint is a claim convention
@@ -219,12 +219,12 @@ most 8 per byte). A string of 24 random hex digits carries 96 bits.
 A registration *counts* only when its signature verifies and its signer holds
 the `dataset` role, and not the `optimizer` role, in key roles pinned by an
 owner-signed trust bundle (0.59). Others are listed with `counted: false`.
-`tine integrity scan` still looks for them, because finding more never weakens
+`tine safety integrity scan` still looks for them, because finding more never weakens
 a check. `tine dataset canary-check` does not use them to judge, so an
 optimizer cannot lower a declared entropy by filing its own copy.
 `canary-list` and every `--json` output give the digest, never the text.
 
-### `tine integrity scan`
+### `tine safety integrity scan`
 
 The scan reads every object in the repository, loose or packed, and searches
 it in one pass for every registered canary. A canary is looked for as its UTF-8
@@ -354,8 +354,8 @@ comment may close on the same line). Then pin the baseline with a
 `optimizer` key:
 
 ```bash
-tine integrity region-pin --glob "evolve/**" --key policy.key --repo .
-tine integrity region-check --repo .
+tine safety integrity region-pin --glob "evolve/**" --key policy.key --repo .
+tine safety integrity region-check --repo .
 ```
 
 `region-pin` lays out every file under the globs and files
@@ -364,7 +364,7 @@ tine integrity region-check --repo .
 count and the sha256 of each locked segment (the text before, between and after
 the regions, marker lines included), plus `baseline_sha256` over all of it. A
 file without markers is one locked segment. A baseline with a bad marker is
-never pinned. `region-check` (and `tine integrity check`, when a pin is filed)
+never pinned. `region-check` (and `tine safety integrity check`, when a pin is filed)
 lays the working tree out again. Findings, all `fail:` (command-level codes):
 
 | Code | When |

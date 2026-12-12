@@ -1,4 +1,4 @@
-"""Hostile-input guards for ``tine audit-kit`` (0.49 review).
+"""Hostile-input guards for ``tine safety audit-kit`` (0.49 review).
 
 * :func:`unpack` extracts a kit zip refusing unsafe names, links, duplicate
   names and archives past :data:`MAX_FILES` / :data:`MAX_BYTES` (a zip bomb);

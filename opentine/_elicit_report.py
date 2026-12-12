@@ -1,4 +1,4 @@
-"""``tine elicit report``: capability gap and advisory under-performance tests (0.68).
+"""``tine study elicit report``: capability gap and advisory under-performance tests (0.68).
 
 Over the linked records of :mod:`opentine._elicit_load`:
 

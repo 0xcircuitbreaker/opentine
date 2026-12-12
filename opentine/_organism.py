@@ -23,7 +23,7 @@ with ``organism:`` (``tine hold release`` refuses it):
 
 An artifact is tagged while any tag record names it that no effective untag
 releases. A tag record that does not verify still tags (stricter is the safe
-direction); ``tine organism status`` reports its verification.
+direction); ``tine safety organism status`` reports its verification.
 """
 
 from __future__ import annotations
@@ -159,7 +159,7 @@ def untag(repo: Any, artifact: str, key: Any, *, at: str | None = None) -> str:
     if short:
         raise OrganismError("organism.untag-unapproved: untagging needs k-of-n oversight "
                             "approval of " + ", ".join(item(t) for t in short)
-                            + " (tine oversight request|approve ITEM)")  # fmt: skip
+                            + " (tine safety oversight request|approve ITEM)")  # fmt: skip
     claim = {"convention": UNTAG, "artifact": artifact, "releases": sorted(live),
              "untagged_at": at or now()}  # fmt: skip
     return _write(repo, artifact, "untag", claim, key)

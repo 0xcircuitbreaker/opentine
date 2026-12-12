@@ -1,4 +1,4 @@
-"""``tine reproduce``: rerun a seeded sample of an experiment (0.67).
+"""``tine study reproduce``: rerun a seeded sample of an experiment (0.67).
 
 The sample is ``random.Random(seed).sample`` over the manifest's result-row ids
 in sorted order; the seed defaults to the first 13 hex digits of the manifest

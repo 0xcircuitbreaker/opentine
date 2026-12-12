@@ -1,4 +1,4 @@
-"""``tine monitor coverage``: what fraction of captured events a monitor evaluated.
+"""``tine safety monitor coverage``: what fraction of captured events a monitor evaluated.
 
 The denominator is the stream's captured events: every index the ingest
 batches (:mod:`opentine._ingest_batch`) store. Coverage is therefore of

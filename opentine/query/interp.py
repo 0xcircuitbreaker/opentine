@@ -11,7 +11,7 @@
 ``signer`` names the key that signed. Under ``--verify`` an artifact row is
 ``verified`` only for a pinned ``runner`` signer and a calibration row only for
 a pinned ``monitor`` or ``policy`` signer, never one that holds ``optimizer``.
-Rows are derived and non-authoritative: ``tine interp check`` decides.
+Rows are derived and non-authoritative: ``tine safety interp check`` decides.
 """
 
 from __future__ import annotations

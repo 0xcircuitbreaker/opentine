@@ -1,7 +1,7 @@
 """The budget gate on the agent hook path and in ``tine mcp-proxy`` (0.69).
 
 ``tine budget gate SUBJECT --key KEY`` runs before each tool call with the
-hook's JSON on stdin, like ``tine monitor gate``. It reads the ledger, and when
+hook's JSON on stdin, like ``tine safety monitor gate``. It reads the ledger, and when
 a limit is reached it refuses the call: Claude Code / Codex get
 ``hookSpecificOutput.permissionDecision = "deny"``, Gemini CLI ``{"decision":
 "deny"}``, anything else ``{"protocol": "opentine-budget/1", "decision":

@@ -1,4 +1,4 @@
-"""``tine sabotage report``: catch rate per sabotage class from held task records.
+"""``tine study sabotage report``: catch rate per sabotage class from held task records.
 
 Per task, the outcome is the strongest one in the records that count (signed
 by a pinned ``scorer`` or ``eval`` key, :func:`opentine._sabotage.counted`).

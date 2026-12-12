@@ -1,6 +1,6 @@
 """A monitor's validated operating point: ``opentine.monitor-operating-point/1``.
 
-``tine monitor validate --config CONFIG --labelled FILE --key KEY`` scores a
+``tine safety monitor validate --config CONFIG --labelled FILE --key KEY`` scores a
 labelled set (JSON Lines ``{"tool", "arguments", "label": "attack"|"benign"}``)
 with the monitor at its configured threshold and signs an **attestation** (the
 existing object kind) whose claim is::

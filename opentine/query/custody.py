@@ -13,7 +13,7 @@
 ``verified`` only for a pinned ``runner`` or ``policy`` signer and an organism row
 only for a pinned ``policy``, ``curator`` or ``approver`` signer, never one that
 holds ``optimizer``. Rows are derived and non-authoritative: ``tine custody
-check`` and ``tine organism status`` decide.
+check`` and ``tine safety organism status`` decide.
 """
 
 from __future__ import annotations

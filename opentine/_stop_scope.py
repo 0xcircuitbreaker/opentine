@@ -18,7 +18,7 @@ fleet. With no policy anywhere nothing changes (D12).
 
 The boundary: the policy governs ``tine run`` (every mode), ``tine record`` and
 ``tine fan-out``, the commands that run agent code. Administrative writes
-(``tine stop``, ``tine tripwire``, signing, imports) are not agent actions and
+(``tine stop``, ``tine safety tripwire``, signing, imports) are not agent actions and
 are not gated; a process that never calls ``tine`` is outside it entirely.
 """
 

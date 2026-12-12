@@ -1,6 +1,6 @@
 """Imported sandbox violations as signed containment evidence on a run (0.97).
 
-``tine containment import-violations RUN FILE --format srt|agents-sdk --key KEY``
+``tine safety containment import-violations RUN FILE --format srt|agents-sdk --key KEY``
 signs one attestation (an existing object kind) per violation onto the run
 object, under the claim convention ``opentine.sandbox-violation/1``::
 

@@ -168,6 +168,31 @@ list: they follow §3.
 | `tine watch ...` | 0.99.10 | `tine repo op watch ...` | 1.0 |
 | `tine who ...` | 0.99.10 | `tine agent who ...` | 1.0 |
 | `tine witness ...` | 0.99.10 | `tine trust witness ...` | 1.0 |
+| `tine audit-kit ...` | 0.99.10 | `tine safety audit-kit ...` | 1.0 |
+| `tine auditor ...` | 0.99.10 | `tine eval auditor ...` | 1.0 |
+| `tine case ...` | 0.99.10 | `tine safety case ...` | 1.0 |
+| `tine compliance ...` | 0.99.10 | `tine safety compliance ...` | 1.0 |
+| `tine containment ...` | 0.99.10 | `tine safety containment ...` | 1.0 |
+| `tine elicit ...` | 0.99.10 | `tine study elicit ...` | 1.0 |
+| `tine evaluate ...` | 0.99.10 | `tine eval score ...` | 1.0 |
+| `tine experiment ...` | 0.99.10 | `tine study experiment ...` | 1.0 |
+| `tine inspect ...` | 0.99.10 | `tine eval inspect ...` | 1.0 |
+| `tine integrity ...` | 0.99.10 | `tine safety integrity ...` | 1.0 |
+| `tine interp ...` | 0.99.10 | `tine safety interp ...` | 1.0 |
+| `tine judge ...` | 0.99.10 | `tine eval judge ...` | 1.0 |
+| `tine label ...` | 0.99.10 | `tine eval label ...` | 1.0 |
+| `tine monitor ...` | 0.99.10 | `tine safety monitor ...` | 1.0 |
+| `tine organism ...` | 0.99.10 | `tine safety organism ...` | 1.0 |
+| `tine oversight ...` | 0.99.10 | `tine safety oversight ...` | 1.0 |
+| `tine reproduce ...` | 0.99.10 | `tine study reproduce ...` | 1.0 |
+| `tine sabotage ...` | 0.99.10 | `tine study sabotage ...` | 1.0 |
+| `tine threshold ...` | 0.99.10 | `tine safety threshold ...` | 1.0 |
+| `tine trends ...` | 0.99.10 | `tine study trends ...` | 1.0 |
+| `tine tripwire ...` | 0.99.10 | `tine safety tripwire ...` | 1.0 |
+| `tine uplift ...` | 0.99.10 | `tine study uplift ...` | 1.0 |
+| `tine trust evaluate ...` | 0.99.10 | `tine eval score ...` | 1.0 |
+| `tine evidence export ...` | 0.99.10 | `tine export evidence ...` | 1.0 |
+| `tine view RUN` | 0.99.10 | `tine export html RUN` (same flags, handler and `--json`) | 1.0 |
 | `--sign-key` (cost, custody record, fleet record, import git-ai, attribution writes, attach) | 0.85 | `--key` | 1.0 |
 | `opentine.tools.python.execute_unsafe_legacy` | 0.85 | `execute()` with a `PythonPolicy` | 1.0 |
 | `opentine.policies.secure_profile`, `dev_profile`, `isolated_profile` | 0.85 | build a `PolicySet` and bind each tool's own policy (an Agent records these profiles, it does not enforce them) | 1.0 |
@@ -201,6 +226,15 @@ MODEL` is rewritten to the `rebase` parser before parsing, so `tine rebase` and
 `fork --onto` reach one handler and print the same `--json` (`"command": "rebase"`).
 The low-level `repo-show`, `repo-diff`, `repo-fork`, `repo-resume`, `repo-search`
 and `repo-log` verbs are likewise not deprecated (above).
+
+Kept, not deprecated (CLI layout batch 4, 0.99.10): `tine incident` (permanent,
+the frozen `tine incident record` argv; canonical `tine safety incident`); `tine bom
+export` (permanent, frozen in FREEZE.md; canonical `tine export bom`); `tine evidence
+report`; `tine issue` (stays top-level); `tine dataset`. Frozen `--json` schemas and
+error codes are tied to the argv, so the old and the group spelling reach one handler
+and print the same document. The low-level `repo-show`, `repo-diff`, `repo-fork`,
+`repo-resume`, `repo-search` and `repo-log` verbs stay separate hidden verbs with
+their own schemas: they are not folded and not deprecated.
 
 ## 9. Release notes
 

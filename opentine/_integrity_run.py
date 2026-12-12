@@ -1,4 +1,4 @@
-"""``tine integrity``: the signed protected list, the run check and taint (0.60).
+"""``tine safety integrity``: the signed protected list, the run check and taint (0.60).
 
 * **The list is pinned.** ``.tine/protected.toml`` counts only when an
   attestation in ``.tine/integrity/protected.json`` (an existing

@@ -12,7 +12,7 @@ verdicts); no object kind and no `tine verify` code is added.
 tine import inspect logs/2026-11-01_gsm8k.eval --repo . --key eval.key --evals evals/gsm8k
 ```
 
-(`tine inspect import` is the same command.) Both log formats are read:
+(`tine eval inspect import` is the same command.) Both log formats are read:
 
 - `.json`: one `EvalLog` object (`version`, `status`, `eval`, `results`, `samples`);
 - `.eval`: a zip holding `header.json` (or, from older writers,
@@ -99,8 +99,8 @@ register("/path/to/inspect.key")  # or set OPENTINE_INSPECT_KEY
 
 `register` defines a `Hooks` subclass whose `on_task_end` signs the finished
 log. Without `inspect_ai` it raises `ImportError`; nothing else in OpenTine
-imports it. From the command line, `tine inspect sign LOG --key KEY` writes
-the same record and `tine inspect verify LOG` checks it (exit 4 when any byte
+imports it. From the command line, `tine eval inspect sign LOG --key KEY` writes
+the same record and `tine eval inspect verify LOG` checks it (exit 4 when any byte
 of the log changed or the record was edited).
 
 ## Who may sign Inspect scores

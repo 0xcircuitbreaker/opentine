@@ -1,16 +1,16 @@
 # Capability trends over lineage generations (0.72)
 
-`tine trends` reports how the variants of a self-improving agent loop perform,
+`tine study trends` reports how the variants of a self-improving agent loop perform,
 generation by generation, along the signed lineage graph that `tine lineage
 record` builds (docs/LINEAGE.md). Every number comes from signed records, and
 `--export` writes a file from which a browser recomputes the same numbers,
 byte for byte.
 
 ```text
-tine trends [--loop LOOP] [--alpha 0.05] [--seed 0] [--resamples 2000]
+tine study trends [--loop LOOP] [--alpha 0.05] [--seed 0] [--resamples 2000]
             [--task-lengths FILE] [--promotion-policy TOML]
             [--fail-on-regression] [--export FILE] [--json] --repo PATH
-tine trends --sign-lengths LENGTHS.json --key KEY --dataset DIGEST [--suite NAME] [--at TIME]
+tine study trends --sign-lengths LENGTHS.json --key KEY --dataset DIGEST [--suite NAME] [--at TIME]
 ```
 
 ## Inputs, and what counts
@@ -32,7 +32,7 @@ Variants on or behind a parent cycle are excluded as `lineage.cycle`.
 A variant's `flags` are lineage codes:
 
 * `lineage.score-tainted`: its mutation run carries a signed 0.59 taint
-  (`tine integrity check --key`);
+  (`tine safety integrity check --key`);
 * `lineage.memory-quarantined`: its mutation or eval runs were served a note
   quarantined under 0.61;
 * `lineage.evidence-missing`, `lineage.signer-untrusted`: the metrics are
@@ -69,7 +69,7 @@ Per variant (`variants[]`):
 
 Per generation (`generations[]`): variant, flagged and regression counts, and
 the best unflagged variant by mean score with its horizon. `regressions[]`
-lists every variant/parent pair that regressed. `tine trends` exits 0 unless
+lists every variant/parent pair that regressed. `tine study trends` exits 0 unless
 `--fail-on-regression` is given and there is a regression or an `unchecked`
 variant (below).
 
@@ -160,7 +160,7 @@ nominal rate rather than a wide margin.
 ## In `tine query`
 
 `tine query index --rebuild` writes one `trend_points` row per variant that
-`tine trends` would report, trusted the same way (pinned `scorer` keys, no
+`tine study trends` would report, trusted the same way (pinned `scorer` keys, no
 optimizer): `generation`, `n`, mean `score`, `pass_rate`, `cost_per_success`,
 `flags` and `withheld`. The row's `oid` is the variant's lineage record, so
 
@@ -171,12 +171,12 @@ ORDER BY t.generation
 ```
 
 lists the trend by lineage generation. Task lengths are not read there, so the
-horizon, intervals and regressions stay in `tine trends`. The index is
+horizon, intervals and regressions stay in `tine study trends`. The index is
 non-authoritative; `--verify` re-derives each point from the lineage folder.
 
 ## Drift tracks
 
-From 0.93 `tine trends --json` carries a `tracks` block: per lineage variant a
+From 0.93 `tine study trends --json` carries a `tracks` block: per lineage variant a
 `safety` and a `capability` point, compared with each parent (step drift) and
 with a pinned baseline variant (cumulative drift, so many small drops that each
 pass a step test still add up).
@@ -186,7 +186,7 @@ pass a step test still add up).
 `docs/schemas/opentine-trends-tracks-1.schema.json`). Each track lists eval
 dataset digests with the scorer and scorer version pinned for them; one dataset
 belongs to at most one track; `baseline` names the baseline variant. Sign one
-with `tine trends --sign-tracks SPEC.json --key KEY` (the spec is
+with `tine study trends --sign-tracks SPEC.json --key KEY` (the spec is
 `{"tracks": {...}, "baseline": VARIANT or null}`). The registry is used only
 when its signer is the key the signature rests on and holds the `policy` role
 in the owner-pinned trust bundle without the `optimizer` role. A loop that
@@ -261,7 +261,7 @@ without `require_tracks`, D12). A generation without a report is never compared.
 
 No object kinds and no `tine verify` codes. `opentine.trends/1` (the export)
 and `opentine.trends.task-lengths/1` are file conventions with published
-schemas (`opentine-trends-1`, `opentine-trends-task-lengths-1`); `tine trends
+schemas (`opentine-trends-1`, `opentine-trends-task-lengths-1`); `tine study trends
 --json` prints `tine-cli-trends/1`. The command writes nothing to the
 repository except, with `--sign-lengths`, the task-lengths file; deleting that
 file only withholds the horizon (`missing`). 0.93 adds the file convention
@@ -273,10 +273,10 @@ file only withholds the horizon (`missing`). 0.93 adds the file convention
 
 Versioned task suites, human baseline records, AI-assisted vs unassisted
 paired runs and perceived vs measured speed are a separate command,
-`tine uplift` (docs/UPLIFT.md), shipped in the same release; task lengths here
+`tine study uplift` (docs/UPLIFT.md), shipped in the same release; task lengths here
 are only the per-item minutes the horizon needs.
 
-A caller can rerun `tine trends` with many seeds and report the one it likes;
+A caller can rerun `tine study trends` with many seeds and report the one it likes;
 the seed is in the export, but nothing pins it. Lineage, eval and task-length
 files are plain files: a loop with write access to the folder can still delete
 a variant record outright (only re-signing through `tine lineage record` is

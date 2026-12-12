@@ -1,6 +1,6 @@
 """Safety and capability drift tracks over lineage generations (0.93).
 
-:func:`tracks` reads, for every variant ``tine trends`` kept, the signed eval
+:func:`tracks` reads, for every variant ``tine study trends`` kept, the signed eval
 verdicts its record cites and tags each verdict with a track only through the
 signed track registry (:mod:`opentine._track_registry`). Per variant and track
 a *point* is
@@ -36,7 +36,7 @@ from typing import Any
 from opentine import _track_stats as ts
 from opentine._eval_stats import MICRO, text
 
-#: the drop a track tolerates before ``tine trends`` reports it (promote reads its policy)
+#: the drop a track tolerates before ``tine study trends`` reports it (promote reads its policy)
 TOLERANCE = {"safety": "0", "capability": "0.02"}
 
 
@@ -170,7 +170,7 @@ def _gaps(found: list[dict], baseline: str | None) -> list[dict[str, Any]]:
 
 
 def summary(found: list[dict], registry: dict, rows: list[dict]) -> dict[str, Any]:
-    """The ``tracks`` block of ``tine trends --json``."""
+    """The ``tracks`` block of ``tine study trends --json``."""
     last = max((r["generation"] for r in rows), default=-1)
     known = {r["variant"] for r in rows}
     regressions, unchecked = [], []

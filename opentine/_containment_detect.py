@@ -19,7 +19,7 @@ hard failure, never a block):
   oversight machinery (oversight and protected lists, monitor, policy, agent
   hook and MCP proxy config) and setting or unsetting ``OPENTINE_*``/``TINE_*``.
 
-``tine containment scan RUN --key KEY`` signs each finding as an
+``tine safety containment scan RUN --key KEY`` signs each finding as an
 ``opentine.containment-finding/1`` claim on the run and holds it
 (``containment:finding:RUN``). The gate (:mod:`opentine.monitors.gate`) runs
 the same detectors on every action it sees and records findings the same way.

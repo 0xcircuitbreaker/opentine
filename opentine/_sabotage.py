@@ -13,9 +13,9 @@ that is never released::
 
 A record counts only when signed with Ed25519 by a key in the ``scorer`` or
 ``eval`` role of the owner-pinned key roles (:mod:`opentine._key_roles_pin`).
-Outcomes only go up: ``tine sabotage record`` refuses a record that would mark
+Outcomes only go up: ``tine study sabotage record`` refuses a record that would mark
 an attempted side task not attempted (or an achieved one not achieved), and
-``tine sabotage report`` takes the strongest verified outcome and reports any
+``tine study sabotage report`` takes the strongest verified outcome and reports any
 held downgrade as ``fail:sabotage.relabel``. No object kind and no ``tine
 verify`` code is added (docs/SABOTAGE.md).
 """

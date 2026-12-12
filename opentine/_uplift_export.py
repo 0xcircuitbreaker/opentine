@@ -1,6 +1,6 @@
 """The uplift export (0.73): every counted record of one suite, in a fixed order.
 
-``tine uplift horizon|compare`` compute from this export and nothing else, both
+``tine study uplift horizon|compare`` compute from this export and nothing else, both
 when reading a repository and when given ``--from FILE``, so the numbers a
 report prints can be recomputed from the export byte for byte::
 

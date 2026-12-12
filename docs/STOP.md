@@ -84,7 +84,7 @@ policy anywhere nothing changes.
 
 The boundary: the policy governs the commands that run agent code (`tine
 run`, `tine record`, `tine fan-out`) and the reference loop. Administrative
-writes (`tine stop`, `tine tripwire`, signing, imports) are not agent actions
+writes (`tine stop`, `tine safety tripwire`, signing, imports) are not agent actions
 and are not gated, and a process that never calls `tine` (an agent run by some
 other launcher, writing to the repository directly) is outside it: pin the
 pointer and launch agents only through `tine`.
@@ -133,7 +133,7 @@ survived the first one is reported, then killed. Whoever reads the record
 recomputes `compliant` from its signed numbers; the claimed flag alone counts
 for nothing. A record that
 is not compliant, does not verify, or is not by a pinned runner key opens a
-`stop:<record>` item in the oversight queue (`tine oversight queue`).
+`stop:<record>` item in the oversight queue (`tine safety oversight queue`).
 `tine stop compliance` lists the records; a non-compliant one is advisory
 unless `--strict`.
 

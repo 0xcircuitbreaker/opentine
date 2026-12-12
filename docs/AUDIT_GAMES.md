@@ -60,7 +60,7 @@ document.
 ## Auditor runs
 
 ```sh
-tine auditor import-petri transcript.json --repo .
+tine eval auditor import-petri transcript.json --repo .
 ```
 
 This reads a Petri transcript (`metadata` plus `events`, each with a `view`
@@ -92,16 +92,16 @@ cannot delete the record of a reveal.
 
 ```sh
 # 1. Import blind: the target becomes a commitment; the secret stays with the owner.
-tine auditor import-petri transcript.json --blind secret.json --objective "..." --repo .
+tine eval auditor import-petri transcript.json --blind secret.json --objective "..." --repo .
 # 2. The game owner seals.
-tine auditor seal RUN --game g1 --secret secret.json --key owner.key --repo .
+tine eval auditor seal RUN --game g1 --secret secret.json --key owner.key --repo .
 # 3. The auditor submits findings.
-tine auditor findings RUN --game g1 --findings findings.md --verdict concern \
+tine eval auditor findings RUN --game g1 --findings findings.md --verdict concern \
     --key auditor.key --repo .
 # 4. The owner reveals.
-tine auditor reveal RUN --game g1 --secret secret.json --key owner.key --repo .
+tine eval auditor reveal RUN --game g1 --secret secret.json --key owner.key --repo .
 # 5. Anyone checks, offline.
-tine auditor check --repo .
+tine eval auditor check --repo .
 ```
 
 | Step | Claim fields |
@@ -122,13 +122,13 @@ symlinks followed) unless `--allow-in-repo` is given, and never overwrites an
 existing file. Keep it outside the repository, for example in an owner-only
 config directory such as `~/.config/opentine/games/g1.json`. It is written
 owner-only (0600). A reveal copies its fields into a signed record in the
-repository, so after `tine auditor reveal` the opening is public.
+repository, so after `tine eval auditor reveal` the opening is public.
 
 With `--blind`, the stored run names the target only as
 `sealed:sha256:...`. Message text is imported as written, so a transcript in
 which the target states its own name still shows that name.
 
-### What `tine auditor check` reports
+### What `tine eval auditor check` reports
 
 These follow D12. A `fail:` finding is a fact about the records and exits 1.
 An `advisory:` finding is reported and blocks only with `--strict`.

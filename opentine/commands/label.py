@@ -1,4 +1,4 @@
-"""``tine label`` (0.89): rubric label queues -- the one human-label system.
+"""``tine eval label`` (0.89): rubric label queues -- the one human-label system.
 
 * ``init NAME --rubric FILE --key POLICY`` starts a queue with a pinned rubric;
 * ``assign NAME --items FILE.jsonl --reviewer KEY... --key POLICY`` assigns items;
@@ -6,9 +6,9 @@
 * ``next NAME --reviewer KEY`` lists a reviewer's unlabelled items (never judge output);
 * ``submit NAME --item SHA --label L --key REVIEWER`` signs one label;
 * ``reveal NAME --judge judge.json --outputs SIGNED.jsonl --key POLICY`` files signed
-  judge outcomes (``tine judge classify --key --out``); later labels do not count.
+  judge outcomes (``tine eval judge classify --key --out``); later labels do not count.
 
-Agreement over a queue is ``tine judge agreement --queue NAME``. See
+Agreement over a queue is ``tine eval judge agreement --queue NAME``. See
 :mod:`opentine._label_queue` and docs/JUDGES.md.
 """
 
@@ -106,7 +106,7 @@ def add_label_parser(sub: Any) -> None:
         "--outputs",
         required=True,
         metavar="FILE.jsonl",
-        help="Signed judge outcomes (tine judge classify --key --out)",
+        help="Signed judge outcomes (tine eval judge classify --key --out)",
     )
     for verb in (init, assign, move, nxt, submit, reveal):
         verb.add_argument("queue", metavar="NAME", help="Queue name (REPO/.tine/labels/NAME)")

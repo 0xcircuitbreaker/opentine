@@ -1,4 +1,4 @@
-"""``tine tripwire add|remove|list|check|trips`` (0.91): the signed tripwire registry.
+"""``tine safety tripwire add|remove|list|check|trips`` (0.91): the signed tripwire registry.
 
 * ``add ID --metric M --threshold X [--op >=] [--scope S] [--action flag|stop]
   [--decoy sha256:...]... [--replace] --key K`` signs the next registry version

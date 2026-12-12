@@ -1,7 +1,7 @@
 """Parse exported sandbox violation logs into normalised violations (0.97).
 
 OpenTine runs no sandbox of its own (docs/SECURITY_MODEL.md). A sandbox that
-ran an agent exports what it denied, and ``tine containment import-violations``
+ran an agent exports what it denied, and ``tine safety containment import-violations``
 turns that export into signed containment evidence on the run
 (:mod:`opentine._sandbox_violation_records`). Two export shapes are read:
 

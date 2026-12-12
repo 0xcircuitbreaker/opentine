@@ -1,6 +1,6 @@
 """The signed region pin and its check (0.87): what an optimizer may not edit.
 
-``tine integrity region-pin --glob G... --key KEY`` lays out every file under
+``tine safety integrity region-pin --glob G... --key KEY`` lays out every file under
 the globs (:func:`opentine._regions.layout`) and files an existing
 ``attestation`` at ``.tine/integrity/regions.json`` whose claim follows
 ``opentine.integrity.regions/1``::
@@ -190,8 +190,13 @@ def promote_findings(policy: dict[str, Any], root: Path | None) -> tuple[list, l
     if root is None or not (Path(root) / PIN).is_file():
         if not required:
             return [], []  # D12: no pin and no rule, nothing changes
-        return [refusal("promote.regions-unpinned", "the policy requires a signed region "
-                        "pin (tine integrity region-pin) and none is filed")], []  # fmt: skip
+        return [
+            refusal(
+                "promote.regions-unpinned",
+                "the policy requires a signed region "
+                "pin (tine safety integrity region-pin) and none is filed",
+            )
+        ], []
     row = check(Path(root))
     if row["ok"]:
         return [], []

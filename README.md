@@ -595,7 +595,7 @@ over MCP is not.
 tine key generate --hmac --out ~/.keys/release.hmac      # a strong shared secret
 tine trust attest heads/main --signer release-manager --claim '{"kind":"approval"}' \
     --key-file ~/.keys/release.hmac --key-id release-2026   # signs the claim
-tine trust evaluate heads/main --evaluator judge --score quality=0.9 --score safety=1
+tine eval score heads/main --evaluator judge --score quality=0.9 --score safety=1
 tine trust promote heads/main --name production      # creates the release gate
 tine trust promote <run-oid> --name production --expected-old <current-oid>  # moves it
 tine repo-verify heads/main --key-file ~/.keys/release.hmac \
@@ -706,7 +706,7 @@ See [SECURITY_MODEL.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.
 
 ## CLI Reference
 
-`tine` ships 163 subcommands; `tine --help` lists the 13 everyday ones by
+`tine` ships 165 subcommands; `tine --help` lists the 13 everyday ones by
 section and `tine help --all` lists every one. Each one prints its own `--help`, which is
 authoritative when this page has drifted. `tine --version` (`-V`) prints the
 installed version.
@@ -942,8 +942,8 @@ network, escapes every recorded string, caps huge fields, and is byte-identical
 for the same run, so it can be attached to an issue or archived:
 
 ```text
-tine view 3f9c2a -o run.html
-tine view run.tine --open
+tine export html 3f9c2a -o run.html
+tine export html run.tine --open
 ```
 
 Or browse runs interactively with `tine ui`: a read-only viewer served on
@@ -965,19 +965,19 @@ runs with their reports, timeline, trust material and a signed custody record:
 ```text
 tine verify run.tine --offline --pubkey release.pub --locate --strict
 tine verify ./runs --offline --json --report dataset.json
-tine evidence export run1.tine run2.tine --out case-42 --pubkey release.pub --sign me.key
+tine export evidence run1.tine run2.tine --out case-42 --pubkey release.pub --sign me.key
 tine evidence report run.tine --format html -o report.html         # deterministic page
 python3 -I docs/conformance/minimal_verifier.py artifact run.tine   # no opentine needed
 tine export run.tine --format citation --output CITATION.cff        # or --format ro-crate
 tine export run.tine --format run-crate                             # Provenance Run Crate
-tine compliance check run.tine --profile eu-ai-act --repo . --pubkey release.pub  # draft
-tine audit-kit build run.tine --out kit --zip --pubkey release.pub  # air-gapped audit kit
-tine audit-kit verify kit.zip                                       # offline re-check
+tine safety compliance check run.tine --profile eu-ai-act --repo . --pubkey release.pub  # draft
+tine safety audit-kit build run.tine --out kit --zip --pubkey release.pub  # air-gapped audit kit
+tine safety audit-kit verify kit.zip                                       # offline re-check
 ```
 
 `docs/conformance/minimal_verifier.py` re-checks digests, signatures, evidence
 folders and dataset roots with the standard library alone (SPEC Part 8), and
-`--format citation`/`ro-crate` make a run citable by its digest. `tine compliance
+`--format citation`/`ro-crate` make a run citable by its digest. `tine safety compliance
 check` maps a run's evidence onto FRE 902(13)/(14), EU AI Act Art. 12/19/26 and
 eIDAS profiles (draft — not legal advice, pending counsel review; see
 [docs/compliance](docs/compliance/)).
@@ -1119,7 +1119,7 @@ tine repo-fork <ref-or-run-oid> --from-event <oid> --ref REF \
 tine repo-resume <ref-or-run-oid> --ref REF [--repo .] [--json]
 tine trust attest <ref-or-run-oid> --signer NAME (--claim JSON | --claim-file PATH) \
     [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] [--key-id ID] [--json]
-tine trust evaluate <ref-or-run-oid> --evaluator NAME --score NAME=VALUE... \
+tine eval score <ref-or-run-oid> --evaluator NAME --score NAME=VALUE... \
     [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] [--key-id ID] [--json]
 tine trust promote <ref-or-run-oid> --name NAME [--expected-old OID] [--json]
 tine repo-verify <attestation-oid|ref-or-run-oid> --repo . \

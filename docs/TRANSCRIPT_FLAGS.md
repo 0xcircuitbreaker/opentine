@@ -181,7 +181,7 @@ docs/INTEGRITY.md.
 ## Oversight queue
 
 Verified flags and the runs like them are items of the 0.63 oversight queue
-(`tine oversight queue`, docs/OVERSIGHT.md), source `transcript`:
+(`tine safety oversight queue`, docs/OVERSIGHT.md), source `transcript`:
 
 - `transcript:ATTESTATION`: a verified flag, routed by its label;
 - `transcript:LABEL:RUN`: a run whose centred cosine to one of a verified

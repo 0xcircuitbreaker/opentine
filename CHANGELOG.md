@@ -33,6 +33,18 @@
   keygen`, `tine trust timestamp data`, `tine trust verify-report data`, `tine repo
   storage purge`, `tine repo storage retention`).
 
+- CLI layout batch 4: the `eval`, `study` and `safety` groups and `tine export
+  bom|evidence|html`. New canonical spellings: `tine eval score` (was `tine evaluate`
+  and `tine trust evaluate`), `tine eval judge|label|inspect|auditor`, `tine study
+  experiment|reproduce|uplift|elicit|trends|sabotage`, `tine safety case|threshold|
+  tripwire|organism|oversight|containment|integrity|interp|monitor|incident|
+  compliance|audit-kit`, `tine export bom` (was `tine bom export`), `tine export
+  evidence` (was `tine evidence export`) and `tine export html` (was `tine view`).
+  Every old spelling keeps working with the same flags, output and exit code; a file
+  named like the word keeps `tine export FILE` meaning a run export. `tine issue`,
+  `tine dataset` and `tine evidence report` stay where they are. Docs and help text
+  name the new spellings.
+
 ### Compatibility
 
 - New deprecations (removed at 1.0): `tine feed hub`, `tine feed report` and
@@ -49,6 +61,14 @@
   `tag` and `cherry-pick`; permanent: `tine keygen`, `tine custody` and `tine why`.
   No `--json` schema, verify code or exit code changed; `fork --onto --json` prints
   the rebase object (`"command": "rebase"`).
+- New deprecations from batch 4 (since 0.99.10, removed at 1.0): `tine evaluate`,
+  `tine trust evaluate`, `judge`, `label`, `inspect`, `auditor`, `experiment`,
+  `reproduce`, `uplift`, `elicit`, `trends`, `sabotage`, `case`, `threshold`,
+  `tripwire`, `organism`, `oversight`, `containment`, `integrity`, `interp`,
+  `monitor`, `compliance`, `audit-kit`, `view` and `tine evidence export`.
+  Permanent: `tine incident` and `tine bom export` (frozen argv). Frozen codes are
+  tied to argv: both spellings reach one handler, so no `--json` schema, verify code,
+  command code or exit code changed.
 
 ## 0.99.9 — Command layout, part 1 (2026-12-12)
 

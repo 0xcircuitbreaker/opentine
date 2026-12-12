@@ -5,7 +5,7 @@ commands so one workflow does not need two vocabularies:
 
 * ``signing_key`` is ``tine sign``'s half — ``--key-env`` / ``--key-file`` for the
   shared HMAC secret, ``--ed25519-key-file`` for a private key — used by
-  ``tine attest`` and ``tine evaluate``. The algorithm is *inferred* from which
+  ``tine attest`` and ``tine eval score``. The algorithm is *inferred* from which
   flag was given rather than taken from a separate ``--algorithm``: an
   Ed25519 private key and an HMAC secret are not interchangeable, so a flag
   naming the key already names the algorithm.

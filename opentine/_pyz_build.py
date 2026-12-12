@@ -8,7 +8,7 @@ across builds of the same sources: entries are written in sorted order, stored
 (not deflated, so no zlib version can change a byte), with one fixed timestamp
 (``SOURCE_DATE_EPOCH``, else 1980-01-01), mode 0644, a Unix creator and no
 extra fields, and every text file has LF line endings whatever the checkout.
-Used by ``scripts/build_verifier.py`` and ``tine evidence export --with-verifier``.
+Used by ``scripts/build_verifier.py`` and ``tine export evidence --with-verifier``.
 """
 
 from __future__ import annotations

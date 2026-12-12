@@ -1,4 +1,4 @@
-"""``tine uplift suite|record|horizon|compare`` (0.73): uplift and capability trends.
+"""``tine study uplift suite|record|horizon|compare`` (0.73): uplift and capability trends.
 
 ``suite`` prints a suite file's digest and, with ``--key``, signs and holds it;
 ``record`` signs and holds one baseline, run or speed record

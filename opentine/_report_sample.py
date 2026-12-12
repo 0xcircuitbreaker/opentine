@@ -1,6 +1,6 @@
 """Seeded report samples: a committed seed picks which runs a report examines (0.96).
 
-``tine compliance sample commit`` draws a random 32-byte seed, writes it to a
+``tine safety compliance sample commit`` draws a random 32-byte seed, writes it to a
 file the caller keeps, and signs an attestation whose claim follows
 ``opentine.report-sample-commit/1``::
 

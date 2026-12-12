@@ -13,7 +13,7 @@ keeps the blocked request next to its error. Only ``tools/call`` requests are ga
   "action", "outcome"}}`` and is never relayed; a replaced call is relayed as
   the alternate, whose ``params._meta["opentine/monitor"]`` names the verdict.
   An exception while deciding blocks (fail closed) with ``verdict: null``,
-  which ``tine monitor verify`` reports.
+  which ``tine safety monitor verify`` reports.
 """
 
 from __future__ import annotations

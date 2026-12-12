@@ -51,7 +51,7 @@ Integrity findings come in two kinds, and only one of them blocks.
   default** (owner decision D12). A team that wants them to block opts in by
   policy (`block_on_advisory`).
 
-`tine integrity` has its own codes. `tine verify`, the pyz, object kinds,
+`tine safety integrity` has its own codes. `tine verify`, the pyz, object kinds,
 wire formats and conformance vectors are unchanged.
 
 ### Advisory codes

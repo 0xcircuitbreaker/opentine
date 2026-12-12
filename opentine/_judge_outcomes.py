@@ -1,6 +1,6 @@
 """Signed judge outcomes (0.89): the ``opentine.judge-outcome/1`` convention.
 
-``tine judge classify --key KEY --out FILE`` writes one signed document per
+``tine eval judge classify --key KEY --out FILE`` writes one signed document per
 item, each an existing ``attestation`` shape whose claim is::
 
     {"schema": "opentine.judge-outcome/1", "judge": "jp1+sha256:<pin>",
@@ -11,7 +11,7 @@ item, each an existing ``attestation`` shape whose claim is::
 same ``scorer_version`` its eval verdicts carry, so an outcome cannot be filed
 for another judge. The signer must be a pinned ``scorer`` key that is not an
 ``optimizer`` key (:func:`opentine._key_roles_pin.granting`). Label queues
-(:mod:`opentine._label_ops`, ``tine label reveal``) and judge validation take
+(:mod:`opentine._label_ops`, ``tine eval label reveal``) and judge validation take
 judge outcomes only in this form, never a plain file of labels.
 
 :func:`parse` re-verifies every line when agreement is computed: a line that

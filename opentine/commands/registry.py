@@ -29,6 +29,12 @@ ALIASES: dict[str, tuple[str, ...]] = {}
 # Noun groups: ``tine GROUP WORDS... REST`` is re-parsed as ``tine VERB... REST`` (see
 # opentine/commands/groups.py), so both spellings reach one handler with one Namespace.
 # Keys are the words after GROUP; values are the argv prefix they stand for.
+STUDY = ("experiment", "reproduce", "uplift", "elicit", "trends", "sabotage")
+SAFETY = (
+    "case", "threshold", "tripwire", "organism", "oversight", "containment", "integrity",
+    "interp", "monitor", "incident", "compliance", "audit-kit",
+)  # fmt: skip
+
 GROUPS: dict[str, tuple[str, dict[tuple[str, ...], tuple[str, ...]]]] = {
     "repo": (
         "Set up, maintain and integrate a v3 repository",
@@ -88,10 +94,25 @@ GROUPS: dict[str, tuple[str, dict[tuple[str, ...], tuple[str, ...]]]] = {
     "hub": ("Opt-in hub listings, federated verdicts and their exports",
             {("verdicts",): ("feed", "hub"), ("delist-verdict",): ("feed", "report"),
              ("export",): ("feed", "export")}),
+    # CLI layout batch 4 (0.99.10): eval, study and safety (proposal §5).
+    "eval": ("Evals: run, verify, compare, ci, score, judge, label, inspect, auditor",
+             {("score",): ("evaluate",),
+              **{(v,): (v,) for v in ("judge", "label", "inspect", "auditor")}}),
+    "study": ("Experiments and studies: experiment, reproduce, uplift, elicit, trends, sabotage",
+              {(v,): (v,) for v in STUDY}),
+    "safety": ("Safety cases, thresholds, tripwires, organisms, oversight, containment, "
+               "integrity, interpretability, monitors, incidents, compliance, audit kits",
+               {(v,): (v,) for v in SAFETY}),
+}  # fmt: skip
+
+# ``tine export WORD ...`` -> old argv prefix (CLI layout batch 4); a file so named
+# keeps its old meaning (``tine export RUN``). ``bom export`` stays permanent.
+EXPORT_WORDS: dict[tuple[str, ...], tuple[str, ...]] = {
+    ("bom",): ("bom", "export"), ("evidence",): ("evidence", "export"), ("html",): ("view",),
 }  # fmt: skip
 
 # Groups that are also a pre-0.16 verb: the words are added to that verb's parser.
-EXTENDED: frozenset[str] = frozenset({"agent", "key", "plugins", "pricing", "hub"})
+EXTENDED: frozenset[str] = frozenset({"agent", "key", "plugins", "pricing", "hub", "eval"})
 
 # A flag that swaps the target verb and renames itself: ``tine fork RUN --onto M`` is
 # ``tine rebase RUN --onto-model M`` (CLI layout batch 3; same parser, same handler).
@@ -134,10 +155,13 @@ def advanced(all_commands) -> list[str]:
 __all__ = [
     "ALIASES",
     "DEPRECATED",
+    "EXPORT_WORDS",
     "EXTENDED",
     "FLAG_VERBS",
     "GROUPS",
     "NODES",
+    "SAFETY",
+    "STUDY",
     "SWITCHES",
     "VISIBLE",
     "VISIBLE_COMMANDS",

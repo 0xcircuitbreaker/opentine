@@ -1,6 +1,6 @@
 """Signed safety cases and their offline verification (0.96).
 
-``tine case create --file CASE.json --key KEY`` signs an **attestation** (the
+``tine safety case create --file CASE.json --key KEY`` signs an **attestation** (the
 existing object kind) whose claim is::
 
     {"convention": "opentine.safety-case/1", "case": DOCUMENT,
@@ -10,7 +10,7 @@ held under ``governance:case:`` (never released); the document is described in
 :mod:`opentine._case_graph`. Its signer must be a pinned ``policy`` key that is
 not an ``optimizer`` key.
 
-``tine case verify CASE --now TIME`` re-checks, offline: the record's signature
+``tine safety case verify CASE --now TIME`` re-checks, offline: the record's signature
 and signer, the digest, the document's structure, every evidence leaf (its
 record verifies, is signed by the key it names, that key holds a pinned role
 that is not ``optimizer`` (the leaf's ``role`` when it names one), and both the

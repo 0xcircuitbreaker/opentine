@@ -1,4 +1,4 @@
-"""``tine evidence export RUN... --out DIR [--sign KEY]``: a portable evidence folder.
+"""``tine export evidence RUN... --out DIR [--sign KEY]``: a portable evidence folder.
 
 Each run is verified offline (``tine verify --offline --locate`` with the given
 ``--pubkey``/``--pin``/``--action-policy``) and written beside its report,

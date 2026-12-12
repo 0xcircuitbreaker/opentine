@@ -209,7 +209,9 @@ def write(repo: Any, wires: list[dict[str, Any]], key: Any, *,
         raise TripwireError("tripwire.registry-signer", f"{signer}: {why}")
     state = current(repo)
     if state["status"] == "broken":
-        raise TripwireError("tripwire.registry-broken", "fix the findings of tine tripwire list")
+        raise TripwireError(
+            "tripwire.registry-broken", "fix the findings of tine safety tripwire list"
+        )
     serial = (state["serial"] or 0) + 1
     claim = {"convention": CONVENTION, "serial": serial, "previous": state["head"],
              "tripwires": sorted((wire(w) for w in wires), key=lambda w: w["id"]),

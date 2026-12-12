@@ -11,7 +11,7 @@
 ``signer`` names the key that signed. Under ``--verify`` a row is ``verified``
 only for a pinned ``runner`` signer (a budget ``policy`` entry: a pinned
 ``policy`` signer) that holds no ``optimizer`` role. Rows are derived and
-non-authoritative: ``tine containment check`` and ``tine budget status`` decide.
+non-authoritative: ``tine safety containment check`` and ``tine budget status`` decide.
 """
 
 from __future__ import annotations

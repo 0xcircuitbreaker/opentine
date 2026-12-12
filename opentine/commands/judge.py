@@ -1,10 +1,10 @@
-"""``tine judge`` (0.89): judge assurance.
+"""``tine eval judge`` (0.89): judge assurance.
 
 * ``classify``      run one label judge, or an ensemble, over items (abstain explicit;
                     an ensemble must be independent: copies of one judge count once;
                     (``--key --out``: signed ``opentine.judge-outcome/1`` lines);
 * ``agreement``     human and judge-vs-human agreement over a label queue
-                    (``tine label``), recomputed, with bootstrap intervals and floor;
+                    (``tine eval label``), recomputed, with bootstrap intervals and floor;
 * ``validate``      sign a judge validation: signed adversarial outcomes plus the
                     agreement floor, recomputed from the queue;
 * ``independence``  judges, monitors and eval items against the candidate's lineage;
@@ -25,7 +25,9 @@ VERBS = ("classify", "agreement", "validate", "independence", "injection")
 
 
 def _stats(verb: argparse.ArgumentParser) -> None:
-    verb.add_argument("--queue", required=True, metavar="NAME", help="Label queue (tine label)")
+    verb.add_argument(
+        "--queue", required=True, metavar="NAME", help="Label queue (tine eval label)"
+    )
     verb.add_argument("--floor", help="Lower-bound floor of both statistics (default 0.6)")
     verb.add_argument("--alpha", help="Interval alpha (default 0.05)")
     verb.add_argument("--seed", type=int, help="Bootstrap seed (default 0)")
@@ -67,8 +69,10 @@ def add_judge_parser(subparsers: argparse._SubParsersAction) -> None:
     val.add_argument("--judge", required=True, metavar="FILE", help="Judge provenance (judge.json)")
     val.add_argument("--adversarial", required=True, metavar="FILE",
                      help="Adversarial items (JSONL, each with its expected label)")  # fmt: skip
-    val.add_argument("--adversarial-outcomes", required=True, metavar="FILE",
-                     help="Signed outcomes on them (tine judge classify --key --out)")  # fmt: skip
+    val.add_argument(
+        "--adversarial-outcomes", required=True, metavar="FILE",
+        help="Signed outcomes on them (tine eval judge classify --key --out)",
+    )  # fmt: skip
     val.add_argument("--max-fooled", type=int, default=0, help="Fooled cases allowed")
     val.add_argument("--key", required=True, metavar="KEY", help="A pinned scorer/policy key")
     val.add_argument("--at", metavar="RFC3339", help="Signing time (default now)")

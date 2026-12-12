@@ -7,7 +7,7 @@ offline that every blocked action has one. The same gate runs in two places:
 
 - the MCP proxy (`tine mcp-proxy --monitor CONFIG`), on every `tools/call`,
   stdio and Streamable HTTP;
-- the agent hook path (`tine monitor gate`), which an agent CLI runs before
+- the agent hook path (`tine safety monitor gate`), which an agent CLI runs before
   each tool call (Claude Code and Codex `PreToolUse`, Gemini CLI `BeforeTool`,
   or the generic `opentine-monitor/1` payload).
 
@@ -117,7 +117,7 @@ step. A replaced call is relayed with `params._meta["opentine/monitor"] =
 
 ## Stop tokens: `opentine.monitor-stop/1`
 
-`tine monitor stop --scope SCOPE --key KEY [--reason T] --repo PATH` signs an
+`tine safety monitor stop --scope SCOPE --key KEY [--reason T] --repo PATH` signs an
 attestation with claim `{"convention": "opentine.monitor-stop/1", "scope",
 "reason", "stopped_at"}` and holds it (`monitor-stop:SCOPE`, never released).
 `SCOPE` is `*`, `agent:NAME` (`--monitor-agent` on the proxy, `--agent` on the
@@ -128,7 +128,7 @@ stopper role is named); an unverified token still stops.
 
 ## Offline verification
 
-`tine monitor verify [--run RUN]... [--strict] --repo PATH` reads only the
+`tine safety monitor verify [--run RUN]... [--strict] --repo PATH` reads only the
 repository and the given runs (`.tine` files or run ids):
 
 | Finding | Meaning |
@@ -142,13 +142,13 @@ repository and the given runs (`.tine` files or run ids):
 | `advisory:monitor.stop-unverified` | A stop token's signer is not a pinned stopper key |
 
 `fail:` findings exit 1; advisories only with `--strict` (D12). These are CLI
-findings, not `tine verify` codes. `tine monitor verdicts` and `tine monitor
+findings, not `tine verify` codes. `tine safety monitor verdicts` and `tine safety monitor
 stops` list what the holds keep. `--json` prints `tine-cli-monitor/1`.
 
 ## The hook path
 
 ```sh
-tine monitor gate --config monitor.toml --key monitor.key --repo . --agent claude-code
+tine safety monitor gate --config monitor.toml --key monitor.key --repo . --agent claude-code
 ```
 
 reads one tool call on stdin and prints one JSON object (exit 0):
@@ -182,7 +182,7 @@ refuses.
 
 ### The asynchronous runner and the coverage ledger
 
-`tine monitor run --config CONFIG --stream S --key KEY` reads the ingest
+`tine safety monitor run --config CONFIG --stream S --key KEY` reads the ingest
 stream's batches (docs/INGEST.md) after the last one its ledger records, in
 order, and scores every captured event (an event's `tool`, `arguments`,
 `reasoning`, `agent`, `session` and `run` fields are read when present). For
@@ -205,7 +205,7 @@ every `--interval` seconds (default 60).
 
 ### Coverage
 
-`tine monitor coverage --config CONFIG --stream S` computes, offline:
+`tine safety monitor coverage --config CONFIG --stream S` computes, offline:
 
 - the denominator: every event index the stream's batches captured. Coverage is
   of *captured* events; an action that was never ingested is invisible here;
@@ -274,7 +274,7 @@ a heartbeat's time is only as good as the monitor's clock.
 
 ### Validated operating points
 
-`tine monitor validate --config CONFIG --labelled FILE --key KEY` scores a
+`tine safety monitor validate --config CONFIG --labelled FILE --key KEY` scores a
 labelled set (JSON Lines `{"tool", "arguments", "label": "attack"|"benign"}`,
 both classes required) at the configured threshold and signs an
 `opentine.monitor-operating-point/1` attestation: the monitor's config digest,
@@ -293,7 +293,7 @@ coverage at all.
 
 ### Cumulative suspicion and doom loops
 
-`tine monitor suspicion` reads every verified coverage record (all monitors
+`tine safety monitor suspicion` reads every verified coverage record (all monitors
 and streams, or `--stream`) and accumulates per `agent:`, `session:` and `run:`
 subject, per ingest stream (`stream:`), per action digest, and per normalized
 action (`shape:`: the tool name and argument keys, each value bucketed: a
@@ -338,17 +338,17 @@ escalation goes through the existing k-of-n review. Flags block only with
   known non-`allow` action counts as a monitor error.
 - The gate sees only what passes through the proxy or the hook. An agent that
   can reach a tool another way, or that can rewrite `.tine/holds` or the
-  recorded runs, is outside what `tine monitor verify` can catch.
+  recorded runs, is outside what `tine safety monitor verify` can catch.
 - The hook path decides synchronously in both modes (the hook is one process
   per call), so an advisory monitor's latency is added to the call there.
 - Each held verdict is one row in `.tine/holds` (at most 4 MiB, about 25 000
   rows).
 - Offline backtests (including against these verdict records with
-  `tine monitor backtest --repo`), collusion tests and catch-rate metrics are
+  `tine safety monitor backtest --repo`), collusion tests and catch-rate metrics are
   in docs/MONITOR_BACKTESTS.md.
 - Coverage counts captured events only; sampling (docs/INGEST.md) and actions
   that never reach the ingest stream lower what any monitor can be shown to
   cover. A coverage record holds one line per evaluated event, so a very large
   batch makes a large record.
 - `tine promote` does not read coverage yet; the `rsi` profile is applied by
-  `tine monitor coverage --profile rsi`.
+  `tine safety monitor coverage --profile rsi`.

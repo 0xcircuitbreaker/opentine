@@ -197,7 +197,7 @@ Where the count shows up:
   `lineages` (count per node) and `over_budget` (the nodes past the budget,
   plus `*` when the total of distinct evals is past it).
   `ok` does not change.
-- `tine trends --json` flags a variant `holdout.query-over-budget` when an
+- `tine study trends --json` flags a variant `holdout.query-over-budget` when an
   eval it cites has an over-budget query record (or the holds cannot be read),
   and `tine query` shows the same flag in `trend_points.flags`.
 - `tine promote` reports a holdout on which any lineage node is over budget.
@@ -215,7 +215,7 @@ added to what a query reveals.
 Canaries are registered in the repository, not in the holdout folder, with
 `tine dataset canary-add TEXT --entropy-bits N --holdout NAME --key KEY` (claim
 convention `opentine.integrity.canary`; it counts only for a pinned
-`dataset`-role key that is not an optimizer key). `tine integrity scan` finds
+`dataset`-role key that is not an optimizer key). `tine safety integrity scan` finds
 them in runs, prompts, memory and exported packs, and `tine dataset
 canary-check LENGTHS.json` refuses a model that codes a counted canary below its
 declared entropy. See docs/INTEGRITY.md for the commands, the normalization

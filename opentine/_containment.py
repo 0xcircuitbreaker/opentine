@@ -14,7 +14,7 @@ container image, ``sha256:``) and ``seccomp_digest`` (the seccomp profile,
 JSON, so two runners that describe the same sandbox give the same digest. The
 record is held (``containment:policy:RUN``) and never released.
 
-``tine containment check RUN`` compares the recorded digest with the declared
+``tine safety containment check RUN`` compares the recorded digest with the declared
 one (a policy file or a pinned digest). A different digest, or no signed policy
 when one is declared, is the command-level failure ``sandbox-policy-mismatch``
 (owner decision D12: one of the two hard containment findings; it is not a
@@ -130,7 +130,7 @@ def allowlist(repo: Any, run: str) -> list[str] | None:
 
 
 def check(repo: Any, run: str, declared: str | None) -> dict[str, Any]:
-    """``{"ok", "run", "declared", "policies", "findings"}`` for ``tine containment check``."""
+    """``{"ok", "run", "declared", "policies", "findings"}``: ``tine safety containment check``."""
     rows, findings = recorded(repo, run), []
     for row in rows:
         state = records.role_state(repo, row["signer"], "runner")

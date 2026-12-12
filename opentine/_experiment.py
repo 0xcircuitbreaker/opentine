@@ -14,7 +14,7 @@ it found::
      "signature": {tine-sig/3 block}}
 
 Each result row references a signed ``tine-eval-verdict/1`` by digest and by
-path (relative to the manifest). ``tine experiment check`` judges the claim
+path (relative to the manifest). ``tine study experiment check`` judges the claim
 (:mod:`opentine._experiment_check`). No object kind and no ``tine verify`` code
 is added: the manifest is a file convention (docs/EXPERIMENTS.md).
 """

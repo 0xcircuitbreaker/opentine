@@ -19,7 +19,8 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from opentine.commands.registry import FLAG_VERBS, GROUPS
+from opentine.commands.permanent_argv import PERMANENT_ARGV
+from opentine.commands.registry import EXPORT_WORDS, FLAG_VERBS, GROUPS
 
 
 class Alias(NamedTuple):
@@ -45,7 +46,13 @@ TOP_LEVEL: frozenset[str] = frozenset({
 })  # fmt: skip
 
 # Release in which a group's spellings appeared.
-_SINCE: dict[str, str] = {"key": "0.85", "plugins": "0.85", "pricing": "0.85", "hub": "0.99.10"}
+_SINCE: dict[str, str] = {
+    "key": "0.85",
+    "plugins": "0.85",
+    "pricing": "0.85",
+    "hub": "0.99.10",
+    **dict.fromkeys(("eval", "study", "safety"), "0.99.10"),
+}
 _DEFAULT_SINCE = "0.16"
 
 # Top-level verbs batch 3 moved into a group (old spelling deprecated); the demoted
@@ -54,6 +61,16 @@ BATCH3: tuple[str, ...] = (
     "hold", "object", "context", "watch", "purge", "retention", "publish", "tenant",
     "timestamp", "witness", "scitt", "keyless", "verify-report", "provenance", "proxy",
     "attest", "verify-tag", "who", "actions", "touched", "audit", "experts",
+)  # fmt: skip
+
+# Top-level verbs batch 4 moved into eval/study/safety (``incident`` stays permanent:
+# the frozen ``incident record`` argv) and the old export spellings (``bom export``
+# stays permanent, FREEZE.md).
+BATCH4: tuple[str, ...] = (
+    "evaluate", "judge", "label", "inspect", "auditor",
+    "experiment", "reproduce", "uplift", "elicit", "trends", "sabotage",
+    "case", "threshold", "tripwire", "organism", "oversight", "containment", "integrity",
+    "interp", "monitor", "compliance", "audit-kit", "view",
 )  # fmt: skip
 
 # Non-deprecated group spellings batch 3 added (their rows date from 0.99.10).
@@ -80,75 +97,21 @@ DEPRECATED_SINCE: dict[tuple[str, ...], str] = {
     ("op", "verify"): "0.99.10",
     ("trust", "keygen"): "0.99.10",
     ("rebase",): "0.99.10",
+    # CLI layout batch 4: eval/study/safety groups and ``export evidence|html``.
+    **{(v,): "0.99.10" for v in BATCH4},
+    ("trust", "evaluate"): "0.99.10",
+    ("evidence", "export"): "0.99.10",
 }
 
 # Group spellings preferred as canonical over the first one ``GROUPS`` lists.
-PREFERRED: tuple[tuple[str, ...], ...] = (("share", "link"), ("key", "generate"))
+PREFERRED: tuple[tuple[str, ...], ...] = (
+    ("share", "link"), ("key", "generate"), ("eval", "score"),
+)  # fmt: skip
 
 # Aliases inside one parser, not expressible as a group word: (old, new, since).
 SAME_PARSER: tuple[tuple[tuple[str, ...], tuple[str, ...], str], ...] = (
     (("exports",), ("export",), "0.95"),
     (("remote", "rm"), ("remote", "remove"), "0.16"),
-)
-
-# Argv that installed hooks, MCP, plugins, IDEs, CI and scripts invoke. Never
-# removed and never warned about, even after 1.0 (proposal "Permanent argv").
-# Each entry is a full argv that must parse; the must-resolve test checks it.
-PERMANENT_ARGV: tuple[tuple[str, ...], ...] = (
-    ("hook", "capture"),
-    ("hook", "resume"),
-    ("hook", "install"),
-    ("import", "latest"),
-    ("budget", "gate", "loop:opt", "--key", "k"),
-    ("custody", "gate"),
-    ("agent", "show", "a1"),
-    ("code-graph",),
-    ("cost", "r1"),
-    ("fleet", "status"),
-    ("fleet", "send", "t"),
-    ("log",),
-    ("log", "-f"),
-    ("show", "r1"),
-    ("stats",),
-    ("verify", "r1"),
-    ("verify", "r1", "--offline", "--json"),
-    ("promote", "r1"),
-    ("blame", "f.py"),
-    ("blame", "f.py", "--lines", "--json"),
-    ("why", "f.py:1", "--json"),
-    ("eval", "ci", "--key", "k"),
-    ("git", "install-hook"),
-    ("ls",),
-    ("--fips", "ls"),
-    ("ingest", "serve", "--stream", "s", "--key", "k"),
-    ("ingest", "verify", "s"),
-    ("bom", "export", "r1", "--format", "cyclonedx"),
-    ("export", "oms", "sign", "m", "--key", "k.pem"),
-    ("record", "--save", "r.tine", "--", "python", "a.py"),
-    (
-        "incident",
-        "record",
-        "--id",
-        "i1",
-        "--discovered-at",
-        "T",
-        "--key",
-        "k",
-        "--severity",
-        "high",
-        "--category",
-        "death",
-        "--profile",
-        "eu",
-    ),
-    ("keygen",),
-    # The argv the hooks `tine git install-hook` writes run (opentine/_git_*hook*.py,
-    # opentine/_git_push_sync.py); tests/test_cli_alias_table.py greps the templates.
-    ("git", "trailers", "msg.txt"),
-    ("git", "trailers", "msg.txt", "message", "abc"),
-    ("git", "share-line"),
-    ("git", "push-runs", "origin", "url"),
-    ("git", "push-runs", "--strict", "origin", "url"),
 )
 
 
@@ -179,7 +142,8 @@ def table() -> tuple[Alias, ...]:
                               deprecated=deprecated, permanent=permanent))  # fmt: skip
     for verb, (flag, target, _old_flag) in FLAG_VERBS.items():  # `rebase` -> `fork --onto`
         rows.append(Alias(target, (verb, flag), DEPRECATED_SINCE[target], deprecated=True))
-    for old, new, since in SAME_PARSER:
+    exports = tuple((old, ("export", *key), "0.99.10") for key, old in EXPORT_WORDS.items())
+    for old, new, since in (*SAME_PARSER, *exports):
         permanent = covers_permanent(old)
         deprecated = old in DEPRECATED_SINCE and not permanent
         rows.append(Alias(old, new, DEPRECATED_SINCE.get(old, since), deprecated, permanent))
@@ -235,6 +199,7 @@ def help_rows() -> list[dict]:
 __all__ = [
     "ADDED",
     "BATCH3",
+    "BATCH4",
     "DEPRECATED_SINCE",
     "PERMANENT_ARGV",
     "PREFERRED",

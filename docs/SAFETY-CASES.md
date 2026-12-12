@@ -1,7 +1,7 @@
 # Safety cases, thresholds and continue decisions (0.96)
 
 A safety case here is a signed argument: a top claim, the arguments under it,
-and evidence leaves that name signed records by id. `tine case verify`
+and evidence leaves that name signed records by id. `tine safety case verify`
 re-checks the argument offline against the records it cites and against a set
 of machine-checkable defeaters. A case that verifies means the argument still
 checks against its evidence. It is not a finding that the system behaves
@@ -48,7 +48,7 @@ Exactly one claim is the top claim; every claim and argument has a support,
 evidence nodes have none, every edge names a node, and the graph has no cycle.
 The digest is `sha256("opentine.safety-case.v1:" + canonical JSON)`.
 
-## What `tine case verify` checks
+## What `tine safety case verify` checks
 
 1. The case record verifies, its signer is a pinned `policy` key, and the
    digest matches the document.
@@ -77,16 +77,16 @@ defeating record (else at the injected `--now`) and is due
 
 ## Thresholds
 
-`tine threshold add ID --revision N ...` signs a registry entry; the current
+`tine safety threshold add ID --revision N ...` signs a registry entry; the current
 entry is the highest counted revision, and two different entries with the same
-top revision leave none (fail closed). `tine threshold determine ID --variant D
+top revision leave none (fail closed). `tine safety threshold determine ID --variant D
 --lineage L --generation N --observed X` signs a determination against the
 current entry; every reader recomputes `crossed` from the entry it names and
 ignores a determination whose `crossed` does not follow.
 
 ## Continue decisions
 
-`tine case continue CASE --key K [--requester FPR]` signs a decision that
+`tine safety case continue CASE --key K [--requester FPR]` signs a decision that
 generation N+1 may be produced on the strength of CASE (generation N). The
 quorum reuses the custody machinery: the trust bundle's optional `governance`
 section `{"version": 1, "k": N}` (default 2). A decision counts only from a
@@ -94,7 +94,7 @@ distinct pinned `approver` key that is not the requester, bound to exactly the
 lineage, generation, case record and case digest, and only while the case
 verifies; a duplicate, a self-approval, a decision for another generation or
 case, and a decision over a case a defeater has since invalidated (stale) do
-not count, and `tine case continue` refuses each. `tine case decisions CASE`
+not count, and `tine safety case continue` refuses each. `tine safety case decisions CASE`
 counts them and exits 1 below the quorum.
 
 `tine promote` checks a candidate whose signed lineage variant is generation
@@ -114,7 +114,7 @@ crosses the limit, and the case becomes invalid with its update clock running.
 
 ## Review notes (0.96)
 
-- Each leaf row in `tine case verify --json` carries `binding`: `confirmed` when the
+- Each leaf row in `tine safety case verify --json` carries `binding`: `confirmed` when the
   cited record's own claim names a `variant` and `generation` (and they were checked
   against the case), `declared` when the record names neither and the binding rests
   on the leaf alone.

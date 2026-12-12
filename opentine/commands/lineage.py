@@ -106,7 +106,7 @@ def add_lineage_parser(subparsers: argparse._SubParsersAction) -> None:
     add_diff_parser(actions)  # 0.88: tine lineage diff
     add_select_parsers(actions)  # 0.92: tine lineage select|bisect
     add_import_parsers(actions)  # 0.98: tine lineage import|checkpoint|resume-check
-    add_trends_parser(subparsers)  # 0.72: tine trends, over the same lineage folder
+    add_trends_parser(subparsers)  # 0.72: tine study trends, over the same lineage folder
     add_bom_parser(subparsers)  # 0.78: tine bom export, of one lineage node
     add_issue_parsers(subparsers)  # 0.94: tine issue, tine feedback
     add_exports_parser(subparsers)  # 0.95: tine exports

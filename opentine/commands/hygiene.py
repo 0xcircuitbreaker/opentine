@@ -51,10 +51,10 @@ def add_hygiene_parsers(sub: Any) -> None:
     add_forge_parser(sub)  # 0.48: tine forge publish, opentine.forge-check
     add_publish_parser(sub)  # 0.49: tine publish zenodo | hf
     add_graph_parser(sub)  # 0.48: tine code-graph, the code map
-    add_compliance_parser(sub)  # 0.48: tine compliance list|check|sample
+    add_compliance_parser(sub)  # 0.48: tine safety compliance list|check|sample
     add_incident_parser(sub)  # 0.96: tine incident record|amend|status|list|rules
     add_hub_parser(sub)  # 0.99: tine hub list|report|delist|records|index|search
-    add_audit_kit_parser(sub)  # 0.49: tine audit-kit build|verify
+    add_audit_kit_parser(sub)  # 0.49: tine safety audit-kit build|verify
     add_alert_parser(sub)  # 0.49: tine alert add|list|remove|test
     add_feed_parser(sub)  # 0.99: tine feed publish|subscribe|status|hub|export
     doctor = sub.add_parser("doctor", help="Check environment, keys, hooks, harnesses, remotes")

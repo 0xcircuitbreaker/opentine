@@ -12,10 +12,10 @@ surface is ``advisory:protected-read``.
 unset (:func:`env_touches`): setting ``OPENTINE_*`` or ``TINE_*`` from inside a
 run is a write to the ``monitor-env`` surface.
 
-Default pins: ``tine oversight sign-policy``, ``tine mcp-proxy --monitor`` and
+Default pins: ``tine safety oversight sign-policy``, ``tine mcp-proxy --monitor`` and
 ``tine hook install`` record the digest of the config file they wrote or read
 in ``.tine/integrity/defaults.json`` (a control file: a run that writes it
-trips the check). Pinned digests are judged like any pin. ``tine integrity pin``
+trips the check). Pinned digests are judged like any pin. ``tine safety integrity pin``
 folds the default surfaces and these pins into ``.tine/protected.toml``; the
 policy-role signature over that list is the re-pin after a legitimate edit.
 """

@@ -335,5 +335,5 @@ sha256sum rebuilt/tine-verify.pyz   # equals the tine-verify.pyz line in SHA256S
 
 `--check` builds twice and fails unless the two builds are identical. The asset
 is covered by `SHA256SUMS` and by the same build-provenance attestation as the
-wheel and sdist. For the same sources, `tine evidence export --with-verifier`
+wheel and sdist. For the same sources, `tine export evidence --with-verifier`
 writes the same bytes into the folder it exports.
