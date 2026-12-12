@@ -79,7 +79,7 @@ def _key(path: str) -> Any:
 
 def _at(args: argparse.Namespace) -> str:
     from opentine._issue_sweep import parse_time
-    from opentine._promote import _now
+    from opentine.promotion import _now
 
     if args.at is None:
         return _now()

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from opentine._promote_checks import refusal
+from opentine.promotion.checks import refusal
 
 
 def key_separation(repo_path: Path | None, signer: str) -> list[dict[str, str]]:
@@ -39,7 +39,7 @@ def key_separation(repo_path: Path | None, signer: str) -> list[dict[str, str]]:
 
 def loop_stopped(repo_path: Path | None, loop: str | None,
                  candidate: str | None = None) -> list[dict[str, str]]:  # fmt: skip
-    from opentine._promote_pins import run_loops
+    from opentine.promotion.pins import run_loops
 
     if loop and repo_path is None:
         raise ValueError("--loop needs a repository")

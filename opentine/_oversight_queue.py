@@ -110,7 +110,7 @@ def _violations(repo: Any) -> list[dict[str, Any]]:
 
 
 def _bind(repo: Any, info: dict[str, Any], rows: list[dict[str, Any]]) -> tuple[dict, Any]:
-    from opentine._promote import STATE, read_state
+    from opentine.promotion import STATE, read_state
 
     record = read_state(repo.path.parent / STATE, info["label"])
     previous, sequence = record["current"], len(record["history"])

@@ -150,9 +150,9 @@ def globs(harness: str, root: Path) -> tuple[list[str], str]:
 def pin(root: Path, harnesses: dict[str, list[str]], key: Any, at: str) -> dict[str, Any]:
     """Sign and file the list; refused for a key that is not a policy-role key."""
     from opentine._integrity_run import _dump, _sign
-    from opentine._promote import _who
     from opentine._regions_pin import _allowed
     from opentine.kernel import canonical_json
+    from opentine.promotion import _who
 
     cleaned = {name: _clean(g) for name, g in sorted(harnesses.items())}
     if not cleaned:

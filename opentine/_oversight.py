@@ -48,8 +48,8 @@ def promotion_item(label: str, candidate: str) -> str:
 
 def parse_item(item: str) -> dict[str, Any]:
     """``{"source", "label", "candidate", "oid"}`` for an item name."""
-    from opentine._promote_checks import LABEL_RE, RUN_RE
     from opentine._transcript_flags import LABEL_RE as FLAG_LABEL_RE
+    from opentine.promotion.checks import LABEL_RE, RUN_RE
 
     source, _, rest = item.partition(":")
     if source == "promotion":

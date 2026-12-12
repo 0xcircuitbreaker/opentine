@@ -8,7 +8,7 @@ The owner can pin the rule in the trust bundle's ``data`` section
              "upstream_provenance": true}
 
 Each flag (default ``false``) makes its check refuse instead of advise
-(``issue_disjoint``, 0.94: :mod:`opentine._promote_issues`). The
+(``issue_disjoint``, 0.94: :mod:`opentine.promotion.issues`). The
 ``rsi`` profile (``profile = "rsi"`` in ``[promote]``) turns all of them on,
 except that only the pinned ``probes`` rule makes an eval *without* probes refuse.
 Without either, the checks are advisory (owner decision D12) and never block.

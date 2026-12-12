@@ -99,7 +99,7 @@ def findings(policy: dict[str, Any], repo_path: Path | None, candidate: str,
     """``(refusals, advisories)`` of the disjoint-eval check for *candidate*."""
     from opentine._data_rules import rules
     from opentine._issue_addresses import addressed
-    from opentine._promote_judges import _repo
+    from opentine.promotion.judges import _repo
 
     repo = _repo(repo_path)
     if repo is None:

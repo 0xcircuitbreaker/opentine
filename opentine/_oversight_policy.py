@@ -166,7 +166,7 @@ def banned(held: dict[str, list[str]]) -> set[str]:
 def load(store: Path | None) -> dict[str, Any]:
     """``{"status": pinned|unpinned|absent, "policy", "why", "roles", "role_status"}``."""
     from opentine import _oversight_floor as _floor
-    from opentine._promote_pins import _who
+    from opentine.promotion.pins import _who
 
     out: dict[str, Any] = {"status": "absent", "policy": None, "why": "", "roles": {},
                            "role_status": "absent", "floors": False}  # fmt: skip

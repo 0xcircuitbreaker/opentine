@@ -11,7 +11,7 @@ from opentine import _cot_claim, cli
 from opentine import _data_lineage as dl
 from opentine import schemas as _schemas
 from opentine._data_fingerprint import describe_file
-from opentine._promote_data import training_findings
+from opentine.promotion.data import training_findings
 from opentine.repository import Repo
 from tests.judge_helpers import fake_models
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401

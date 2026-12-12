@@ -108,8 +108,8 @@ def test_unpinned_roles_grant_no_snapshot_signer(tmp_path, monkeypatch, capsys):
 def _forge(private, db: dict, folder) -> None:
     """A snapshot record written straight to the folder, past the CLI's role check."""
     from opentine._evolve_db import db_sha256
-    from opentine._promote import _who
     from opentine.attest_signing import sign_attestation
+    from opentine.promotion import _who
 
     claim = {"convention": "opentine.lineage.snapshot", "run": "run:sha256:" + "ab" * 32,
              "db_sha256": db_sha256(db), "db": db}  # fmt: skip

@@ -166,7 +166,7 @@ def test_without_a_registry_rsi_fails_closed_and_the_default_says_nothing(room, 
 
 
 def test_the_capability_tolerance_is_absolute_and_configurable(room, capsys):
-    from opentine._promote_tracks import check_policy, findings
+    from opentine.promotion.tracks import check_policy, findings
 
     chain(room.repo, room.base / "e", [(RUN_A, ALL, ALL), (RUN_B, lambda i: i % 10 != 0, ALL)])
     code, row = _promote(room, capsys, require_tracks=True)
@@ -187,7 +187,7 @@ def test_the_capability_tolerance_is_absolute_and_configurable(room, capsys):
                                  {"track_max_regression": {"safety": 0.1}},
                                  {"track_max_regression": {"other": "0"}}])  # fmt: skip
 def test_bad_track_policies_are_refused(pol):
-    from opentine._promote_tracks import check_policy
+    from opentine.promotion.tracks import check_policy
 
     with pytest.raises(ValueError):
         check_policy(dict(pol))

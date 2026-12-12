@@ -85,9 +85,9 @@ def _cluster(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[
 def _label(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
     from opentine import _transcript_flags as tf
     from opentine._key_hygiene import ed25519_private
-    from opentine._promote import _now
     from opentine._transcript_cluster import kmeans, similar
     from opentine.commands.common import resolve_run
+    from opentine.promotion import _now
 
     evidence = [resolve_run(repo, r) for r in args.run]
     backend = None

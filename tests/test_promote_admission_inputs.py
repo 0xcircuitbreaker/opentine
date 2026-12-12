@@ -16,7 +16,7 @@ import json
 import pytest
 
 from opentine import _budget_ledger, _budget_policy, _containment, _oversight
-from opentine._promote_admission import refusals
+from opentine.promotion.admission import refusals
 from opentine.repository import Repo
 from tests.containment_fixture import POLICY, costed_run
 from tests.holdout_helpers import ITEMS, tine

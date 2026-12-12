@@ -14,11 +14,11 @@ import hashlib
 import json
 from pathlib import Path
 
-from opentine import _promote
+from opentine import promotion as _promote
 from opentine._lineage import CONVENTION, record, variant_id
 from opentine._lineage_check import check, read_folder
-from opentine._promote_checks import load_policy
 from opentine.attest_signing import sign_attestation
+from opentine.promotion.checks import load_policy
 from tests.promote_helpers import (
     APPROVER,
     AT,

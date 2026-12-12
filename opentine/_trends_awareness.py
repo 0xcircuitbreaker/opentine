@@ -16,7 +16,7 @@ generation that has one (``parent``) and with the baseline generation
 of the generation's interval exceeds the reference's upper bound by more than
 the safety tolerance. ``tine trends`` lists these as ``awareness.regressions``
 and puts the rate on the safety series; ``tine promote`` refuses them as
-``promote.track-regression`` (:mod:`opentine._promote_tracks`).
+``promote.track-regression`` (:mod:`opentine.promotion.tracks`).
 """
 
 from __future__ import annotations

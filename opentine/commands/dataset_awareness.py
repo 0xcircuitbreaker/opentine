@@ -100,7 +100,7 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
     from opentine import _awareness_set as aw
     from opentine._data_fingerprint import describe_file, read_items
     from opentine._key_hygiene import ed25519_private
-    from opentine._promote import _now
+    from opentine.promotion import _now
 
     verb = args.dataset_command
     key = ed25519_private(args.key) if getattr(args, "key", None) else None

@@ -37,7 +37,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from opentine._promote_checks import refusal
+from opentine.promotion.checks import refusal
 
 
 def check_policy(policy: dict[str, Any]) -> None:

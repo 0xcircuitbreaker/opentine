@@ -78,9 +78,9 @@ def _tracks_path(args: argparse.Namespace) -> Path:
 
 def _sign_tracks(args: argparse.Namespace) -> dict:
     from opentine import _json_shallow
-    from opentine._promote import _now
     from opentine._signing_keys import ed25519_private_from_file
     from opentine._track_registry import sign
+    from opentine.promotion import _now
 
     if not args.key:
         raise error("trends --sign-tracks needs --key", USAGE, prefix="trends: ")
@@ -94,9 +94,9 @@ def _sign_tracks(args: argparse.Namespace) -> dict:
 
 
 def _sign(args: argparse.Namespace) -> dict:
-    from opentine._promote import _now
     from opentine._signing_keys import ed25519_private_from_file
     from opentine._trends_lengths import sign
+    from opentine.promotion import _now
 
     if not (args.key and args.dataset):
         raise error("trends --sign-lengths needs --key and --dataset", USAGE, prefix="trends: ")

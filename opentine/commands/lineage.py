@@ -143,7 +143,7 @@ def _record(args: argparse.Namespace) -> dict:
                  policy=args.policy, loop=args.loop, repo_path=Path(args.repo),
                  at=args.at)  # fmt: skip
     if repo is not None:
-        from opentine._promote import _now
+        from opentine.promotion import _now
 
         row["addresses"] = _issue_addresses.record(repo, variant=row["variant"], run=args.run,
                                                    issues=args.addresses, key=key,

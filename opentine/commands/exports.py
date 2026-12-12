@@ -97,7 +97,7 @@ def _key(args: argparse.Namespace) -> Any:
 
 
 def _optimizers(store: Any) -> tuple:
-    from opentine._promote_pins import roles
+    from opentine.promotion.pins import roles
 
     return tuple((roles(store) or {}).get("optimizer", []))
 
@@ -187,8 +187,8 @@ def _sign(args: argparse.Namespace, repo: Any, build: Callable) -> dict[str, Any
 
 def _upstream(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
     from opentine._export_dsse import ExportError
-    from opentine._promote import _now
     from opentine._upstream_pin import pin, pins
+    from opentine.promotion import _now
 
     if repo is None:
         raise ExportError("upstream.no-repo", f"no repository at {args.repo}")

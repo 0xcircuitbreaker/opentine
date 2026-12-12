@@ -139,7 +139,7 @@ def _num(value: Any) -> float | None:
 
 
 def decisions(repo: Any) -> list[dict[str, Any]]:
-    from opentine._promote import STATE
+    from opentine.promotion import STATE
 
     out = []
     for path in sorted((repo.path.parent / STATE).glob("*.json")):

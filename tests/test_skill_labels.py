@@ -13,7 +13,7 @@ import json
 import pytest
 
 from opentine._lineage import record
-from opentine._promote_skill import check_policy, findings
+from opentine.promotion.skill import check_policy, findings
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 from tests.promote_helpers import AT, PROMOTER, RUN_A, RUN_B, fingerprint, key, policy
 from tests.test_promote import Room, _codes

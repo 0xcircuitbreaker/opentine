@@ -123,8 +123,8 @@ def record(key: Any, *, run: str, artifacts: dict[str, str | None], store: Path,
            loop: str | None = None, repo_path: Path | None = None,
            at: str | None = None) -> dict[str, Any]:  # fmt: skip
     """Sign and file a variant record; ``{"variant", "record", "parents", ...}``."""
-    from opentine._promote import _now, _who
     from opentine.attest_signing import sign_attestation
+    from opentine.promotion import _now, _who
 
     if not RUN_RE.fullmatch(run):
         raise ValueError("--run must be a run:sha256: oid (the mutation run)")

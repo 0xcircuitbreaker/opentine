@@ -29,7 +29,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine._promote_checks import APPROVAL, refusal
+from opentine.promotion.checks import APPROVAL, refusal
 
 POLICY = "opentine.promotion-policy/1"
 

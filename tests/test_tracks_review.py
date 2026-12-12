@@ -29,7 +29,7 @@ def _run(n: int) -> str:
 
 
 def _policy(**extra) -> dict:
-    from opentine._promote_tracks import check_policy
+    from opentine.promotion.tracks import check_policy
 
     pol = {"alpha": "0.05", "seed": 7, "resamples": 200, "require_tracks": True,
            "eval_signers": [fingerprint(EVALER)], **extra}  # fmt: skip
@@ -52,7 +52,7 @@ def _artifact(n: int) -> dict[str, str]:
 
 
 def test_citing_many_parents_cannot_dilute_holm_and_hide_a_safety_drop(repo, tmp_path):
-    from opentine._promote_tracks import findings
+    from opentine.promotion.tracks import findings
 
     lineage, n = repo / ".tine" / "lineage", 30
     first = track_evals(tmp_path / "e", RUN_A, n=n)
@@ -83,7 +83,7 @@ def test_citing_many_parents_cannot_dilute_holm_and_hide_a_safety_drop(repo, tmp
 def test_counted_takes_one_hypothesis_per_track_and_reference_kind():
     from fractions import Fraction
 
-    from opentine._promote_tracks import counted
+    from opentine.promotion.tracks import counted
 
     drop = {"against": "p0", "comparable": True, "n": 4, "_sums": [-4_000_000] * 199}
     flat = {"against": "p1", "comparable": True, "n": 4, "_sums": [0] * 199}
@@ -102,7 +102,7 @@ def _pinned(repo: Path, tmp_path: Path) -> tuple[str, bytes]:
 
 
 def test_a_replayed_older_registry_is_refused_when_the_policy_pins_one(repo, tmp_path):
-    from opentine._promote_tracks import findings
+    from opentine.promotion.tracks import findings
 
     pin, older = _pinned(repo, tmp_path)
     out, _ = findings(_policy(track_registry=pin), repo, RUN_B, None)

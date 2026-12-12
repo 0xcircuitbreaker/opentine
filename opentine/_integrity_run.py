@@ -52,8 +52,8 @@ def _signer(doc: Any) -> str | None:
 
 
 def _sign(key: Any, claim: dict[str, Any], target: str, at: str) -> dict[str, Any]:
-    from opentine._promote import _who
     from opentine.attest_signing import sign_attestation
+    from opentine.promotion import _who
 
     payload = {"claim": claim, "evidence_ids": [], "signer": _who(key), "target_id": target}
     return {**payload, "signature": sign_attestation(payload, key, algorithm="ed25519",
@@ -188,7 +188,7 @@ def taints(root: Path | None, run: str) -> list[dict[str, Any]]:
 
 def promote_refusals(root: Path | None, candidate: str) -> list[dict[str, str]]:
     """``promote.score-tainted`` for a filed taint, or a live ``fail:`` on the candidate."""
-    from opentine._promote_checks import refusal
+    from opentine.promotion.checks import refusal
 
     if root is None:
         return []

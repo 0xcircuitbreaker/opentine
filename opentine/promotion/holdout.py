@@ -47,7 +47,7 @@ def canary_refusals(lengths: Path | None, repo: Path | None,
                     candidate: str | None = None) -> list[dict[str, str]]:  # fmt: skip
     from opentine._canary import CanaryError
     from opentine._canary_check import check
-    from opentine._promote_checks import refusal
+    from opentine.promotion.checks import refusal
 
     if lengths is None:
         return []

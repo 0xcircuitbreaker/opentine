@@ -7,7 +7,7 @@ import json
 import pytest
 
 from opentine import _oversight, _oversight_policy, _oversight_queue
-from opentine._promote_guards import late
+from opentine.promotion.guards import late
 from opentine.repository._holds import MONITOR_VERDICT, holds_path, read_holds
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.test_oversight_gate import AT, RUN, SEEDS, _approve, _key, repo  # noqa: F401

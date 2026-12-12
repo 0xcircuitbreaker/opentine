@@ -41,19 +41,19 @@ def check_policy(policy: dict[str, Any]) -> None:
     from opentine._regions_pin import check_policy as regions
 
     regions(policy)  # 0.87: EVOLVE-BLOCK region pins, required under rsi
-    from opentine._promote_skill import check_policy as skills
+    from opentine.promotion.skill import check_policy as skills
 
     skills(policy)  # 0.88: skill labels, required under rsi
-    from opentine._promote_judges import check_policy as judges
+    from opentine.promotion.judges import check_policy as judges
 
     judges(policy)  # 0.89: judge assurance, required under rsi
-    from opentine._promote_monitors import check_policy as monitors
+    from opentine.promotion.monitors import check_policy as monitors
 
     monitors(policy)  # 0.90: monitor coverage, required under rsi
-    from opentine._promote_selection import check_policy as selection
+    from opentine.promotion.selection import check_policy as selection
 
     selection(policy)  # 0.92: selection records, required under rsi
-    from opentine._promote_tracks import check_policy as tracks
+    from opentine.promotion.tracks import check_policy as tracks
 
     tracks(policy)  # 0.93: drift tracks, required under rsi
 
@@ -73,7 +73,7 @@ def in_process(folder: Path) -> bool:
 
 def isolation(policy: dict[str, Any], folders: dict[str, Path]) -> tuple[list, list]:
     """``(refusals, advisories)`` for the eval folders the gate read, by side."""
-    from opentine._promote_checks import refusal
+    from opentine.promotion.checks import refusal
 
     sides = [side for side, folder in folders.items() if in_process(folder)]
     if not sides:

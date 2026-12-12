@@ -15,9 +15,9 @@ from opentine import _lineage
 from opentine import _slsa_provenance as slsa
 from opentine._export_dsse import ExportError, open_envelope
 from opentine._graph_serde import verify_integrity
-from opentine._promote import _decision
 from opentine._upstream_verify import check
 from opentine.intoto import PAYLOAD_TYPE, STATEMENT_TYPE, pae
+from opentine.promotion import _decision
 from tests.exports_helpers import SEEDS, an_eval, key, run_file, statement_of, tine, world
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.promote_helpers import AT, RUN_A, RUN_B, fingerprint, make_eval

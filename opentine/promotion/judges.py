@@ -151,7 +151,7 @@ def findings(policy: dict[str, Any], repo_path: Path | None, candidate: str,
              lineage: Path | None, folders: dict[str, Path]) -> tuple[list, list]:  # fmt: skip
     """``(refusals, advisories)`` for the eval folders a promotion read."""
     from opentine import _judge_lineage
-    from opentine._promote_checks import refusal
+    from opentine.promotion.checks import refusal
 
     required = policy.get("judge_assurance") == "required"
     if lineage is None and repo_path is not None:

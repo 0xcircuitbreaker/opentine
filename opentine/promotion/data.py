@@ -26,7 +26,7 @@ def training_findings(policy: dict[str, Any], repo_path: Path | None,
 
     if not paths:
         return [], []
-    from opentine._promote_judges import _repo
+    from opentine.promotion.judges import _repo
 
     repo = _repo(repo_path)
     if repo is None:

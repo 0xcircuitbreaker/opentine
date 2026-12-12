@@ -134,9 +134,9 @@ def gaps(repo: Any, monitor: str, stream: str, indices: set[int], start: int,
 def findings(policy: dict[str, Any], repo_path: Path | None,
              candidate: str) -> tuple[list, list]:  # fmt: skip
     """``(refusals, advisories)`` of the candidate's monitor coverage."""
-    from opentine._promote_checks import refusal
-    from opentine._promote_judges import _repo
     from opentine.monitors.binding import BindingError, required
+    from opentine.promotion.checks import refusal
+    from opentine.promotion.judges import _repo
 
     repo = _repo(repo_path)
     try:

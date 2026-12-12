@@ -101,7 +101,7 @@ def _row(args: argparse.Namespace) -> dict:
         found = {f"{side}_artifacts": _artifacts(args, v) for side, v in sides.items()}
         rsi = False
         if args.policy:
-            from opentine._promote_checks import load_policy
+            from opentine.promotion.checks import load_policy
 
             rsi = load_policy(Path(args.policy)).get("profile") == "rsi"
         return {"mode": "check", **_sdiff.check(Path(args.check), *trees, **found, rsi=rsi)}
@@ -113,8 +113,8 @@ def _row(args: argparse.Namespace) -> dict:
                            to_artifacts=_artifacts(args, args.to_variant))  # fmt: skip
     signed_path = None
     if args.key:
-        from opentine._promote import _now
         from opentine._signing_keys import ed25519_private_from_file
+        from opentine.promotion import _now
 
         key = ed25519_private_from_file(args.key, signer=False)
         raw = _sdiff.dumps(_sdiff.sign(claim, key, at=args.at or _now()))

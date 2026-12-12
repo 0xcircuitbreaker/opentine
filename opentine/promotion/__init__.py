@@ -5,7 +5,7 @@ VSA, DSSE ``verification_summary/v1``, over the candidate run, ``resourceUri``
 ``tine://promotion/labels/LABEL``, the label's admission policy as its policy, and
 every eval folder, approval and comparison as ``inputAttestations``);
 ``decision.json`` (an ``opentine.promotion-decision/1`` attestation on the candidate;
-0.86: ``plan``, the test of :mod:`opentine._promote_plan`); and ``compare.json``
+0.86: ``plan``, the test of :mod:`opentine.promotion.plan`); and ``compare.json``
 (and ``holdout-compare.json``). ``--revert`` and a canary regression write only a
 decision (``action`` ``revert``). Label state: ``STATE/LABEL.json``. A label moves
 only when its admission policy covers ``labels/LABEL`` and lists the key as subject.
@@ -18,9 +18,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine._promote_checks import APPROVAL, DECISION, LABEL_RE, RUN_RE, gate, refusal
-from opentine._promote_plan import planned
 from opentine._utc import rfc3339_utc
+from opentine.promotion.checks import APPROVAL, DECISION, LABEL_RE, RUN_RE, gate, refusal
+from opentine.promotion.plan import planned
 
 STATE = Path(".tine") / "promotion"
 VERIFIER = "opentine:promote"
@@ -131,10 +131,10 @@ def promote(key: Any, policy: dict[str, Any], candidate: str, label: str, *, sta
                               approval_files=approvals, spent=spent,
                               promoter=_who(key), sequence=len(record["history"]))  # fmt: skip
     from opentine._integrity_run import promote_refusals
-    from opentine._promote_guards import guards, late
-    from opentine._promote_holdout import refusals as sealed
-    from opentine._promote_pins import policy_pin
-    from opentine._promote_skill import gates
+    from opentine.promotion.guards import guards, late
+    from opentine.promotion.holdout import refusals as sealed
+    from opentine.promotion.pins import policy_pin
+    from opentine.promotion.skill import gates
 
     pin, unsigned = policy_pin(repo_path, policy, _who(key), list(policy_attestations))
     refusals = unsigned + guards(repo_path, _who(key), loop, candidate) + refusals
@@ -221,7 +221,7 @@ def canary(key: Any, policy: dict[str, Any], candidate: str, label: str, *, stat
            at: str | None = None) -> dict:  # fmt: skip
     """Post-promotion canary: a signed, significant regression reverts the label."""
     from opentine._eval_compare import statistical
-    from opentine._promote_checks import _alike, _eval
+    from opentine.promotion.checks import _alike, _eval
 
     refusals: list[dict[str, str]] = []
     _eval(canary_evals, policy, candidate, "canary candidate", refusals)

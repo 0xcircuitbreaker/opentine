@@ -99,7 +99,7 @@ def findings(policy: dict[str, Any], *, candidate: str, current: str | None, lab
              lineage: Path | None,
              repo_path: Path | None) -> tuple[list, list, dict | None]:  # fmt: skip
     """``(refusals, advisories, skills)`` of one promotion."""
-    from opentine._promote_checks import refusal
+    from opentine.promotion.checks import refusal
 
     if lineage is None and repo_path is not None:
         lineage = Path(repo_path) / ".tine" / "lineage"
@@ -130,23 +130,23 @@ def gates(policy: dict[str, Any], repo_path: Path | None, candidate: str, curren
     """Region pin (0.87), skill label (0.88), judge (0.89), monitor (0.90), probe (0.92),
     drift tracks (0.93), disjoint evals for an addressed issue (0.94), continue decisions
     (0.96)."""
-    from opentine._promote_judges import findings as judges
     from opentine._regions_pin import promote_findings as regions
+    from opentine.promotion.judges import findings as judges
 
     held, advised = regions(policy, repo_path)
     more, advice, row = findings(policy, candidate=candidate, current=current, label=label,
                                  lineage=lineage, repo_path=repo_path)  # fmt: skip
     judged, told = judges(policy, repo_path, candidate, lineage, folders or {})
-    from opentine._promote_monitors import findings as monitors
+    from opentine.promotion.monitors import findings as monitors
 
     watched, noted = monitors(policy, repo_path, candidate)  # 0.90: monitor coverage
     from opentine._probe_report import findings as probes
 
     probed, hinted = probes(policy, repo_path, (folders or {}).get("evals"))  # 0.92
-    from opentine._promote_tracks import findings as tracks
+    from opentine.promotion.tracks import findings as tracks
 
     drifted, drift = tracks(policy, repo_path, candidate, lineage)  # 0.93: max_regression
-    from opentine._promote_issues import findings as disjoint
+    from opentine.promotion.issues import findings as disjoint
 
     sides = {**(folders or {}), **(dict(zip(("holdout baseline", "holdout"), holdout,
                                              strict=True)) if holdout else {})}  # fmt: skip

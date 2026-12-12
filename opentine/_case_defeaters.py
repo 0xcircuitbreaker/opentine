@@ -14,7 +14,7 @@ point, coverage record or lineage folder never reads as a pass (fail closed).
                  events under the ``rsi`` coverage rules (:mod:`opentine.monitors.coverage`).
 ``generation``   a signed lineage variant of the case's lineage has a later
                  generation than the case (the case is about an older generation).
-``drift``        the drift tracks of ``run`` regress (:mod:`opentine._promote_tracks`,
+``drift``        the drift tracks of ``run`` regress (:mod:`opentine.promotion.tracks`,
                  always required) under the ``policy`` table the case carries.
 """
 
@@ -157,7 +157,7 @@ def _generation(d: dict, binds: dict, gens: dict | str, allow: set[str]) -> dict
 
 
 def _drift(repo: Any, d: dict, root: Path | None, folder: Path) -> dict:
-    from opentine._promote_tracks import check_policy, findings
+    from opentine.promotion.tracks import check_policy, findings
 
     if not isinstance(d["policy"], dict) or not isinstance(d["run"], str) or root is None:
         return _row(d, "unevaluable", "policy is a [promote] track table; run is a run id")

@@ -13,8 +13,8 @@ import json
 import pytest
 
 from opentine._lineage import record
-from opentine._promote_skill import findings
 from opentine._sdiff import check, compute, dumps, sign
+from opentine.promotion.skill import findings
 from tests.promote_helpers import AT, PROMOTER, RUN_A, RUN_B, key
 from tests.test_structural_diff import BASE, files, pair, tree
 

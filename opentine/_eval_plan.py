@@ -147,7 +147,7 @@ def make_reveal(private: Any, plan: dict[str, Any], secret_hex: str, at: str) ->
 
 
 def _opened(doc: Any, schema: str) -> tuple[dict[str, Any], str, str]:
-    from opentine._promote_pins import _who
+    from opentine.promotion.pins import _who
 
     claim = doc.get("claim") if isinstance(doc, dict) else None
     if not isinstance(claim, dict) or claim.get("schema") != schema:

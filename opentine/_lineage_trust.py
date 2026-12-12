@@ -3,9 +3,9 @@
 ``tine lineage check`` proves who signed each verdict; this module says whether
 that signer is *trusted*. The trust comes from the 0.57 key separation: the
 repository's ``scorer`` key role (:mod:`opentine._key_roles`, read through
-:func:`opentine._promote_pins.roles`: from 0.59 only from an owner-signed trust
+:func:`opentine.promotion.pins.roles`: from 0.59 only from an owner-signed trust
 bundle, so an unsigned ``.tine/key-roles.toml`` alone leaves signers unpinned) and, when given, the
-promotion policy's ``eval_signers`` pin (:func:`opentine._promote_checks.load_policy`).
+promotion policy's ``eval_signers`` pin (:func:`opentine.promotion.checks.load_policy`).
 When both are present a signer must be in both. A key in the ``optimizer`` role
 is never trusted, so a loop cannot sign its own evals and record them.
 
@@ -27,8 +27,8 @@ UNPINNED_WARNING = ("eval signers are unpinned: no pinned (owner-signed) scorer 
 
 def load_trust(repo_path: Path | None, promotion_policy: Path | None = None) -> dict | None:
     """The trust mapping for a repository, or ``None`` when signers are unpinned."""
-    from opentine._promote_checks import load_policy
-    from opentine._promote_pins import roles
+    from opentine.promotion.checks import load_policy
+    from opentine.promotion.pins import roles
 
     held = roles(repo_path) or {}
     scorer = set(held.get("scorer", []))

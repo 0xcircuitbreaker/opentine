@@ -64,9 +64,9 @@ def add_signed_promote_args(p: Any) -> None:
 
 
 def _run(args: argparse.Namespace) -> dict[str, Any]:
-    from opentine import _promote as promotion
-    from opentine._promote_checks import load_policy
+    from opentine import promotion as promotion
     from opentine._signing_keys import ed25519_private_from_file
+    from opentine.promotion.checks import load_policy
 
     if not args.key:
         raise ValueError("--baseline needs --key KEY")
@@ -76,7 +76,7 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
         if not args.out:
             raise ValueError("--approve and --sign-policy need --out FILE")
         if args.sign_policy:
-            from opentine._promote_pins import sign_policy
+            from opentine.promotion.pins import sign_policy
 
             document = sign_policy(key, load_policy(Path(args.target)), args.at or promotion._now())
         else:
@@ -105,8 +105,8 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
     if args.spent is None:
         raise ValueError("--spent USD is required: the budget cap is checked against it")
     holdout = (Path(args.holdout[0]), Path(args.holdout[1])) if args.holdout else None
-    from opentine._promote import PromotionRefused
-    from opentine._promote_admission import refusals
+    from opentine.promotion import PromotionRefused
+    from opentine.promotion.admission import refusals
 
     if not_admitted := refusals(
         Path(args.repo), args.target, args.require_admission, args.admission_param,
@@ -114,7 +114,7 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
         budget=args.admission_budget,
     ):  # fmt: skip
         raise PromotionRefused(not_admitted)  # before the gate can move the label
-    from opentine._promote_data import training_findings
+    from opentine.promotion.data import training_findings
 
     trained, advice = training_findings(policy, Path(args.repo),
                                         [Path(p) for p in args.training_data])  # fmt: skip
@@ -140,10 +140,10 @@ def _plan_args(args: argparse.Namespace) -> dict[str, Path | None]:
 
 def cmd_signed_promote(args: argparse.Namespace) -> None:
     from opentine._key_store import PassphraseUnavailable
-    from opentine._promote import PromotionRefused
     from opentine._signing_keys import SignatureError
     from opentine.commands.common import console
     from opentine.commands.json import emit
+    from opentine.promotion import PromotionRefused
 
     try:
         row = {"ok": True, **_run(args)}

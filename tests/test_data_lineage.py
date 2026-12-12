@@ -267,7 +267,7 @@ def test_cli_taint_derive_status_audit(tmp_path, monkeypatch, capsys):
 
 
 def test_promote_training_data_check(tmp_path, monkeypatch):
-    from opentine._promote_data import training_findings
+    from opentine.promotion.data import training_findings
 
     repo = _world(tmp_path, monkeypatch)
     path = tmp_path / "train.jsonl"

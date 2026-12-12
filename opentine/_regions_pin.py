@@ -90,8 +90,8 @@ def pin(root: Path, globs: list[str], key: Any, at: str) -> dict[str, Any]:
     """Sign and file the baseline; refused for a bad marker or a key that cannot pin."""
     from opentine._integrity import normalize
     from opentine._integrity_run import _dump, _sign
-    from opentine._promote import _who
     from opentine.kernel import canonical_json
+    from opentine.promotion import _who
 
     globs = sorted({normalize(g) for g in globs if g})
     if not globs:
@@ -184,7 +184,7 @@ def check_policy(policy: dict[str, Any]) -> None:
 
 def promote_findings(policy: dict[str, Any], root: Path | None) -> tuple[list, list]:
     """``(refusals, advisories)`` of the region pin for ``tine promote``."""
-    from opentine._promote_checks import refusal
+    from opentine.promotion.checks import refusal
 
     required = policy.get("regions", "advisory") == "required"
     if root is None or not (Path(root) / PIN).is_file():

@@ -107,7 +107,7 @@ def _detected(path: str) -> list[dict[str, str]]:
 
 def _row(args: argparse.Namespace) -> dict:
     from opentine import _integrity_run as run
-    from opentine._promote import _now
+    from opentine.promotion import _now
 
     root = Path(args.repo)
     command = args.integrity_command

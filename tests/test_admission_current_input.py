@@ -13,7 +13,7 @@ import copy
 import pytest
 
 from opentine import _containment
-from opentine._promote_admission import refusals
+from opentine.promotion.admission import refusals
 from tests.containment_fixture import POLICY
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.test_policy_cli import POLICY_KEY, RUNNER, _cli, _key_file, make_setup

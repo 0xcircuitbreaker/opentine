@@ -1,6 +1,6 @@
 """0.86 review: an early seed reveal, Holm steps past the plan and hidden lineage records.
 
-Each test drives :func:`opentine._promote_plan.check` directly with deterministic
+Each test drives :func:`opentine.promotion.plan.check` directly with deterministic
 evals, so it needs no wall clock and no CLI state.
 """
 
@@ -11,7 +11,7 @@ import json
 import pytest
 
 from opentine import _eval_plan as plans
-from opentine import _promote_plan
+from opentine.promotion import plan as _promote_plan
 from tests.plan_helpers import SECRET, items, plan_sha, run, write_plan
 from tests.promote_helpers import AT, EVALER, PROMOTER, RUN_A, RUN_B, fingerprint, key
 

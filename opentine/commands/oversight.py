@@ -87,7 +87,7 @@ def _policy(repo: Any) -> tuple[dict[str, Any], list[str]]:
 
 def _bind(args: argparse.Namespace, repo: Any, item: str) -> dict[str, Any] | None:
     from opentine import _oversight, _oversight_policy
-    from opentine._promote import STATE, read_state
+    from opentine.promotion import STATE, read_state
 
     info = _oversight.parse_item(item)
     if info["source"] != "promotion":

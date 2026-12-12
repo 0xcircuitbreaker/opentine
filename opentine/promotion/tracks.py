@@ -46,9 +46,9 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from opentine._promote_checks import refusal
 from opentine._track_registry import DIGEST
 from opentine._trends_tracks import TOLERANCE
+from opentine.promotion.checks import refusal
 
 
 def check_policy(policy: dict[str, Any]) -> None:

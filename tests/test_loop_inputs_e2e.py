@@ -24,11 +24,11 @@ from opentine import _feedback as fb
 from opentine import _issue_addresses as ia
 from opentine import _issue_record as ir
 from opentine import _issue_sweep as sw
-from opentine import _promote
+from opentine import promotion as _promote
 from opentine._data_fingerprint import describe
 from opentine._lineage import record
 from opentine._lineage_check import check, read_folder
-from opentine._promote_checks import load_policy
+from opentine.promotion.checks import load_policy
 from tests._auth_helpers import call, make_app
 from tests.issues_helpers import AT, SEEDS, put_run, world
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401

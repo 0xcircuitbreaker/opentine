@@ -142,7 +142,7 @@ def findings(policy_doc: dict[str, Any], repo_path: Path | None, candidate: str,
     """``(refusals, advisories)`` of the continue-decision gate for *candidate*."""
     from opentine._case import cases
     from opentine._case_defeaters import generations
-    from opentine._promote_judges import _repo
+    from opentine.promotion.judges import _repo
 
     repo = _repo(repo_path)
     if repo is None:

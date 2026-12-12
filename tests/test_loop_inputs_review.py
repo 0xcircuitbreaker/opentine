@@ -11,7 +11,7 @@ from opentine import _data_lineage as dl
 from opentine import _issue_addresses as ia
 from opentine import _issue_record as ir
 from opentine._data_fingerprint import describe
-from opentine._promote_issues import CODE, findings
+from opentine.promotion.issues import CODE, findings
 from tests._auth_helpers import call
 from tests.issues_helpers import AT, SEEDS, failing, put_run, world
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401

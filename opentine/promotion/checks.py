@@ -23,7 +23,7 @@ label (each is bound to ``previous`` and ``sequence``, so a revert retires it);
 (approvals signed by the promoting key or by an eval signer never count);
 ``promote.over-budget`` the declared spend exceeds the cap; ``promote.scorer-in-process``
 (0.85) an eval ran an in-process scorer under ``scorer_isolation = "required"`` or the rsi
-profile; 0.86: ``--plan`` (:mod:`opentine._promote_plan`, 0.92: selection records).
+profile; 0.86: ``--plan`` (:mod:`opentine.promotion.plan`, 0.92: selection records).
 
 Advisory findings never block (owner decision D12); only these facts do.
 """
@@ -66,7 +66,7 @@ def load_policy(path: Path) -> dict[str, Any]:
            "resamples": DEFAULT_RESAMPLES, "metric": "score", "min_approvals": 1,
            "require_holdout": True, **data}  # fmt: skip
     out["alpha"] = str(out["alpha"])
-    from opentine._promote_scorer import check_policy
+    from opentine.promotion.scorer import check_policy
 
     check_policy(out)  # 0.85: scorer_isolation / profile; 0.87: regions
     from opentine._holdout_query import check_policy as query_policy
@@ -210,7 +210,7 @@ def gate(policy: dict[str, Any], *, candidate: str, label: str, current: str | N
             out.append(refusal("promote.dataset-mismatch", "the holdout sides differ"))
         elif all(s["ok"] for s in sides.values()):
             held = _beats("holdout", holdout[0], holdout[1], policy, out)
-    from opentine._promote_scorer import isolation
+    from opentine.promotion.scorer import isolation
 
     folders = {
         "baseline": baseline,
@@ -219,7 +219,7 @@ def gate(policy: dict[str, Any], *, candidate: str, label: str, current: str | N
     }
     refused, advisories = isolation(policy, folders)  # 0.85: in-process scorers
     out += refused
-    from opentine._promote_pins import approvals
+    from opentine.promotion.pins import approvals
 
     exclude = frozenset({promoter, *policy["eval_signers"]})
     signed, stale = approvals(approval_files, candidate, label, policy, exclude,

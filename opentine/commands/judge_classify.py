@@ -66,7 +66,7 @@ def _signing(args: argparse.Namespace) -> Any:
     """The scorer key that signs ``--out``; refused before any model is called."""
     from opentine._judge_outcomes import signers
     from opentine._key_hygiene import ed25519_private
-    from opentine._promote import _who
+    from opentine.promotion import _who
 
     if args.out is None:
         return None
