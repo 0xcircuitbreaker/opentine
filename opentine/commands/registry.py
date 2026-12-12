@@ -51,6 +51,8 @@ GROUPS: dict[str, tuple[str, dict[tuple[str, ...], tuple[str, ...]]]] = {
             ("archive",): ("archive",),
             # 0.46: share links on a remote (caps.share), ``tine share-link ACTION``.
             **{(v,): ("share-link", v) for v in ("create", "revoke", "list")},
+            # CLI layout batch 1: ``tine share link ACTION`` is the canonical spelling.
+            **{("link", v): ("share-link", v) for v in ("create", "revoke", "list")},
         },
     ),
     "trust": (

@@ -34,7 +34,7 @@ class Alias(NamedTuple):
 
 # Verbs whose top-level spelling stays canonical when a group also names them:
 # the porcelain (proposal §1), the top-level commands outside it, and verbs whose
-# group home is not decided yet (``share-link`` until ``share link`` exists).
+# group home is not decided yet.
 TOP_LEVEL: frozenset[str] = frozenset({
     "init", "run", "record", "import", "log", "show", "diff", "search", "query", "fork",
     "resume", "replay", "rewind", "merge", "undo", "push", "pull", "fetch", "clone",
@@ -42,7 +42,6 @@ TOP_LEVEL: frozenset[str] = frozenset({
     "enable", "disable", "doctor", "open", "help",
     "ls", "hook", "code-graph", "stats", "promote", "fleet", "budget", "custody",
     "dataset", "policy", "stop", "fan-out", "migrate", "serve", "harnesses", "git",
-    "share-link",
 })  # fmt: skip
 
 # Release in which a group's spellings appeared.
@@ -54,7 +53,21 @@ DEPRECATED_SINCE: dict[tuple[str, ...], str] = {
     ("keys", "lint"): "0.85",
     ("plugin", "export"): "0.85",
     ("price",): "0.85",
+    # CLI layout batch 1: ``share link`` and ``export`` are the canonical nouns.
+    **{("share-link", v): "0.99.9" for v in ("create", "revoke", "list")},
+    **{("share", v): "0.99.9" for v in ("create", "revoke", "list")},
+    ("exports",): "0.99.9",
+    ("remote", "rm"): "0.99.9",
 }
+
+# Group spellings preferred as canonical over the first one ``GROUPS`` lists.
+PREFERRED: tuple[tuple[str, ...], ...] = (("share", "link"),)
+
+# Aliases inside one parser, not expressible as a group word: (old, new, since).
+SAME_PARSER: tuple[tuple[tuple[str, ...], tuple[str, ...], str], ...] = (
+    (("exports",), ("export",), "0.95"),
+    (("remote", "rm"), ("remote", "remove"), "0.16"),
+)
 
 # Argv that installed hooks, MCP, plugins, IDEs, CI and scripts invoke. Never
 # removed and never warned about, even after 1.0 (proposal "Permanent argv").
@@ -131,7 +144,8 @@ def table() -> tuple[Alias, ...]:
     """Every alias row, sorted by old spelling; each command has one canonical."""
     rows: list[Alias] = []
     for prefix, groups in _canonical_spellings().items():
-        canonical = prefix if prefix[0] in TOP_LEVEL else groups[0]
+        preferred = [g for g in groups if any(g[: len(p)] == p for p in PREFERRED)]
+        canonical = prefix if prefix[0] in TOP_LEVEL else (preferred or groups)[0]
         for spelling in (prefix, *groups):
             if spelling == canonical:
                 continue
@@ -140,6 +154,10 @@ def table() -> tuple[Alias, ...]:
             deprecated = spelling in DEPRECATED_SINCE and not permanent
             rows.append(Alias(spelling, canonical, DEPRECATED_SINCE.get(spelling, since),
                               deprecated=deprecated, permanent=permanent))  # fmt: skip
+    for old, new, since in SAME_PARSER:
+        permanent = covers_permanent(old)
+        deprecated = old in DEPRECATED_SINCE and not permanent
+        rows.append(Alias(old, new, DEPRECATED_SINCE.get(old, since), deprecated, permanent))
     return tuple(sorted(rows))
 
 
@@ -192,6 +210,8 @@ def help_rows() -> list[dict]:
 __all__ = [
     "DEPRECATED_SINCE",
     "PERMANENT_ARGV",
+    "PREFERRED",
+    "SAME_PARSER",
     "TOP_LEVEL",
     "Alias",
     "canonical",

@@ -131,6 +131,14 @@ list: they follow §3.
 | `tine keys lint` | 0.85 | `tine key lint` | 1.0 |
 | `tine plugin export` | 0.85 | `tine plugins export` | 1.0 |
 | `tine price RUN` | 0.85 | `tine pricing reprice RUN` (`tine show RUN --price` also works) | 1.0 |
+| `tine share-link create` | 0.99.9 | `tine share link create` | 1.0 |
+| `tine share-link revoke` | 0.99.9 | `tine share link revoke` | 1.0 |
+| `tine share-link list` | 0.99.9 | `tine share link list` | 1.0 |
+| `tine share create` | 0.99.9 | `tine share link create` | 1.0 |
+| `tine share revoke` | 0.99.9 | `tine share link revoke` | 1.0 |
+| `tine share list` | 0.99.9 | `tine share link list` | 1.0 |
+| `tine exports VERB` | 0.99.9 | `tine export VERB` | 1.0 |
+| `tine remote rm NAME` | 0.99.9 | `tine remote remove NAME` | 1.0 |
 | `--sign-key` (cost, custody record, fleet record, import git-ai, attribution writes, attach) | 0.85 | `--key` | 1.0 |
 | `opentine.tools.python.execute_unsafe_legacy` | 0.85 | `execute()` with a `PythonPolicy` | 1.0 |
 | `opentine.policies.secure_profile`, `dev_profile`, `isolated_profile` | 0.85 | build a `PolicySet` and bind each tool's own policy (an Agent records these profiles, it does not enforce them) | 1.0 |

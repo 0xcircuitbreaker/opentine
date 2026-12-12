@@ -10221,4 +10221,37 @@ ROWS: tuple[tuple, ...] = (
             "json": True,
         },
     ),  # 0.99  # fmt: skip
+    # CLI layout batch 1: canonical ``share link``, ``export`` and ``remote remove``.
+    (
+        "plain:share link create run:sha256:aa --ttl 1h --json",
+        "plain",
+        ["share", "link", "create", "run:sha256:aa", "--ttl", "1h", "--json"],
+        "opentine.commands.share:cmd_share_link",
+        False,
+        {"command": "share-link", "share_action": "create", "ttl": 3600, "json": True},
+    ),
+    (
+        "plain:share link revoke 0123",
+        "plain",
+        ["share", "link", "revoke", "0123"],
+        "opentine.commands.share:cmd_share_link",
+        False,
+        {"command": "share-link", "share_action": "revoke", "share_id": "0123"},
+    ),
+    (
+        "plain:share link list --run R",
+        "plain",
+        ["share", "link", "list", "--run", "R"],
+        "opentine.commands.share:cmd_share_link",
+        False,
+        {"command": "share-link", "share_action": "list", "run": "R"},
+    ),
+    (
+        "plain:export test-result ev --key k --output o",
+        "plain",
+        ["export", "test-result", "ev", "--key", "k", "--output", "o"],
+        "opentine.commands.exports:cmd_exports",
+        False,
+        {"command": "exports", "eval_dir": "ev", "key": "k", "output": "o"},
+    ),
 )

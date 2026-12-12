@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — Command layout
+
+- `tine share link {create,revoke,list}` is the canonical spelling for share links;
+  `tine share-link ...` and `tine share {create,revoke,list}` keep working.
+- `tine export VERB` is canonical for `tine exports VERB`; `tine remote remove` for
+  `tine remote rm`.
+- `tine help --json` lists every alias with its canonical spelling, `since`,
+  `deprecated` and `permanent`.
+
+### Compatibility
+
+- New deprecations (removed at 1.0, notice silenced by `OPENTINE_NO_DEPRECATION=1`):
+  `tine share-link ACTION`, `tine share create|revoke|list`, `tine exports VERB`,
+  `tine remote rm`. Permanent argv (hooks, IDEs, CI) never warns. No `--json`
+  schema or exit code changed.
+
 ## 0.99.8 — Cleanup: module packages (2026-12-12)
 
 - Private module clusters moved into packages, with `git mv` and no shims

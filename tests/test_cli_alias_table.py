@@ -28,10 +28,13 @@ TAILS: dict[str, list[str]] = {
     "repo integrate plugin": ["export", "d", "--repo", "r"],
     "plugins export": ["d", "--repo", "r"], "pricing reprice": ["r1"], "hook": ["install"],
     "migrate": ["r1"], "repo reset": ["heads/x", "r1"], "clone": ["origin", "p"],
-    "share-link create": ["r1"], "share-link revoke": ["s1"], "agent touched": ["--path", "a"],
+    "share link create": ["r1"], "share link revoke": ["s1"],
+    "export": ["slsa", "r1"], "remote remove": ["origin"], "agent touched": ["--path", "a"],
     "promote": ["r1"], "sign": ["r1"], "trust verify-tag": ["t1"], "repo worktree": ["list"],
 }  # fmt: skip
 _NOISE = {"tine_argv", "group_handler"}
+# Same-parser aliases that record which spelling was typed (pinned by the compat table).
+_TYPED = {("remote", "rm"): "remote_action"}
 
 # Flags a later batch adds (proposal §2/§6), and every parser that spells the
 # command on the legacy and the v3 path. Each must be free there today.
@@ -68,7 +71,10 @@ def _sub(parser: argparse.ArgumentParser) -> argparse._SubParsersAction:
 @pytest.mark.parametrize("row", aliases.table(), ids=lambda r: " ".join(r.old))
 def test_every_alias_reaches_its_canonical_handler(row, plain) -> None:
     tail = TAILS.get(" ".join(row.new), [])
-    assert _resolve([*row.old, *tail]) == _resolve([*row.new, *tail])
+    (old_h, old_s), (new_h, new_s) = _resolve([*row.old, *tail]), _resolve([*row.new, *tail])
+    if key := _TYPED.get(row.old):
+        assert (old_s.pop(key), new_s.pop(key)) == (row.old[-1], row.new[-1])
+    assert (old_h, old_s) == (new_h, new_s)
 
 
 def test_one_canonical_spelling_per_command() -> None:
@@ -95,7 +101,8 @@ def test_deprecated_rows_match_the_policy_table() -> None:
     for row in aliases.table():
         if row.deprecated:
             assert f"`tine {' '.join(row.old)}" in doc, row
-    assert set(registry.DEPRECATED) == {row.old[0] for row in aliases.table() if row.deprecated}
+    # The single-word fallback stays frozen (tests/test_deprecations.py); rows extend it.
+    assert set(registry.DEPRECATED) <= {row.old[0] for row in aliases.table() if row.deprecated}
 
 
 def test_the_installed_hooks_call_only_permanent_argv() -> None:
