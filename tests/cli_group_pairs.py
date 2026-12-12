@@ -325,4 +325,12 @@ PAIRS: tuple[tuple, ...] = (
     ("plain", ["keys", "lint", "--strict", "--json"], ["key", "lint", "--strict", "--json"]),
     ("plain", ["plugin", "export", "p", "--repo", "."], ["plugins", "export", "p", "--repo", "."]),
     ("plain", ["price", "r1", "--json"], ["pricing", "reprice", "r1", "--json"]),
+    # CLI layout batch 1: ``share link`` is the canonical spelling.
+    (
+        "plain",
+        ["share-link", "create", "R", "--ttl", "1h"],
+        ["share", "link", "create", "R", "--ttl", "1h"],
+    ),
+    ("plain", ["share-link", "revoke", "0123"], ["share", "link", "revoke", "0123"]),
+    ("plain", ["share-link", "list", "--json"], ["share", "link", "list", "--json"]),
 )

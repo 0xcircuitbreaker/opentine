@@ -8,6 +8,9 @@ A default that is an absolute path or an environment variable's value is
 published as ``null``: it is machine-specific and may be a secret. Group
 spellings (``tine share push``) are listed under their group with the verb
 they stand for in ``summary``; the registry is :mod:`opentine.commands.registry`.
+Each top-level command names its one ``canonical`` spelling and its ``aliases``,
+and the document's ``aliases`` list is the whole table with ``since``,
+``deprecated`` and ``permanent`` (:mod:`opentine.commands.aliases`).
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
 
 from opentine._version import __version__
+from opentine.commands.aliases import help_rows, spellings
 from opentine.commands.registry import VISIBLE_COMMANDS
 
 SCHEMA = "tine-help/1"
@@ -86,6 +90,7 @@ def _node(name: str, parser: argparse.ArgumentParser, summary: str, top: bool) -
     }
     if top:
         node["advanced"] = name not in VISIBLE_COMMANDS
+        node["canonical"], node["aliases"] = spellings(name)
     return node
 
 
@@ -104,6 +109,7 @@ def help_tree(parser: argparse.ArgumentParser) -> dict[str, Any]:
         "prog": "tine",
         "global_flags": [_flag(a) for a in parser._actions if not isinstance(a, _SKIP)],
         "commands": commands,
+        "aliases": help_rows(),
     }
 
 

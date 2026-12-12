@@ -42,7 +42,7 @@ def cmd_remote(args: argparse.Namespace, console) -> None:
     if action == "add":
         name = porcelain.check_remote_name(args.name)
         if name in remotes:
-            raise ValueError(f"remote {name!r} already exists; `tine remote rm {name}` first")
+            raise ValueError(f"remote {name!r} already exists; `tine remote remove {name}` first")
         entry: dict[str, Any] = {"url": porcelain.check_url(args.url)}
         for field in ("tenant", "token_file", "project"):  # a token's *path*, read at use
             if getattr(args, field, None):  # project: 0.46.1, pins the remote's project_id

@@ -6604,6 +6604,35 @@ Fetch a verified pack from a remote
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine share link`
+
+##### `tine share link create`
+
+Create, revoke or list a remote's share links
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+##### `tine share link list`
+
+Create, revoke or list a remote's share links
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+##### `tine share link revoke`
+
+Create, revoke or list a remote's share links
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine share list`
 
 Create, revoke or list a remote's share links

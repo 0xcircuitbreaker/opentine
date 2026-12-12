@@ -350,12 +350,12 @@ These verbs take a remote by name (`tine remote add`) or URL, plus `--tenant`,
 `--token-file`, the remote's `token_file` or `TINE_REMOTE_TOKEN` and is never
 printed. The server side is `tine serve` (SPEC §8.14).
 
-* `tine share create RUN [--ttl 7d] [--remote R] [--json]` asks the remote for
+* `tine share link create RUN [--ttl 7d] [--remote R] [--json]` asks the remote for
   a read-only link to one run that expires (`--ttl` seconds, or with an
   `s`/`m`/`h`/`d` suffix; at most 90 days). The token is shown once.
-  `tine share list [--run RUN]` lists ids and states (`active`, `expired`,
-  `revoked`), never tokens; `tine share revoke ID` revokes one. The verb is
-  `tine share-link`; `--json` prints `tine-cli-share/1`.
+  `tine share link list [--run RUN]` lists ids and states (`active`, `expired`,
+  `revoked`), never tokens; `tine share link revoke ID` revokes one. `--json` prints
+  `tine-cli-share/1`.
 * `tine open RUN [--remote R] [--web-url URL] [--print] [--json]` prints the
   run's page in the web app and opens it on a terminal. The base is
   `--web-url`, else `TINE_WEB_URL`, else the trusted `web.url` setting, else the
@@ -893,7 +893,7 @@ frozen at 0.48: `tenant.tbundle` (a bundle of every tenant ref whose closure the
 server holds, with tombstones and `tine-sig/3` sidecars), `reviews/ID.json`
 (each Review as its `opentine-review-bundle-1`), `log/checkpoint.json` and
 `log/entries.json` (the server's signed checkpoint and this tenant's log
-entries, as the API returned them) and `shares.json` (share-link ids, runs and
+entries, as the API returned them) and `shares.json` (share link ids, runs and
 expiry; never a token). `import` installs the bundle and the Reviews into a
 local repository under the same ref names, refusing to move a ref that already
 points elsewhere, or with `--remote` imports them into another `tine serve`
@@ -2840,13 +2840,13 @@ Any other path keeps the single JSON document.
 
 | Command | What it does |
 | --- | --- |
-| `tine exports slsa RUN\|VARIANT --key KEY [--eval DIR]... [--harness-manifest FILE] [--upstream-pin ID]... [--lineage DIR] [--output PATH [--force]]` | Signs SLSA provenance v1 (DSSE, in-toto Statement v1) for a run or a `sha256:` variant; the key must be a pinned `runner` key, never an `optimizer` key |
-| `tine exports slsa RUN\|VARIANT --verify FILE [same inputs]` | Checks the signature, that the builder is the signing key and a pinned runner, and that the inputs recompute the same statement; exits 4 otherwise |
-| `tine exports test-result EVAL_DIR --key KEY` / `--verify FILE [--pin FPR]` | in-toto test-result v0.1 from an eval folder; `PASSED` only when every verdict verifies and passes |
-| `tine exports svr DECISION --key KEY [--eval DIR]...` / `--verify FILE [--pin FPR]` | in-toto SVR v0.1 from a signed promotion decision |
-| `tine exports hf-eval-results\|eee --model NAME --eval DIR... [--claim EVAL=SCORE]...` / `--verify FILE --eval DIR...` | (0.99) One result per eval, each score linked to its eval id and verdicts digest; refuses a score the verdicts do not support (field names assumed) |
-| `tine exports upstream --role grader\|harness\|scorer --subject FILE [--provenance BUNDLE] [--policy POLICY] --key KEY [--profile rsi]` | Pins a file with its upstream SLSA provenance checked against an owner policy; required under `rsi` or the pinned `data.upstream_provenance` rule, advisory otherwise |
-| `tine exports upstream --list` | Every upstream pin record |
+| `tine export slsa RUN\|VARIANT --key KEY [--eval DIR]... [--harness-manifest FILE] [--upstream-pin ID]... [--lineage DIR] [--output PATH [--force]]` | Signs SLSA provenance v1 (DSSE, in-toto Statement v1) for a run or a `sha256:` variant; the key must be a pinned `runner` key, never an `optimizer` key |
+| `tine export slsa RUN\|VARIANT --verify FILE [same inputs]` | Checks the signature, that the builder is the signing key and a pinned runner, and that the inputs recompute the same statement; exits 4 otherwise |
+| `tine export test-result EVAL_DIR --key KEY` / `--verify FILE [--pin FPR]` | in-toto test-result v0.1 from an eval folder; `PASSED` only when every verdict verifies and passes |
+| `tine export svr DECISION --key KEY [--eval DIR]...` / `--verify FILE [--pin FPR]` | in-toto SVR v0.1 from a signed promotion decision |
+| `tine export hf-eval-results\|eee --model NAME --eval DIR... [--claim EVAL=SCORE]...` / `--verify FILE --eval DIR...` | (0.99) One result per eval, each score linked to its eval id and verdicts digest; refuses a score the verdicts do not support (field names assumed) |
+| `tine export upstream --role grader\|harness\|scorer --subject FILE [--provenance BUNDLE] [--policy POLICY] --key KEY [--profile rsi]` | Pins a file with its upstream SLSA provenance checked against an owner policy; required under `rsi` or the pinned `data.upstream_provenance` rule, advisory otherwise |
+| `tine export upstream --list` | Every upstream pin record |
 
 `tine export slsa|test-result|svr|upstream` are the same verbs. `--json` prints
 `tine-cli-exports/1`. See docs/EXPORTS.md.
