@@ -8,7 +8,6 @@ source-defined shape (cited per section); no captured user content is used.
 
 from __future__ import annotations
 
-import gc
 import json
 import os
 import time
@@ -592,27 +591,25 @@ def test_gemini_patch_merge_is_linear_in_tool_calls():
     assert len(tools) == 20_000 and all(event.outputs["result"] == "ok" for event in tools)
 
 
-def _growth(build, run, n: int) -> float:
-    """time(8n) / time(n): ~8 when linear, ~64 when quadratic.
+def _key_lookups(monkeypatch, records: list[dict]) -> int:
+    """How many tool-call ids the Gemini reader keys while folding *records*.
 
-    The two sizes are timed in interleaved rounds with the collector off and
-    each keeps its fastest round, so a burst of load from parallel workers
-    has to slow every large round, and no small one, to move the ratio.
+    Every call indexed and every result looked up passes through ``_key`` once,
+    so the count is the reader's work on tool calls, with no clock involved.
     """
-    small, large = build(n), build(8 * n)
-    best = {id(small): float("inf"), id(large): float("inf")}
-    enabled = gc.isenabled()
-    gc.disable()
-    try:
-        for _ in range(5):
-            for data in (small, large):
-                started = time.perf_counter()
-                run(data)
-                best[id(data)] = min(best[id(data)], time.perf_counter() - started)
-    finally:
-        if enabled:
-            gc.enable()
-    return best[id(large)] / max(best[id(small)], 1e-4)
+    from opentine.trace import _transcript_gemini as gemini
+
+    calls = [0]
+    real = gemini._key
+
+    def counting(identifier):
+        calls[0] += 1
+        return real(identifier)
+
+    monkeypatch.setattr(gemini, "_key", counting)
+    gemini_session_events(records)
+    monkeypatch.setattr(gemini, "_key", real)
+    return calls[0]
 
 
 def _gemini_updates(size: int) -> list[dict]:
@@ -625,8 +622,12 @@ def _gemini_updates(size: int) -> list[dict]:
     ] * size
 
 
-def test_gemini_patch_updates_cost_linear_time_in_updates_times_calls():
-    assert _growth(_gemini_updates, gemini_session_events, 1500) < 20
+def test_gemini_patch_updates_cost_linear_time_in_updates_times_calls(monkeypatch):
+    # 8x the input: ~8x the work when linear, ~64x when the index is rebuilt
+    # for each update.
+    small = _key_lookups(monkeypatch, _gemini_updates(200))
+    large = _key_lookups(monkeypatch, _gemini_updates(1600))
+    assert large <= 10 * small
 
 
 def test_gemini_result_attaches_to_one_call_when_ids_repeat():
