@@ -12,11 +12,10 @@ shallow boundary of every pack the server builds.
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 from pathlib import Path
 from typing import Any
 
+from opentine._codec_io import atomic_write_bytes
 from opentine._signed_record import BLOB_OID
 from opentine._tombstone import well_formed
 from opentine.kernel import canonical_json, parse_oid
@@ -58,18 +57,7 @@ def write(root: Path, tenant: str, record: dict[str, Any]) -> bool:
     if len(data) > MAX_BYTES:
         raise ValueError("tombstone exceeds its size limit")
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-    finally:
-        try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
+    atomic_write_bytes(path, data, fsync=True)
     return True
 
 
