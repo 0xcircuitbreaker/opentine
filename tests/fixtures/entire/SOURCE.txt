@@ -1,4 +1,4 @@
-Entire checkpoint branch format (tests/test_entire_import_0_19.py builds its
+Entire checkpoint branch format (tests/test_entire_import.py builds its
 fixture branch in-test from this layout; no bytes are vendored).
 
 Read from: https://github.com/entireio/cli
@@ -58,7 +58,7 @@ field from the structs above: no Entire binary was run to produce it (the
 session's transcript is a minimal Claude Code one), so the acceptance check
 "an Entire export round-trips through the current entireio/cli" is asserted
 against this documented shape, not against a live `entire` run.
-tests/test_entire_refs_0_42.py commits it under its ref. `tine export --format
+tests/test_entire_refs.py commits it under its ref. `tine export --format
 entire` writes the same layout with a 12-hex (legacy-form) id, which Entire's
 ref naming and parsing accept as well.
 
@@ -87,4 +87,4 @@ The fixture's cli_version is now 0.13.3; its session lists the compact
 transcript, and 0/transcript.jsonl holds that session in the Entire Transcript
 Format (v 1), built by hand from the testdata line shape. The importer keeps
 reading full.jsonl, the agent's own format its per-agent parsers read. No Entire binary was
-run; tests/test_entire_0_13_3.py commits the tree under both backends.
+run; tests/test_entire_export.py commits the tree under both backends.

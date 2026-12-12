@@ -19,8 +19,8 @@ from opentine import _tuf_fetch, cli
 from opentine._tuf_client import update
 from opentine._tuf_meta import TUFError, canonical
 from tests._sigstore_fakes import FakeLog
-from tests.test_fulcio_sct_0_18 import SctFulcio
-from tests.test_trusted_root_0_18 import make_root
+from tests.test_fulcio_sct import SctFulcio
+from tests.test_trusted_root import make_root
 
 URL = "https://tuf.test"
 NOW = dt.datetime.now(dt.UTC)

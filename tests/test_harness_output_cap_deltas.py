@@ -23,8 +23,8 @@ from opentine.harnesses import CodexCLIHarness, GenericHarness, OpentineHarness
 from opentine.harnesses._codex_events import _count
 from opentine.harnesses._key_mask import PLACEHOLDER, KeyLines
 from opentine.harnesses._types import MAX_COUNT, parse_json_event
-from tests.test_harness_core_0_10 import _printer, _record, _stored_bytes
-from tests.test_harness_key_deltas_0_10 import _gemini, _harness, _hermes, _split, _stream_lines
+from tests.test_harness_core import _printer, _record, _stored_bytes
+from tests.test_harness_key_deltas import _gemini, _harness, _hermes, _split, _stream_lines
 
 # A stand-in PEM: real-looking armor and body lines, no actual key material.
 _PEM_BODY = [f"MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQ{n:014d}" for n in range(12)]

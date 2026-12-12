@@ -17,7 +17,7 @@ import pytest
 
 from opentine.harnesses import HARNESS_CLASSES, ClaudeCodeHarness
 from opentine.harnesses._key_mask import PLACEHOLDER, KeyLines
-from tests.test_harness_core_0_10 import KEY_BODY, _record, _stored_bytes
+from tests.test_harness_core import KEY_BODY, _record, _stored_bytes
 
 _ARMORS = (
     "RSA PRIVATE KEY",

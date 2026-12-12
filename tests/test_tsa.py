@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives import serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).parent))
-from test_timestamp_offline_0_31 import NOW, pki, token  # noqa: E402
+from test_timestamp_offline import NOW, pki, token  # noqa: E402
 
 from opentine._tsp_verify import verify_token  # noqa: E402
 from opentine._verify_timestamp import _roots  # noqa: E402

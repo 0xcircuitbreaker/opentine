@@ -22,7 +22,7 @@ from opentine.repository import _run_delta as forms
 from opentine.repository._gc import gc
 from opentine.repository._pack_write import load_pack, verify_packs
 from opentine.repository._packs import pack_set
-from tests.test_storage_v3_0_13 import _isolated, _record  # noqa: F401 -- fixture
+from tests.test_storage_v3 import _isolated, _record  # noqa: F401 -- fixture
 
 RUN_HEADER = b'{"encoding":"json","schema":1,"type":"run"}'
 REFUSED = (KernelError, _codec.CodecError, KeyError)

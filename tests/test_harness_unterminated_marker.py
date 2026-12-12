@@ -17,8 +17,8 @@ import pytest
 
 from opentine.harnesses._key_extent import MAX_OPEN_CHARS, masked_text
 from opentine.harnesses._key_mask import PLACEHOLDER, KeyLines
-from tests.test_harness_core_0_10 import KEY_BODY, _record, _stored_bytes
-from tests.test_harness_key_deltas_0_10 import _harness
+from tests.test_harness_core import KEY_BODY, _record, _stored_bytes
+from tests.test_harness_key_deltas import _harness
 
 MARKER = "-----BEGIN RSA PRIVATE KEY-----"
 LATER = ("git push --force origin main", "rm -rf ~/project", "dropdb prod")

@@ -18,7 +18,7 @@ import pytest
 
 from opentine.trace import _entire_git
 from opentine.trace._import_entire import entire_events
-from tests.test_entire_refs_0_42 import (
+from tests.test_entire_refs import (
     ULID,
     _add_ref_checkpoint,
     _commit_tree,

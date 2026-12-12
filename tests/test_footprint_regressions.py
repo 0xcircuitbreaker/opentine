@@ -1,7 +1,7 @@
 """0.14.1 footprint: a recorder burst packs its own objects; ``gc --upgrade`` is linear.
 
 Bytes are 4 KiB-rounded file sizes from ``os.walk`` (see
-``test_footprint_budget_0_14``). Work is counted in calls, not wall-clock.
+``test_footprint_budget``). Work is counted in calls, not wall-clock.
 """
 
 from __future__ import annotations

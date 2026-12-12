@@ -18,7 +18,7 @@ from opentine.harnesses import ClaudeCodeHarness, GenericHarness
 from opentine.harnesses._key_extent import masked_text
 from opentine.harnesses._key_mask import PLACEHOLDER, KeyLines, buffered
 from opentine.redaction import redact_text
-from tests.test_harness_core_0_10 import KEY_BODY, _printer, _record, _stored_bytes
+from tests.test_harness_core import KEY_BODY, _printer, _record, _stored_bytes
 
 PUBLIC = "AAAAC3NzaC1lZDI1NTE5AAAAIHB1YmxpY2tleXB1YmxpY2tleXB1YmxpY2tleXB1Ymxp"
 PPK = [

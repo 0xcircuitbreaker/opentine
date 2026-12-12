@@ -203,7 +203,7 @@ def test_the_report_schema_holds_the_pinned_reports_and_detects_them():
 
 def test_the_agent_trace_export_validates_against_agent_trace_0_1(tmp_path, monkeypatch):
     from opentine._agent_trace import ROOT_MARKER
-    from tests.test_agent_trace_0_19 import _run as trace_run
+    from tests.test_agent_trace import _run as trace_run
 
     monkeypatch.chdir(tmp_path)
     (tmp_path / ROOT_MARKER).mkdir()

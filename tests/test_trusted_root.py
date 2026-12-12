@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from opentine import Run, RunStatus, StepKind, cli, rekor
 from opentine._trusted_root import parse_trusted_root
 from tests._sigstore_fakes import IDENTITY, ISSUER_URL, FakeLog, transport
-from tests.test_fulcio_sct_0_18 import TOKEN, SctFulcio, _pem
+from tests.test_fulcio_sct import TOKEN, SctFulcio, _pem
 
 MEDIA = "application/vnd.dev.sigstore.trustedroot+json;version=0.1"
 NOW = dt.datetime.now(dt.UTC)

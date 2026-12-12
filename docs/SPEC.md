@@ -3178,7 +3178,7 @@ report. This part specifies that report, the dataset and evidence forms around
 it, and the hashing a verifier needs to reproduce them **without opentine**.
 [`conformance/minimal_verifier.py`](conformance/minimal_verifier.py) is a
 standard-library implementation of this part (about 300 lines, imports no
-opentine) and `tests/test_minimal_verifier_0_25.py` holds its verdicts to the
+opentine) and `tests/test_minimal_verifier.py` holds its verdicts to the
 reference's.
 
 <a id="s-8.1"></a>

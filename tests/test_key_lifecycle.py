@@ -36,7 +36,7 @@ from opentine._signing_keys import (  # noqa: E402
 )
 from opentine._signing_pins import key_fingerprint  # noqa: E402
 from opentine._tsp_verify import verify_token  # noqa: E402
-from tests.test_timestamp_offline_0_31 import (  # noqa: E402
+from tests.test_timestamp_offline import (  # noqa: E402
     BOUND,
     NOW,
     POLICY,

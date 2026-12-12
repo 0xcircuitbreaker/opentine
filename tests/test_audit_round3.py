@@ -13,8 +13,8 @@ from opentine.graph import Run, StepKind
 from opentine.kernel import KernelError
 from opentine.repository import Repo, _pack4
 from opentine.repository.pack import inspect_pack
-from tests.test_pack4_0_12 import _parts, _rebuild
-from tests.test_pack4_0_12 import _repo as _pack_repo
+from tests.test_pack_v4 import _parts, _rebuild
+from tests.test_pack_v4 import _repo as _pack_repo
 
 
 def _scored(tmp_path: Path):

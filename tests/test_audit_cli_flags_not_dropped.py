@@ -478,7 +478,7 @@ SWEEP: list[tuple[list[str], list[str], str]] = [
     (["keygen", "--out", "k.hex"], ["--hmac"], "honoured"),
     (["keygen", "--out", "k.hex", "--hmac"], ["--pub", "k.pub"], "refused"),
     # --agent picks its own files under the user config dir (tested with a temp
-    # XDG_CONFIG_HOME in test_agent_identity_0_13), so only the refusal runs here.
+    # XDG_CONFIG_HOME in test_agent_identity), so only the refusal runs here.
     (["keygen", "--out", "k.hex"], ["--agent", "coder"], "refused"),
     # 0.41: --unencrypted writes the legacy plaintext form, only to a file
     (["keygen", "--out", "k.hex"], ["--unencrypted"], "honoured"),
@@ -527,7 +527,7 @@ EXEMPT = """
 4. `tine verify RUN --text` (0.17): forces the human rendering over a user
    output.format/OPENTINE_OUTPUT default, so with no default it is the default
    rendering.  It is added beside every --json centrally and its precedence and
-   --json conflict are tested in test_output_format_0_17.py.
+   --json conflict are tested in test_output_format.py.
 """
 
 

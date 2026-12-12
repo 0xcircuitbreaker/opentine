@@ -180,7 +180,7 @@ def test_a_proxy_key_that_is_also_an_agent_key_is_not_a_witness(room, monkeypatc
 
 
 def test_t3_is_t2_plus_a_verified_timestamp(room, monkeypatch, capsys):
-    from tests.test_timestamp_offline_0_31 import pki, token
+    from tests.test_timestamp_offline import pki, token
 
     assert _tine(monkeypatch, "proxy", "keygen") == 0
     path = _proxy_run(room / "run.tine")

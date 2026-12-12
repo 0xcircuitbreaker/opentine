@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from tests._oms_fixtures import cert_bundle, payload_for
 from tests._sigstore_fakes import FakeFulcio, FakeLog
 from tests.exports_helpers import PAYLOAD_TYPE, pae
-from tests.test_trusted_root_0_18 import make_root
+from tests.test_trusted_root import make_root
 
 HERE = Path(__file__).parent / "data" / "exports"
 BUILDER = "https://ci.example/builders/generic@v2"
