@@ -71,8 +71,21 @@ def _drop(path: tuple[str, ...], rest: list[str]) -> list[str]:
 
 
 def notice(argv: list[str]) -> None:
-    """The opt-in stderr notice for an old spelling listed in ``DEPRECATED``."""
-    if argv and argv[0] in DEPRECATED and not os.environ.get("OPENTINE_NO_DEPRECATION"):
+    """The opt-in stderr notice for a deprecated spelling (``aliases.table``).
+
+    A row is matched by its whole argv prefix, so ``tine plugin export`` warns
+    and permanent argv never does; a bare verb listed in ``DEPRECATED`` but not
+    in the table (a test hook) warns on its first word.
+    """
+    from opentine.commands.aliases import deprecated_row, table
+
+    if not argv or os.environ.get("OPENTINE_NO_DEPRECATION"):
+        return
+    if row := deprecated_row(argv):
+        old, new = " ".join(row.old), " ".join(row.new)
+        print(f"tine: `tine {old}` is now `tine {new}`; the old spelling still works",
+              file=sys.stderr)  # fmt: skip
+    elif argv[0] in DEPRECATED and all(r.old[0] != argv[0] for r in table() if r.deprecated):
         print(
             f"tine: `tine {argv[0]}` is now `{DEPRECATED[argv[0]]}`; the old spelling still works",
             file=sys.stderr,
