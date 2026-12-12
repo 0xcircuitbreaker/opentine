@@ -7,10 +7,10 @@ from contextlib import closing
 
 import pytest
 
-from opentine import _query_index
 from opentine import schemas as _schemas
-from opentine._query_rows import COLUMNS
-from opentine._query_sql import QueryError, run
+from opentine.query import index as _query_index
+from opentine.query.rows import COLUMNS
+from opentine.query.sql import QueryError, run
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.query_helpers import add_run, build, tine
 
@@ -144,7 +144,7 @@ def test_the_index_is_built_on_first_query_and_deleting_it_loses_nothing(capsys,
 
 
 def test_worker_processes_index_the_same_rows(room):
-    from opentine._query_build import build
+    from opentine.query.build import build
 
     path = room["repo"].path / "query" / "index.sqlite"
     sql = "SELECT * FROM steps ORDER BY run, seq"
@@ -155,7 +155,7 @@ def test_worker_processes_index_the_same_rows(room):
 
 
 def test_a_repack_with_the_same_objects_is_not_stale(capsys, room):
-    from opentine._query_build import staleness
+    from opentine.query.build import staleness
 
     _rebuild(capsys)
     store = room["repo"].path

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._query_values import text as _text
+from opentine.query.values import text as _text
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "policy_admissions": ("oid", "target", "signer", "signed", "subject", "decision", "policy",
@@ -28,7 +28,7 @@ TABLES = ("policy_admissions",)
 
 def attestation_rows(oid: str, payload: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     from opentine._policy_record import CONVENTION
-    from opentine._query_containment import _signed
+    from opentine.query.containment import _signed
 
     claim = payload.get("claim")
     if not isinstance(claim, dict) or claim.get("convention") != CONVENTION:

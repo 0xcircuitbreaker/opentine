@@ -25,18 +25,18 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow
-from opentine import _query_containment as qc
-from opentine import _query_custody as qd
-from opentine import _query_datasets as qs
-from opentine import _query_experiments as qx
-from opentine import _query_ingest as qg
-from opentine import _query_merges as qm
-from opentine import _query_policy as qp
-from opentine import _query_research as qe
-from opentine import _query_rows as qr
-from opentine import _query_transcripts as qt
-from opentine import _query_uplift as qu
-from opentine._query_build import eval_files, eval_source, remembered_dirs
+from opentine.query import containment as qc
+from opentine.query import custody as qd
+from opentine.query import datasets as qs
+from opentine.query import experiments as qx
+from opentine.query import ingest as qg
+from opentine.query import merges as qm
+from opentine.query import policy as qp
+from opentine.query import research as qe
+from opentine.query import rows as qr
+from opentine.query import transcripts as qt
+from opentine.query import uplift as qu
+from opentine.query.build import eval_files, eval_source, remembered_dirs
 
 #: The pinned role a signer needs for a row of these tables to be ``verified``;
 #: a signer that also holds ``optimizer`` never verifies them (key separation).
@@ -80,7 +80,7 @@ def _derive(repo: Any, oid: str, table: str | None, db: Any,
     if table in qx.TABLES:
         return qx.derive(store, remembered_dirs(store, "experiments"), table, oid, db, row)
     if table == "trend_points":
-        from opentine._query_build import _lineage_files
+        from opentine.query.build import _lineage_files
 
         return qu.derive(store, _lineage_files(store), oid)
     if table == "lineage_variants":

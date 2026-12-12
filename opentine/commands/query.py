@@ -2,10 +2,10 @@
 
 ``tine query SQL [--verify] [--strict] [--limit N] [--max-steps N] [--refresh]``
 runs one read-only statement against ``.tine/query/index.sqlite``
-(:mod:`opentine._query_sql`), building the index first when it is missing. A
+(:mod:`opentine.query.sql`), building the index first when it is missing. A
 stale index still answers, marked ``stale`` with the reasons (``--refresh``
 rebuilds it first). ``--verify`` re-checks the object behind each returned row
-(:mod:`opentine._query_verify`) and exits 1 when any row ``failed``
+(:mod:`opentine.query.verify`) and exits 1 when any row ``failed``
 (``--strict``: when any row is not ``verified``).
 
 ``tine query index [--rebuild] [--check] [--evals DIR]... [--experiments DIR]...``
@@ -55,8 +55,8 @@ def add_query_parser(subparsers: argparse._SubParsersAction) -> None:
 
 
 def _index(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
-    from opentine import _query_build as qb
-    from opentine import _query_index as qi
+    from opentine.query import build as qb
+    from opentine.query import index as qi
 
     store = Path(repo.path)
     rebuilt = None
@@ -86,9 +86,9 @@ def _counts(meta: dict[str, str]) -> dict[str, int] | None:
 
 
 def _select(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
-    from opentine import _query_build as qb
-    from opentine import _query_index as qi
-    from opentine._query_sql import QueryError, connect_ro, run
+    from opentine.query import build as qb
+    from opentine.query import index as qi
+    from opentine.query.sql import QueryError, connect_ro, run
 
     if args.limit < 1 or args.max_steps < 1:
         raise QueryError("query.usage", "--limit and --max-steps are positive")
@@ -103,7 +103,7 @@ def _select(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[s
                             "stale_reasons": state["reasons"], **result,
                             "verification": None}  # fmt: skip
     if args.verify:
-        from opentine._query_verify import verify_rows
+        from opentine.query.verify import verify_rows
 
         with closing(connect_ro(path)) as db:
             checks = verify_rows(repo, result["rows"], db)
@@ -129,8 +129,8 @@ def _render(body: dict[str, Any]) -> list[str]:
 
 
 def cmd_query(args: argparse.Namespace) -> None:
-    from opentine._query_sql import QueryError
     from opentine.commands.json import emit
+    from opentine.query.sql import QueryError
     from opentine.repo import Repo
 
     verb = "index" if args.sql == "index" else "select"

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._query_values import text as _text
+from opentine.query.values import text as _text
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "sandbox_policies": ("oid", "target", "signer", "signed", "policy_digest", "recorded_at"),

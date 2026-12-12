@@ -22,8 +22,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine import _query_rl
-from opentine._query_values import text as _text
+from opentine.query import rl as _query_rl
+from opentine.query.values import text as _text
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "ingest_policies": ("oid", "target", "signer", "signed", "stream", "rate", "seed_source",
@@ -89,7 +89,7 @@ def annotation_rows(oid: str, payload: dict[str, Any]) -> dict[str, list[dict[st
     """Rows of a budget ledger entry (0.69), an ingest policy or batch (0.77) or segment (0.84)."""
     from opentine._ingest_batch import CONVENTION as BATCH
     from opentine._ingest_policy import CONVENTION as POLICY
-    from opentine._query_containment import ledger_rows
+    from opentine.query.containment import ledger_rows
 
     claim = payload.get("value")
     convention = claim.get("convention") if isinstance(claim, dict) else None

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._query_values import text as _text
+from opentine.query.values import text as _text
 
 CLUSTER_RUNS = 2000
 COLUMNS: dict[str, tuple[str, ...]] = {
@@ -38,8 +38,8 @@ TABLES = ("transcript_flags",)
 
 
 def attestation_rows(oid: str, payload: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    from opentine._query_containment import _signed
     from opentine._transcript_flags import CONVENTION
+    from opentine.query.containment import _signed
 
     claim = payload.get("claim")
     if not isinstance(claim, dict) or claim.get("convention") != CONVENTION:

@@ -5,7 +5,7 @@ the index row it contributes, or ``None``. The index build and ``tine query
 --verify`` call the same functions, so a verified row is one the object still
 derives. Every row carries the ``oid`` it came from: the object id, or ``sha256:<hex>`` of
 the record bytes for lineage records and eval lines. Signer roles come from the
-owner-pinned key roles only (:mod:`opentine._query_verify`).
+owner-pinned key roles only (:mod:`opentine.query.verify`).
 """
 
 from __future__ import annotations
@@ -15,20 +15,20 @@ import json
 from typing import Any
 
 from opentine import _collusion_verdicts, _json_shallow
-from opentine._query_containment import COLUMNS as _CONTAINMENT_COLUMNS
-from opentine._query_custody import COLUMNS as _CUSTODY_COLUMNS
-from opentine._query_datasets import COLUMNS as _DATASET_COLUMNS
-from opentine._query_experiments import COLUMNS as _EXPERIMENT_COLUMNS
-from opentine._query_ingest import COLUMNS as _INGEST_COLUMNS
-from opentine._query_merges import COLUMNS as _MERGE_COLUMNS
-from opentine._query_policy import COLUMNS as _POLICY_COLUMNS
-from opentine._query_research import COLUMNS as _RESEARCH_COLUMNS
-from opentine._query_transcripts import COLUMNS as _TRANSCRIPT_COLUMNS
-from opentine._query_uplift import COLUMNS as _UPLIFT_COLUMNS
-from opentine._query_values import flag as _flag
-from opentine._query_values import integer as _int
-from opentine._query_values import number as _num
-from opentine._query_values import text as _text
+from opentine.query.containment import COLUMNS as _CONTAINMENT_COLUMNS
+from opentine.query.custody import COLUMNS as _CUSTODY_COLUMNS
+from opentine.query.datasets import COLUMNS as _DATASET_COLUMNS
+from opentine.query.experiments import COLUMNS as _EXPERIMENT_COLUMNS
+from opentine.query.ingest import COLUMNS as _INGEST_COLUMNS
+from opentine.query.merges import COLUMNS as _MERGE_COLUMNS
+from opentine.query.policy import COLUMNS as _POLICY_COLUMNS
+from opentine.query.research import COLUMNS as _RESEARCH_COLUMNS
+from opentine.query.transcripts import COLUMNS as _TRANSCRIPT_COLUMNS
+from opentine.query.uplift import COLUMNS as _UPLIFT_COLUMNS
+from opentine.query.values import flag as _flag
+from opentine.query.values import integer as _int
+from opentine.query.values import number as _num
+from opentine.query.values import text as _text
 
 #: The tables and the columns each row has, in order (``oid`` first).
 COLUMNS: dict[str, tuple[str, ...]] = {
@@ -150,23 +150,23 @@ def object_rows(repo: Any, oid: str, read: Any = None) -> dict[str, list[dict[st
         row = monitor_row(oid, payload)
         if row:
             return {"monitor_verdicts": [row]}
-        from opentine._query_research import sabotage_row
+        from opentine.query.research import sabotage_row
 
         row = sabotage_row(oid, payload)
         if row:
             return {"sabotage_tasks": [row]}
-        from opentine._query_merges import merge_row
+        from opentine.query.merges import merge_row
 
         row = merge_row(oid, payload)
         if row:
             return {"history_merges": [row]}
-        from opentine._query_containment import attestation_rows
-        from opentine._query_custody import attestation_rows as custody_rows
-        from opentine._query_datasets import attestation_rows as dataset_rows
-        from opentine._query_policy import attestation_rows as policy_rows
-        from opentine._query_rl import attestation_rows as provenance_rows
-        from opentine._query_transcripts import attestation_rows as flag_rows
-        from opentine._query_uplift import attestation_rows as uplift_rows
+        from opentine.query.containment import attestation_rows
+        from opentine.query.custody import attestation_rows as custody_rows
+        from opentine.query.datasets import attestation_rows as dataset_rows
+        from opentine.query.policy import attestation_rows as policy_rows
+        from opentine.query.rl import attestation_rows as provenance_rows
+        from opentine.query.transcripts import attestation_rows as flag_rows
+        from opentine.query.uplift import attestation_rows as uplift_rows
 
         found = attestation_rows(oid, payload) or custody_rows(oid, payload)
         found = found or flag_rows(oid, payload) or uplift_rows(oid, payload)
@@ -176,7 +176,7 @@ def object_rows(repo: Any, oid: str, read: Any = None) -> dict[str, list[dict[st
     if isinstance(value, dict) and value.get("convention") == "opentine.oversight-decision/1":
         row = oversight_row(oid, repo)
         return {"oversight_decisions": [row]} if row else {}
-    from opentine._query_ingest import annotation_rows
+    from opentine.query.ingest import annotation_rows
 
     return annotation_rows(oid, payload)
 

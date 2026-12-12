@@ -22,9 +22,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine._query_values import flag as _flag
-from opentine._query_values import number as _num
-from opentine._query_values import text as _text
+from opentine.query.values import flag as _flag
+from opentine.query.values import number as _num
+from opentine.query.values import text as _text
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "sabotage_tasks": ("oid", "target", "signer", "signed", "task", "class", "main_task",

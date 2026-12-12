@@ -7,7 +7,7 @@ Two parts, timed separately:
 
 * **index write**: ``--runs`` synthetic runs with ``--steps`` steps each, plus
   one monitor verdict and one eval verdict per 10 runs, written through
-  :func:`opentine._query_index.write` (the same staged write a rebuild does),
+  :func:`opentine.query.index.write` (the same staged write a rebuild does),
   then five typical aggregate queries through the read-only executor.
 * **object reading**: ``--real`` runs stored with ``Repo.put_run`` and a full
   ``tine query index --rebuild`` over them, giving a per-run read cost that
@@ -30,8 +30,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from opentine import _query_index as qi
-from opentine._query_sql import run
+from opentine.query import index as qi
+from opentine.query.sql import run
 
 QUERIES = {
     "cost by model": "SELECT model, COUNT(*) AS steps, SUM(cost) AS total FROM costs "
@@ -85,8 +85,8 @@ def tables(runs: int, steps: int) -> dict:
 
 def real(base: Path, n: int, steps: int) -> dict:
     """Store *n* real runs, then time a rebuild read serially and in parallel."""
-    from opentine._query_build import build
     from opentine.graph import Run, StepKind
+    from opentine.query.build import build
     from opentine.repository import Repo
 
     repo = Repo.init(base / "real")

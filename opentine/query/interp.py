@@ -18,8 +18,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._query_values import integer as _int
-from opentine._query_values import text as _text
+from opentine.query.values import integer as _int
+from opentine.query.values import text as _text
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "interp_artifacts": ("oid", "target", "signer", "signed", "kind", "digest", "blob", "size",
@@ -39,7 +39,7 @@ def _num(value: Any) -> float | None:
 def attestation_rows(oid: str, payload: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     from opentine._interp_custody import CONVENTION
     from opentine._probe_monitor import CALIBRATION
-    from opentine._query_containment import _signed
+    from opentine.query.containment import _signed
 
     claim = payload.get("claim")
     convention = claim.get("convention") if isinstance(claim, dict) else None

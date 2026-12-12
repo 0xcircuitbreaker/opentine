@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from opentine._query_values import text as _text
+from opentine.query.values import text as _text
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "history_merges": ("oid", "target", "signer", "signed", "ref", "base", "sides",

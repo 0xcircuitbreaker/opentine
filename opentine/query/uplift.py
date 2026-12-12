@@ -25,8 +25,8 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from opentine._query_values import integer as _int
-from opentine._query_values import text as _text
+from opentine.query.values import integer as _int
+from opentine.query.values import text as _text
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "uplift_suites": ("oid", "target", "signer", "signed", "digest", "name", "version",
@@ -42,8 +42,8 @@ _NO_LENGTHS = {"dataset": None, "lengths": {}}
 
 
 def attestation_rows(oid: str, payload: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    from opentine._query_containment import _signed
     from opentine._uplift import RECORD, SUITE
+    from opentine.query.containment import _signed
 
     claim = payload.get("claim")
     convention = claim.get("convention") if isinstance(claim, dict) else None
@@ -82,9 +82,9 @@ def trend_rows(store: Path, files: dict[str, bytes]) -> dict[str, list[dict[str,
 
     from opentine._eval_stats import MICRO, micro
     from opentine._lineage_trust import load_trust
-    from opentine._query_rows import lineage_rows
     from opentine._trends import _cost
     from opentine._trends_collect import WITHHOLD, collect
+    from opentine.query.rows import lineage_rows
 
     if not any(name.startswith("variants/") for name in files):
         return {"trend_points": []}

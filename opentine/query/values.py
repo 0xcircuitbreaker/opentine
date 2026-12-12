@@ -1,7 +1,7 @@
 """Column values for ``tine query`` rows: a JSON value kept only when it has the column's type.
 
 A leaf module, so every ``_query_*`` row builder can share these without importing
-:mod:`opentine._query_rows` (which imports their column lists).
+:mod:`opentine.query.rows` (which imports their column lists).
 """
 
 from __future__ import annotations

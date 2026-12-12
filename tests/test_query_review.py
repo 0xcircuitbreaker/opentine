@@ -7,7 +7,7 @@ from contextlib import closing
 
 import pytest
 
-from opentine._query_sql import QueryError, run
+from opentine.query.sql import QueryError, run
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.promote_helpers import make_eval
 from tests.query_helpers import MONITOR_SEED, build, tine

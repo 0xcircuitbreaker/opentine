@@ -2,7 +2,7 @@
 
 Derived, rebuildable and never authoritative: every row is read from a
 repository object, a lineage record or an eval verdict line and carries its
-``oid`` (:mod:`opentine._query_rows`); deleting the file loses nothing and
+``oid`` (:mod:`opentine.query.rows`); deleting the file loses nothing and
 ``tine query index --rebuild`` writes it again. A build is staged next to the
 index and moved into place, so a reader never sees half an index.
 
@@ -29,7 +29,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from opentine._query_rows import COLUMNS
+from opentine.query.rows import COLUMNS
 
 FORMAT = "opentine-query-index/1"
 AUTHORITY = "non-authoritative"

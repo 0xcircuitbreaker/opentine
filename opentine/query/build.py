@@ -6,8 +6,8 @@ folder ``.tine/lineage`` (variants, edges and the eval verdicts filed under
 ``evals/``) and any eval folder given with ``--evals DIR`` (its
 ``verdicts.jsonl``), and the experiment manifests and reproduce reports of
 ``.tine/experiments`` and each ``--experiments DIR``
-(:mod:`opentine._query_experiments`), and the elicitation links of
-``.tine/elicit/links`` (:mod:`opentine._query_research`). Both kinds of folder are remembered in
+(:mod:`opentine.query.experiments`), and the elicitation links of
+``.tine/elicit/links`` (:mod:`opentine.query.research`). Both kinds of folder are remembered in
 ``meta``, so the staleness check and the next rebuild read the same ones.
 """
 
@@ -19,11 +19,11 @@ import os
 from pathlib import Path
 from typing import Any
 
-from opentine import _query_experiments as qx
-from opentine import _query_index as qi
-from opentine import _query_research as qe
-from opentine import _query_rows as qr
-from opentine import _query_uplift as qu
+from opentine.query import experiments as qx
+from opentine.query import index as qi
+from opentine.query import research as qe
+from opentine.query import rows as qr
+from opentine.query import uplift as qu
 
 
 def _lineage_files(store: Path) -> dict[str, bytes]:
@@ -100,7 +100,7 @@ def build(repo: Any, dirs: list[str] | None = None, *, workers: int | None = Non
 
     *experiments* ``None`` keeps the remembered experiment folders.
     """
-    from opentine._query_transcripts import cluster_rows
+    from opentine.query.transcripts import cluster_rows
 
     store = Path(repo.path)
     dirs = sorted({Path(d).resolve().as_posix() for d in dirs or []})

@@ -20,9 +20,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine._query_values import integer as _int
-from opentine._query_values import number as _num
-from opentine._query_values import text as _text
+from opentine.query.values import integer as _int
+from opentine.query.values import number as _num
+from opentine.query.values import text as _text
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "experiments": ("oid", "source", "experiment", "signer", "signed", "model",

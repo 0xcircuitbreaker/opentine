@@ -95,7 +95,7 @@ def test_record_refuses_a_pinned_optimizer_key(room):
 
 def test_the_query_index_does_not_count_a_verdict_signed_by_another_key(room):
     """``tine query`` must not mark a forged monitor verdict signed for the named monitor."""
-    from opentine import _query_rows as qr
+    from opentine.query import rows as qr
 
     repo, run = room["repo"], room["runs"][3]
     forged = attest(repo, run, claim("s8", "block"), signer=_fp(MONITOR), key=key(OPTIMIZER),

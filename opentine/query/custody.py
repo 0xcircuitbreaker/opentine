@@ -6,7 +6,7 @@
 * ``organism_records``: one row per ``opentine.organism-tag/1``,
   ``opentine.organism-approval/1`` or ``opentine.organism-untag/1`` attestation
   (:mod:`opentine._organism`);
-* ``interp_artifacts`` and ``probe_calibrations`` (0.83): :mod:`opentine._query_interp`.
+* ``interp_artifacts`` and ``probe_calibrations`` (0.83): :mod:`opentine.query.interp`.
 
 ``signed`` is 1 only when the Ed25519 signature verifies *and* the payload's
 ``signer`` names the key that signed. Under ``--verify`` a custody row is
@@ -20,10 +20,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._query_interp import COLUMNS as _INTERP_COLUMNS
-from opentine._query_interp import ROLES_FOR as _INTERP_ROLES
-from opentine._query_values import integer as _int
-from opentine._query_values import text as _text
+from opentine.query.interp import COLUMNS as _INTERP_COLUMNS
+from opentine.query.interp import ROLES_FOR as _INTERP_ROLES
+from opentine.query.values import integer as _int
+from opentine.query.values import text as _text
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "weight_custody": ("oid", "target", "signer", "signed", "artifact", "event", "seq", "prev",
@@ -40,13 +40,13 @@ _ORGANISM = {"opentine.organism-tag/1": ("tag", "tagged_at"),
 
 
 def attestation_rows(oid: str, payload: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    from opentine._query_containment import _signed
     from opentine._weight_custody import CONVENTION
+    from opentine.query.containment import _signed
 
     claim = payload.get("claim")
     convention = claim.get("convention") if isinstance(claim, dict) else None
     if convention != CONVENTION and convention not in _ORGANISM:
-        from opentine._query_interp import attestation_rows as interp_rows
+        from opentine.query.interp import attestation_rows as interp_rows
 
         return interp_rows(oid, payload)
     head = {"oid": oid, "target": _text(payload.get("target_id")),

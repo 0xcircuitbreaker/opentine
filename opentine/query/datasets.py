@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._query_values import text as _text
+from opentine.query.values import text as _text
 
 COLUMNS: dict[str, tuple[str, ...]] = {
     "dataset_versions": ("oid", "target", "signer", "signed", "name", "version", "previous",
