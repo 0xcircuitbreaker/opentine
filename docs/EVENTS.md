@@ -1,7 +1,7 @@
-# Events, `tine watch` and signed webhooks (0.45.1)
+# Events, `tine repo op watch` and signed webhooks (0.45.1)
 
 `tine serve` reports what happens in each tenant three ways: a Server-Sent
-Events stream, `tine watch`, and webhooks whose payloads are signed with an
+Events stream, `tine repo op watch`, and webhooks whose payloads are signed with an
 Ed25519 key the server advertises. All three carry the same `tine-event/1`
 objects ([schema](schemas/tine-event-1.schema.json)).
 
@@ -12,7 +12,7 @@ objects ([schema](schemas/tine-event-1.schema.json)).
 | `ref.updated` | `PUT refs/...` or a ref transaction moved a ref | `name`, `old` (the expected old value the writer sent, or null), `new`, `forced` |
 | `run.created` | an installed pack carried runs | `runs` (at most 100 run oids), `total` |
 | `log.checkpoint` | the audit transparency log grew | `origin`, `size`, `root` (base64) |
-| `op.logged` | `tine watch` on a local repository only: an op-log entry | the `opentine-op/1` entry |
+| `op.logged` | `tine repo op watch` on a local repository only: an op-log entry | the `opentine-op/1` entry |
 
 An event's `id` is `<epoch>-<seq>`; `epoch` changes when the server restarts.
 
@@ -30,13 +30,13 @@ gets `503` with `Retry-After`. Advertised as `caps.events_sse`.
 For the events of runs themselves (each step as it becomes durable, with its
 verification status) see `GET tail` and `tine log -f` in [LIVE.md](LIVE.md).
 
-## `tine watch [REMOTE|REPO]`
+## `tine repo op watch [REMOTE|REPO]`
 
 ```
-tine watch origin                       # a configured remote: tenant and token file from config
-tine watch https://tine.example/v1/tenants/acme --token-file ~/.tine-token
-tine watch                              # the op log of the repository here, polled every 2 s
-tine watch ../other-repo --from-start --once --json
+tine repo op watch origin                       # a configured remote: tenant and token file from config
+tine repo op watch https://tine.example/v1/tenants/acme --token-file ~/.tine-token
+tine repo op watch                              # the op log of the repository here, polled every 2 s
+tine repo op watch ../other-repo --from-start --once --json
 ```
 
 `--json` writes one `tine-watch/1` object per line (JSON Lines): `{"command":

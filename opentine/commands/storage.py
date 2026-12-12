@@ -74,7 +74,7 @@ def add_storage_parsers(sub: argparse._SubParsersAction) -> None:
             default="retention",
             help="Delete unreachable objects: 'retention' (default since 0.39) only those "
             "outside the retention.toml window, 'now' everything past prune's safety "
-            "floor, 'never' none. Held objects are always kept. See `tine retention`",
+            "floor, 'never' none. Held objects are always kept. See `tine repo storage retention`",
         )
         command.add_argument("--json", action="store_true")
         change = command.add_mutually_exclusive_group()

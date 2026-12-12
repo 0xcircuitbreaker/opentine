@@ -44,7 +44,7 @@ tine agent scaffold-diff before.json after.json
 source, file count, `tree_sha256`). `--record RUN --key KEY --repo PATH` signs
 the full manifest onto the stored run: an existing `attestation` whose claim
 follows `opentine.scaffold-manifest/1` (the manifest plus `run`), held as
-`scaffold-manifest:RUN`, which `tine hold release` refuses. A record held under
+`scaffold-manifest:RUN`, which `tine repo hold release` refuses. A record held under
 another run's name, signed onto another run, or whose claim names another run
 is not listed for this run. The record counts as signed only when the signature verifies under the key its `signer` names.
 A manifest whose paths or link targets read as credentials would be stored

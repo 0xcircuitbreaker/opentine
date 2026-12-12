@@ -4,7 +4,7 @@ This page covers where a training or eval dataset came from, what it carries,
 and how an eval can carry items no honest answer can pass. Every record is an
 existing `attestation` whose claim names its convention (docs/FREEZE.md: no new
 object kind, no new `tine verify` code), held by a `dataset-record:` row that
-`tine hold release` refuses. Readers scan the object store for every record,
+`tine repo hold release` refuses. Readers scan the object store for every record,
 held or not, so deleting a hold row hides nothing; a garbled holds file fails
 closed.
 

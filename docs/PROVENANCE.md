@@ -1,7 +1,7 @@
 # Provenance for produced artifacts
 
-Added in 0.84. `tine provenance embed` ties a file a run produced (an image, a
-PDF, a model card, a dataset export) to that run, and `tine provenance verify`
+Added in 0.84. `tine trust provenance embed` ties a file a run produced (an image, a
+PDF, a model card, a dataset export) to that run, and `tine trust provenance verify`
 checks the tie. The record that counts is a **signed sidecar** next to the
 file. Where the format has a standard metadata slot, the file also carries a
 short **pointer** to the run, and PNG and JPEG files can carry a **C2PA
@@ -9,8 +9,8 @@ manifest** through an optional extra. The pointer and the manifest help a
 reader find the run; they are never the authority.
 
 ```sh
-tine provenance embed chart.png --run main --key runner.key
-tine provenance verify chart.png
+tine trust provenance embed chart.png --run main --key runner.key
+tine trust provenance verify chart.png
 ```
 
 Both take `--repo PATH` (default `.`), `--sidecar PATH` (default
@@ -43,7 +43,7 @@ is not a new object kind:
   (the rule upgrades already use).
 * The same body is signed onto the run as an attestation and held
   (`custody:provenance:<digest>:...`), and the run itself is held
-  (`custody:provenance:<digest>:run`). `tine hold release` refuses both, so a
+  (`custody:provenance:<digest>:run`). `tine repo hold release` refuses both, so a
   loop cannot delete the record or the run it names. `verify` reports
   `held: true` when such a record exists in the repository it checks.
 
@@ -102,7 +102,7 @@ optional C2PA library.
 
 ## What verify checks
 
-`tine provenance verify ARTIFACT` exits 0 with no findings, or 1 with one or
+`tine trust provenance verify ARTIFACT` exits 0 with no findings, or 1 with one or
 more of these command-level codes:
 
 | Code | Meaning |
@@ -126,7 +126,7 @@ the freeze is unchanged.
 
 ```sh
 pip install 'opentine[c2pa]'
-tine provenance embed photo.jpg --run main --key runner.key \
+tine trust provenance embed photo.jpg --run main --key runner.key \
   --c2pa-cert chain.pem --c2pa-key leaf.pem [--c2pa-alg es256]
 ```
 

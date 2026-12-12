@@ -109,7 +109,7 @@ note and its witnesses existing `cosignature/v1` lines; the snapshot, hub
 index and HF/EEE rows are CLI outputs published in `docs/schemas`
 (`tine-cli-feed-1`, `tine-cli-feed-ops-1`, `tine-cli-feed-hub-1`). Feed
 entries are held under the new never-released prefix `feed:`. `tine feed`,
-`tine witness feed` and the `tine serve` `feed` route add CLI and remote
+`tine trust witness feed` and the `tine serve` `feed` route add CLI and remote
 surface only; the `feed.*`, `verdict.*`, `witness.*`, `hub.*` and `export.*`
 codes are command-level.
 

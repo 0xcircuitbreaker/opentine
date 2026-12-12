@@ -16,8 +16,8 @@ unless an approval names that artifact and the requesting run.
 ## Records
 
 Each record except the access log is an attestation (an existing object kind)
-on a small anchor run. Each is kept by a `tine hold` row whose target starts
-with `organism:`, and `tine hold release` refuses those rows. No object kind
+on a small anchor run. Each is kept by a `tine repo hold` row whose target starts
+with `organism:`, and `tine repo hold release` refuses those rows. No object kind
 and no `tine verify` code is added: these are claim conventions with schemas in
 `docs/schemas/`.
 

@@ -23,7 +23,7 @@ inconsistent histories.
 - One small VM or container (1 vCPU, 512 MiB), durable storage, an HTTPS
   name. Cost is typically a few dollars a month.
 - An HSM/KMS key, or an encrypted key file with offline backups.
-- Monitoring of `GET /health` and a daily `tine witness doctor`.
+- Monitoring of `GET /health` and a daily `tine trust witness doctor`.
 - Best-effort availability: 2-of-3 tolerates one witness down, so short
   outages are fine; tell the log operator about planned maintenance.
 - 30 days' notice before leaving.
@@ -40,8 +40,8 @@ inconsistent histories.
 ## How to join
 
 1. Read `OPERATING.md` and deploy from `deploy/witness/` (or your own build of
-   `tine witness serve`).
-2. Run the key ceremony and `tine witness doctor` against the test registry we
+   `tine trust witness serve`).
+2. Run the key ceremony and `tine trust witness doctor` against the test registry we
    send you.
 3. Open an issue titled "Witness operator: <your org>" with your witness name,
    URL, vkey, contact and jurisdiction, and confirm the vkey over a second

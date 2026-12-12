@@ -66,6 +66,15 @@ Which run, step and model wrote a file or line
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine agent experts`
+
+Rank agents and humans who wrote PATH
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine agent id`
 
 Compute an agent's agt_ ref
@@ -168,6 +177,15 @@ Trust .tine/agents.toml as it is now
 #### `tine agent who`
 
 Which agents did an action: tools, commands, paths, hosts
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine agent why`
+
+The causal run slice behind one line of a file
 
 | Argument | Description |
 | --- | --- |
@@ -2460,7 +2478,7 @@ Post a commit's opentine.forge-check to its forge
 | `--codec {zstd,zlib}` | Pack codec (default: zstd) |
 | `--level LEVEL` | Compression level: zstd 1-22 (default 19), zlib 1-9 (default 9) |
 | `--keep-transfer-packs` | Keep the copies of received transfer packs (redundant once packed) |
-| `--prune {retention,never,now}` | Delete unreachable objects: 'retention' (default since 0.39) only those outside the retention.toml window, 'now' everything past prune's safety floor, 'never' none. Held objects are always kept. See `tine retention` |
+| `--prune {retention,never,now}` | Delete unreachable objects: 'retention' (default since 0.39) only those outside the retention.toml window, 'now' everything past prune's safety floor, 'never' none. Held objects are always kept. See `tine repo storage retention` |
 | `--json` |  |
 | `--upgrade` | Opt in to storage version 3 (smaller packs; opentine 0.12 and older then refuse the repository until --downgrade) |
 | `--downgrade` | Rewrite every pack for storage version 2, which opentine 0.11-0.12 read |
@@ -3477,6 +3495,15 @@ Rewrite a plaintext-hex key as encrypted PKCS#8
 | --- | --- |
 | `PATH` |  |
 | `--json` | Print a JSON object |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine key generate`
+
+Generate an Ed25519 keypair, or an HMAC key
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine key lint`
@@ -4909,6 +4936,8 @@ Installed plugins and whether they may load
 
 ### `tine policy`
 
+Evaluate admission policies over signed records (`tine policy` = admission policy file; `tine trust policy` = signature trust policy)
+
 #### `tine policy check`
 
 Evaluate a policy for a run; sign the decision
@@ -5648,7 +5677,7 @@ Remove a remote
 | `--codec {zstd,zlib}` | Pack codec (default: zstd) |
 | `--level LEVEL` | Compression level: zstd 1-22 (default 19), zlib 1-9 (default 9) |
 | `--keep-transfer-packs` | Keep the copies of received transfer packs (redundant once packed) |
-| `--prune {retention,never,now}` | Delete unreachable objects: 'retention' (default since 0.39) only those outside the retention.toml window, 'now' everything past prune's safety floor, 'never' none. Held objects are always kept. See `tine retention` |
+| `--prune {retention,never,now}` | Delete unreachable objects: 'retention' (default since 0.39) only those outside the retention.toml window, 'now' everything past prune's safety floor, 'never' none. Held objects are always kept. See `tine repo storage retention` |
 | `--json` |  |
 | `--upgrade` | Opt in to storage version 3 (smaller packs; opentine 0.12 and older then refuse the repository until --downgrade) |
 | `--downgrade` | Rewrite every pack for storage version 2, which opentine 0.11-0.12 read |
@@ -5720,9 +5749,36 @@ List, create or delete heads/* branches
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine repo cherry-pick`
+
+Copy one step onto the end of another run
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine repo config`
 
 Get or set porcelain settings and aliases; set|get|unset user settings
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine repo context`
+
+Show only an event's causal ancestors
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine repo hold`
+
+Keep objects (and all they reach) from gc, prune, rewind and remote deletes
 
 | Argument | Description |
 | --- | --- |
@@ -5799,6 +5855,46 @@ Export the opentine Claude Code plugin
 #### `tine repo migrate`
 
 Upgrade a .tine file to format v4 (the default)
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine repo object`
+
+Inspect a verified v3 object
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine repo op`
+
+Operation log: log, verify, watch
+
+##### `tine repo op log`
+
+Read and verify the op log of ref-moving commands
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+##### `tine repo op verify`
+
+Read and verify the op log of ref-moving commands
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+##### `tine repo op watch`
+
+Tail a remote's events (SSE) or a repository's op log
 
 | Argument | Description |
 | --- | --- |
@@ -5890,6 +5986,15 @@ List unreachable old objects; delete them only with --delete
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
+##### `tine repo storage purge`
+
+Remove a blob's bytes, keep its oid, leave a signed tombstone
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 ##### `tine repo storage reindex`
 
 Rebuild the legacy run index
@@ -5902,6 +6007,24 @@ Rebuild the legacy run index
 ##### `tine repo storage repack`
 
 Rewrite every object (loose and packed) into one pack
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+##### `tine repo storage retention`
+
+Show the retention policy and dry-run what gc would prune
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine repo tag`
+
+Tag a v3 run (tags/NAME), or edit a legacy run's labels
 
 | Argument | Description |
 | --- | --- |
@@ -6670,6 +6793,15 @@ Create, revoke or list a remote's share links
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine share publish`
+
+Deposit run bundles on Zenodo or Hugging Face
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine share pull`
 
 Fetch, then fast-forward the local ref (never merges)
@@ -6700,6 +6832,15 @@ Manage named remotes (stored in .tine/porcelain.json)
 #### `tine share revoke`
 
 Create, revoke or list a remote's share links
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine share tenant`
+
+Export a hosted tenant, or import an export
 
 | Argument | Description |
 | --- | --- |
@@ -7257,7 +7398,7 @@ The held trips
 
 ### `tine trust`
 
-Sign, attest, evaluate and promote what was recorded
+Sign, attest, timestamp, witness and verify what was recorded (`trust policy` = signature trust policy; `tine policy` = admission policy file)
 
 #### `tine trust attest`
 
@@ -7310,6 +7451,15 @@ Check a trust bundle against the pinned owner key
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine trust custody`
+
+Record and verify a signed chain of custody
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine trust evaluate`
 
 Attach immutable evaluation scores to a run
@@ -7328,9 +7478,18 @@ Generate an Ed25519 keypair, or an HMAC key
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine trust keyless`
+
+Verify keyless (Fulcio + Rekor) signatures
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine trust policy`
 
-Named trust policies for `tine verify --policy NAME`
+Named signature trust policies for `tine verify --policy NAME` (`tine policy` is the admission policy file)
 
 ##### `tine trust policy default`
 
@@ -7401,6 +7560,24 @@ CAS-update a promotions/<name> release gate
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine trust provenance`
+
+Provenance for produced artifacts
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine trust proxy`
+
+Manage the proxy witness key (assurance tier T2)
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine trust root`
 
 Sigstore trusted_root.json for keyless verification
@@ -7416,6 +7593,15 @@ Refresh trusted_root.json from a TUF repository
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine trust scitt`
+
+Verify SCITT signed statements offline (experimental)
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine trust sign`
 
 Sign a legacy .tine artifact
@@ -7425,9 +7611,36 @@ Sign a legacy .tine artifact
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine trust timestamp`
+
+Attach an RFC 3161 timestamp token to a run
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine trust verify-report`
+
+Check a signed verify report offline
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine trust verify-tag`
 
 Verify a signed tag (tine tag -s)
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine trust witness`
+
+Cosign a log checkpoint consistent with the last
 
 | Argument | Description |
 | --- | --- |

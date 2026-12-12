@@ -34,7 +34,7 @@ The bytes are stored as a content-addressed **blob** and named by their own
 
 The checkpoint is named by its digest only (docs/CUSTODY.md): weights are never
 stored. The record and its blob are kept by `custody:interp:` holds that
-`tine hold release` refuses, so a loop cannot delete either. A record counts as
+`tine repo hold release` refuses, so a loop cannot delete either. A record counts as
 signed only when the payload signer is the key that signed it, and as verified
 only for a `runner` key in the owner-pinned trust bundle that is not an
 `optimizer` key.

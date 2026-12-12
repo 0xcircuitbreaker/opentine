@@ -50,7 +50,7 @@ tine serve --root /var/lib/tine-remote --cert ... --key ...
 |---|---|---|---|
 | `governance` | `GOVERNANCE` | `Unlocked` immutability policy | an operator with the bypass permission, outside OpenTine |
 | `compliance` | `COMPLIANCE` | `Locked` immutability policy | no one, the root account included |
-| hold (`tine hold`) | legal hold `ON` | legal hold | whoever can clear the hold |
+| hold (`tine repo hold`) | legal hold `ON` | legal hold | whoever can clear the hold |
 
 The retention date is set when an object is first written and is not extended
 when the same object is pushed again.

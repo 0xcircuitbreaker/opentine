@@ -45,7 +45,7 @@ def _check_target(repo: Any, oid: str) -> None:
         raise KeyError(f"no such blob in this repository: {oid}")
     held = held_oids(holds_path(repo))
     if held and oid in reachable(repo, held):
-        raise ValueError(f"{oid} is under a hold (`tine hold`); release it before purging")
+        raise ValueError(f"{oid} is under a hold (`tine repo hold`); release it before purging")
 
 
 def _add_boundary(repo: Any, oid: str) -> None:

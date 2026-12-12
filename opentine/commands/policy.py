@@ -25,7 +25,9 @@ SCHEMA = "tine-cli-policy/1"
 
 
 def add_policy_parser(subparsers: argparse._SubParsersAction) -> None:
-    parser = subparsers.add_parser("policy", help="Evaluate admission policies over signed records")
+    text = ("Evaluate admission policies over signed records (`tine policy` = admission "
+            "policy file; `tine trust policy` = signature trust policy)")  # fmt: skip
+    parser = subparsers.add_parser("policy", help=text, description=text)
     verbs = parser.add_subparsers(dest="policy_command", required=True)
     check = verbs.add_parser("check", help="Evaluate a policy for a run; sign the decision")
     check.add_argument("policy", metavar="POLICY", help="Policy JSON file or standard name")

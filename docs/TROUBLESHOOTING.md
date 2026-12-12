@@ -168,7 +168,7 @@ Two messages, both exiting 1 before any work is done:
   `tine fork --prompt` without `--harness`, `tine replay --inspect` with
   `--compare`, `tine replay --json`/`--ignore-cost-drift` without `--verify`,
   `tine repo migrate --dry-run` with `--save`, `tine trust sign --overwrite`
-  without `--save`, `tine trust keygen --force` without `--out` or `--pub`, and
+  without `--save`, `tine key generate --force` without `--out` or `--pub`, and
   `tine import --force` without `--save` all produce it. `tine import --ref`
   without `--repo` is refused for the same reason in its own words: a `--save`
   artifact is a file, not a ref.

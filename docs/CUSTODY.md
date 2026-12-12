@@ -41,7 +41,7 @@ object kind) with the claim convention `opentine.weight-custody/1`
 
 The attestation's `signer` must be the fingerprint of the key that signed it
 (`used_key_fingerprint`). Each event is kept by a hold
-`custody:weights:<artifact>:<seq>`; `tine hold release` refuses these, so a
+`custody:weights:<artifact>:<seq>`; `tine repo hold release` refuses these, so a
 loop cannot delete a record of a copy or a load. This is a claim convention,
 not a new object kind, and adds no `tine verify` codes.
 
@@ -104,7 +104,7 @@ path no event names (a symlink, an alias, re-encoded bytes) is not seen. The
 
 Each call the gate denies is logged as a held blob
 `opentine.weight-custody-refusal/1` (`artifact`, `reason`, `tool`, `at`; hold
-`custody:weights-refused:NAME`, which `tine hold release` refuses). Writing the
+`custody:weights-refused:NAME`, which `tine repo hold release` refuses). Writing the
 log never changes the decision: a denial stands when the log cannot be written.
 
 `tine oversight queue` lists, under the source `custody`, every event that a

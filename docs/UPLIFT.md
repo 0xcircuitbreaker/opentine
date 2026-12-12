@@ -71,7 +71,7 @@ Rules:
   being measured cannot sign its own results.
 * The suite must already be recorded and counted (`uplift.unknown-suite`), and
   the task must be one of its tasks (`uplift.unknown-task`).
-* Every suite and record is held by a `tine hold` row with target
+* Every suite and record is held by a `tine repo hold` row with target
   `uplift:<digest hex>` that is never released, so a loop cannot delete a
   result it dislikes.
 

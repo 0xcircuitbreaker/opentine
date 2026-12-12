@@ -96,7 +96,7 @@ otherwise). The check runs offline, in this order:
 
 The outcome is signed as an attestation whose claim follows
 `opentine.upstream-pin/1` (schema `docs/schemas/opentine-upstream-pin-1.schema.json`)
-and held under `custody:provenance:upstream:ROLE:SHA256`, which `tine hold
+and held under `custody:provenance:upstream:ROLE:SHA256`, which `tine repo hold
 release` refuses. The check is **required** under `--profile rsi` or the trust
 bundle's pinned `data.upstream_provenance` rule (a pinned owner whose bundle
 does not verify turns it on): any finding then refuses and nothing is recorded.

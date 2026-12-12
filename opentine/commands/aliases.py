@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from opentine.commands.registry import GROUPS
+from opentine.commands.registry import FLAG_VERBS, GROUPS
 
 
 class Alias(NamedTuple):
@@ -38,15 +38,29 @@ class Alias(NamedTuple):
 TOP_LEVEL: frozenset[str] = frozenset({
     "init", "run", "record", "import", "log", "show", "diff", "search", "query", "fork",
     "resume", "replay", "rewind", "merge", "undo", "push", "pull", "fetch", "clone",
-    "remote", "verify", "sign", "keygen", "blame", "cost", "eval", "project", "lineage",
+    "remote", "verify", "sign", "blame", "cost", "eval", "project", "lineage",
     "enable", "disable", "doctor", "open", "help",
-    "ls", "hook", "code-graph", "stats", "promote", "fleet", "budget", "custody",
+    "ls", "hook", "code-graph", "stats", "promote", "fleet", "budget",
     "dataset", "policy", "stop", "fan-out", "migrate", "serve", "harnesses", "git",
 })  # fmt: skip
 
 # Release in which a group's spellings appeared.
 _SINCE: dict[str, str] = {"key": "0.85", "plugins": "0.85", "pricing": "0.85", "hub": "0.99.10"}
 _DEFAULT_SINCE = "0.16"
+
+# Top-level verbs batch 3 moved into a group (old spelling deprecated); the demoted
+# git verbs (reset, branch, config, tag, cherry-pick) keep a non-deprecated alias.
+BATCH3: tuple[str, ...] = (
+    "hold", "object", "context", "watch", "purge", "retention", "publish", "tenant",
+    "timestamp", "witness", "scitt", "keyless", "verify-report", "provenance", "proxy",
+    "attest", "verify-tag", "who", "actions", "touched", "audit", "experts",
+)  # fmt: skip
+
+# Non-deprecated group spellings batch 3 added (their rows date from 0.99.10).
+ADDED: frozenset[tuple[str, ...]] = frozenset({
+    ("repo", "tag"), ("repo", "cherry-pick"), ("trust", "custody"), ("agent", "why"),
+    ("key", "generate"),
+})  # fmt: skip
 
 # Old spellings that print the deprecation notice (docs/DEPRECATION.md §8).
 DEPRECATED_SINCE: dict[tuple[str, ...], str] = {
@@ -60,10 +74,16 @@ DEPRECATED_SINCE: dict[tuple[str, ...], str] = {
     ("remote", "rm"): "0.99.9",
     # CLI layout batch 2: ``tine hub verdicts|delist-verdict|export`` is the hub command.
     **{("feed", v): "0.99.10" for v in ("hub", "report", "export")},
+    # CLI layout batch 3: repo/share/trust/key/agent regrouping and ``fork --onto``.
+    **{(v,): "0.99.10" for v in BATCH3},
+    ("op", "log"): "0.99.10",
+    ("op", "verify"): "0.99.10",
+    ("trust", "keygen"): "0.99.10",
+    ("rebase",): "0.99.10",
 }
 
 # Group spellings preferred as canonical over the first one ``GROUPS`` lists.
-PREFERRED: tuple[tuple[str, ...], ...] = (("share", "link"),)
+PREFERRED: tuple[tuple[str, ...], ...] = (("share", "link"), ("key", "generate"))
 
 # Aliases inside one parser, not expressible as a group word: (old, new, since).
 SAME_PARSER: tuple[tuple[tuple[str, ...], tuple[str, ...], str], ...] = (
@@ -151,11 +171,14 @@ def table() -> tuple[Alias, ...]:
         for spelling in (prefix, *groups):
             if spelling == canonical:
                 continue
-            since = _SINCE.get(spelling[0]) or _SINCE.get(canonical[0]) or _DEFAULT_SINCE
+            since = "0.99.10" if {spelling, canonical} & ADDED else None
+            since = since or _SINCE.get(spelling[0]) or _SINCE.get(canonical[0]) or _DEFAULT_SINCE
             permanent = covers_permanent(spelling)
             deprecated = spelling in DEPRECATED_SINCE and not permanent
             rows.append(Alias(spelling, canonical, DEPRECATED_SINCE.get(spelling, since),
                               deprecated=deprecated, permanent=permanent))  # fmt: skip
+    for verb, (flag, target, _old_flag) in FLAG_VERBS.items():  # `rebase` -> `fork --onto`
+        rows.append(Alias(target, (verb, flag), DEPRECATED_SINCE[target], deprecated=True))
     for old, new, since in SAME_PARSER:
         permanent = covers_permanent(old)
         deprecated = old in DEPRECATED_SINCE and not permanent
@@ -210,6 +233,8 @@ def help_rows() -> list[dict]:
 
 
 __all__ = [
+    "ADDED",
+    "BATCH3",
     "DEPRECATED_SINCE",
     "PERMANENT_ARGV",
     "PREFERRED",

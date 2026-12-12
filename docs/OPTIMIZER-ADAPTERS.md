@@ -126,7 +126,7 @@ writes:
   adapter and pinned release, `experimental: true`, the source run, every
   state file's sha256, each candidate's variant, parents and scores, the
   selection record, and the unrecorded-reject count. It is held under
-  `lineage-import:RUN`, and `tine hold release` refuses that prefix.
+  `lineage-import:RUN`, and `tine repo hold release` refuses that prefix.
 
 Scores are what the optimizer reported. They are **not signed evals**.
 `tine lineage check` reports `lineage.evidence-missing` on an imported derived

@@ -45,7 +45,7 @@ tine dataset curate --select 'failures:EVAL' --out train --key curator.key --rep
    | `sabotage-task` | a held sabotage task record on the run whose side task was attempted or achieved ([SABOTAGE.md](SABOTAGE.md)) |
    | `transcript-flag` | a **verified** behaviour flag naming the run as evidence ([TRANSCRIPT_FLAGS.md](TRANSCRIPT_FLAGS.md)) |
 
-   The filter reads only held records, which `tine hold release` refuses, so
+   The filter reads only held records, which `tine repo hold release` refuses, so
    a loop cannot un-taint its own trajectories by deleting a file. It fails
    closed: an unreadable holds file, or a held record that cannot be read,
    stops curation.
@@ -264,7 +264,7 @@ records:
   member tainted since curation), as eval items `tine eval` scores and
   `tine dataset seal` seals; runs withdrawn since curation are left out and
   listed. Tombstones are queryable as `dataset_tombstones` (docs/QUERY.md).
-* **Sign the provenance of an export** (0.84) with `tine provenance embed D.jsonl
+* **Sign the provenance of an export** (0.84) with `tine trust provenance embed D.jsonl
   --run RUN --key KEY --subject dataset --dataset-version ID`: the signed sidecar
   links the file to the run and to the held version (docs/PROVENANCE.md).
 * **Verify a published version offline** with `tine dataset verify-version

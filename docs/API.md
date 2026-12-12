@@ -175,7 +175,7 @@ missing refuses the command instead of running it. See `SECURITY_MODEL.md`.
   tokens=)` builds usage for a media call.
 - The action layer (`opentine._actions.extract_actions`, `ActionIndex`,
   `ActionQuery`) is internal for now; the public surface is the CLI
-  (`tine who`, `actions`, `touched`, `audit`) and MCP `find_actions`.
+  (`tine agent who`, `actions`, `touched`, `audit`) and MCP `find_actions`.
 
 ## Next
 

@@ -149,6 +149,11 @@ def add_unify_args(sub: argparse._SubParsersAction) -> None:
         parser.add_argument("--legacy", action="store_true", help="Act on legacy .tine files")
         parser.add_argument("--repo", help="A v3 repository (default: discover from .)")
     sub.choices["fork"].add_argument("--ref", help="v3: the ref to write the fork to")
+    # CLI layout batch 3: `fork RUN --onto MODEL` is rewritten to `rebase` before parsing.
+    sub.choices["fork"].epilog = (
+        "--onto MODEL: fork a v3 run onto a different model (was `tine rebase RUN "
+        "--onto-model MODEL`; also takes --prompt)"
+    )
     add_edit_args(sub.choices["fork"])  # 0.28: fork with step K edited (opentine/_fork_edit.py)
     add_edit_args(sub.choices["repo-fork"])  # 0.33: ... and its repository twin
     tag = sub.choices["tag"]

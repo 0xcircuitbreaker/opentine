@@ -85,7 +85,7 @@ def attach(doc: dict[str, Any], token: bytes) -> dict[str, Any]:
     if parsed.hash_oid not in HASHES:
         raise ValueError(f"unsupported imprint hash {parsed.hash_oid}")
     if hashlib.new(parsed.hash_name, target.encode("utf-8")).digest() != parsed.imprint:
-        raise ValueError(f"the token does not cover {target}; see `tine verify-report data`")
+        raise ValueError(f"the token does not cover {target}; see `tine trust verify-report data`")
     stamps = list(doc.get("signature_timestamps") or [])
     entry = {"bound": target, "token": base64.b64encode(token).decode("ascii")}
     if entry not in stamps:

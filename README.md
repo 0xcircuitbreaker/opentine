@@ -160,7 +160,7 @@ tine diff result.tine retry.tine
 
 `Run.load()` reads v1, v2, v4 and v5, migrates v1 in memory, and `Run.save()` writes
 v5 (`OPENTINE_FORMAT=4` for v4, `OPENTINE_FORMAT=2` for the deprecated v2). HMAC-SHA256
-and Ed25519 signatures are implemented through `tine trust sign`, `tine trust keygen`, and
+and Ed25519 signatures are implemented through `tine trust sign`, `tine key generate`, and
 fail-closed `tine verify` options. See [TINE_FORMAT.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/TINE_FORMAT.md).
 
 ## The model-agnostic core
@@ -413,7 +413,7 @@ tine repo-log heads/main --repo .
 tine repo-fork heads/main --from-event event:sha256:... --ref experiments/alt --repo .
 tine repo-resume heads/main --ref experiments/live --repo .
 tine trust promote experiments/alt --name released --repo .
-tine object run:sha256:... --repo . --resolve-blobs
+tine repo object run:sha256:... --repo . --resolve-blobs
 tine repo pack --repo . --output run.pack
 ```
 
@@ -592,7 +592,7 @@ person at the terminal is authenticated by having the shell, a model reached
 over MCP is not.
 
 ```bash
-tine trust keygen --hmac --out ~/.keys/release.hmac      # a strong shared secret
+tine key generate --hmac --out ~/.keys/release.hmac      # a strong shared secret
 tine trust attest heads/main --signer release-manager --claim '{"kind":"approval"}' \
     --key-file ~/.keys/release.hmac --key-id release-2026   # signs the claim
 tine trust evaluate heads/main --evaluator judge --score quality=0.9 --score safety=1
@@ -757,8 +757,8 @@ tine show <run> --cost                       Show cost, tokens, and budget state
 tine show <run> --price --at 2026-07-15      Re-price a run from the catalog (also prices imports)
 tine verify <run>                            Verify integrity, and authenticity when a key is given
 tine trust sign <run> --key-env TINE_KEY     Sign an artifact (hmac-sha256 or ed25519)
-tine trust keygen --out key --pub key.pub    Generate an Ed25519 keypair (private key 0600)
-tine trust keygen --hmac --out release.hmac  Generate a 32-byte HMAC key
+tine key generate --out key --pub key.pub      Generate an Ed25519 keypair (private key 0600)
+tine key generate --hmac --out release.hmac    Generate a 32-byte HMAC key
 tine fork <run> --from-step 3                Branch from a step and continue there
 tine replay <run> --mode cache               Reuse recorded steps; --mode rerun re-executes
 tine replay <run> --verify                   Check the replay reproduces the run: exit 0/1
@@ -783,7 +783,7 @@ tine agent audit --policy agents.toml               Check actions against deny/w
 tine agent audit --policy p.toml --require-signed   Also fail unless every run's action manifest verifies
 tine agent id --harness claude-code --model M       The agt_ ref an agent records (definition files hashed)
 tine agent show <run|agt_ref>                       Identity, trust state and lineage of a run or agent
-tine trust keygen --agent coder                     An agent signing key, kept in the user config dir
+tine key generate --agent coder                       An agent signing key, kept in the user config dir
 tine key rotate --agent coder                       New key; the old one gets not_after=now and endorses it
 tine key revoke sha256:... --at 2026-01-01T00:00:00Z  Signatures verified as made after that time fail
 tine key delegate boss.key --to coder.pub --agent coder --action Bash --out chain.json  Scoped, expiring authority
@@ -823,7 +823,7 @@ tine tag <name> [run] [-s]                            Tag a run; -s signs it; ti
 tine repo reflog [ref] / tine repo reset <ref> <run>  Every ref move is recorded and recoverable
 tine repo config --list / alias.<name>                Porcelain settings, aliases and hooks (trust-gated)
 tine log --graph --all --oneline                      The fork tree with model, status and cost
-tine rebase <run> --onto-model <model>                Fork a run onto another model
+tine fork <run> --onto <model>                        Fork a run onto another model
 tine cherry-pick <run>:<step> --onto <run>            Copy one step onto another run
 tine fan-out <run> --vary model=a,b -- CMD ...        Fork N ways from one step, run them concurrently
 tine run --parallel 4 --harness codex --prompt P      Run one invocation N times at once (--jobs, --budget)
@@ -1113,7 +1113,7 @@ tine repo-log [ref] --repo . [--limit N] [--json]
 tine repo-show <ref-or-run-oid> --repo . [--json]
 tine repo-diff <left> <right> --repo . [--exit-code] [--json]
 tine repo-search [query] --repo . [--limit N] [--min-score S] [--model M] [--json]
-tine context <event-oid> --repo . [--depth N] [--json]
+tine repo context <event-oid> --repo . [--depth N] [--json]
 tine repo-fork <ref-or-run-oid> --from-event <oid> --ref REF \
     [--model M] [--prompt P] [--policy JSON] [--repo .] [--json]
 tine repo-resume <ref-or-run-oid> --ref REF [--repo .] [--json]
@@ -1125,7 +1125,7 @@ tine trust promote <ref-or-run-oid> --name NAME [--expected-old OID] [--json]
 tine repo-verify <attestation-oid|ref-or-run-oid> --repo . \
     [--key-env VAR | --key-file PATH | --pubkey PATH | --trust-embedded-key] \
     [--pin FINGERPRINT]... [--require-signature] [--signer NAME]... [--claim JSON] [--json]
-tine object <object-id> --repo . [--resolve-blobs]
+tine repo object <object-id> --repo . [--resolve-blobs]
 tine repo pack --repo . --output run.pack [object-id ...]
 ```
 
@@ -1225,11 +1225,11 @@ Reference:
 - [TINE_FORMAT.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/TINE_FORMAT.md): portable v2 and repository v3 boundaries.
 - [PRICING.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/PRICING.md): signed catalogs and billing semantics.
 - [REPOSITORY.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/REPOSITORY.md): objects, packs, migration, remote, and MCP.
-- [PLUGINS.md](docs/PLUGINS.md): the entry-point plugin API, its loading rules and allow-list, and `tine experts`.
+- [PLUGINS.md](docs/PLUGINS.md): the entry-point plugin API, its loading rules and allow-list, and `tine agent experts`.
 - [PROJECTS.md](docs/PROJECTS.md): project manifests, mirror-state host statements, the git object check and the `tine serve` project routes.
 - [PROMPTS_AND_MEMORY.md](docs/PROMPTS_AND_MEMORY.md): the signed prompt registry, team memory in MCP `recall`, `tine eval ci` and MCP tasks.
 - [STORAGE.md](docs/STORAGE.md): `tine serve` on S3 Object Lock or Azure immutable blobs, retention modes, legal holds, and FastCDC chunking with lazy fetch.
-- [EVENTS.md](docs/EVENTS.md): `tine watch`, the remote's SSE event stream, and signed webhooks with a 20-line verifier.
+- [EVENTS.md](docs/EVENTS.md): `tine repo op watch`, the remote's SSE event stream, and signed webhooks with a 20-line verifier.
 - [SECURITY_MODEL.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/SECURITY_MODEL.md): trust, redaction, signing, and remote security.
 - [RELEASING.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/RELEASING.md): trusted publication and release verification.
 - [SUPPORT.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/SUPPORT.md): supported runtimes and support levels.

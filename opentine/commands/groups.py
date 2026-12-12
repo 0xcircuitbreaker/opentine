@@ -19,13 +19,15 @@ import argparse
 import os
 import sys
 
-from opentine.commands.registry import DEPRECATED, EXTENDED, GROUPS, NODES, SWITCHES
+from opentine.commands.registry import DEPRECATED, EXTENDED, FLAG_VERBS, GROUPS, NODES, SWITCHES
 
 
 def rewrite(argv: list[str]) -> list[str]:
     """The old-verb argv a group spelling stands for; any other argv is unchanged."""
     if bundle := _bundle_target(argv):
         return ["bundle", "verify", bundle]
+    if moved := _flag_verb(argv):
+        return moved
     if not argv or argv[0] not in GROUPS:
         return argv
     group, words = argv[0], GROUPS[argv[0]][1]
@@ -35,6 +37,18 @@ def rewrite(argv: list[str]) -> list[str]:
             rest = argv[1 + size :]
             return [*_switch((group, *key), rest, words[key]), *_drop((group, *key), rest)]
     return argv
+
+
+def _flag_verb(argv: list[str]) -> list[str] | None:
+    """``tine fork RUN --onto M ...`` is ``tine rebase RUN --onto-model M ...``."""
+    if not argv or argv[0] not in FLAG_VERBS:
+        return None
+    flag, target, old = FLAG_VERBS[argv[0]]
+    head = _head(argv[1:])
+    if not any(a == flag or a.startswith(f"{flag}=") for a in head):
+        return None
+    renamed = [old + a[len(flag) :] if a == flag or a.startswith(f"{flag}=") else a for a in head]
+    return [*target, *renamed, *argv[1 + len(head) :]]
 
 
 def _bundle_target(argv: list[str]) -> str | None:

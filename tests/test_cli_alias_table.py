@@ -33,7 +33,18 @@ TAILS: dict[str, list[str]] = {
     "promote": ["r1"], "hub export": ["--format", "eee"],
     "hub delist-verdict": ["V", "--reason", "r"], "sign": ["r1"], "trust verify-tag": ["t1"],
     "repo worktree": ["list"],
+    # CLI layout batch 3.
+    "repo cherry-pick": ["r1:1", "--onto", "r2"], "repo context": ["e1"], "repo tag": ["r1"],
+    "repo hold": ["list"], "repo object": ["o1"], "repo storage retention": ["show"],
+    "agent why": ["f.py:1"], "agent experts": ["a.py"], "trust custody": ["log"],
+    "trust keyless": ["verify", "r1", "--fulcio-root", "f", "--rekor-key", "k"],
+    "trust scitt": ["verify", "r1", "--key", "k"], "trust provenance": ["verify", "r1"],
+    "share publish": ["hf", "r1", "--dataset", "d"], "share tenant": ["export", "--out", "o"],
+    "trust timestamp": ["data", "r1"], "trust verify-report": ["data", "r1"],
+    "trust witness": ["vkey", "--key", "k", "--name", "n"], "fork --onto": ["m", "r1"],
 }  # fmt: skip
+# Rows whose canonical spelling carries a renamed flag: the old spelling's own tail.
+OLD_TAILS: dict[str, list[str]] = {"rebase": ["--onto-model", "m", "r1"]}
 _NOISE = {"tine_argv", "group_handler"}
 # Same-parser aliases that record which spelling was typed (pinned by the compat table).
 _TYPED = {("remote", "rm"): "remote_action"}
@@ -73,7 +84,8 @@ def _sub(parser: argparse.ArgumentParser) -> argparse._SubParsersAction:
 @pytest.mark.parametrize("row", aliases.table(), ids=lambda r: " ".join(r.old))
 def test_every_alias_reaches_its_canonical_handler(row, plain) -> None:
     tail = TAILS.get(" ".join(row.new), [])
-    (old_h, old_s), (new_h, new_s) = _resolve([*row.old, *tail]), _resolve([*row.new, *tail])
+    old_tail = OLD_TAILS.get(" ".join(row.old), tail)
+    (old_h, old_s), (new_h, new_s) = _resolve([*row.old, *old_tail]), _resolve([*row.new, *tail])
     if key := _TYPED.get(row.old):
         assert (old_s.pop(key), new_s.pop(key)) == (row.old[-1], row.new[-1])
     assert (old_h, old_s) == (new_h, new_s)

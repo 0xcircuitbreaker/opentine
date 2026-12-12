@@ -46,7 +46,7 @@ def _signed(args: argparse.Namespace, oid: str) -> dict[str, Any]:
     from opentine._signing_keys import ed25519_private_from_file, hmac_key_from_file
 
     if not args.reason or not args.reason.strip():
-        raise ValueError("tine purge needs --reason TEXT")
+        raise ValueError("tine repo storage purge needs --reason TEXT")
     if args.key_file:
         key, algorithm = hmac_key_from_file(args.key_file), "hmac-sha256"
     elif args.ed25519_key_file:
@@ -130,7 +130,9 @@ def cmd_purge(args: argparse.Namespace) -> None:
             raise ValueError("--list takes no OID, --reason or signing key")
         return _list(args)
     if not args.oid:
-        raise ValueError("name the blob to purge (tine purge OID --reason TEXT), or pass --list")
+        raise ValueError(
+            "name the blob to purge (tine repo storage purge OID --reason TEXT), or pass --list"
+        )
     return _purge(args)
 
 

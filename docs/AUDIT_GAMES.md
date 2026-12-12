@@ -87,7 +87,7 @@ Malformed input is refused with an error rather than a traceback.
 
 A game has three records. Each is an Ed25519-signed **attestation** on the
 auditor run, with claim convention `opentine.audit-game/1`, and each is held
-under `audit-game:GAME`. `tine hold release` refuses these holds, so a loop
+under `audit-game:GAME`. `tine repo hold release` refuses these holds, so a loop
 cannot delete the record of a reveal.
 
 ```sh

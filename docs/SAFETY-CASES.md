@@ -13,7 +13,7 @@ outstanding.
 ## Records
 
 All four records are attestations (the existing object kind) under claim
-conventions, held under `governance:` rows that `tine hold release` refuses.
+conventions, held under `governance:` rows that `tine repo hold release` refuses.
 Every one counts only when its Ed25519 signature verifies and its `signer` is
 the key that signed it (`used_key_fingerprint`); roles come only from the
 owner-pinned trust bundle, and an `optimizer` key never holds one.

@@ -105,7 +105,7 @@ WHY`. The `monitor` role is guarded: the optimizer key may not hold it
 
 **What is recorded.** Every verdict that is not `allow`, and every enforced
 one, is signed and kept by a hold whose target starts `monitor-verdict:`.
-`tine hold release` refuses it, so a loop cannot delete the record of what
+`tine repo hold release` refuses it, so a loop cannot delete the record of what
 blocked it. An `allow` costs one monitor call and no signature. Gate mode
 refuses to start without a repository and a key.
 
@@ -177,7 +177,7 @@ signed with Ed25519, bound to the key that signed it, and counts only when that
 key holds the `monitor` role (coverage, heartbeats) or a `scorer` or `policy`
 role (operating points) in the owner-pinned trust bundle and is not also an
 `optimizer` key. Chain heads are held under `monitor-ledger:`,
-`monitor-heartbeat:` and `monitor-validation:`, which `tine hold release`
+`monitor-heartbeat:` and `monitor-validation:`, which `tine repo hold release`
 refuses.
 
 ### The asynchronous runner and the coverage ledger

@@ -35,6 +35,11 @@ GROUPS: dict[str, tuple[str, dict[tuple[str, ...], tuple[str, ...]]]] = {
         {
             **{(v,): (v,) for v in ("init", "config", "worktree", "branch", "reset")},
             **{(v,): (v,) for v in ("reflog", "archive", "pack", "migrate", "serve")},
+            # CLI layout batch 3 (0.99.10): demoted git verbs and low-level repo nouns.
+            **{(v,): (v,) for v in ("tag", "cherry-pick", "hold", "object", "context")},
+            **{("op", v): ("op", v) for v in ("log", "verify")},
+            ("op", "watch"): ("watch",),
+            **{("storage", v): (v,) for v in ("purge", "retention")},
             **{("storage", v): (v,) for v in ("du", "gc", "repack", "prune", "compress")},
             ("storage", "fsck"): ("fsck",),
             ("storage", "reindex"): ("reindex",),
@@ -53,20 +58,30 @@ GROUPS: dict[str, tuple[str, dict[tuple[str, ...], tuple[str, ...]]]] = {
             **{(v,): ("share-link", v) for v in ("create", "revoke", "list")},
             # CLI layout batch 1: ``tine share link ACTION`` is the canonical spelling.
             **{("link", v): ("share-link", v) for v in ("create", "revoke", "list")},
+            **{(v,): (v,) for v in ("publish", "tenant")},  # CLI layout batch 3
         },
     ),
     "trust": (
-        "Sign, attest, evaluate and promote what was recorded",
-        {(v,): (v,) for v in ("sign", "keygen", "attest", "evaluate", "promote", "verify-tag")},
+        "Sign, attest, timestamp, witness and verify what was recorded "
+        "(`trust policy` = signature trust policy; `tine policy` = admission policy file)",
+        {
+            **{(v,): (v,) for v in ("sign", "keygen", "attest", "evaluate", "promote")},
+            ("verify-tag",): ("verify-tag",),
+            # CLI layout batch 3 (0.99.10); top-level `custody` stays permanent (gate hook).
+            **{(v,): (v,) for v in ("timestamp", "witness", "scitt", "keyless", "custody")},
+            **{(v,): (v,) for v in ("verify-report", "provenance", "proxy")},
+        },
     ),
     # Extends the existing ``agent`` verb: its own id/show/trust/keys are untouched.
     "agent": (
-        "Agent identities: refs, lineage, signing keys",
-        {(v,): (v,) for v in ("who", "actions", "touched", "blame", "audit")},
+        "Agent identities: refs, lineage, signing keys. `agent keys`/`agent trust` are one "
+        "agent's keys and trust; `tine key`/`tine trust` are repository-wide; `agent audit` "
+        "checks agent actions against a policy (not `audit-kit`)",
+        {(v,): (v,) for v in ("who", "actions", "touched", "blame", "audit", "experts", "why")},
     ),
     # 0.85: one canonical noun each for keys, plugins and pricing.
-    "key": ("Signing keys: encrypt, show, rotate, revoke, delegate, lint",
-            {("lint",): ("keys", "lint")}),
+    "key": ("Signing keys: generate, encrypt, show, rotate, revoke, delegate, lint",
+            {("lint",): ("keys", "lint"), ("generate",): ("keygen",)}),
     "plugins": ("Plugins: list, check, allow, export", {("export",): ("plugin", "export")}),
     "pricing": ("Pricing catalog and post-hoc repricing", {("reprice",): ("price",)}),
     # CLI layout batch 2 (0.99.10): the one hub command also reads the feed hub.
@@ -78,6 +93,12 @@ GROUPS: dict[str, tuple[str, dict[tuple[str, ...], tuple[str, ...]]]] = {
 # Groups that are also a pre-0.16 verb: the words are added to that verb's parser.
 EXTENDED: frozenset[str] = frozenset({"agent", "key", "plugins", "pricing", "hub"})
 
+# A flag that swaps the target verb and renames itself: ``tine fork RUN --onto M`` is
+# ``tine rebase RUN --onto-model M`` (CLI layout batch 3; same parser, same handler).
+FLAG_VERBS: dict[str, tuple[str, tuple[str, ...], str]] = {
+    "fork": ("--onto", ("rebase",), "--onto-model"),
+}
+
 # A flag that swaps the target verb: ``tine repo migrate --to-v3 X`` -> ``migrate-v3 X``.
 SWITCHES: dict[tuple[str, ...], dict[str, tuple[str, ...]]] = {
     ("repo", "migrate"): {"--to-v3": ("migrate-v3",)},
@@ -87,6 +108,7 @@ SWITCHES: dict[tuple[str, ...], dict[str, tuple[str, ...]]] = {
 NODES: dict[tuple[str, ...], str] = {
     ("repo", "storage"): "Disk usage, gc, repack, prune, compress, fsck, reindex",
     ("repo", "integrate"): "Agent-CLI hooks, plugins, harnesses and git links",
+    ("repo", "op"): "Operation log: log, verify, watch",
     # Leaf words whose verb's own summary would not describe them.
     ("hub", "verdicts"): "The index of listed feeds' federated verdicts",
     ("hub", "delist-verdict"): "Delist a federated verdict from this node's index",
@@ -113,6 +135,7 @@ __all__ = [
     "ALIASES",
     "DEPRECATED",
     "EXTENDED",
+    "FLAG_VERBS",
     "GROUPS",
     "NODES",
     "SWITCHES",

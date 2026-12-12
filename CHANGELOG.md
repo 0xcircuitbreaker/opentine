@@ -16,6 +16,22 @@
 - `tine hub verdicts --json` prints `tine-cli-hub-verdicts/1`, which also lists
   under `refused` the listed feeds whose cached verdicts a recheck no longer
   confirms.
+- CLI layout batch 3: `repo`, `share`, `trust`, `key` and `agent` hold the verbs the
+  layout proposal grouped. New canonical spellings: `tine repo tag|cherry-pick|hold|
+  object|context`, `tine repo op log|verify|watch`, `tine repo storage purge|retention`,
+  `tine share publish|tenant`, `tine trust timestamp|witness|scitt|keyless|
+  verify-report|provenance|proxy|custody`, `tine key generate`, and `tine agent
+  experts|why`. Every old spelling keeps working with the same flags, output and exit
+  code.
+- `tine fork RUN --onto MODEL` forks a run onto a different model. It is rewritten to
+  `tine rebase RUN --onto-model MODEL` before parsing, so it takes rebase's flags
+  (`--from-step`, `--prompt`, `--ref`, `--force`) and writes the same run and `--json`.
+- `tine policy` and `tine trust policy` help now say which is which (admission policy
+  file vs signature trust policy). `tine agent --help` says how `agent keys`, `agent
+  trust` and `agent audit` differ from `tine key`, `tine trust` and `tine audit-kit`.
+- Error hints name the new spellings (`tine repo hold release`, `tine trust proxy
+  keygen`, `tine trust timestamp data`, `tine trust verify-report data`, `tine repo
+  storage purge`, `tine repo storage retention`).
 
 ### Compatibility
 
@@ -24,6 +40,15 @@
   `tine-cli-feed-hub/1`, byte for byte. No frozen schema, verify code or exit code
   changed.
 - The low-level `repo-*` verbs are still not deprecated (docs/DEPRECATION.md).
+- New deprecations from batch 3 (since 0.99.10, removed at 1.0): `tine rebase`
+  (use `tine fork --onto`), `tine trust keygen`, `tine op log|verify`, and the old
+  top-level `hold`, `object`, `context`, `watch`, `purge`, `retention`, `publish`,
+  `tenant`, `timestamp`, `witness`, `scitt`, `keyless`, `verify-report`,
+  `provenance`, `proxy`, `attest`, `verify-tag`, `who`, `actions`, `touched`,
+  `audit` and `experts`. Kept without a notice: `tine reset`, `branch`, `config`,
+  `tag` and `cherry-pick`; permanent: `tine keygen`, `tine custody` and `tine why`.
+  No `--json` schema, verify code or exit code changed; `fork --onto --json` prints
+  the rebase object (`"command": "rebase"`).
 
 ## 0.99.9 — Command layout, part 1 (2026-12-12)
 

@@ -59,8 +59,8 @@ tine memory served blob:sha256:...       # the same listing, without quarantinin
 
 A quarantine is an ordinary memory note that `supersedes` the quarantined note,
 carries the tag `quarantine` and says why. It is signed, stored under
-`memory/`, and also kept as a held blob (`tine hold` target
-`memory-quarantine:NOTE:RECORD`), which `tine hold release` refuses. Readers
+`memory/`, and also kept as a held blob (`tine repo hold` target
+`memory-quarantine:NOTE:RECORD`), which `tine repo hold release` refuses. Readers
 take the union of the refs and the held copies, so deleting the quarantine's
 ref serves nothing again; an unreadable holds file serves no notes at all.
 

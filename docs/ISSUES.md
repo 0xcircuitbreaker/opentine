@@ -6,7 +6,7 @@ that claims to fix an issue cites it, so `tine promote` can check that the fix
 was scored on items the issue's evidence did not supply. Every record is an
 existing `attestation` whose claim names its convention: no object kind and no
 `tine verify` code is added. Each record is held under a `dataset-record:` row
-that `tine hold release` refuses, and readers scan the object store, so
+that `tine repo hold release` refuses, and readers scan the object store, so
 dropping a hold row hides nothing.
 
 ## Issue records: `opentine.issue/1`

@@ -242,7 +242,7 @@ Search and re-verify at any point:
 
 ```bash
 tine repo-search "one sentence" --repo .
-tine context event:sha256:... --repo .   # only an event's causal ancestors
+tine repo context event:sha256:... --repo .   # only an event's causal ancestors
 tine repo storage fsck --repo .          # recompute every id, ref, and link
 ```
 

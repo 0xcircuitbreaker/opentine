@@ -37,7 +37,7 @@ the same output and exit code. The old spellings keep working unchanged.
 | `tine bundle` | `tine share bundle` |
 | `tine archive` | `tine share archive` |
 | `tine sign` | `tine trust sign` |
-| `tine keygen` | `tine trust keygen` |
+| `tine keygen` | `tine key generate` |
 | `tine attest` | `tine trust attest` |
 | `tine evaluate` | `tine trust evaluate` |
 | `tine promote` | `tine trust promote` |
@@ -48,6 +48,29 @@ the same output and exit code. The old spellings keep working unchanged.
 | `tine blame` | `tine agent blame` |
 | `tine audit` | `tine agent audit` |
 | `tine migrate-v3` | `tine repo migrate --to-v3` |
+| `tine tag` | `tine repo tag` |
+| `tine cherry-pick` | `tine repo cherry-pick` |
+| `tine hold` | `tine repo hold` |
+| `tine object` | `tine repo object` |
+| `tine context` | `tine repo context` |
+| `tine op log\|verify` | `tine repo op log\|verify` |
+| `tine watch` | `tine repo op watch` |
+| `tine purge` | `tine repo storage purge` |
+| `tine retention` | `tine repo storage retention` |
+| `tine publish` | `tine share publish` |
+| `tine tenant` | `tine share tenant` |
+| `tine timestamp` | `tine trust timestamp` |
+| `tine witness` | `tine trust witness` |
+| `tine scitt` | `tine trust scitt` |
+| `tine keyless` | `tine trust keyless` |
+| `tine verify-report` | `tine trust verify-report` |
+| `tine provenance` | `tine trust provenance` |
+| `tine proxy` | `tine trust proxy` |
+| `tine custody` | `tine trust custody` |
+| `tine trust keygen` | `tine key generate` |
+| `tine experts` | `tine agent experts` |
+| `tine why` | `tine agent why` |
+| `tine rebase RUN --onto-model M` | `tine fork RUN --onto M` |
 | `tine bundle verify FILE` | `tine verify FILE` (FILE is a bundle, no other arguments) |
 
 Since 0.17 `log` and `show` also front the read-only verbs. The folded flag is
@@ -86,11 +109,11 @@ init|assign|reassign|next|submit|reveal` is new in 0.89: rubric label queues, th
 human-label system; agreement over a queue is `tine judge agreement` ([JUDGES.md](JUDGES.md)). `tine GROUP --help` lists a group;
 `tine help --all` lists every command.
 
-`tine hold add|list|release OID|REF` is new in 0.35 (no older spelling): it
+`tine repo hold add|list|release OID|REF` is new in 0.35 (no older spelling): it
 keeps objects and everything they reach from `prune`, `gc --prune=now`,
 `rewind --apply` and remote deletes. Also new in 0.35: `gc --prune=never|now`
 (default `never` until 0.39, which adds `retention` and makes it the default:
-see `tine retention show|check` and REPOSITORY.md), `verify --offline --hermetic` (exit 6 where no OS sandbox
+see `tine repo storage retention show|check` and REPOSITORY.md), `verify --offline --hermetic` (exit 6 where no OS sandbox
 exists, Windows included), `rewind --allow-control-dirs`,
 `replay --trust-recorded-prompt` and `serve reseal --to aes4 --from aes2`.
 
@@ -128,6 +151,15 @@ directory-descriptor writer; control files are refused without
 or unreadable at capture) are left alone; a file stored redacted is refused.
 `--json` reports `restore`, `remove`, `unchanged`, `refused` and `kept`.
 
+CLI layout batch 3 (0.99.10) added the rows from `tine tag` down. The group
+spelling is canonical; the old top-level spelling of a moved verb prints the
+deprecation notice until 1.0, except `tine reset`, `tine branch`, `tine config`,
+`tine tag` and `tine cherry-pick` (kept), and `tine keygen`, `tine custody` and
+`tine why` (permanent: hooks and IDEs call them). `tine fork RUN --onto MODEL` is
+rewritten to the `rebase` parser (`--onto` becomes `--onto-model`), so it takes
+the same flags and prints the same `--json`. `tine policy` is the admission policy
+file; `tine trust policy` is the signature trust policy.
+
 ## Deprecated spellings (0.85)
 
 `tine keys lint`, `tine plugin export` and `tine price RUN` are deprecated
@@ -145,9 +177,9 @@ files (`tine COMMAND --help` lists each one's flags):
 | Commands | Where |
 | --- | --- |
 | `tine tag`, `tine fork`, `tine diff`, `tine resume` | [GETTING_STARTED.md](GETTING_STARTED.md), [README.md](../README.md) |
-| `tine repo-log`, `tine repo-show`, `tine repo-diff`, `tine repo-verify`, `tine repo-fork`, `tine repo-resume`, `tine context`, `tine object` | [REPOSITORY.md](REPOSITORY.md) |
+| `tine repo-log`, `tine repo-show`, `tine repo-diff`, `tine repo-verify`, `tine repo-fork`, `tine repo-resume`, `tine repo context`, `tine repo object` | [REPOSITORY.md](REPOSITORY.md) |
 | `tine pricing` | [PRICING.md](PRICING.md) |
-| `tine bisect`, `tine media`, `tine rebase`, `tine cherry-pick` | [README.md](../README.md) |
+| `tine bisect`, `tine media`, `tine fork --onto`, `tine repo cherry-pick` | [README.md](../README.md) |
 
 ## Errors, `--json` and exit codes (0.36)
 
@@ -317,8 +349,8 @@ layout under `.tine/log/op/` (`checkpoint`, `tile/<L>/<N>`, `tile/entries/<N>`),
 with an Ed25519 [signed-note](https://c2sp.org/signed-note) checkpoint; the
 verifier key is in `.tine/log/op/vkey`.
 
-* `tine op log [-n N] [--json]` lists ops, newest first.
-* `tine op verify [--vkey KEY] [--json]` recomputes every tile, the Merkle root,
+* `tine repo op log [-n N] [--json]` lists ops, newest first.
+* `tine repo op verify [--vkey KEY] [--json]` recomputes every tile, the Merkle root,
   the hash chain and the checkpoint signature from local files only (it never
   touches the network). `--vkey` pins a key obtained out of band.
 * `tine undo [OP] [--force] [--json]` puts back the refs `OP` (id, id prefix or
@@ -330,7 +362,7 @@ verifier key is in `.tine/log/op/vkey`.
 
 ## Watching events (0.45.1)
 
-* `tine watch [REMOTE|REPO] [--tenant T] [--token-file F] [--json]` tails a
+* `tine repo op watch [REMOTE|REPO] [--tenant T] [--token-file F] [--json]` tails a
   remote's event stream (`GET /v1/tenants/<t>/events`, Server-Sent Events) when
   given a URL or a configured remote name, reconnecting with `Last-Event-ID`;
   otherwise it polls the op log of the repository named (default `.`) every
@@ -346,7 +378,7 @@ Event kinds, the SSE endpoint and signed webhooks: [EVENTS.md](EVENTS.md).
 ## Hosted remotes: share links, open, login (0.46)
 
 These verbs take a remote by name (`tine remote add`) or URL, plus `--tenant`,
-`--token-file` and `--allow-insecure` like `tine watch`. The token comes from
+`--token-file` and `--allow-insecure` like `tine repo op watch`. The token comes from
 `--token-file`, the remote's `token_file` or `TINE_REMOTE_TOKEN` and is never
 printed. The server side is `tine serve` (SPEC §8.14).
 
@@ -418,15 +450,15 @@ a Merkle root over the sorted `(run_id, digest)` pairs (leaf
 repository run's digest is its `tine-actions/1` `run_digest`.
 
 ```
-tine timestamp data RUN
-tine timestamp attach RUN TOKEN.tsr
+tine trust timestamp data RUN
+tine trust timestamp attach RUN TOKEN.tsr
 tine verify RUN --offline --tsa-roots FILE.pem
 ```
 
 0.31.0: offline RFC 3161 timestamp checks. `timestamp data` prints the exact
 bytes a token must cover (the run's digest string, no newline); build the query
 and fetch the response yourself, for example
-`tine timestamp data run.tine > bound.txt`,
+`tine trust timestamp data run.tine > bound.txt`,
 `openssl ts -query -data bound.txt -sha256 -cert -out q.tsq`, then POST `q.tsq`
 to your TSA. opentine never contacts a TSA. `timestamp attach` checks the
 response parses and covers the run's current digest, then stores it in
@@ -437,11 +469,11 @@ certificate's validity, chain to a root in `--tsa-roots` or the
 policy OID and hash algorithm (SPEC §8.6).
 
 ```
-tine timestamp data RUN --signature [N]
+tine trust timestamp data RUN --signature [N]
 tine verify RUN --offline --report r.json --sign-key KEY [--timestamp]
-tine verify-report data r.json
-tine verify-report attach r.json TOKEN.tsr
-tine verify-report check r.json [--pubkey P] [--tsa-roots FILE.pem] [--allow-unsigned] [--json]
+tine trust verify-report data r.json
+tine trust verify-report attach r.json TOKEN.tsr
+tine trust verify-report check r.json [--pubkey P] [--tsa-roots FILE.pem] [--allow-unsigned] [--json]
 ```
 
 0.39.0 (X20, X22). `timestamp data --signature` prints `sig:sha256:<hex>` of
@@ -504,15 +536,15 @@ the checkpoint, tiles, hash chain, signatures and tokens offline and exits 4
 on any break (SPEC §8.9).
 
 ```
-tine witness vkey --key KEY --name NAME
-tine witness cosign CHECKPOINT --log-vkey V --key KEY --name NAME
+tine trust witness vkey --key KEY --name NAME
+tine trust witness cosign CHECKPOINT --log-vkey V --key KEY --name NAME
                     [--proof P.json | --tiles DIR] [--state DIR] [--out FILE] [--json]
-tine witness serve --key KEY... --name NAME --log-vkey V... [--listen HOST:PORT] [--state DIR]
+tine trust witness serve --key KEY... --name NAME --log-vkey V... [--listen HOST:PORT] [--state DIR]
                    [--rate-limit N]
-tine witness submit CHECKPOINT --url URL... [--tiles DIR] [--out FILE] [--json]
-tine witness doctor --key KEY... --name NAME --log-vkey V... [--state DIR] [--registry FILE]
+tine trust witness submit CHECKPOINT --url URL... [--tiles DIR] [--out FILE] [--json]
+tine trust witness doctor --key KEY... --name NAME --log-vkey V... [--state DIR] [--registry FILE]
                     [--url URL] [--json]
-tine witness feed SNAPSHOT --key KEY --name NAME [--tier recomputed|attested] [--json]
+tine trust witness feed SNAPSHOT --key KEY --name NAME [--tier recomputed|attested] [--json]
 tine verify TARGET --offline --witnesses N-of-M --witness-vkey V... [--log-vkey V...]
 tine verify TARGET --offline --witnesses REGISTRY.json
 tine bundle create FILE REF... --transparency
@@ -570,7 +602,7 @@ cosignature gathered; it exits 4 when no witness cosigned. Log appends are
 O(log n) and the log format is unchanged (`docs/design/log-2.md`).
 
 ```
-tine scitt verify STATEMENT --key PEM [--receipt R]... [--service-key PEM] --experimental
+tine trust scitt verify STATEMENT --key PEM [--receipt R]... [--service-key PEM] --experimental
 ```
 
 0.44, **experimental**: a COSE_Sign1 SCITT signed statement and its
@@ -616,7 +648,7 @@ a given pikepdf/qpdf version, but only the HTML is gated on byte identity; the
 PDF uses the base-14 Courier font (no system font is read), so it is not yet
 PDF/A-3 conformant.
 
-`tine retention show|check [--repo DIR] [--json]` (0.39) prints the retention
+`tine repo storage retention show|check [--repo DIR] [--json]` (0.39) prints the retention
 policy, or dry-runs what default `gc` would prune.
 
 ## Trust policies
@@ -699,11 +731,11 @@ verified, and one by any other key as failed, exactly like `tine verify --pin`.
 It remembers the highest serial it accepted. The TS command line takes the same
 bundle: `opentine-verify FILE --trust-bundle bundle.note --owner-vkey VKEY`.
 
-## Keyless run signing: `tine sign --keyless`, `tine keyless verify` (0.74)
+## Keyless run signing: `tine sign --keyless`, `tine trust keyless verify` (0.74)
 
 ```
 tine sign RUN --keyless [--rekor URL] [--fulcio-url URL] [--output FILE] [--overwrite] [--json]
-tine keyless verify BUNDLE --fulcio-root PEM --rekor-key PEM [--run RUN] [--trust-bundle FILE] [--json]
+tine trust keyless verify BUNDLE --fulcio-root PEM --rekor-key PEM [--run RUN] [--trust-bundle FILE] [--json]
 ```
 
 `sign --keyless` is for CI jobs and runners. It reads the OIDC token from
@@ -881,11 +913,11 @@ outside key `verify` proves integrity only (its `anchor` check is `skip`);
 fails `anchor` when the kit carries another. `verify` refuses links and special
 files in a kit directory, and unsafe, linked, duplicate or oversized zip entries.
 
-## Leaving a hosted service: `tine tenant` (0.50)
+## Leaving a hosted service: `tine share tenant` (0.50)
 
 ```
-tine tenant export [--remote REMOTE] [--tenant T] [--token-file F] --out DIR [--json]
-tine tenant import DIR [--repo PATH | --remote REMOTE [--tenant T] [--token-file F]] [--json]
+tine share tenant export [--remote REMOTE] [--tenant T] [--token-file F] --out DIR [--json]
+tine share tenant import DIR [--repo PATH | --remote REMOTE [--tenant T] [--token-file F]] [--json]
 ```
 
 `export` refuses a non-empty DIR, then writes everything a `tine serve` tenant holds that leaves in a format
@@ -913,7 +945,7 @@ tine alert add NAME --on verify.failed|policy.denied|cost.threshold|witness.disa
 tine alert list | remove NAME
 tine alert test [NAME] [--event FILE] [--always] [--dry-run]
 tine alert scan [--dry-run]
-tine watch [REPO|REMOTE] --alerts
+tine repo op watch [REPO|REMOTE] --alerts
 ```
 
 0.94: `--on` also takes the loop triggers `score.regression`, `taint.recorded`,
@@ -949,9 +981,9 @@ reserved address unless `--allow-private`. Both sinks resolve the host once,
 check every address and connect to the checked one, so a rebinding DNS answer
 cannot redirect the request (0.52). Stored rules are re-checked when
 read, so a hand-edited `rules.json` cannot bypass these checks. `test` evaluates the newest op-log entry
-(or `--event FILE`: an event or a `tine watch --json` line) and delivers what
+(or `--event FILE`: an event or a `tine repo op watch --json` line) and delivers what
 trips; `--always` also sends a `test: true` alert for each other rule. `--json`
-writes `tine-cli-alert-1`; `test` exits 1 when a delivery failed. `tine watch
+writes `tine-cli-alert-1`; `test` exits 1 when a delivery failed. `tine repo op watch
 --alerts` evaluates the rules on every event it reports.
 
 ## Jules and A2A import (0.49)
@@ -1201,7 +1233,7 @@ local pack and DSSE readers; see the 72-hour fuzz run in [RELEASING.md](RELEASIN
 
 | Command | What it does |
 | --- | --- |
-| `tine proxy keygen [--force] [--json]` | Creates the proxy witness key (Ed25519) under `$XDG_CONFIG_HOME/opentine/proxy-keys/`, apart from every agent key; `tine record` and `tine mcp-proxy` sign their finished runs with it (`tine-sig/3`) |
+| `tine trust proxy keygen [--force] [--json]` | Creates the proxy witness key (Ed25519) under `$XDG_CONFIG_HOME/opentine/proxy-keys/`, apart from every agent key; `tine record` and `tine mcp-proxy` sign their finished runs with it (`tine-sig/3`) |
 | `tine verify RUN --min-assurance T0..T3` | Exits 4 (`verification_failed`) when the *verified* tier is below the floor |
 | `tine verify RUN --proxy-pubkey FILE` | Also trusts this proxy public key as a T2 witness (repeatable) |
 | `tine verify RUN --min-assurance T3 --tsa-roots FILE.pem` | Lets an attached RFC 3161 token count toward T3 (outside `--offline`, `--tsa-roots` needs a floor) |
@@ -1224,8 +1256,8 @@ verify --json`, `tine verify --offline` (and so the MCP `verify_run` tool) and
 | `tine keygen --out PATH` / `--agent NAME` | Writes the private key as encrypted PKCS#8 (PEM, PBES2/AES-256); `--unencrypted` writes the deprecated plaintext-hex form |
 | `tine key encrypt PATH [--json]` | Rewrites a plaintext-hex private key as encrypted PKCS#8 in place; an encrypted key is left alone (`"changed": false`) |
 | `tine key show SIGNER [--json]` | Opens a signer and prints its `signer`, `algorithm`, `key_id` (`sha256:<hex>`) and `public_key` |
-| `tine proxy keygen --signer URI [--force]` | Makes the key an agent, HSM or KMS holds the proxy witness key; only the URI and the public half are stored |
-| `tine proxy migrate --to URI [--json]` | Moves the proxy key into a signer; the old pair goes to `proxy-keys/retired/` and stays trusted for runs it signed |
+| `tine trust proxy keygen --signer URI [--force]` | Makes the key an agent, HSM or KMS holds the proxy witness key; only the URI and the public half are stored |
+| `tine trust proxy migrate --to URI [--json]` | Moves the proxy key into a signer; the old pair goes to `proxy-keys/retired/` and stays trusted for runs it signed |
 
 The passphrase for an encrypted key comes from `OPENTINE_KEY_PASSPHRASE`, the
 OS keyring (`OPENTINE_KEY_KEYRING=1` with `pip install 'opentine[keyring]'`),
@@ -1385,7 +1417,7 @@ bundle push` and the git pre-push run sync are gated the same way over every
 object the bundle carries. An object the redactor would still change, or one
 that cannot be decoded, is a finding, and the push is refused (exit 1) naming
 the object ids -- never the matched bytes. `--allow-unredacted REASON` pushes
-anyway; before anything is sent it writes an op-log entry (`tine op log`,
+anyway; before anything is sent it writes an op-log entry (`tine repo op log`,
 command `push`, no ref moves) whose `note` is `allow-unredacted: REASON (N
 object(s))`, with REASON itself redacted, and a failed write refuses the push.
 `tine undo` with no selector skips such note-only entries. `--dry-run` is not
@@ -1435,21 +1467,21 @@ it if any credential shape survives.
 ## Purge, tombstones and redacted public copies (0.46)
 
 ```
-tine purge OID --reason TEXT (--key-file K | --ed25519-key-file K) [--key-id ID]
+tine repo storage purge OID --reason TEXT (--key-file K | --ed25519-key-file K) [--key-id ID]
            [--actor NAME] [--json] [--repo R]
-tine purge --list [--key-file K | --pubkey K.pub] [--json] [--repo R]
+tine repo storage purge --list [--key-file K | --pubkey K.pub] [--json] [--repo R]
 tine bundle create FILE REF --redacted-public (--key-file K | --ed25519-key-file K)
                   [--key-id ID] [--pack-format TINEPACK3|TINEPACK5] [--repo R]
 tine bundle verify FILE [--key-file K | --pubkey K.pub]
 ```
 
-`tine purge OID --reason TEXT` removes one blob's bytes and keeps its oid, so
+`tine repo storage purge OID --reason TEXT` removes one blob's bytes and keeps its oid, so
 every event and run that links it still hashes the same. It writes a signed
 `opentine.tombstone` (SPEC 4.14): `{kind, tombstone_version: 1, oid, reason,
 actor, purged_at}` plus a `tine-sig/3` block over `opentine.tombstone.v1:` +
 JCS of `{body, header}`. The reason is redacted before it is signed; the actor
 is `--actor`, else `--key-id`, else `local`. A purge needs a signing key and is
-refused for a blob reachable from a hold (`tine hold`). The bytes leave through
+refused for a blob reachable from a hold (`tine repo hold`). The bytes leave through
 the prune quarantine under the gc lock: a loose file is moved out, a packed
 copy is dropped by rewriting its pack, every kept transfer pack carrying it is
 deleted, and the derived search index is deleted (rebuild it with `tine
@@ -1460,7 +1492,7 @@ repo-search --rebuild-index`). The oid joins the shallow boundary list, so
 A `--redacted-public` bundle is TINEPACK3 or TINEPACK5 only: its signed
 record names the pack's bytes, and `--pack-format TINEPACK6` is refused.
 
-`tine purge --list` prints every tombstone with `content: unavailable` (or
+`tine repo storage purge --list` prints every tombstone with `content: unavailable` (or
 `present`, for one imported beside a copy still held) and its trust:
 `verified` under `--key-file`/`--pubkey`, `verified-tofu` for an Ed25519
 record with neither, `unchecked` for an HMAC record without its key, or
@@ -1593,14 +1625,14 @@ record and the request plan without a token or the network. The command exits
 0 whatever the conclusion (the CI gate decides the job); `--json` follows
 `tine-cli-forge-1`. Token scopes and CI recipes: [FORGES.md](FORGES.md).
 
-## Publishing run bundles: `tine publish zenodo`, `tine publish hf` (0.49)
+## Publishing run bundles: `tine share publish zenodo`, `tine share publish hf` (0.49)
 
 ```
-tine publish zenodo REF... --creator NAME [--creator NAME]... [--attach FILE]...
+tine share publish zenodo REF... --creator NAME [--creator NAME]... [--attach FILE]...
                     [--title T] [--description D] [--access-right open|closed]
                     [--license ID] [--publish] [--sandbox] [--allow-unredacted REASON]
                     [--api-url URL] [--token-env NAME] [--repo R] [--dry-run] [--json]
-tine publish hf REF --dataset OWNER/NAME (--key-file K | --ed25519-key-file K)
+tine share publish hf REF --dataset OWNER/NAME (--key-file K | --ed25519-key-file K)
                 [--key-id ID] [--revision BRANCH] [--create [--private]]
                 [--api-url URL] [--token-env NAME] [--repo R] [--dry-run] [--json]
 ```
@@ -1868,13 +1900,13 @@ tine-verify.pyz FILE.json [--pubkey K]` checks a prompt version, a history
 (`{"versions": [...]}`) or a note offline; the `71-prompt.json` and
 `69-memory.json` conformance families pin Python, the TS verifier and the pyz.
 See [PROMPTS_AND_MEMORY.md](PROMPTS_AND_MEMORY.md).
-## Plugins and experts: `tine plugins`, `tine experts` (0.47)
+## Plugins and experts: `tine plugins`, `tine agent experts` (0.47)
 
 ```
 tine plugins list [--kind importer|signer|scorer|snapshot|optimizer] [--json]
 tine plugins allow scorer|signer|importer|snapshot NAME [--json]
 tine plugins check scorer|signer|importer|snapshot NAME [--json]
-tine experts PATH [--rev REV] [--pubkey KEY] [--limit N] [--json]
+tine agent experts PATH [--rev REV] [--pubkey KEY] [--limit N] [--json]
 ```
 
 `plugins list` shows every installed entry point in the `opentine.importers`,
@@ -2125,7 +2157,7 @@ that record, never a clock, so every member of a fleet is refused at once
 whatever its clock says; the generation holding a lease cannot extend it, so it
 ends within one lease period, and may still `done` its task. The first stop
 stands; a stopped loop restarts under a new loop id. The stop is also kept by
-a hold (`loop-stop:LOOP`) that `tine hold release` refuses, so deleting or
+a hold (`loop-stop:LOOP`) that `tine repo hold release` refuses, so deleting or
 rewriting `coord/loops/LOOP` does not un-stop the loop. A task whose id starts
 with `LOOP.` is fenced with or without `--loop`. `--json` prints
 `tine-cli-loop/1`. Local repositories only: `--loop` is refused with `--remote`.
@@ -2430,8 +2462,8 @@ docs/INTERPRETABILITY.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine provenance embed ARTIFACT --run RUN --key KEY [--subject artifact\|model-card\|dataset] [--dataset-version ATTESTATION] [--no-pointer] [--c2pa-cert PEM --c2pa-key PEM [--c2pa-alg ALG]] [--sidecar PATH]` | Writes a pointer to the run in the format's metadata slot (PNG text chunk, JPEG comment, PDF `/Info` update), optionally a C2PA manifest (the `c2pa` extra), and a signed `opentine.artifact-provenance/1` sidecar that is also held as an attestation on the held run |
-| `tine provenance verify ARTIFACT [--sidecar PATH]` | Checks the sidecar's signature (signer bound to the key) and pinned `runner` role, the canonical artifact digest, the pointer, the C2PA manifest and the run; exits 1 on `artifact.digest-mismatch`, `artifact.pointer-stripped`, `artifact.pointer-repointed` and the other codes in docs/PROVENANCE.md |
+| `tine trust provenance embed ARTIFACT --run RUN --key KEY [--subject artifact\|model-card\|dataset] [--dataset-version ATTESTATION] [--no-pointer] [--c2pa-cert PEM --c2pa-key PEM [--c2pa-alg ALG]] [--sidecar PATH]` | Writes a pointer to the run in the format's metadata slot (PNG text chunk, JPEG comment, PDF `/Info` update), optionally a C2PA manifest (the `c2pa` extra), and a signed `opentine.artifact-provenance/1` sidecar that is also held as an attestation on the held run |
+| `tine trust provenance verify ARTIFACT [--sidecar PATH]` | Checks the sidecar's signature (signer bound to the key) and pinned `runner` role, the canonical artifact digest, the pointer, the C2PA manifest and the run; exits 1 on `artifact.digest-mismatch`, `artifact.pointer-stripped`, `artifact.pointer-repointed` and the other codes in docs/PROVENANCE.md |
 
 Both take `--repo PATH`; `--json` prints `tine-cli-provenance/1`. See
 docs/PROVENANCE.md.
@@ -2614,7 +2646,7 @@ docs/DATA-LINEAGE.md.
 | --- | --- |
 | `tine dataset contrib-redact RUN --deny-list FILE --licence SPDX [--relicensing-grant] --key KEY --out BUNDLE [--allow SPDX]... [--pack-format F] [--at TIME] --repo PATH` | Writes a signed `--redacted-public` bundle of one run with the local deny-list applied (case, Unicode and split forms) and a signed `opentine-dataset/licence/1` annotation; unbundles the copy and scans it, and keeps the bundle only on zero deny-list hits (exit 1 otherwise). The deny-list is never written anywhere |
 | `tine dataset check BUNDLE [--allow SPDX]... [--pubkey PATH] [--tombstones FILE]` | Refuses (exit 1) a bundle without a verified licence annotation by the key that signed its redacted-copy record, with an SPDX id outside the allow-list, a dirty file-level licence scan, or a tombstoned run |
-| `tine dataset withdraw RUN --key KEY --reason consent-withdrawn\|privacy\|licence\|quality\|other [--tombstones FILE] [--at TIME] --repo PATH` | Signs and holds an `opentine-dataset/withdraw/1` claim (`tine hold release` refuses it); with `--tombstones` adds the run's tombstone (digest, date, reason) to that manifest |
+| `tine dataset withdraw RUN --key KEY --reason consent-withdrawn\|privacy\|licence\|quality\|other [--tombstones FILE] [--at TIME] --repo PATH` | Signs and holds an `opentine-dataset/withdraw/1` claim (`tine repo hold release` refuses it); with `--tombstones` adds the run's tombstone (digest, date, reason) to that manifest |
 
 `tine dataset add --tombstones FILE` refuses a tombstoned run, and with
 `--repo` a run that has a verified withdrawal. These verbs print
@@ -2824,7 +2856,7 @@ agent session itself:
 ```
 tine init --auto work
 # ... use the agent; its hooks record the session under heads/capture/<agent>/...
-tine attest heads/capture/<agent>/<id> --signer local --claim '{"reviewed": true}' \
+tine trust attest heads/capture/<agent>/<id> --signer local --claim '{"reviewed": true}' \
   --ed25519-key-file ~/.config/opentine/agent-keys/local.key --repo work
 ```
 
@@ -2876,7 +2908,7 @@ tine hub export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] [--
 ```
 
 A feed is an append-only list of existing signed attestations on the existing
-transparency log; `tine witness feed` cosigns its checkpoint (tier
+transparency log; `tine trust witness feed` cosigns its checkpoint (tier
 `recomputed` re-verifies every entry, `attested` checks the log only) and
 `subscribe` refuses a fork, rollback or truncation and counts each verdict and
 witness under the subscriber's own trust bundle. Exit 4 on a refused source or

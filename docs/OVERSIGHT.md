@@ -215,8 +215,8 @@ stale and `promote` says so with `promote.oversight-stale`.
 
 ### Holds
 
-Every decision is kept by a `tine hold` row whose target starts
-`oversight-decision:`. `tine hold release` refuses it, so `gc` and `prune`
+Every decision is kept by a `tine repo hold` row whose target starts
+`oversight-decision:`. `tine repo hold release` refuses it, so `gc` and `prune`
 never delete an approval, a rejection or a request a loop would want gone.
 
 Every decision on an item counts, ordered by `decided_at`, not only those on
@@ -299,7 +299,7 @@ reads it to gate.
   without a hold row; they never change a verdict, but the two listings can
   then differ (`--from-objects` and the gate see them).
 * A loop with direct filesystem access can delete a decision object outright;
-  holds stop `tine hold release` and gc, not that.
+  holds stop `tine repo hold release` and gc, not that.
 * Approver-fatigue metrics are advisory and never gate.
 * The `--from-objects` rebuild and the promote gate scan the repository's
   annotation objects.

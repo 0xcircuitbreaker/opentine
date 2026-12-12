@@ -42,7 +42,7 @@ def cmd_proxy(args: argparse.Namespace) -> None:
 
     verb = getattr(args, "proxy_command", None)
     if verb not in ("keygen", "migrate"):
-        fail("name a proxy command: tine proxy keygen | tine proxy migrate --to URI", 2)
+        fail("name a proxy command: tine trust proxy keygen | tine trust proxy migrate --to URI", 2)
     prefix = f"proxy {verb}: "
     try:
         if verb == "migrate":

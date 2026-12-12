@@ -173,9 +173,9 @@ can only refuse, so a stray one fails closed. An unsigned or retargeted file
 is ignored.
 
 A file can be deleted, so (0.59) the same signed attestation is also stored
-as an object and held: a `tine hold` row `{"oid": <attestation>, "target":
+as an object and held: a `tine repo hold` row `{"oid": <attestation>, "target":
 "integrity-taint:<run>"}`, the way 0.57 keeps loop stops. The hold keeps the
-attestation from every delete and prune, `tine hold release` refuses it (a
+attestation from every delete and prune, `tine repo hold release` refuses it (a
 taint is never released), and promote and lineage read held taints as well as
 filed ones, so deleting or rewriting the file does not un-taint. An unreadable
 holds file counts as a taint (`holds-unreadable`, fail closed). `--json`
@@ -318,7 +318,7 @@ lookalike letters is still found (`tests/test_canary_review.py`).
 (`dataset.canary-none-scored`), and `--margin-bits` must leave every judged
 canary a positive floor.
 
-Since 0.60 each registration is also held (`tine hold` target
+Since 0.60 each registration is also held (`tine repo hold` target
 `holdout-canary:HEX`, never released), and readers take the union of the file
 and its held copies: deleting a registration does not stop it counting, and
 overwriting one is refused as `canary.tampered`. The held copies are skipped

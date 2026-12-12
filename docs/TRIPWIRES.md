@@ -27,7 +27,7 @@ kind) under the claim convention `opentine.tripwire-registry/1`:
 
 Every version lists the whole registry, and `previous` names the version
 before it, so the versions form a chain. A version is held under
-`tripwire:registry:SERIAL`, which `tine hold release` refuses.
+`tripwire:registry:SERIAL`, which `tine repo hold release` refuses.
 
 A version counts only when its Ed25519 signer is the key that signed it and
 that key is a `policy` key of the owner-pinned trust bundle that is not also an

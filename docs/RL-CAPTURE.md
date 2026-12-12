@@ -61,7 +61,7 @@ tine ingest segments rl-train                                   # exit 1 on a fa
   segment records that entry's index in `log.index`.
 * **Holds.** The newest segment is held as `ingest-segment:STREAM`.
   Segments chain through `previous`, so the held head keeps every segment
-  reachable. `tine hold release` refuses the hold.
+  reachable. `tine repo hold release` refuses the hold.
 
 ## Audits: `opentine.ingest-audit/1`
 

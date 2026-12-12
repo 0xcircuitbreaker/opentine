@@ -4,7 +4,7 @@ OpenTine records what sandbox a run was given, what the run tried to do
 outside it, and (with `tine budget`, docs/BUDGETS.md) what it spent. Every
 containment record is an **attestation** (an existing object kind) with a
 claim convention; nothing here adds an object kind or a `tine verify` code.
-Every record is kept by a `tine hold` row that `tine hold release` refuses,
+Every record is kept by a `tine repo hold` row that `tine repo hold release` refuses,
 so a loop cannot delete a policy or a finding.
 
 | Record | Claim convention | Hold target | Signed by |

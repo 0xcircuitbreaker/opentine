@@ -128,7 +128,9 @@ def cmd_record(args: argparse.Namespace) -> None:
                       f"`tine budget ledger {budget['subject']}`[/]")  # fmt: skip
     output = _save_run_receipt(run, args.save, force=True)
     if not witness_save(run, output):
-        console.print("[yellow]Unwitnessed (assurance T0): run `tine proxy keygen` to sign.[/]")
+        console.print(
+            "[yellow]Unwitnessed (assurance T0): run `tine trust proxy keygen` to sign.[/]"
+        )
     exit_if_halted(halted)
     raise SystemExit(code)
 

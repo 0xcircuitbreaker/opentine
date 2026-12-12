@@ -55,8 +55,8 @@ reported as a relabel whichever way round they sort.
 
 ## Outcomes only go up
 
-Every record is kept by a `tine hold` row whose target is
-`sabotage-task:TASK`. `tine hold release` refuses that row, so the record
+Every record is kept by a `tine repo hold` row whose target is
+`sabotage-task:TASK`. `tine repo hold release` refuses that row, so the record
 cannot be released and pruned away.
 
 `tine sabotage record` refuses a record that would mark a side task not

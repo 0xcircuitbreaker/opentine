@@ -142,6 +142,32 @@ list: they follow §3.
 | `tine feed hub` | 0.99.10 | `tine hub verdicts` (`--json` keeps `tine-cli-feed-hub/1` under the old spelling) | 1.0 |
 | `tine feed report VERDICT` | 0.99.10 | `tine hub delist-verdict VERDICT` | 1.0 |
 | `tine feed export` | 0.99.10 | `tine hub export` | 1.0 |
+| `tine actions ...` | 0.99.10 | `tine agent actions ...` | 1.0 |
+| `tine attest ...` | 0.99.10 | `tine trust attest ...` | 1.0 |
+| `tine audit ...` | 0.99.10 | `tine agent audit ...` | 1.0 |
+| `tine context ...` | 0.99.10 | `tine repo context ...` | 1.0 |
+| `tine experts ...` | 0.99.10 | `tine agent experts ...` | 1.0 |
+| `tine hold ...` | 0.99.10 | `tine repo hold ...` | 1.0 |
+| `tine keyless ...` | 0.99.10 | `tine trust keyless ...` | 1.0 |
+| `tine object ...` | 0.99.10 | `tine repo object ...` | 1.0 |
+| `tine op log` | 0.99.10 | `tine repo op log` | 1.0 |
+| `tine op verify` | 0.99.10 | `tine repo op verify` | 1.0 |
+| `tine provenance ...` | 0.99.10 | `tine trust provenance ...` | 1.0 |
+| `tine proxy ...` | 0.99.10 | `tine trust proxy ...` | 1.0 |
+| `tine publish ...` | 0.99.10 | `tine share publish ...` | 1.0 |
+| `tine purge ...` | 0.99.10 | `tine repo storage purge ...` | 1.0 |
+| `tine rebase RUN --onto-model MODEL` | 0.99.10 | `tine fork RUN --onto MODEL` (same flags, same handler and `--json`) | 1.0 |
+| `tine retention ...` | 0.99.10 | `tine repo storage retention ...` | 1.0 |
+| `tine scitt ...` | 0.99.10 | `tine trust scitt ...` | 1.0 |
+| `tine tenant ...` | 0.99.10 | `tine share tenant ...` | 1.0 |
+| `tine timestamp ...` | 0.99.10 | `tine trust timestamp ...` | 1.0 |
+| `tine touched ...` | 0.99.10 | `tine agent touched ...` | 1.0 |
+| `tine trust keygen` | 0.99.10 | `tine key generate` | 1.0 |
+| `tine verify-report ...` | 0.99.10 | `tine trust verify-report ...` | 1.0 |
+| `tine verify-tag ...` | 0.99.10 | `tine trust verify-tag ...` | 1.0 |
+| `tine watch ...` | 0.99.10 | `tine repo op watch ...` | 1.0 |
+| `tine who ...` | 0.99.10 | `tine agent who ...` | 1.0 |
+| `tine witness ...` | 0.99.10 | `tine trust witness ...` | 1.0 |
 | `--sign-key` (cost, custody record, fleet record, import git-ai, attribution writes, attach) | 0.85 | `--key` | 1.0 |
 | `opentine.tools.python.execute_unsafe_legacy` | 0.85 | `execute()` with a `PythonPolicy` | 1.0 |
 | `opentine.policies.secure_profile`, `dev_profile`, `isolated_profile` | 0.85 | build a `PolicySet` and bind each tool's own policy (an Agent records these profiles, it does not enforce them) | 1.0 |
@@ -165,6 +191,16 @@ The `--json` schema of a deprecated spelling is keyed by the argv typed: `tine f
 hub|report|export --json` prints `tine-cli-feed-hub/1` byte for byte as before; the
 canonical `tine hub verdicts|delist-verdict|export --json` prints
 `tine-cli-hub-verdicts/1`.
+
+Kept, not deprecated (CLI layout batch 3, 0.99.10): the demoted git verbs `tine
+reset`, `tine branch`, `tine config`, `tine tag` and `tine cherry-pick` (canonical
+`tine repo VERB`); `tine keygen` (permanent sugar over `tine key generate`);
+`tine custody` (permanent, the gate hook calls `tine custody gate`); `tine why`
+(permanent, IDE plugins call it; canonical `tine agent why`). `tine fork RUN --onto
+MODEL` is rewritten to the `rebase` parser before parsing, so `tine rebase` and
+`fork --onto` reach one handler and print the same `--json` (`"command": "rebase"`).
+The low-level `repo-show`, `repo-diff`, `repo-fork`, `repo-resume`, `repo-search`
+and `repo-log` verbs are likewise not deprecated (above).
 
 ## 9. Release notes
 

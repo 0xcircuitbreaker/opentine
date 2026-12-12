@@ -124,7 +124,7 @@ signs an attestation on the run with the claim
 
 The reason is a category, one of `consent-withdrawn`, `privacy`, `licence`,
 `quality`, `other`; there is no free text. The record is kept by a `tine
-hold` row whose target starts `dataset-withdraw:`, and `tine hold release`
+hold` row whose target starts `dataset-withdraw:`, and `tine repo hold release`
 refuses it, so an automated loop cannot delete a withdrawal. A withdrawal is
 `verified` only when its Ed25519 signature holds, the payload `signer` and
 the claim's `contributor` are the key that signed, and that key may withdraw

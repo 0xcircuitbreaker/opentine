@@ -100,7 +100,7 @@ Otherwise it lands the merge as ordinary ref updates plus one signed record:
    "conflicts": [], "target": "heads/main"}
   ```
 
-  It is stored and held under `history-merge:<merged digest>`; `tine hold
+  It is stored and held under `history-merge:<merged digest>`; `tine repo hold
   release` refuses that row, so a loop cannot delete the record.
 
 Every file is checked before anything is written. No object kind, wire

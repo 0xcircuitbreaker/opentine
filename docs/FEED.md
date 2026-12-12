@@ -10,7 +10,7 @@ witnesses cosign with the existing `cosignature/v1` lines.
 ```
 tine feed publish ATTESTATION... [--list | --private] [--repo PATH] [--json]
 tine feed show [--out FILE] [--repo PATH]
-tine witness feed SNAPSHOT --key KEY --name NAME [--tier recomputed|attested]
+tine trust witness feed SNAPSHOT --key KEY --name NAME [--tier recomputed|attested]
                   [--log-vkey V] [--state DIR] [--repo PATH] [--out FILE] [--json]
 tine feed cosign CHECKPOINT... [--repo PATH] [--json]
 tine feed push URL [--token-env ENV] [--repo PATH] [--json]
@@ -39,7 +39,7 @@ cosigned checkpoints, only when their body is the current checkpoint.
 
 ## Witnessing
 
-`tine witness feed` runs the existing checkpoint witness on a snapshot: it
+`tine trust witness feed` runs the existing checkpoint witness on a snapshot: it
 refuses a rollback or a fork against the last checkpoint it cosigned for the
 feed (exit 4). The `attested` tier checks the log only. The `recomputed` tier
 (the default) also checks that every entry's bytes hash to its id and that

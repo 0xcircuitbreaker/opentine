@@ -95,8 +95,8 @@ with `holdout.budget-exceeded` when the next unseal would go past either
 budget. `--exceed-budget` performs the unseal anyway and records
 `"over_budget": true`; from then on the holdout is exposed.
 
-Every access record is also stored as a `blob` object and held (a `tine hold`
-row whose target starts with `holdout-access:ROOT:`), and `tine hold release`
+Every access record is also stored as a `blob` object and held (a `tine repo hold`
+row whose target starts with `holdout-access:ROOT:`), and `tine repo hold release`
 refuses those rows, as it does for 0.57 loop stops and 0.59 taints. Exposure is
 computed from the union of the folder's records and the held copies, so
 deleting `access/` (or one record) lowers nothing. An unreadable holds file
@@ -171,7 +171,7 @@ the eval scored: the folder named with `--holdout`, and every folder under
 (so leaving out `--holdout` does not skip the count when all items were
 unsealed). The record is signed with the eval key, stored as
 `DIR/queries/HEX.json` and kept as a held blob (target
-`holdout-query:ROOT:HEX`) that `tine hold release` refuses:
+`holdout-query:ROOT:HEX`) that `tine repo hold release` refuses:
 
 ```json
 {"schema": "opentine.holdout.query/1", "holdout": "h1", "root": "<hex>",
