@@ -37,7 +37,7 @@ def rewrite(argv: list[str]) -> list[str]:
     if moved := _flag_verb(argv):
         return moved
     if len(argv) > 1 and argv[0] == "export" and (old := EXPORT_WORDS.get((argv[1],))):
-        if not os.path.exists(argv[1]):  # `tine export html` on a run file named html
+        if not _names_a_run(argv[1]):  # `tine export html` on a run named html
             return [*old, *argv[2:]]
     if not argv or argv[0] not in GROUPS:
         return argv
@@ -95,6 +95,13 @@ def _bundle_target(argv: list[str]) -> str | None:
             return argv[1] if handle.read(len(MAGIC)) == MAGIC else None
     except OSError:
         return None
+
+
+def _names_a_run(word: str) -> bool:
+    """Whether the old ``tine export WORD`` found a run (file, or id under .tine_runs)."""
+    from opentine.commands.common import _find_run
+
+    return os.path.exists(word) or _find_run(word) is not None
 
 
 def _head(rest: list[str]) -> list[str]:

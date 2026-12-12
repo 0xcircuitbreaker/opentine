@@ -212,3 +212,11 @@ def test_export_words_reach_the_old_verbs_unless_a_file_is_so_named(plain, capsy
     assert capsys.readouterr().err == ""
     (plain / "html").write_text("{}", "utf-8")
     assert cli.parse(["export", "html"])[1].command == "export"
+
+
+def test_export_words_keep_a_run_stored_under_that_id(plain):
+    """`tine export html` exported `.tine_runs/html.tine` before batch 4; it still does."""
+    (plain / ".tine_runs").mkdir(exist_ok=True)
+    (plain / ".tine_runs" / "html.tine").write_text("{}", "utf-8")
+    assert cli.parse(["export", "html"])[1].command == "export"
+    assert cli.parse(["export", "bom", "n", "--format", "spdx"])[1].command == "bom"
