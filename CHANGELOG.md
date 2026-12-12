@@ -45,6 +45,17 @@
   `tine dataset` and `tine evidence report` stay where they are. Docs and help text
   name the new spellings.
 
+- CLI layout batch 5: `tine --help` lists the porcelain first (`init`, `run`,
+  `record`, `import`, `log`, `show`, `diff`, `search`, `query`, `fork`, `resume`,
+  `replay`, `rewind`, `merge`, `undo`, `push`, `pull`, `fetch`, `clone`, `remote`,
+  `verify`, `sign`, `keygen`, `blame`, `cost`, `eval`, `project`, `lineage`,
+  `enable`, `disable`, `doctor`, `open`, `help`), then a Groups section (`repo`,
+  `share`, `trust`, `key`, `agent`, `study`, `safety`, `export`, `hub`, `feed`,
+  `plugins`, `pricing`, `git`) and the other top-level commands. The low-level
+  `repo-show|diff|fork|resume|search|log|verify` verbs are hidden `tine repo` members
+  (`tine repo show` and so on), listed only by `tine help --all` under "Plumbing".
+  README and docs/CLI.md describe the new layout.
+
 ### Compatibility
 
 - New deprecations (removed at 1.0): `tine feed hub`, `tine feed report` and
@@ -69,6 +80,11 @@
   Permanent: `tine incident` and `tine bom export` (frozen argv). Frozen codes are
   tied to argv: both spellings reach one handler, so no `--json` schema, verify code,
   command code or exit code changed.
+- Batch 5 adds no deprecation: `tine repo-show`, `repo-diff`, `repo-fork`,
+  `repo-resume`, `repo-search`, `repo-log` and `repo-verify` keep working without a
+  notice beside their new `tine repo VERB` spellings, with their own `--json`
+  schemas. `tine help --json` lists the new rows (since 0.99.10); the `advanced`
+  field now marks commands outside the porcelain and groups `tine --help` lists.
 
 ## 0.99.9 — Command layout, part 1 (2026-12-12)
 

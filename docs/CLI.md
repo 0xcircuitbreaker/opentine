@@ -99,6 +99,13 @@ the same output and exit code. The old spellings keep working unchanged.
 | `tine evidence export` | `tine export evidence` |
 | `tine view RUN` | `tine export html RUN` |
 | `tine bundle verify FILE` | `tine verify FILE` (FILE is a bundle, no other arguments) |
+| `tine repo-show` | `tine repo show` (hidden plumbing) |
+| `tine repo-diff` | `tine repo diff` (hidden plumbing) |
+| `tine repo-fork` | `tine repo fork` (hidden plumbing) |
+| `tine repo-resume` | `tine repo resume` (hidden plumbing) |
+| `tine repo-search` | `tine repo search` (hidden plumbing) |
+| `tine repo-log` | `tine repo log` (hidden plumbing) |
+| `tine repo-verify` | `tine repo verify` (hidden plumbing) |
 
 Since 0.17 `log` and `show` also front the read-only verbs. The folded flag is
 rewritten to the old verb before parsing, so both spellings give the same output
@@ -196,6 +203,27 @@ schemas and error codes are tied to the argv: both spellings reach one handler a
 print the same document. `tine evidence report`, `tine issue` and `tine dataset`
 stay where they are. `tine export WORD` keeps its old meaning when a file named
 WORD exists (a run file named `html`, say).
+
+CLI layout batch 5 (0.99.10) reorganised `tine --help` and added the `tine repo
+show|diff|fork|resume|search|log|verify` rows. Command overview:
+
+- `tine --help` lists the porcelain first: `init`, `run`, `record`, `import`, `log`,
+  `show`, `diff`, `search`, `query`, `fork`, `resume`, `replay`, `rewind`, `merge`,
+  `undo`, `push`, `pull`, `fetch`, `clone`, `remote`, `verify`, `sign`, `keygen`,
+  `blame`, `cost`, `eval`, `project`, `lineage`, `enable`, `disable`, `doctor`,
+  `open` and `help`.
+- Then a Groups section: `repo`, `share`, `trust`, `key`, `agent`, `study`,
+  `safety`, `export`, `hub`, `feed`, `plugins`, `pricing` and `git` (`tine GROUP
+  --help` lists one), and the other top-level commands: `ls`, `hook`,
+  `code-graph`, `stats`, `promote`, `fleet`, `budget`, `custody`, `dataset`,
+  `policy`, `stop` and `fan-out`.
+- The low-level v3 verbs are hidden members of `tine repo`: `tine repo show`,
+  `diff`, `fork`, `resume`, `search`, `log` and `verify` run `tine repo-show` and
+  the rest. `tine repo --help` does not list them; `tine help --all` does, under
+  "Plumbing". They are not folded into the plain verbs: each keeps its own flags
+  and `--json` schema, and the `repo-*` spellings keep working without a notice
+  (not deprecated).
+- Every other command is listed under "Advanced" by `tine help --all`.
 
 ## Deprecated spellings (0.85)
 

@@ -101,3 +101,19 @@ def test_help_lists_group_subcommands(capsys) -> None:
         assert word in out
     cli.main(["help", "repo"])
     assert "storage" in capsys.readouterr().out
+
+
+def test_plumbing_is_hidden_from_repo_help_but_listed_by_help_all(capsys) -> None:
+    """CLI layout batch 5: ``repo-*`` verbs are hidden ``tine repo`` members."""
+    from opentine.commands.registry import PLUMBING
+
+    with pytest.raises(SystemExit):
+        cli.parse(["repo", "--help"])
+    listing = capsys.readouterr().out
+    assert all(f"repo-{v}" not in listing for v in PLUMBING)
+    assert "\n    show " not in listing
+    assert cli.main(["help", "--all"]) in (0, None)
+    every = capsys.readouterr().out
+    for verb in PLUMBING:
+        assert f"    repo {verb} " in every
+    assert every.index("Porcelain:") < every.index("Groups") < every.index("Plumbing")

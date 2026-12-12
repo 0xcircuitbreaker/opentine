@@ -429,4 +429,24 @@ PAIRS: tuple[tuple, ...] = (
     ("plain", ["compliance", "list"], ["safety", "compliance", "list"]),
     ("plain", ["audit-kit", "verify", "k"], ["safety", "audit-kit", "verify", "k"]),
     ("plain", ["trends", "--json"], ["study", "trends", "--json"]),
+    # CLI layout batch 5: low-level repo-* verbs as hidden `tine repo` members.
+    (
+        "plain",
+        ["repo-log", "heads/main", "--limit", "3"],
+        ["repo", "log", "heads/main", "--limit", "3"],
+    ),
+    ("plain", ["repo-show", "heads/main", "--json"], ["repo", "show", "heads/main", "--json"]),
+    ("plain", ["repo-diff", "a", "b", "--exit-code"], ["repo", "diff", "a", "b", "--exit-code"]),
+    ("plain", ["repo-search", "q", "--limit", "3"], ["repo", "search", "q", "--limit", "3"]),
+    ("plain", ["repo-verify", "heads/main"], ["repo", "verify", "heads/main"]),
+    (
+        "plain",
+        ["repo-fork", "heads/main", "--from-event", "ev", "--ref", "heads/f"],
+        ["repo", "fork", "heads/main", "--from-event", "ev", "--ref", "heads/f"],
+    ),
+    (
+        "plain",
+        ["repo-resume", "heads/main", "--ref", "heads/r"],
+        ["repo", "resume", "heads/main", "--ref", "heads/r"],
+    ),
 )

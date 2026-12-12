@@ -54,6 +54,10 @@ TAILS: dict[str, list[str]] = {
     "safety incident": ["list"], "safety compliance": ["list"],
     "safety audit-kit": ["verify", "k"], "export bom": ["r1", "--format", "cyclonedx"],
     "export evidence": ["r1", "--out", "d"], "export html": ["r1"],
+    # CLI layout batch 5: hidden repo plumbing.
+    "repo show": ["heads/main"], "repo diff": ["a", "b"], "repo verify": ["heads/main"],
+    "repo fork": ["heads/main", "--from-event", "ev", "--ref", "heads/f"],
+    "repo resume": ["heads/main", "--ref", "heads/r"],
 }  # fmt: skip
 # Rows whose canonical spelling carries a renamed flag: the old spelling's own tail.
 OLD_TAILS: dict[str, list[str]] = {"rebase": ["--onto-model", "m", "r1"]}

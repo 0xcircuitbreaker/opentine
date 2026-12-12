@@ -20,7 +20,7 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from opentine.commands.permanent_argv import PERMANENT_ARGV
-from opentine.commands.registry import EXPORT_WORDS, FLAG_VERBS, GROUPS
+from opentine.commands.registry import EXPORT_WORDS, FLAG_VERBS, GROUPS, PLUMBING
 
 
 class Alias(NamedTuple):
@@ -77,6 +77,8 @@ BATCH4: tuple[str, ...] = (
 ADDED: frozenset[tuple[str, ...]] = frozenset({
     ("repo", "tag"), ("repo", "cherry-pick"), ("trust", "custody"), ("agent", "why"),
     ("key", "generate"),
+    # CLI layout batch 5: low-level ``repo-*`` verbs as hidden ``tine repo`` members.
+    *(("repo", v) for v in PLUMBING),
 })  # fmt: skip
 
 # Old spellings that print the deprecation notice (docs/DEPRECATION.md §8).

@@ -1,7 +1,9 @@
-"""``tine --help`` lists the everyday verbs by section; ``tine help`` reaches the rest.
+"""``tine --help`` lists the porcelain, then the groups; ``tine help --all`` the rest.
 
 Advanced verbs are hidden from the listing only: they stay in the subparsers'
 ``choices``, so they parse, dispatch and print their own ``--help`` unchanged.
+The low-level ``repo-*`` verbs are hidden members of ``tine repo``
+(``registry.PLUMBING``), listed only by ``tine help --all``.
 """
 
 from __future__ import annotations
@@ -12,7 +14,13 @@ import sys
 from opentine._user_settings import add_text_flags
 from opentine.commands.groups import add_group_parsers
 from opentine.commands.json_fallback import add_json_fallback
-from opentine.commands.registry import VISIBLE, advanced
+from opentine.commands.registry import (
+    HELP_GROUPS,
+    OTHER_TOP,
+    PLUMBING,
+    PORCELAIN,
+    advanced,
+)
 from opentine.commands.schema import COMMANDS as SCHEMA_COMMANDS
 from opentine.commands.schema import add_schema_parser
 
@@ -28,10 +36,17 @@ def _rows(names, summaries: dict[str, str]) -> list[str]:
 
 
 def _everyday(summaries: dict[str, str]) -> list[str]:
-    lines: list[str] = []
-    for section, summary, verbs in VISIBLE:
-        lines += [f"  {section} — {summary}:", *_rows(verbs, summaries)]
-    return lines
+    """Porcelain first, then the groups, then the other top-level commands."""
+    return [
+        "  Porcelain:", *_rows(PORCELAIN, summaries),
+        "  Groups (`tine GROUP --help` lists one):", *_rows(HELP_GROUPS, summaries),
+        "  Also top-level:", *_rows(OTHER_TOP, summaries),
+    ]  # fmt: skip
+
+
+def _plumbing(summaries: dict[str, str]) -> list[str]:
+    """The hidden ``tine repo`` members, with the low-level verb each one is."""
+    return [f"    repo {v:<9}{summaries.get(f'repo-{v}', '')}".rstrip() for v in PLUMBING]
 
 
 def finish_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
@@ -85,7 +100,8 @@ def cmd_help(args: argparse.Namespace) -> None:
             raise SystemExit(2)
         target.print_help()
     elif args.all:
-        lines = ["Everyday:", *_everyday(summaries), "", "Advanced:"]
+        lines = ["Everyday:", *_everyday(summaries), "", "Plumbing (hidden `tine repo` members):"]
+        lines += [*_plumbing(summaries), "", "Advanced:"]
         print("\n".join(lines + _rows(advanced(sub.choices), summaries)))
     else:
         parser.print_help()

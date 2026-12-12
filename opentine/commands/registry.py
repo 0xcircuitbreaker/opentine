@@ -1,4 +1,4 @@
-"""Which ``tine`` verbs ``tine --help`` shows, grouped; everything else is advanced.
+"""Which ``tine`` verbs ``tine --help`` shows (porcelain, then groups); the rest is advanced.
 
 0.16 "Simplify" narrows the everyday surface to a dozen verbs without moving or
 renaming any command: every verb stays parseable and reaches the same handler
@@ -8,19 +8,29 @@ renaming any command: every verb stays parseable and reaches the same handler
 
 from __future__ import annotations
 
-# (section, one-line summary, verbs) in display order.
-VISIBLE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
-    ("Record", "capture agent runs", ("run", "import")),
-    ("Inspect", "read history and runs", ("log", "show")),
-    ("Branch", "explore from any step", ("fork", "replay")),
-    ("Trust", "verify and sign what was recorded", ("verify", "trust")),
-    ("Collaborate", "share runs with others", ("share",)),
-    ("Agents", "agent identities, keys and history", ("agent",)),
-    ("Repository", "set up and organise a repository", ("init", "repo")),
-    ("Help", "find every other command", ("help",)),
-)
+# CLI layout batch 5 (0.99.10): ``tine --help`` lists the porcelain first (proposal
+# §1), then the groups, then the other top-level commands outside the porcelain.
+PORCELAIN: tuple[str, ...] = (
+    "init", "run", "record", "import", "log", "show", "diff", "search", "query", "fork",
+    "resume", "replay", "rewind", "merge", "undo", "push", "pull", "fetch", "clone",
+    "remote", "verify", "sign", "keygen", "blame", "cost", "eval", "project", "lineage",
+    "enable", "disable", "doctor", "open", "help",
+)  # fmt: skip
+HELP_GROUPS: tuple[str, ...] = (
+    "repo", "share", "trust", "key", "agent", "study", "safety", "export", "hub", "feed",
+    "plugins", "pricing", "git",
+)  # fmt: skip
+OTHER_TOP: tuple[str, ...] = (
+    "ls", "hook", "code-graph", "stats", "promote", "fleet", "budget", "custody",
+    "dataset", "policy", "stop", "fan-out",
+)  # fmt: skip
 
-VISIBLE_COMMANDS: frozenset[str] = frozenset(v for _, _, verbs in VISIBLE for v in verbs)
+VISIBLE_COMMANDS: frozenset[str] = frozenset((*PORCELAIN, *HELP_GROUPS, *OTHER_TOP))
+
+# Low-level verbs that are hidden members of ``tine repo``: they parse and keep their
+# own schemas, but only ``tine help --all`` lists them (not folded, not deprecated).
+PLUMBING: tuple[str, ...] = ("show", "diff", "fork", "resume", "search", "log", "verify")
+HIDDEN: frozenset[tuple[str, ...]] = frozenset(("repo", v) for v in PLUMBING)
 
 # Old spelling -> new argv prefix. Empty until a later phase renames something.
 ALIASES: dict[str, tuple[str, ...]] = {}
@@ -44,6 +54,7 @@ GROUPS: dict[str, tuple[str, dict[tuple[str, ...], tuple[str, ...]]]] = {
             # CLI layout batch 3 (0.99.10): demoted git verbs and low-level repo nouns.
             **{(v,): (v,) for v in ("tag", "cherry-pick", "hold", "object", "context")},
             **{("op", v): ("op", v) for v in ("log", "verify")},
+            **{(v,): (f"repo-{v}",) for v in PLUMBING},  # batch 5: hidden plumbing
             ("op", "watch"): ("watch",),
             **{("storage", v): (v,) for v in ("purge", "retention")},
             **{("storage", v): (v,) for v in ("du", "gc", "repack", "prune", "compress")},
@@ -159,11 +170,15 @@ __all__ = [
     "EXTENDED",
     "FLAG_VERBS",
     "GROUPS",
+    "HELP_GROUPS",
+    "HIDDEN",
     "NODES",
+    "OTHER_TOP",
+    "PLUMBING",
+    "PORCELAIN",
     "SAFETY",
     "STUDY",
     "SWITCHES",
-    "VISIBLE",
     "VISIBLE_COMMANDS",
     "advanced",
 ]

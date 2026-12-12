@@ -236,6 +236,14 @@ and print the same document. The low-level `repo-show`, `repo-diff`, `repo-fork`
 `repo-resume`, `repo-search` and `repo-log` verbs stay separate hidden verbs with
 their own schemas: they are not folded and not deprecated.
 
+Kept, not deprecated (CLI layout batch 5, 0.99.10): `tine repo-show`, `repo-diff`,
+`repo-fork`, `repo-resume`, `repo-search`, `repo-log` and `repo-verify`. Their
+canonical spelling is now `tine repo show|diff|fork|resume|search|log|verify`,
+hidden members of `tine repo` that only `tine help --all` lists. They stay separate
+verbs with their own flags and `--json` schemas (not folded into the plain verbs),
+and the `repo-*` spellings print no notice and are not removed at 1.0. Batch 5 adds
+no new deprecation; `tine --help` lists the porcelain first, then the groups.
+
 ## 9. Release notes
 
 Every release's CHANGELOG has a **Compatibility** section. It lists any new

@@ -25,6 +25,7 @@ from opentine.commands.registry import (
     EXTENDED,
     FLAG_VERBS,
     GROUPS,
+    HIDDEN,
     NODES,
     SWITCHES,
 )
@@ -165,6 +166,8 @@ def add_group_parsers(sub: argparse._SubParsersAction, summaries: dict[str, str]
                     nodes[key[:depth]] = child.add_subparsers(metavar="SUBCOMMAND")
             text = NODES.get((group, *key)) or summaries.get(prefix[0], "")
             nodes[key[:-1]].add_parser(key[-1], help=text, add_help=False)
+            if (group, *key) in HIDDEN:  # parses, but only `tine help --all` lists it
+                nodes[key[:-1]]._choices_actions.pop()
         if adder := OWNED.get(group):  # a real subcommand, not a rewrite
             adder(nodes[()])
 

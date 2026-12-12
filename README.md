@@ -706,44 +706,58 @@ See [SECURITY_MODEL.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.
 
 ## CLI Reference
 
-`tine` ships 165 subcommands; `tine --help` lists the 13 everyday ones by
-section and `tine help --all` lists every one. Each one prints its own `--help`, which is
+`tine` ships 165 subcommands; `tine --help` lists the 58 everyday ones (the
+porcelain first, then the command groups) and `tine help --all` lists every one,
+including the low-level `tine repo` plumbing. Each one prints its own `--help`, which is
 authoritative when this page has drifted. `tine --version` (`-V`) prints the
 installed version.
 Every subcommand and flag is listed in [docs/CLI-REFERENCE.md](docs/CLI-REFERENCE.md),
 generated from the parser by `scripts/gen_cli_reference.py`.
 
-Everyday commands (`tine --help`):
+Porcelain (`tine --help`, first section):
 
 ```text
-Record        tine run, tine import         capture agent runs
-Inspect       tine log, tine show           read history and runs
-Branch        tine fork, tine replay        explore from any step
-Trust         tine verify, tine trust       verify and sign what was recorded
-Collaborate   tine share                    push, fetch, clone and bundle runs
-Agents        tine agent                    agent identities, keys and history
-Repository    tine init, tine repo          set up, maintain and integrate a repository
-Help          tine help [--all] [COMMAND]   find every other command
+Record       init, run, record, import
+Inspect      log, show, diff, search, query, blame, cost, lineage, project
+Branch       fork [--onto MODEL], resume, replay, rewind, merge, undo
+Sync         push, pull, fetch, clone, remote
+Trust        verify, sign, keygen
+Evaluate     eval
+Setup        enable, disable, doctor, open, help [--all] [COMMAND]
 ```
+
+Groups (`tine --help`, second section; `tine GROUP --help` lists one):
+
+```text
+repo      set up, maintain and integrate a repository (storage, integrate, op, hold, tag, ...)
+share     push, fetch, clone, bundle, links, publish, tenant export
+trust     sign, attest, timestamp, witness, scitt, keyless, provenance, custody, policy
+key       generate, encrypt, show, rotate, revoke, delegate, lint
+agent     agent identities, keys, who, actions, touched, audit, experts, why
+study     experiment, reproduce, uplift, elicit, trends, sabotage
+safety    case, threshold, tripwire, organism, oversight, containment, monitor, incident, ...
+export    run exports: slsa, bom, evidence, html, oms, eee, ...
+hub       hub listings, federated verdicts and their exports
+feed      publish, witness and subscribe to verified-results feeds
+plugins, pricing, git
+```
+
+Also listed: `ls`, `hook`, `code-graph`, `stats`, `promote`, `fleet`, `budget`,
+`custody`, `dataset`, `policy`, `stop`, `fan-out`. The low-level `repo-*` verbs are
+hidden `tine repo` members (`tine repo show|diff|fork|resume|search|log|verify`),
+shown only by `tine help --all`; `tine repo-show` and the other old spellings keep
+working without a notice.
 
 Named trust policies keep verification flags in one place: store them once with
 `tine trust policy set prod --pubkey release.pub`, then `tine verify RUN --policy prod`
 (see [SECURITY_MODEL.md](docs/SECURITY_MODEL.md)).
 
-**Command groups.** Since 0.16 related verbs are also reachable under a noun
-group: `tine repo init|config|worktree|branch|reset|reflog|archive|pack|serve`,
-`tine repo migrate [--to-v3]` (`migrate` / `migrate-v3`),
-`tine repo storage du|gc|repack|prune|compress|fsck|reindex` and
-`tine repo integrate hook|plugin|harnesses|git`;
-`tine share push|fetch|pull|clone|remote|bundle|archive|create|revoke|list`;
-`tine trust sign|keygen|attest|evaluate|promote|verify-tag`; and
-`tine agent who|actions|touched|blame|audit` next to the existing
-`tine agent id|show|trust|keys`. `tine verify FILE` on a `tine share bundle` file runs
-`tine share bundle verify FILE`. A group spelling is rewritten to
-the old verb before parsing, so it takes the same flags and gives the same output
-and exit code; the old top-level spellings keep working unchanged. `tine repo
---help` (or `tine help repo`) lists the group. The full old -> new table is in
-[docs/CLI.md](docs/CLI.md).
+**Command groups.** A group spelling is rewritten to the old verb before parsing,
+so it takes the same flags and gives the same output and exit code; the old
+top-level spellings keep working (deprecated ones print an opt-in notice until
+1.0). `tine verify FILE` on a `tine share bundle` file runs
+`tine share bundle verify FILE`. The full old -> new table is in
+[docs/CLI.md](docs/CLI.md) and `tine help --json` (`aliases`).
 
 Portable `.tine` artifacts:
 

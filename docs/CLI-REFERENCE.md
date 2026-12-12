@@ -5821,6 +5821,20 @@ Show only an event's causal ancestors
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine repo diff`
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine repo fork`
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine repo hold`
 
 Keep objects (and all they reach) from gc, prune, rewind and remote deletes
@@ -5891,6 +5905,13 @@ Install agent-CLI hooks that import every finished session
 ##### `tine repo integrate plugin`
 
 Export the opentine Claude Code plugin
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine repo log`
 
 | Argument | Description |
 | --- | --- |
@@ -5973,9 +5994,30 @@ Point a ref at a run (compare-and-swap)
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
+#### `tine repo resume`
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine repo search`
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
 #### `tine repo serve`
 
 Run the minimal self-hosted v3 remote
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine repo show`
 
 | Argument | Description |
 | --- | --- |
@@ -6070,6 +6112,13 @@ Show the retention policy and dry-run what gc would prune
 #### `tine repo tag`
 
 Tag a v3 run (tags/NAME), or edit a legacy run's labels
+
+| Argument | Description |
+| --- | --- |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine repo verify`
 
 | Argument | Description |
 | --- | --- |
