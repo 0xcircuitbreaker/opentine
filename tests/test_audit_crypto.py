@@ -5,11 +5,12 @@ from __future__ import annotations
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _audit_game, _monitor_stop
+from opentine import _audit_game
 from opentine._key_roles import KeyRoleError
 from opentine._key_roles_pin import resolve
 from opentine._signing_pins import key_fingerprint
 from opentine.coord import _loop_stop
+from opentine.monitors import stop as _monitor_stop
 from opentine.repository import Repo
 from opentine.repository._attest import attest
 from opentine.repository._holds import AUDIT_GAME, edit_holds, holds_path

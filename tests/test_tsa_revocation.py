@@ -20,7 +20,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID  # noqa: E402
 from opentine._offline_guard import no_network  # noqa: E402
 from opentine._tsp import parse  # noqa: E402
 from opentine._tsp_verify import verify_token  # noqa: E402
-from tests.test_timestamp_offline_0_31 import BOUND, NOW, oid, pki, tlv, token  # noqa: E402
+from tests.test_timestamp_offline import BOUND, NOW, oid, pki, tlv, token  # noqa: E402
 
 OCSP_FORMAT = "1.3.6.1.5.5.7.16.2"
 DER = serialization.Encoding.DER

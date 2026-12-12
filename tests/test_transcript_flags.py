@@ -9,8 +9,8 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import opentine.cli as cli
-from opentine import _schemas
 from opentine import _transcript_flags as tf
+from opentine import schemas as _schemas
 from opentine.graph import Run, StepKind
 from opentine.repository import Repo
 from opentine.repository._attest import attest

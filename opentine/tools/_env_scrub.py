@@ -6,7 +6,7 @@ import os
 import re
 from collections.abc import Iterable
 
-from opentine._redact_shapes import QUERY_SECRET, TOKEN_SHAPES, URL_USERINFO
+from opentine.redact.shapes import QUERY_SECRET, TOKEN_SHAPES, URL_USERINFO
 
 #: Environment names a tool subprocess never needs and must never be handed.
 _SENSITIVE_PAT = re.compile(

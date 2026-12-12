@@ -12,7 +12,8 @@ from wsgiref.simple_server import WSGIRequestHandler, make_server
 
 import pytest
 
-from opentine import Run, _schemas, cli
+from opentine import Run, cli
+from opentine import schemas as _schemas
 from opentine.graph import StepKind
 from opentine.remote import Identity, LocalKeyProvider, StaticTokenIdentityProvider, server
 from opentine.repository import Repo

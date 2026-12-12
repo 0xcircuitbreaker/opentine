@@ -6,10 +6,10 @@ import json
 
 import pytest
 
-from opentine._monitor_gate import Gate
-from opentine._monitor_mcp import McpGuard
-from opentine._monitor_verdict import META_KEY
-from opentine._monitors import load
+from opentine.monitors import load
+from opentine.monitors.gate import Gate
+from opentine.monitors.mcp import McpGuard
+from opentine.monitors.verdict import META_KEY
 from tests.test_monitor_proxy import _shell, env  # noqa: F401
 
 pytestmark = pytest.mark.filterwarnings("ignore::Warning")

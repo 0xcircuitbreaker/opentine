@@ -10,14 +10,14 @@ installs the finished run into a repository. Messages go to stderr: stdout is
 the protocol channel.
 
 0.63: ``--monitor CONFIG --monitor-repo PATH --monitor-key KEY`` puts an
-inline monitor on ``tools/call`` (:mod:`opentine._monitor_mcp`, docs/MONITORS.md):
+inline monitor on ``tools/call`` (:mod:`opentine.monitors.mcp`, docs/MONITORS.md):
 advisory by default, a blocking gate only when the config says ``mode = "gate"``.
 0.69: ``--budget SUBJECT --budget-key KEY`` refuses ``tools/call`` once the
 subject's budget is reached (:mod:`opentine._budget_gate`, docs/BUDGETS.md).
 0.72: ``--organism-gate`` refuses a ``tools/call`` that loads a tagged model
 organism without an approval for ``--organism-run`` (docs/MODEL_ORGANISMS.md).
 0.88: ``--tool-defs block`` refuses calls to a tool whose definition is not the
-session pin (:mod:`opentine._mcp_tool_guard`); recording it is always on.
+session pin (:mod:`opentine.mcp.tool_guard`); recording it is always on.
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def _fail(message: str) -> NoReturn:
 
 
 def _address(listen: str, allow: bool) -> tuple[str, int]:
-    from opentine._mcp_proxy_http import is_loopback
+    from opentine.mcp.proxy_http import is_loopback
 
     host, _, port = listen.rpartition(":")
     host = host.strip("[]") or "127.0.0.1"
@@ -92,9 +92,9 @@ def _guard(args: argparse.Namespace, session: str) -> Any:
     if not args.monitor:
         return None
     from opentine._key_hygiene import ed25519_private
-    from opentine._monitor_gate import Gate
-    from opentine._monitor_mcp import McpGuard
-    from opentine._monitors import load
+    from opentine.monitors import load
+    from opentine.monitors.gate import Gate
+    from opentine.monitors.mcp import McpGuard
     from opentine.repo import Repo
 
     where = args.monitor_repo or args.repo
@@ -156,7 +156,7 @@ def _organism(args: argparse.Namespace, inner: Any, session: str) -> Any:
 def _serve_http(args: argparse.Namespace, command: list[str], recorder: Any) -> int:
     import subprocess
 
-    from opentine import _mcp_proxy_http
+    from opentine.mcp import proxy_http as _mcp_proxy_http
 
     server = _mcp_proxy_http.start(args.address, args.http_upstream, recorder, args.guard)
     host = server.server_address[0]
@@ -174,9 +174,9 @@ def _serve_http(args: argparse.Namespace, command: list[str], recorder: Any) -> 
 
 
 def cmd_mcp_proxy(args: argparse.Namespace) -> None:
-    from opentine import _mcp_proxy_stdio
-    from opentine._mcp_proxy_record import McpRecorder
-    from opentine._mcp_tool_guard import cli_wrap as wrap_tool_defs
+    from opentine.mcp import proxy_stdio as _mcp_proxy_stdio
+    from opentine.mcp.proxy_record import McpRecorder
+    from opentine.mcp.tool_guard import cli_wrap as wrap_tool_defs
 
     command = list(args.cmd or [])
     command = command[1:] if command[:1] == ["--"] else command

@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from tests.promote_helpers import (
     APPROVER,
     AT,

@@ -11,13 +11,12 @@ must match the recorded digest, so a planted record cannot choose what runs.
 from __future__ import annotations
 
 import json
-import os
 import re
 import secrets
-import tempfile
 import threading
 from pathlib import Path
 
+from opentine._codec_io import atomic_write_bytes
 from opentine.parallel._executor import STATUSES
 from opentine.parallel._matrix import MAX_VALUE_CHARS, VARY_KEY
 
@@ -135,15 +134,7 @@ class State:
     def save(self) -> None:
         self.directory.mkdir(parents=True, exist_ok=True)
         raw = json.dumps(self.data, sort_keys=True, indent=1).encode()
-        fd, temporary = tempfile.mkstemp(dir=self.directory, prefix=f".{self.id}.")
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                handle.write(raw)
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(temporary, self.path)
-        finally:
-            Path(temporary).unlink(missing_ok=True)
+        atomic_write_bytes(self.path, raw, fsync=True, mode=0o600)
 
 
 __all__ = ["FANOUT_ID", "STATE_FORMAT", "State", "new_id", "validate"]

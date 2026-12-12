@@ -11,11 +11,12 @@ from fractions import Fraction
 
 import pytest
 
-from opentine import _judge_provenance, _judge_validation, _promote_judges
+from opentine import _judge_provenance, _judge_validation
 from opentine import _label_ops as ops
 from opentine._judge_ensemble import independence
 from opentine._judge_injection import scan
 from opentine._label_queue import LabelError, read
+from opentine.promotion import judges as _promote_judges
 from tests.judge_helpers import write_jsonl
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.label_helpers import AT, R1, R2, R3, make_repo, queue  # noqa: F401
@@ -30,7 +31,7 @@ def test_agreement_counts_only_labels_from_the_assigned_reviewer(repo):
     """R3 is not assigned the items: its label is refused, and a forged line breaks the queue."""
     from opentine._integrity_run import _sign
     from opentine._label_report import report, settings
-    from opentine._promote import _who
+    from opentine.promotion import _who
 
     shas = queue(repo, n=2, reviewers=(R1, R2))
     with pytest.raises(LabelError, match="labels.unassigned"):

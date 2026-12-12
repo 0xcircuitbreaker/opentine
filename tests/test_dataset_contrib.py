@@ -15,7 +15,8 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import opentine.cli as cli
-from opentine import _bundle, _contrib_bundle, _contrib_denylist, _dataset_licence, _schemas
+from opentine import _bundle, _contrib_bundle, _contrib_denylist, _dataset_licence
+from opentine import schemas as _schemas
 from opentine._dataset_withdraw import digest
 from opentine.graph import Run, StepKind
 from opentine.policies import PolicySet

@@ -115,8 +115,8 @@ class _Upstream(BaseHTTPRequestHandler):
 
 
 def test_http_round_trip_preserves_session_and_guards_host(tmp_path: Path) -> None:
-    from opentine import _mcp_proxy_http
-    from opentine._mcp_proxy_record import McpRecorder
+    from opentine.mcp import proxy_http as _mcp_proxy_http
+    from opentine.mcp.proxy_record import McpRecorder
 
     upstream = ThreadingHTTPServer(("127.0.0.1", 0), _Upstream)
     threading.Thread(target=upstream.serve_forever, daemon=True).start()

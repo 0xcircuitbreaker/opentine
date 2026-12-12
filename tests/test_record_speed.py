@@ -123,7 +123,7 @@ def test_recorder_events_split_and_reload(tmp_path):
 
 
 def test_redaction_lru_holds_no_plaintext_and_is_bounded(monkeypatch):
-    import opentine._redact_memo as memo
+    import opentine.redact.memo as memo
     from opentine.redaction import redact_blob
 
     memo.LRU.clear()
@@ -138,7 +138,7 @@ def test_redaction_lru_holds_no_plaintext_and_is_bounded(monkeypatch):
 
 
 def test_prefilter_skips_regex_when_no_needle():
-    from opentine._redact_edits import sub_step
+    from opentine.redact.edits import sub_step
 
     class Boom:
         def finditer(self, value):

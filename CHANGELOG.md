@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.99.8 — Cleanup: module packages (2026-12-12)
+
+- Private module clusters moved into packages, with `git mv` and no shims
+  (none of them was public): `opentine/_schemas.py` and `_schema_defs*.py`
+  into `opentine/schemas/`; `_redact_*` / `_redacted_*` into `opentine/redact/`
+  (`opentine/redaction.py` stays the public module); `_query_*` into
+  `opentine/query/`; `_monitors.py` and `_monitor_*` into `opentine/monitors/`;
+  `_promote*` into `opentine/promotion/`; `_mcp_*` into `opentine/mcp/`
+  (`opentine/mcp_server.py` and `opentine/mcp_repository.py` are unchanged).
+  Code that imported the old private names must import the new paths.
+- The remaining 96 version-named test files were renamed by subject (the six
+  `test_harness_final*_0_10.py` files by what each pins), with CI lists,
+  `tests/test_durations.json` and doc references updated.
+- The Gemini `$patch` linearity test now counts tool-call lookups instead of
+  timing two runs, so it is deterministic under load and still fails if the
+  per-message index is rebuilt for every update.
+- Ten hand-rolled atomic writers now use the shared helpers
+  (`_canon.atomic_write_text`, `_codec_io.atomic_write_bytes`,
+  `repository._paths.atomic_bytes`): the plugin allow list, agent hook configs,
+  fan-out state, remote object writes and reseal, tombstones, the share store,
+  upload metadata, webhook registrations and the tenant import journal. They
+  gain unique temp names, Windows replace retries and, where they already
+  fsynced, a full fsync. A newly created webhook or journal file is now 0600;
+  fan-out state and tombstones stay 0600 on every save, and a symlinked
+  destination is replaced by a 0600 file rather than taking its target's mode.
+  The upload reaper also removes stale writer temp files. File contents are
+  unchanged.
+- CI: pip-audit skips the three orjson advisories published in December
+  (PYSEC-2026-4403, -4405, -4406). No fixed orjson exists; it arrives only through
+  the optional `[langchain]` extra, and OpenTine never imports it. Ignores live in
+  `.github/pip-audit-ignores.txt` with a review-by date (2027-01-12) after which
+  CI fails, and a test checks no ignored package is imported.
+
 ## 0.99.7 — Cleanup: layout (2026-12-09)
 
 - The 205 private CLI command modules moved from `opentine/_cli_*.py` into the

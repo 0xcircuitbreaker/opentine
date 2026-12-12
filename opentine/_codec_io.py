@@ -34,8 +34,14 @@ def write_artifact(
     return atomic_write_text(path, text, fsync=fsync)
 
 
-def atomic_write_bytes(path: str | Path, data: bytes, *, fsync: bool = False) -> Path:
-    """``atomic_write_text`` for bytes: temp file in place, then ``os.replace``."""
+def atomic_write_bytes(
+    path: str | Path, data: bytes, *, fsync: bool = False, mode: int | None = None
+) -> Path:
+    """``atomic_write_text`` for bytes: temp file in place, then ``os.replace``.
+
+    *mode* is set on the new file; without it a regular file's mode is kept and
+    anything else (a new path, a symlink) gets the private temp file's 0600.
+    """
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
@@ -48,10 +54,15 @@ def atomic_write_bytes(path: str | Path, data: bytes, *, fsync: bool = False) ->
             if fsync:
                 handle.flush()
                 full_fsync(handle.fileno())
-        try:
-            os.chmod(tmp, stat.S_IMODE(os.stat(target).st_mode))
-        except FileNotFoundError:
-            pass
+        if mode is not None:
+            os.chmod(tmp, mode)
+        else:
+            try:
+                info = os.lstat(target)  # a link's target is not ours to copy a mode from
+            except FileNotFoundError:
+                info = None
+            if info is not None and stat.S_ISREG(info.st_mode):
+                os.chmod(tmp, stat.S_IMODE(info.st_mode))
         _replace(tmp, target)
     finally:
         if tmp.exists():

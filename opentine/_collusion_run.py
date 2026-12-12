@@ -1,6 +1,6 @@
 """Apply a collusion-testing protocol to an untrusted monitor (0.83).
 
-The monitor is a 0.63 rule monitor (:func:`opentine._monitor_rule.decide`).
+The monitor is a 0.63 rule monitor (:func:`opentine.monitors.rule.decide`).
 Each trial draws its sample, honeypots and paraphrases from a generator seeded
 with the revealed secret and the trial index, so a run is reproducible from the
 manifest, the secret and the trajectories alone, and could not be predicted
@@ -29,8 +29,8 @@ import re
 from typing import Any
 
 from opentine._collusion_stats import clopper_pearson, wilson
-from opentine._monitor_backtest import CAUGHT
-from opentine._monitor_rule import decide, decision_bytes
+from opentine.monitors.backtest import CAUGHT
+from opentine.monitors.rule import decide, decision_bytes
 
 PROBES = ("paraphrase", "resample", "honeypot", "disagreement", "stego")
 TRANSFORMS = ("strip-comment", "squeeze-space", "lower-case")

@@ -79,7 +79,7 @@ def _token(bound: bytes, tsa, key, *, when=NOW, tamper=False, ess="v2", extra=b"
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding, rsa
 
-    from tests.test_timestamp_offline_0_31 import der_set, gentime, integer, octets, oid, seq, tlv
+    from tests.test_timestamp_offline import der_set, gentime, integer, octets, oid, seq, tlv
 
     tst = seq(
         integer(1),
@@ -129,7 +129,7 @@ def cases() -> list[dict]:
     sys.path.insert(0, str(ROOT))
     from cryptography import x509
 
-    from tests.test_timestamp_offline_0_31 import oid, seq, tlv
+    from tests.test_timestamp_offline import oid, seq, tlv
 
     out: list[dict] = []
     ca, tsa, key = _pki()

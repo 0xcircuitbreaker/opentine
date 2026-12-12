@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from opentine import _eval_compare, _promote_checks
+from opentine import _eval_compare
+from opentine.promotion import checks as _promote_checks
 
 
 def test_an_unverified_comparison_refuses(monkeypatch, tmp_path: Path) -> None:

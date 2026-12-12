@@ -16,9 +16,9 @@ from opentine import (
     _organism_registry,
     _oversight,
     _oversight_policy,
-    _schemas,
     cli,
 )
+from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, holds_path, release

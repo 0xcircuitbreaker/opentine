@@ -5,7 +5,7 @@ these vectors run through the ``canon.v3`` op: a second op would invite a second
 implementation. What they add is the RFC 8785 / cyberphone IEEE-754 corpus
 (shortest round-trip with the tie cases), UTF-16 key order past the BMP, and
 JCS string escaping, so an implementer can check a stock JCS library against
-the v4 form. ``tests/test_format_v4_0_26.py`` pins the hand-typed JCS answers.
+the v4 form. ``tests/test_format_v4.py`` pins the hand-typed JCS answers.
 """
 
 from __future__ import annotations

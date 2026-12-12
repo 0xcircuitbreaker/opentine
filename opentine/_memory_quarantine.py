@@ -176,7 +176,7 @@ def quarantine(repo: Any, note: str, key: Any, why: str, *, created_at: str | No
 def promote_refusals(repo_root: Any, candidate: str) -> list[dict[str, str]]:
     """``promote.memory-quarantined`` for each quarantined note the candidate was served."""
     from opentine._memory_served import served
-    from opentine._promote_checks import refusal
+    from opentine.promotion.checks import refusal
     from opentine.repository import Repo
 
     try:

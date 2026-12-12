@@ -33,7 +33,7 @@ A run MAY carry `parents`: a non-empty list of unique run oids (SPEC 1.5.3).
 
 - **Omitted when empty.** Writers never emit `parents: []`, and readers reject
   it, so every run written before 0.43 (and every run without parents after it)
-  keeps its oid. `tests/test_run_parents_0_43.py` checks this against every
+  keeps its oid. `tests/test_run_parents.py` checks this against every
   released fixture repository.
 - **Links.** Each parent is a link (`kernel.validate_links`), so `fsck`, `gc`,
   packs, bundles and push/fetch keep the parent runs like events.

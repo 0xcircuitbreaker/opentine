@@ -28,8 +28,8 @@ from opentine._eval_run import run_eval
 from opentine._eval_scorers import parse
 from opentine._lineage import record, variant_id
 from opentine._lineage_check import read_folder
-from opentine._promote_data import training_findings
-from opentine._promote_selection import count
+from opentine.promotion.data import training_findings
+from opentine.promotion.selection import count
 from opentine.repository import Repo
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 from tests.promote_helpers import AT, EVALER, PROMOTER, fingerprint, key, make_eval

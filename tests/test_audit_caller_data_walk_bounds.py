@@ -58,7 +58,7 @@ from opentine.repo import Repo
 PACKAGE = Path(__file__).resolve().parents[1] / "opentine"
 
 #: The modules this round owns. Every walk in them must be clean, not tolerated.
-OWNED = ("redaction.py", "_redact_pem.py", "harnesses/_types.py", "billing/_immutable.py")
+OWNED = ("redaction.py", "redact/pem.py", "harnesses/_types.py", "billing/_immutable.py")
 
 #: Recursion units a *comparison* of a frozen container costs per nesting level on
 #: 3.11, measured: ``_FrozenList.__eq__``'s Python frame plus the C tuple compare,
@@ -376,7 +376,7 @@ def test_redacting_text_utf8_cannot_encode_says_so_instead_of_naming_a_codec():
 
 
 def test_moving_the_pem_scanner_to_a_leaf_did_not_change_what_it_emits():
-    # The private-key scanner moved to _redact_pem.py to keep redaction.py inside
+    # The private-key scanner moved to redact/pem.py to keep redaction.py inside
     # the 250-line gate. It is byte-for-byte the same scanner — iterative, so a
     # blob's size never touches the stack — and these are the three behaviors the
     # earlier audits paid for: a whole block collapses, a *truncated* block does not

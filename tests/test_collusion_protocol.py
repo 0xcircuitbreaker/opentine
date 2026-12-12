@@ -10,8 +10,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from opentine import _collusion_verdicts, cli
 from opentine._eval_verdict import EvalVerdictError
-from opentine._schemas import validate_output
 from opentine.repository import Repo
+from opentine.schemas import validate_output
 from tests.collusion_fixture import COLLUDING, HONEST, PROTOCOL, SECRET, rows
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 

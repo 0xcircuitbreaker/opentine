@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _compliance, _schemas
+from opentine import _compliance
+from opentine import schemas as _schemas
 from tests.incident_helpers import keys, make_repo, tine
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401 - autouse
 

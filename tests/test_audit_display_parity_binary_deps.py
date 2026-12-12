@@ -292,16 +292,16 @@ BINARY_DEPENDENT_TEST_MODULES = {
     "tests/test_review_run.py": "git",
     "tests/test_review_runner.py": "git",
     "tests/test_conformance_drift.py": "git",
-    "tests/test_entire_import_0_19.py": "git",
-    "tests/test_entire_refs_0_42.py": "git",
-    "tests/test_git_push_sync_0_23.py": "git",
-    "tests/test_git_sync_0_15.py": "git",
-    "tests/test_gitlink_0_12.py": "git",
+    "tests/test_entire_import.py": "git",
+    "tests/test_entire_refs.py": "git",
+    "tests/test_git_push_sync.py": "git",
+    "tests/test_git_sync.py": "git",
+    "tests/test_gitlink.py": "git",
     "tests/test_audit_inventory_crlf.py": "git",
     "tests/test_release_inventory.py": "git",
     "tests/test_security_shell_git_allowlist.py": "git",
     "tests/test_trace_capture_bounds.py": "git",
-    "tests/test_worktree_0_13.py": "git",
+    "tests/test_worktree.py": "git",
 }
 
 #: Modules that reason about a ``.git`` directory.  A ``.git`` that exists is not a

@@ -111,7 +111,7 @@ def reassign(repo: Path, name: str, item: str, was: str, to: str, reason: str, k
 def submit(repo: Path, name: str, item: str, label: str, key: Any, at: str,
            state: dict[str, Any] | None = None) -> dict[str, Any]:  # fmt: skip
     """Sign one label; *state* (a verified queue, advanced in place) saves a re-read."""
-    from opentine._promote import _who
+    from opentine.promotion import _who
 
     state = state if state is not None else read(repo, name)
     claim = {"schema": q.LABEL, "item_sha256": item, "label": label, "reviewer": _who(key),

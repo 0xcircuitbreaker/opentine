@@ -9,7 +9,7 @@ import pytest
 
 from opentine._lineage import read_folder
 from opentine._lineage_bisect import value
-from opentine._promote_selection import count
+from opentine.promotion.selection import count
 from tests.selection_helpers import accept
 
 pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")

@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _compliance, _compliance_facts, _schemas
+from opentine import _compliance, _compliance_facts
+from opentine import schemas as _schemas
 
 ROOT = Path(__file__).resolve().parents[1]
 NEW = ("gpai-cop-ss", "iso-42001", "nist-ai-600-1")

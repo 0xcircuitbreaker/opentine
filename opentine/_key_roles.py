@@ -23,7 +23,7 @@ play which part in a loop::
     moderator = ["sha256:<fingerprint>"]   # signs hub delistings (0.99, optional)
 
 With a ``policy`` role, ``promote`` needs a signed policy
-(:mod:`opentine._promote_pins`); with a ``stopper`` role, a loop stop signed by
+(:mod:`opentine.promotion.pins`); with a ``stopper`` role, a loop stop signed by
 any other key still fences but reports ``unverified``.
 
 A key is its ``sha256:`` fingerprint (what ``tine verify`` prints) or its raw

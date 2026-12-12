@@ -8,8 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _judge_provenance, _lineage, _promote_judges, _schemas
+from opentine import _judge_provenance, _lineage
+from opentine import schemas as _schemas
 from opentine._judge_injection import scan
+from opentine.promotion import judges as _promote_judges
 from tests.judge_helpers import write_jsonl
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.promote_helpers import key

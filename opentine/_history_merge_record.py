@@ -42,8 +42,8 @@ def claim_for(result: dict[str, Any], target: str | None) -> dict[str, Any]:
 def sign(key: Any, result: dict[str, Any], *, subject: str, target: str | None,
          at: str) -> dict[str, Any]:  # fmt: skip
     """The signed attestation payload for one merge result."""
-    from opentine._promote import _who
     from opentine.attest_signing import sign_attestation
+    from opentine.promotion import _who
 
     if not RUN_RE.fullmatch(subject):
         raise ValueError("the merge record targets a run (run:sha256:HEX)")

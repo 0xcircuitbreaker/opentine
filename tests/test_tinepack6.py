@@ -14,7 +14,7 @@ from opentine.kernel import KernelError, canonical_json
 from opentine.repository import Repo, _pack4, _pack5, _pack6, _pack6_build, _pack_peer
 from opentine.repository import client as repository_client
 from opentine.repository.pack import inspect_pack
-from tests.test_remote_0_12 import URL, _remote
+from tests.test_remote_basics import URL, _remote
 from tests.test_tinepack5 import _record, _repo
 
 pytestmark = pytest.mark.skipif(not _codec.available("zstd"), reason="TINEPACK6 needs zstd")

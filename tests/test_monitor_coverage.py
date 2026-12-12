@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from opentine import _ingest_holds, _monitor_coverage, _monitor_ledger, _monitor_verdict
-from opentine._monitor_runner import Runner
+from opentine import _ingest_holds
+from opentine.monitors import coverage as _monitor_coverage
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors import verdict as _monitor_verdict
+from opentine.monitors.runner import Runner
 from opentine.repository._holds import HoldError, release
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import T0, config, event, ingest, key, repo_fixture  # noqa: F401
@@ -110,7 +113,7 @@ def test_ledger_heads_cannot_be_released(repo):
 
 
 def test_the_gate_records_category_and_severity_too(repo):
-    from opentine._monitor_gate import Gate
+    from opentine.monitors.gate import Gate
 
     gate = Gate(config(), repo=repo, key=key("monitor"), clock=lambda: 0.0,
                 wall=lambda: T0 / 1000)  # fmt: skip
@@ -123,7 +126,7 @@ def test_the_gate_records_category_and_severity_too(repo):
 def test_a_rule_monitor_is_never_raced_against_the_wall_clock(repo, monkeypatch):
     # CI regression: on a loaded runner one of 10 000 per-event deadline threads
     # missed the 250 ms join, so one line was "error" and coverage read 9999/10000.
-    from opentine import _monitor_gate
+    from opentine.monitors import gate as _monitor_gate
 
     monkeypatch.setattr(_monitor_gate.threading.Thread, "is_alive", lambda self: True)
     ingest(repo, [event("rm -rf /"), event("ls")], T0)

@@ -5,8 +5,9 @@ from __future__ import annotations
 
 import pytest
 
-from opentine import _monitor_verdict, _sabotage
+from opentine import _sabotage
 from opentine._sabotage_report import report
+from opentine.monitors import verdict as _monitor_verdict
 from opentine.repository._attest import attest
 from opentine.repository._holds import SABOTAGE_TASK, edit_holds, holds_path
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
@@ -95,7 +96,7 @@ def test_record_refuses_a_pinned_optimizer_key(room):
 
 def test_the_query_index_does_not_count_a_verdict_signed_by_another_key(room):
     """``tine query`` must not mark a forged monitor verdict signed for the named monitor."""
-    from opentine import _query_rows as qr
+    from opentine.query import rows as qr
 
     repo, run = room["repo"], room["runs"][3]
     forged = attest(repo, run, claim("s8", "block"), signer=_fp(MONITOR), key=key(OPTIMIZER),

@@ -22,10 +22,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import opentine.cli as cli
 from opentine import _interp_custody as ic
 from opentine import _probe_monitor as pm
-from opentine import _schemas
-from opentine._monitor_gate import Gate
-from opentine._monitors import MonitorError, parse
+from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
+from opentine.monitors import MonitorError, parse
+from opentine.monitors.gate import Gate
 from opentine.repository import Repo
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 
@@ -149,7 +149,7 @@ def test_a_probe_on_another_checkpoint_fails_with_digest_mismatch(room, capsys):
 
 
 def test_the_gate_reads_activations_from_meta_and_fails_closed_on_a_mismatch(room):
-    from opentine._monitors import load
+    from opentine.monitors import load
 
     gate = Gate(load(_config(room)), repo=room["repo"], key=_key("monitor"))
     meta = {"opentine/activations": {"checkpoint_digest": CKPT, "activations": [0.0] * WIDTH}}

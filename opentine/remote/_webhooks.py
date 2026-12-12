@@ -30,6 +30,7 @@ from urllib.parse import urlsplit
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from opentine import _webhook_sig
+from opentine._canon import atomic_write_text
 from opentine.remote._events import KINDS
 from opentine.remote.backend import valid_tenant
 
@@ -138,9 +139,7 @@ class Webhooks:
 
     def _write(self, tenant: str, hooks: list[dict[str, Any]]) -> None:
         path = self._path(tenant)
-        temp = path.with_name(f".{path.name}.{secrets.token_hex(4)}.tmp")
-        temp.write_text(json.dumps(hooks, sort_keys=True), encoding="utf-8")
-        os.replace(temp, path)
+        atomic_write_text(path, json.dumps(hooks, sort_keys=True))
 
     def add(self, tenant: str, url: Any, kinds: Any = None) -> dict[str, Any]:
         check_url(url, self.allow_private)

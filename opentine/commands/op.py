@@ -60,7 +60,7 @@ def cmd_op(args: argparse.Namespace) -> None:
         return
     newest = list(reversed(ops))[: args.limit]
     if args.redact:  # the log itself is hash-chained: only what is shown is redacted
-        from opentine._redact_publish import login, scrub_value
+        from opentine.redact.publish import login, scrub_value
 
         newest = [scrub_value(op, login=login())[0] for op in newest]
     if args.json:

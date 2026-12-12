@@ -122,7 +122,8 @@ def test_promote_advises_by_default_and_refuses_when_required(tree):
 def test_the_cli_pins_and_checks_with_a_schema(tree, capsys):
     import json
 
-    from opentine import _schemas, cli
+    from opentine import cli
+    from opentine import schemas as _schemas
     from tests.promote_helpers import write_key
     from tests.regions_helpers import POLICY
 

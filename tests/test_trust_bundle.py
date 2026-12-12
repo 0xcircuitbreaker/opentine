@@ -131,7 +131,7 @@ def test_expiry_and_rollback_are_refused(tmp_path):
 
 
 def test_the_cli_creates_and_verifies_with_the_published_schema(tmp_path, capsys):
-    from opentine._schemas import validate_output
+    from opentine.schemas import validate_output
 
     _, owner, key = _owner(tmp_path)
     out = tmp_path / "bundle.note"

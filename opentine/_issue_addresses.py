@@ -10,7 +10,7 @@ variant record and held under a ``dataset-record:addresses:`` row::
 
 An issue is cited only when a verified record of it exists
 (:mod:`opentine._issue_record`). A citation only adds a check at promotion
-(:mod:`opentine._promote_issues`), so every signed citation of the candidate
+(:mod:`opentine.promotion.issues`), so every signed citation of the candidate
 counts, whoever signed it.
 """
 

@@ -23,7 +23,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _merge_gates, _review_runner, _runner_sandbox, _schemas, cli
+from opentine import _merge_gates, _review_runner, _runner_sandbox, cli
+from opentine import schemas as _schemas
 from opentine._pyz_build import build_bytes
 from opentine.repository import Repo
 

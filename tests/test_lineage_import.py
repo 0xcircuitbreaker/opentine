@@ -11,7 +11,8 @@ import pytest
 
 from opentine import _containment_records as records
 from opentine import _lineage_checkpoint as ckpt
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._lineage import read_folder
 from opentine._lineage_selection import opened, positions
 from opentine.repository import Repo

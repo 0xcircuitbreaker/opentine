@@ -110,7 +110,7 @@ def read(folder: Path, signers: set[str]) -> dict[str, Any] | None:
     It must be signed by one of the eval's verdict signers and name the eval.
     """
     from opentine._eval_plan import load
-    from opentine._promote_pins import _who
+    from opentine.promotion.pins import _who
 
     path = Path(folder) / FILE
     if not path.is_file():

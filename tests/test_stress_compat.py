@@ -55,8 +55,8 @@ def test_the_nightly_workflow_is_scheduled_and_runs_every_stress_suite():
         "OPENTINE_STRESS_PRUNE_ROUNDS",
         "OPENTINE_STRESS_GC_ROUNDS",
         "tests/test_lock_nlink.py",
-        "tests/test_pack_race_0_17_1.py",
-        "tests/test_winretry_0_13.py",
+        "tests/test_pack_race.py",
+        "tests/test_winretry.py",
         "OPENTINE_STRESS_GC_WORKERS",
         "--junitxml",
     ):

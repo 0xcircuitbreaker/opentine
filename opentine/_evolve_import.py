@@ -29,7 +29,7 @@ class ImportRefused(ValueError):
 def _refuse_optimizer(key: Any, repo_path: Path | None) -> None:
     from opentine._key_roles import OPTIMIZER, KeyRoleError
     from opentine._key_roles_pin import resolve
-    from opentine._promote import _who
+    from opentine.promotion import _who
 
     if repo_path is None:
         return

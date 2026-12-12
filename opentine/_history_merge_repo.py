@@ -112,7 +112,7 @@ def _label_files(merged: dict, ours: dict, theirs_state: Path | None, state: Pat
 def _signer_may_merge(repo: Any, key: Any) -> None:
     """An optimizer key never lands a merge; with pinned roles only a policy key does."""
     from opentine._key_roles_pin import resolve
-    from opentine._promote import _who
+    from opentine.promotion import _who
 
     found = resolve(Path(repo.path))
     roles, who = found["roles"] or {}, _who(key)

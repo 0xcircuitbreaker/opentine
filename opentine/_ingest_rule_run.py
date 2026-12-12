@@ -33,7 +33,7 @@ from typing import Any
 
 from opentine import _ingest_batch, _ingest_holds, _ingest_rule, _key_roles_pin
 from opentine._ingest_policy import IngestError
-from opentine._monitor_ledger import walk
+from opentine.monitors.ledger import walk
 
 
 def _batches(repo: Any, stream: str) -> list[dict[str, Any]]:

@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._trends import compute
 from opentine.commands.trends import export_bytes
 from opentine.kernel import canonical_json

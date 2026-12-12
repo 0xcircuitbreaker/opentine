@@ -6,9 +6,11 @@ import threading
 
 import pytest
 
-from opentine import _ingest_holds, _monitor_heartbeat, _monitor_ledger
-from opentine._monitor_runner import Runner
-from opentine._monitor_verdict import monitors
+from opentine import _ingest_holds
+from opentine.monitors import heartbeat as _monitor_heartbeat
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors.runner import Runner
+from opentine.monitors.verdict import monitors
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import T0, config, event, ingest, key, repo_fixture  # noqa: F401
 

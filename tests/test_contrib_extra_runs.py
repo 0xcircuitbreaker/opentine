@@ -10,12 +10,13 @@ import hashlib
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _bundle, _contrib_bundle, _dataset_licence, _redacted_copy
+from opentine import _bundle, _contrib_bundle, _dataset_licence
 from opentine._dataset_withdraw import digest
-from opentine._redacted_derive import _View, derive
 from opentine.graph import Run, StepKind
 from opentine.kernel import validate_links
 from opentine.policies import PolicySet
+from opentine.redact import copy_out as _redacted_copy
+from opentine.redact.derive import _View, derive
 from opentine.repository import Repo
 from opentine.repository.pack import create_pack
 

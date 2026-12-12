@@ -6,7 +6,8 @@ from fractions import Fraction
 
 import pytest
 
-from opentine import _judge_provenance, _schemas
+from opentine import _judge_provenance
+from opentine import schemas as _schemas
 from opentine._judge_ensemble import aggregate, independence, similarity
 from tests.judge_helpers import fake_models, judge_room  # noqa: F401
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401

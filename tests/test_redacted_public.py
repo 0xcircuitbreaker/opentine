@@ -9,13 +9,16 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _bundle, _redacted_copy, _redacted_derive, _schemas, _tombstone, cli
+from opentine import _bundle, _tombstone, cli
+from opentine import schemas as _schemas
 from opentine._pyz import _records
 from opentine._pyz_build import build_bytes
 from opentine._signed_record import RecordError
 from opentine.commands.errors import VERIFICATION_FAILED
 from opentine.graph import Run, StepKind
 from opentine.policies import PolicySet
+from opentine.redact import copy_out as _redacted_copy
+from opentine.redact import derive as _redacted_derive
 from opentine.redaction import redact_blob
 from opentine.repository import Repo
 from opentine.repository._purge import purge

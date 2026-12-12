@@ -3178,7 +3178,7 @@ report. This part specifies that report, the dataset and evidence forms around
 it, and the hashing a verifier needs to reproduce them **without opentine**.
 [`conformance/minimal_verifier.py`](conformance/minimal_verifier.py) is a
 standard-library implementation of this part (about 300 lines, imports no
-opentine) and `tests/test_minimal_verifier_0_25.py` holds its verdicts to the
+opentine) and `tests/test_minimal_verifier.py` holds its verdicts to the
 reference's.
 
 <a id="s-8.1"></a>
@@ -4679,11 +4679,11 @@ object kind a third party reads and per `--json` output with a fixed shape.
 `tine-verify-report-2`); each schema's `$id` is
 `https://opentine.com/schemas/NAME.schema.json`, and cross-schema `$ref`s use
 the bare file name. The set, and the tag or `command` that selects each, is
-`opentine._schemas.SCHEMAS` and `opentine._schema_defs_cli.COMMAND_SCHEMAS`;
+`opentine.schemas.SCHEMAS` and `opentine.schemas.defs_cli.COMMAND_SCHEMAS`;
 `tine schema list` prints it.
 
-The files are rendered from the definitions in `opentine/_schema_defs.py` and
-`opentine/_schema_defs_cli.py` by `scripts/gen_schemas.py`; a test fails when
+The files are rendered from the definitions in `opentine/schemas/defs.py` and
+`opentine/schemas/defs_cli.py` by `scripts/gen_schemas.py`; a test fails when
 the two differ.
 
 <a id="s-12.2"></a>

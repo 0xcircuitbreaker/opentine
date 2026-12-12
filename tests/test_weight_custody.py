@@ -10,9 +10,9 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import opentine.cli as cli
-from opentine import _schemas
 from opentine import _weight_custody as wc
 from opentine import _weight_custody_check as wcc
+from opentine import schemas as _schemas
 from opentine.commands.custody_weights import gate
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, edit_holds, holds_path, release

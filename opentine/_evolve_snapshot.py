@@ -47,8 +47,8 @@ def sign(key: Any, db: dict[str, Any], *, run: str, folder: Path, repo_path: Pat
     """Sign and file the snapshot of *db*; only a pinned non-optimizer runner key may."""
     from opentine._key_roles import OPTIMIZER, KeyRoleError
     from opentine._key_roles_pin import granting, resolve
-    from opentine._promote import _now, _who
     from opentine.attest_signing import sign_attestation
+    from opentine.promotion import _now, _who
 
     if not RUN_RE.fullmatch(run):
         raise SnapshotError("--run must be a run:sha256: oid (the optimizer run)")

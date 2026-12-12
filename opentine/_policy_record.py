@@ -104,7 +104,7 @@ def rows(repo: Any, run: str) -> list[dict[str, Any]]:
     from pathlib import Path
 
     from opentine._policy_input import _roles
-    from opentine._query_rows import _signed_attestation
+    from opentine.query.rows import _signed_attestation
     from opentine.repository._holds import holds_path, read_holds
 
     _status, by_key = _roles(Path(repo.path))
@@ -129,7 +129,7 @@ def rows(repo: Any, run: str) -> list[dict[str, Any]]:
 
 def counts(payload: dict[str, Any], run: str, roles: list[str]) -> bool:
     """A record counts: signed by its signer, valid, about *run*, by a pinned policy key."""
-    from opentine._query_rows import _signed_attestation
+    from opentine.query.rows import _signed_attestation
 
     value = payload.get("claim")
     return (bool(payload) and payload.get("target_id") == run and _signed_attestation(payload)

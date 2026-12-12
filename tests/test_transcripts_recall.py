@@ -15,10 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _contamination_embed, _schemas
+from opentine import _contamination_embed
 from opentine import _transcript_ann as ann
 from opentine import _transcript_embed as te
 from opentine import _transcript_index as ti
+from opentine import schemas as _schemas
 from opentine.repository import Repo
 from tests import transcript_corpus as tc
 from tests.query_helpers import tine

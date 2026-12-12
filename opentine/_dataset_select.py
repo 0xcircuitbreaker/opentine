@@ -62,8 +62,8 @@ def parse(expr: str) -> list[tuple[bool, str, str]]:
 
 
 def _verdicts(repo: Any, dirs: list[str]) -> list[dict[str, Any]]:
-    from opentine._query_build import eval_files, remembered_dirs
-    from opentine._query_rows import verdict_lines
+    from opentine.query.build import eval_files, remembered_dirs
+    from opentine.query.rows import verdict_lines
 
     store = Path(repo.path)
     folders = sorted({*remembered_dirs(store), *(Path(d).resolve().as_posix() for d in dirs)})

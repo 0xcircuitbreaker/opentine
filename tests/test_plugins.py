@@ -18,7 +18,7 @@ import pytest
 
 from opentine import _plugins_rules, cli, plugins
 from opentine._eval_scorers import ScorerError, parse
-from opentine._schemas import validate_output
+from opentine.schemas import validate_output
 
 SCORER = "def score(output, item):\n    return 1.0 if output == item.get('expected') else 0.0\n"
 

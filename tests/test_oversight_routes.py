@@ -7,7 +7,7 @@ import json
 import pytest
 
 from opentine import _oversight, _oversight_policy, _oversight_queue
-from opentine._promote_guards import late
+from opentine.promotion.guards import late
 from opentine.repository._holds import MONITOR_VERDICT, holds_path, read_holds
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.test_oversight_gate import AT, RUN, SEEDS, _approve, _key, repo  # noqa: F401
@@ -67,7 +67,7 @@ def _verdict(store, action: str) -> str:
     from opentine.core import Run
 
     run_id = store.put_run(Run(id="monitored", model_info="m")).run_id
-    from opentine._monitor_verdict import record
+    from opentine.monitors.verdict import record
 
     return record(store, run_id, claim, _key(SEEDS["monitor"]))
 

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from opentine import _monitor_ledger, _monitor_suspicion, _oversight_queue
-from opentine._monitor_runner import Runner
-from opentine._monitor_verdict import monitors
+from opentine import _oversight_queue
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors import suspicion as _monitor_suspicion
+from opentine.monitors.runner import Runner
+from opentine.monitors.verdict import monitors
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import T0, config, event, ingest, key, repo_fixture  # noqa: F401
 

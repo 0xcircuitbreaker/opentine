@@ -8,11 +8,12 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _schemas, cli
-from opentine._mcp_proxy_record import McpRecorder
-from opentine._monitor_gate import Gate
-from opentine._monitor_mcp import McpGuard
-from opentine._monitors import parse
+from opentine import cli
+from opentine import schemas as _schemas
+from opentine.mcp.proxy_record import McpRecorder
+from opentine.monitors import parse
+from opentine.monitors.gate import Gate
+from opentine.monitors.mcp import McpGuard
 from opentine.repository import Repo
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 

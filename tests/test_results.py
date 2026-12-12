@@ -8,8 +8,8 @@ import json
 import pytest
 
 from opentine import _intoto_results as results
-from opentine import _schemas
-from opentine._promote import _decision
+from opentine import schemas as _schemas
+from opentine.promotion import _decision
 from tests.exports_helpers import SEEDS, an_eval, key, resign, statement_of, tine, world
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.promote_helpers import AT, RUN_A, fingerprint

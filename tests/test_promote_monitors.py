@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from opentine import _monitor_ledger, _monitor_validation, _promote_monitors, _promote_skill
-from opentine._monitor_runner import Runner
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors import validation as _monitor_validation
+from opentine.monitors.runner import Runner
+from opentine.promotion import monitors as _promote_monitors
+from opentine.promotion import skill as _promote_skill
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import (  # noqa: F401
     CONFIG,

@@ -59,9 +59,9 @@ def _select(args: argparse.Namespace) -> dict:
     from opentine import _json_shallow
     from opentine._lineage import read_folder
     from opentine._lineage_selection import in_log_order, opened, record
-    from opentine._promote_selection import rule_changes
     from opentine._signing_keys import ed25519_private_from_file
     from opentine.commands.errors import USAGE, error
+    from opentine.promotion.selection import rule_changes
 
     if not args.key:
         raise error("lineage select needs --key: a record is signed with an Ed25519 key",

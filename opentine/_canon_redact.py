@@ -12,10 +12,10 @@ import re
 from functools import lru_cache
 from typing import Any
 
-from opentine._redact_extra import extra_secret_names
-from opentine._redact_names import CREDENTIAL_NAMES, SECRET_SUFFIXES
-from opentine._redact_padding import PADDED_B64, padding_of_blob
-from opentine._redact_strings import caps_name, scan_text
+from opentine.redact.extra import extra_secret_names
+from opentine.redact.names import CREDENTIAL_NAMES, SECRET_SUFFIXES
+from opentine.redact.padding import PADDED_B64, padding_of_blob
+from opentine.redact.strings_scan import caps_name, scan_text
 
 #: Hard nesting bound for every write-side walk over caller data. The *format* bound
 #: is the reader's (``kernel.validate_json_shape`` refuses deeper than 512, reported

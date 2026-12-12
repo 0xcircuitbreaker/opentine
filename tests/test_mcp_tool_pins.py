@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine._mcp_tool_pins import CHANGED, UNPINNED, ToolPins, loads, tool_def_digest
 from opentine.core import Run
+from opentine.mcp.tool_pins import CHANGED, UNPINNED, ToolPins, loads, tool_def_digest
 
 ADD = {"name": "add", "description": "Add two numbers.",
        "inputSchema": {"type": "object", "properties": {"a": {"type": "number"}}}}  # fmt: skip
@@ -47,7 +47,7 @@ def test_the_first_complete_listing_is_the_pin_across_pages():
 
 
 def _record(tmp_path: Path, messages) -> Run:
-    from opentine._mcp_proxy_record import CLIENT, SERVER, McpRecorder
+    from opentine.mcp.proxy_record import CLIENT, SERVER, McpRecorder
 
     recorder = McpRecorder(tmp_path / "run.tine", ["server"], "stdio")
     for sender, obj in messages:

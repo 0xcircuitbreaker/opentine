@@ -39,4 +39,4 @@ jobs:
         run: uv sync --locked --all-extras
 
       - name: Live TUF update
-        run: uv run pytest tests/test_live_sigstore_0_18.py -m live -v
+        run: uv run pytest tests/test_live_sigstore.py -m live -v

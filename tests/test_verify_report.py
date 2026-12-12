@@ -30,7 +30,7 @@ from opentine._intoto_replay import (  # noqa: E402
 )
 from opentine._offline_guard import no_network  # noqa: E402
 from opentine._signing_keys import generate_ed25519  # noqa: E402
-from tests.test_timestamp_offline_0_31 import _tine, pki, token  # noqa: E402
+from tests.test_timestamp_offline import _tine, pki, token  # noqa: E402
 
 
 @pytest.fixture

@@ -15,7 +15,7 @@ from opentine import _judge_provenance as jp
 from opentine import _lineage
 from opentine._eval_run import run_eval
 from opentine._eval_scorers import Scorer
-from opentine._promote_judges import check_policy, findings
+from opentine.promotion.judges import check_policy, findings
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.label_helpers import ADMIN, SC, outputs, pin, provenance
 from tests.promote_helpers import AT, EVALER, RUN_A, RUN_B, key, make_eval, policy, write_key

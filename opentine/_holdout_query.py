@@ -147,7 +147,7 @@ def record(folder: Path, key: Any, summary: dict[str, Any], *, repo: Path | None
 def folders_for(named: str | None, dataset: str, repo: Path | None) -> list[Path]:
     """The named holdout plus every repository holdout whose commitment is *dataset*."""
     from opentine._holdout import HoldoutError, load
-    from opentine._promote_holdout import sealed_folders
+    from opentine.promotion.holdout import sealed_folders
 
     out = []
     for folder in sealed_folders([Path(named)] if named else [], repo):
@@ -184,7 +184,7 @@ def promote_findings(folders: list[Path], repo: Path | None,
                      policy: dict[str, Any]) -> tuple[list[dict], list[dict]]:  # fmt: skip
     """``(refusals, advisories)``: a holdout whose query budget some lineage node exceeded."""
     from opentine._holdout import HoldoutError
-    from opentine._promote_checks import refusal
+    from opentine.promotion.checks import refusal
 
     found = []
     for folder in folders:

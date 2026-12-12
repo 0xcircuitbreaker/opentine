@@ -20,7 +20,7 @@ backend, ``k``, seed) and the cluster id; the labeller is the provenance of the
 model that named the cluster (a plugin supplies it; nothing is labelled
 built in). ``fingerprints`` are the item fingerprints
 (:mod:`opentine._data_fingerprint`) of the evidence runs' prompts and final
-answers, which the promotion check (:mod:`opentine._promote_issues`) matches
+answers, which the promotion check (:mod:`opentine.promotion.issues`) matches
 against eval items.
 
 An optimizer key may not record an issue (an unreadable key-role policy

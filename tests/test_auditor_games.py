@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _audit_game, _petri, _schemas, cli
+from opentine import _audit_game, _petri, cli
+from opentine import schemas as _schemas
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, release
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401

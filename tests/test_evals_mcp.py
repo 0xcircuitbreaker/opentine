@@ -16,10 +16,11 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _eval_judge, _memory, _prompt, _schemas, cli
+from opentine import _eval_judge, _memory, _prompt, cli
+from opentine import schemas as _schemas
 from opentine._eval_ci import ConfigError, judge_template, load
 from opentine._eval_run import read_verdicts, verify_eval
-from opentine._mcp_tasks import MAX_TASKS, TaskError, TaskStore
+from opentine.mcp.tasks import MAX_TASKS, TaskError, TaskStore
 from opentine.repository import Repo
 from opentine.repository import _registry_refs as refs
 
@@ -139,7 +140,7 @@ def test_a_judge_prompt_with_other_variables_is_refused():
 
 
 def test_recall_returns_team_notes_only(room):
-    from opentine._mcp_recall import recall_index
+    from opentine.mcp.recall import recall_index
 
     repo = Repo.open(room)
     mine = Ed25519PrivateKey.from_private_bytes(SEED)
@@ -186,7 +187,7 @@ def test_the_task_store_clamps_expires_and_never_keeps_a_late_result():
 def test_cancelling_or_expiring_a_task_stops_its_tool():
     from dataclasses import dataclass
 
-    from opentine._mcp_tasks import TaskMiddleware
+    from opentine.mcp.tasks import TaskMiddleware
 
     @dataclass
     class Ctx:

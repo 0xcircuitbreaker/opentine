@@ -98,7 +98,7 @@ def _status(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[s
     if args.for_training:
         profile = None
         if args.policy:
-            from opentine._promote_checks import load_policy
+            from opentine.promotion.checks import load_policy
 
             profile = load_policy(Path(args.policy)).get("profile")
         body["training"] = training(repo, found, rules(repo.path, profile))
@@ -127,8 +127,8 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
     from opentine._data_fingerprint import describe_file, read_items
     from opentine._key_hygiene import ed25519_private
     from opentine._probe_report import evaluate
-    from opentine._promote import _now
     from opentine.commands.common import resolve_run
+    from opentine.promotion import _now
 
     verb = args.dataset_command
     if verb == "status":

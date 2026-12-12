@@ -22,7 +22,7 @@ from opentine._trusted_root import TrustedRoot, _Window
 from opentine._verify_report import Check
 from tests.conformance.cases_delegation import AT, CHAIN, LEAF_FPR, MID_FPR
 from tests.test_rekor_v2_scitt import _fixture
-from tests.test_timestamp_offline_0_31 import NOW, _cert, pki, token
+from tests.test_timestamp_offline import NOW, _cert, pki, token
 
 
 def _leaf(start=None, end=None):

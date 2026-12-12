@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _forge_claim, _project, _schemas, cli
+from opentine import _forge_claim, _project, cli
+from opentine import schemas as _schemas
 from opentine._pyz import _forgeclaim as pyz
 from opentine._signed_record import RecordError
 from opentine.commands.errors import VERIFICATION_FAILED

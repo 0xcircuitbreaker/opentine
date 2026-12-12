@@ -29,7 +29,7 @@ credential anywhere else in the text (pre-existing on every release before):
 | all-capital run-together name (`MYSQLROOTPASSWORDPRODUCTION= x`) | the name | the value |
 
 A string with one of these shapes now goes through the byte scanner
-(`opentine/_redact_strings.py`), which keeps a signed note's or checkpoint's
+(`opentine/redact/strings_scan.py`), which keeps a signed note's or checkpoint's
 base64 lines byte for byte. All-capital names are matched in both halves.
 Tests: `tests/test_redaction_gaps.py`.
 
@@ -39,7 +39,7 @@ A redacted public copy (`tine bundle create --redacted-public`, `tine publish
 hf`) is the version of a run meant for other people, so it also loses what
 names the machine and the people on it. After the credential ruleset, every
 blob and payload of the copy goes through `opentine-redaction/2+publish/1`
-(`opentine/_redact_publish.py`), the name its `opentine.redacted-copy` record
+(`opentine/redact/publish.py`), the name its `opentine.redacted-copy` record
 carries:
 
 | Kind | What | Becomes |
@@ -48,7 +48,7 @@ carries:
 | `email` | `local@domain.tld` (also `%40`, `\u0040`, fullwidth `＠`) where the TLD is a known generic TLD or a two-letter country code that is not a common file extension | `<EMAIL>` |
 | `user` | the user of `user@host:path`, of any URL's `scheme://user[:pw]@host` and `<login>@host` (a shell prompt), unless a service account (`git`, `hg`, `ubuntu`, `ec2-user`, ...) | `<USER>@host` |
 | `user` | an `actor`, `actors` or `writers` value equal to this machine's login, when that login names a person (not `root`, `local`, `nobody`, ...) | `<USER>` |
-| `telemetry` | harness/operator records an agent CLI wrote into a captured step output, defined per harness in `HARNESSES` (`opentine/_redact_harnesses.py`). Claude Code stream-json and OpenTine's claude-code adapter blobs (records keyed by `event` instead of `type`): `rate_limit_event` records are dropped; `system`/`init` (and an adapter `init` event) keeps only `model`, `tools`, `permissionMode` and `cwd` (as `<CWD>`), so skills, plugins, slash commands, capability flags, socket paths, `served_by`, `inference_geo` and `memory_paths` go; `session_id`/`sessionId`, `request_id` (`req_...`), message `uuid`s, `inference_geo` in `usage` blocks and `persistedOutputPath` are removed at any depth, except inside a tool's `input`/`parameters`; OTel `{"key", "value"}` attributes named by one of those keys are removed, and a `gen_ai.prompt` value holding a capture is scrubbed; a session UUID in a `.claude/projects/<p>/<uuid>/` path becomes `<SESSION>`. Works on JSON lines, one JSON document, or a JSON blob whose strings hold the capture; a record counts only when its kind (`type` or `event`) is the harness's and it carries a session id, so other JSON is untouched, and untouched lines keep their bytes | removed; each record or key counts once |
+| `telemetry` | harness/operator records an agent CLI wrote into a captured step output, defined per harness in `HARNESSES` (`opentine/redact/harnesses.py`). Claude Code stream-json and OpenTine's claude-code adapter blobs (records keyed by `event` instead of `type`): `rate_limit_event` records are dropped; `system`/`init` (and an adapter `init` event) keeps only `model`, `tools`, `permissionMode` and `cwd` (as `<CWD>`), so skills, plugins, slash commands, capability flags, socket paths, `served_by`, `inference_geo` and `memory_paths` go; `session_id`/`sessionId`, `request_id` (`req_...`), message `uuid`s, `inference_geo` in `usage` blocks and `persistedOutputPath` are removed at any depth, except inside a tool's `input`/`parameters`; OTel `{"key", "value"}` attributes named by one of those keys are removed, and a `gen_ai.prompt` value holding a capture is scrubbed; a session UUID in a `.claude/projects/<p>/<uuid>/` path becomes `<SESSION>`. Works on JSON lines, one JSON document, or a JSON blob whose strings hold the capture; a record counts only when its kind (`type` or `event`) is the harness's and it carries a session id, so other JSON is untouched, and untouched lines keep their bytes | removed; each record or key counts once |
 
 Left alone on purpose: `pnpm@10.33.0`, `ms@4.0.0`, `@click.option`,
 `@types/node`, `lodash@npm:4.17.21`, `icon@2x.png`, `x@w.shape`,

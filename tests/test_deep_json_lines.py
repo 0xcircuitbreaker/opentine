@@ -8,8 +8,8 @@ import pytest
 
 import opentine.cli as cli
 from opentine import _eval_verdict, _lineage
-from opentine._query_rows import verdict_lines
 from opentine._transcript_corpus import from_files
+from opentine.query.rows import verdict_lines
 from opentine.repository._holds import HoldError, read_holds
 
 DEEP = b"[" * 200_000

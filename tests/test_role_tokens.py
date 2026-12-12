@@ -10,7 +10,8 @@ from urllib.parse import quote
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _review, _schemas, cli
+from opentine import _review, cli
+from opentine import schemas as _schemas
 from opentine.remote._token_store import TokenStore
 from tests._auth_helpers import call, local_run, make_app, push
 

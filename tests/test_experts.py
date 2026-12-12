@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 
 from opentine import cli
-from opentine._schemas import validate_output
 from opentine._signing_keys import generate_ed25519
 from opentine.graph import Run, StepKind
+from opentine.schemas import validate_output
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is required")
 

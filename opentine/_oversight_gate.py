@@ -105,7 +105,7 @@ def promote_refusals(repo_path: Path | None, candidate: str, label: str, *,
                      previous: str | None, sequence: int,
                      evals: Path | None = None) -> list[dict[str, str]]:  # fmt: skip
     """The oversight refusals for moving *label* to *candidate* (none when unrouted)."""
-    from opentine._promote_checks import refusal
+    from opentine.promotion.checks import refusal
 
     repo = _store(repo_path)
     if repo is None:

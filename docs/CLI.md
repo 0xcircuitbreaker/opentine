@@ -1096,7 +1096,7 @@ the fleets in `--dir`; with `--json` it prints
 `{"command": "fanout status", "fanouts": [...]}`.
 
 The MCP server (`python -m opentine.mcp_server`) builds its tool list from one
-registry (`opentine/_mcp_registry.py`), each tool annotated read or write. The
+registry (`opentine/mcp/registry.py`), each tool annotated read or write. The
 default exposes only read tools; `--allow-writes` or
 `OPENTINE_MCP_ALLOW_WRITES=1` adds exactly the annotated write set (never
 `promote_run`). The read tools generated from the registry return the same

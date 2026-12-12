@@ -10,7 +10,8 @@ import stat
 
 import pytest
 
-from opentine import _probe_report, _probe_set, _schemas, cli
+from opentine import _probe_report, _probe_set, cli
+from opentine import schemas as _schemas
 from opentine._eval_run import run_eval
 from opentine._eval_scorers import parse
 from opentine.repository import Repo
@@ -193,7 +194,7 @@ def test_cli_probe_add_reveal_report(tmp_path, monkeypatch, capsys):
 
 
 def test_the_promotion_gate_runs_the_probe_check(tmp_path, monkeypatch):
-    from opentine._promote_skill import gates
+    from opentine.promotion.skill import gates
 
     repo = _world(tmp_path, monkeypatch)
     visible = _visible()

@@ -170,8 +170,8 @@ def record(key: Any, *, run: str, body: dict[str, Any], store: Path, parents: li
            repo_path: Path | None = None, at: str | None = None) -> dict[str, Any]:  # fmt: skip
     """Sign and file a selection record; *body* holds ``candidates``, ``stages`` and
     optionally ``rejects_segment``. A pinned optimizer key may not sign one."""
-    from opentine._promote import _now, _who
     from opentine.attest_signing import sign_attestation
+    from opentine.promotion import _now, _who
 
     if not isinstance(body, dict) or set(body) - {"candidates", "stages", "rejects_segment"}:
         raise SelectionError("the candidates file is {candidates, stages, rejects_segment}")

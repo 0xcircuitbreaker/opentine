@@ -29,7 +29,7 @@ def _codes(out: list[dict]) -> list[str]:
 
 
 def test_rsi_refuses_an_older_policy_signed_registry_without_a_pin(repo, tmp_path):  # noqa: F811
-    from opentine._promote_tracks import findings
+    from opentine.promotion.tracks import findings
 
     current, older = _pinned(repo, tmp_path)
     rsi = _policy(profile="rsi")
@@ -91,7 +91,7 @@ def test_trends_puts_the_awareness_rate_on_the_safety_series(repo, tmp_path):  #
 def test_promote_refuses_a_rising_awareness_rate_as_a_safety_regression(repo, tmp_path,  # noqa: F811
                                                                          monkeypatch):  # fmt: skip
     from opentine import _trends_awareness
-    from opentine._promote_tracks import findings
+    from opentine.promotion.tracks import findings
 
     chain(repo, tmp_path / "e", [(RUN_A, ALL, ALL), (RUN_B, ALL, ALL)])
     assert findings(_policy(), repo, RUN_B, None) == ([], [])  # equal tracks, no reports

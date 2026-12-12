@@ -10,7 +10,7 @@ import pytest
 
 from opentine.remote import _audit_tlog
 from opentine.repository import _tlog, _tlog_append, _tlog_note
-from tests.test_remote_0_12 import _remote
+from tests.test_remote_basics import _remote
 
 LOG = "example.com/log"
 

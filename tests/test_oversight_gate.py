@@ -7,7 +7,8 @@ import json
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _oversight, _oversight_gate, _oversight_policy, _oversight_queue, _schemas, cli
+from opentine import _oversight, _oversight_gate, _oversight_policy, _oversight_queue, cli
+from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, release

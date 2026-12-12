@@ -18,7 +18,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _schemas, _witness_http, _witness_network, cli
+from opentine import _witness_http, _witness_network, cli
+from opentine import schemas as _schemas
 from opentine._signing_keys import ed25519_private_from_file, generate_ed25519
 from opentine._witness_ops import Operator
 from opentine.repository import _tlog_cosign, _tlog_note

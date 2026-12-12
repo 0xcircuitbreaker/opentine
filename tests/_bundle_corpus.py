@@ -69,7 +69,7 @@ def build(root: Path) -> dict[str, bytes]:
     """Every corpus file by name."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-    from opentine import _redacted_derive
+    from opentine.redact import derive as _redacted_derive
     from opentine.repository._pack5 import V5
     from opentine.repository._purge import purge
     from opentine.repository._sig_sidecar import add_signatures

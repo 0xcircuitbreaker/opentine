@@ -9,7 +9,8 @@ import pytest
 
 from opentine import _experiment as exp
 from opentine import _harness_ab as ab
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine.repository import Repo
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 from tests.promote_helpers import fingerprint, key, write_key

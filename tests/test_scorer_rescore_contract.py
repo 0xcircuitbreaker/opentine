@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _promote_scorer as promote
 from opentine import _scorer_closure as closure
 from opentine._scorer_lint import lint, lint_source
 from opentine._scorer_rescore import verify_report
+from opentine.promotion import scorer as promote
 from tests.scorer_isolation_helpers import HELPER, isolated_eval, room, run_json, scorer
 
 pytestmark = pytest.mark.filterwarnings("ignore:.*plaintext-hex private key")

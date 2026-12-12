@@ -188,7 +188,7 @@ def test_sdk2_server_class_and_tool_errors_are_used_when_present(monkeypatch):
     import sys
     import types
 
-    from opentine._mcp_safety import safe_errors, server_class
+    from opentine.mcp.safety import safe_errors, server_class
 
     exceptions = types.ModuleType("mcp.server.mcpserver.exceptions")
 

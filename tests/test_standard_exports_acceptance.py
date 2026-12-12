@@ -20,8 +20,8 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
 from opentine import _intoto_results as results
-from opentine import _schemas
-from opentine._promote import _decision
+from opentine import schemas as _schemas
+from opentine.promotion import _decision
 from tests._sigstore_fakes import IDENTITY, ISSUER_URL
 from tests.exports_helpers import an_eval, key, run_file, statement_of, tine, world
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401

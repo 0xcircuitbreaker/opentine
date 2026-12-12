@@ -35,7 +35,7 @@ from typing import Any
 
 from opentine import _containment_records as records
 from opentine import _interp_custody as ic
-from opentine._monitor_verdict import digest as json_digest
+from opentine.monitors.verdict import digest as json_digest
 
 FORMAT = "opentine-linear-probe/1"
 CALIBRATION = "opentine.probe-calibration/1"

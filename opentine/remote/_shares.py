@@ -17,14 +17,13 @@ import base64
 import hashlib
 import hmac
 import json
-import os
 import secrets
-import tempfile
 import threading
 import time
 from pathlib import Path
 from typing import Any
 
+from opentine._canon import atomic_write_text
 from opentine.kernel import parse_oid
 
 PREFIX = "tine_share_"
@@ -71,15 +70,9 @@ class ShareStore:
 
     def _save(self, records: list[dict[str, Any]]) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, temporary = tempfile.mkstemp(dir=self.path.parent, prefix=".shares.")
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                handle.write(json.dumps(records, sort_keys=True).encode())
-            os.chmod(temporary, 0o600)
-            os.replace(temporary, self.path)
-        except BaseException:
-            Path(temporary).unlink(missing_ok=True)
-            raise
+        # ensure_ascii JSON: the same bytes as the encoded text on every platform.
+        text = json.dumps(records, sort_keys=True)
+        atomic_write_text(self.path, text, mode=0o600, newline="")
 
     def create(
         self, tenant: str, run: str, subject: str, *, ttl: int = DEFAULT_TTL, scope: str = "read"

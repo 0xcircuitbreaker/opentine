@@ -101,7 +101,7 @@ def exposure(folder: Path, repo: Path | None = None) -> dict[str, Any]:
 
 
 def _eval_keys(repo: Path | None) -> set[str] | None:
-    from opentine._promote_pins import roles
+    from opentine.promotion.pins import roles
 
     try:
         held = roles(repo)
@@ -163,7 +163,7 @@ def _record_bytes(document: Any) -> bytes:
 
 def promote_refusals(folders: list[Path], repo: Path | None) -> list[dict[str, str]]:
     """``promote.holdout-exposed`` for each sealed holdout over budget or broken."""
-    from opentine._promote_checks import refusal
+    from opentine.promotion.checks import refusal
 
     out = []
     for folder in folders:

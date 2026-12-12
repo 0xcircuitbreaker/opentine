@@ -10,7 +10,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine.repository import Repo
 from tests.key_roles_helpers import pin_roles
 from tests.promote_helpers import AT, fingerprint, key, write_key

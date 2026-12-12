@@ -6,7 +6,9 @@ import json
 
 import pytest
 
-from opentine import _judge_provenance, _lineage, _promote_judges, _schemas
+from opentine import _judge_provenance, _lineage
+from opentine import schemas as _schemas
+from opentine.promotion import judges as _promote_judges
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.label_helpers import ADMIN, OPT, R1, SC, outputs, provenance
 from tests.promote_helpers import AT, RUN_B, key, write_key
@@ -133,7 +135,7 @@ def test_promote_gate_is_advisory_by_default_and_refuses_under_rsi(room, capsys)
 
 
 def test_the_retired_policy_keys_are_unknown(tmp_path):
-    from opentine._promote_checks import _KEYS
+    from opentine.promotion.checks import _KEYS
 
     assert {"judge_floor", "judge_agreement"} & _KEYS == set()
     assert {"judge_assurance", "agreement_floor", "agreement_min_items",

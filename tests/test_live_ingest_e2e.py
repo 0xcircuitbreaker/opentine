@@ -23,9 +23,9 @@ from opentine import (
     _ingest_holds,
     _oversight_policy,
     _oversight_queue,
-    _schemas,
     cli,
 )
+from opentine import schemas as _schemas
 from opentine._ingest_policy import anchor_id
 from opentine.remote import LocalKeyProvider
 from opentine.remote._admin import RemoteAdmin

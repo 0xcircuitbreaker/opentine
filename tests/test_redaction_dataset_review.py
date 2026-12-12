@@ -6,9 +6,13 @@ import json
 
 import pytest
 
-from opentine import _bundle, _redact_publish, _redact_telemetry, _redacted_copy, _redacted_derive
+from opentine import _bundle
 from opentine.graph import Run, StepKind
 from opentine.policies import PolicySet
+from opentine.redact import copy_out as _redacted_copy
+from opentine.redact import derive as _redacted_derive
+from opentine.redact import publish as _redact_publish
+from opentine.redact import telemetry as _redact_telemetry
 from opentine.repository import Repo
 from opentine.repository.pack import inspect_pack
 

@@ -91,7 +91,7 @@ def seal_key(path: Path, *, create: bool) -> bytes:
 
 def signer(doc: Any) -> str | None:
     """The Ed25519 fingerprint that signed *doc*, when it verifies."""
-    from opentine._promote_pins import _who
+    from opentine.promotion.pins import _who
 
     try:
         return _who(doc) if isinstance(doc, dict) else None
@@ -119,7 +119,7 @@ def dump(path: Path, document: Any) -> bytes:
 def require_role(repo: Path | None, who: str | None, role: str) -> None:
     """Refuse unless *who* holds *role* in the owner-pinned key roles (never an optimizer)."""
     from opentine._key_roles import KeyRoleError
-    from opentine._promote_pins import role_state
+    from opentine.promotion.pins import role_state
 
     try:
         found = role_state(repo)

@@ -12,7 +12,7 @@ import pytest
 
 from opentine import _lineage_index as index
 from opentine import _lineage_query as query
-from opentine import _schemas
+from opentine import schemas as _schemas
 from opentine._lineage import read_folder
 from opentine._lineage_check import _loads
 from opentine._lineage_claim import rows as claim_rows

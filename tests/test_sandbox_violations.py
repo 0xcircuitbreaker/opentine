@@ -10,7 +10,8 @@ import pytest
 from opentine import _containment_records as records
 from opentine import _sandbox_violation_records as svr
 from opentine import _sandbox_violations as sv
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine.repository import Repo
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 from tests.promote_helpers import fingerprint, key, write_key

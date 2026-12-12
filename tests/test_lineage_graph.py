@@ -14,7 +14,8 @@ import pytest
 
 from opentine import _lineage_index as index
 from opentine import _lineage_query as query
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._lineage import read_folder
 from tests.lineage_helpers import archive, art, raw
 

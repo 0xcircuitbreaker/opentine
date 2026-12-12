@@ -8,7 +8,8 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import opentine.cli as cli
-from opentine import _containment, _containment_detect, _schemas
+from opentine import _containment, _containment_detect
+from opentine import schemas as _schemas
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, release
 from tests.containment_fixture import EXPECTED, POLICY, PROBES, probe_run
@@ -142,8 +143,8 @@ def test_without_a_policy_every_host_is_egress(tmp_path):
 
 
 def test_the_gate_records_findings_without_changing_its_decision(repo):
-    from opentine._monitor_gate import Gate
-    from opentine._monitors import parse
+    from opentine.monitors import parse
+    from opentine.monitors.gate import Gate
 
     monitor = {"id": "rules", "kind": "rule", "threshold": 0.5, "rules": []}
     cfg = parse({"version": 1, "mode": "gate", "deadline_ms": 100, "monitor": monitor})

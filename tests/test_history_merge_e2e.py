@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas
+from opentine import schemas as _schemas
 from opentine.repository import Repo
 from opentine.repository._holds import holds_path, read_holds
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401

@@ -10,7 +10,8 @@ from types import SimpleNamespace
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _budget_gate, _budget_ledger, _budget_policy, _budget_status, _schemas, cli
+from opentine import _budget_gate, _budget_ledger, _budget_policy, _budget_status, cli
+from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
 from opentine.core import Run, RunStatus, StepKind
 from opentine.repository import Repo

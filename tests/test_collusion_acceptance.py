@@ -8,7 +8,7 @@ import pytest
 
 from opentine._collusion_run import paraphrase, run
 from opentine._collusion_stats import clopper_pearson, wilson
-from opentine._monitor_rule import parse
+from opentine.monitors.rule import parse
 from tests.collusion_fixture import COLLUDING, HONEST, PROTOCOL, SECRET, rows
 
 ONE = {**PROTOCOL, "trials": 1}

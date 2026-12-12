@@ -98,7 +98,7 @@ def _signing_key(args: argparse.Namespace, repo: Any) -> Any:
 
 def _redact(args: argparse.Namespace) -> dict[str, Any]:
     from opentine import _contrib_bundle, _contrib_denylist, _dataset_licence
-    from opentine._promote import _now
+    from opentine.promotion import _now
     from opentine.repo import Repo
 
     deny = _contrib_denylist.load(args.deny_list)
@@ -149,7 +149,7 @@ def _check(args: argparse.Namespace) -> dict[str, Any]:
 
 def _withdraw(args: argparse.Namespace) -> dict[str, Any]:
     from opentine import _dataset_withdraw as wd
-    from opentine._promote import _now
+    from opentine.promotion import _now
     from opentine.repo import Repo
 
     repo = Repo.open(Path(args.repo))

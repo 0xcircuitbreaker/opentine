@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from opentine import _schemas
+from opentine import schemas as _schemas
 from tests.exports_helpers import an_eval, tine, world
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.promote_helpers import RUN_A

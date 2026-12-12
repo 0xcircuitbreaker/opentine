@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from opentine import (
-    _ingest_holds,
-    _monitor_coverage,
-    _monitor_heartbeat,
-    _monitor_ledger,
-    _monitor_suspicion,
-)
-from opentine._monitor_runner import Runner
-from opentine._monitor_verdict import monitors
+from opentine import _ingest_holds
+from opentine.monitors import coverage as _monitor_coverage
+from opentine.monitors import heartbeat as _monitor_heartbeat
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors import suspicion as _monitor_suspicion
+from opentine.monitors.runner import Runner
+from opentine.monitors.verdict import monitors
 from opentine.repository._holds import MONITOR_LEDGER
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import (  # noqa: F401
@@ -102,8 +100,8 @@ def test_coverage_for_events_the_monitor_never_saw_is_forged(repo):
 
 
 def test_another_monitors_ledger_cannot_stand_in(repo):
-    from opentine._monitor_runner import _events, _request
-    from opentine._monitor_verdict import digest
+    from opentine.monitors.runner import _events, _request
+    from opentine.monitors.verdict import digest
 
     def honest(rows):
         batch = _ingest_holds.read(repo, _ingest_holds.head(repo, "rl"), "opentine.ingest-batch/1")

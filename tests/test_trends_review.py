@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._trends import compute
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 from tests.promote_helpers import AT, RUN_A, RUN_C, fingerprint, key

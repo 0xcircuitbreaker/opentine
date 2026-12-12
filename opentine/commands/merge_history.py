@@ -63,7 +63,7 @@ def _load(path: str) -> Any:
 
 def _dirs(args: argparse.Namespace) -> dict[str, Path]:
     from opentine._lineage import FOLDER
-    from opentine._promote import STATE
+    from opentine.promotion import STATE
 
     root = Path(args.repo)
     return {"state": Path(args.state) if args.state else root / STATE,

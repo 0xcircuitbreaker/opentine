@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine.trace._import_a2a import a2a_events
 from opentine.trace._import_jules import jules_events
 

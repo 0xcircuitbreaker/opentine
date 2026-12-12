@@ -59,8 +59,8 @@ def _canaries(path: str | None) -> list[str] | None:
 def _row(args: argparse.Namespace) -> tuple[dict[str, Any], list[str], int]:
     if args.dataset_command == "export-sft":
         from opentine._key_hygiene import ed25519_private
-        from opentine._promote import _now
         from opentine._sft_export import export
+        from opentine.promotion import _now
         from opentine.repo import Repo
 
         row = export(Repo.open(args.repo), args.record, Path(args.out), Path(args.manifest),

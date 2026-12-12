@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from opentine._promote_holdout import sealed_folders
+from opentine.promotion.holdout import sealed_folders
 from tests.holdout_helpers import DATASET, Hold, lengths_file, tine
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.promote_helpers import AT, RUN_B

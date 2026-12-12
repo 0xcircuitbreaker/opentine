@@ -20,7 +20,7 @@ from opentine.repository import (
     _tlog_receipt,
 )
 from opentine.repository import client as repository_client
-from tests.test_remote_0_12 import URL, _remote, _run
+from tests.test_remote_basics import URL, _remote, _run
 
 LOG = "example.com/log"
 

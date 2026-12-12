@@ -217,7 +217,7 @@ def test_wrapped_base64_private_key_is_redacted_whole(width):
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
 
-    from opentine._redact_forms import redact_forms
+    from opentine.redact.forms import redact_forms
 
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     pem = key.private_bytes(
@@ -232,7 +232,7 @@ def test_wrapped_base64_private_key_is_redacted_whole(width):
 
 
 def test_netrc_redaction_keeps_json_in_a_string_parseable():
-    from opentine._redact_forms import redact_forms
+    from opentine.redact.forms import redact_forms
 
     text = '{"cmd":"login h password hunter2xyz","n":1}'
     out = redact_forms(text.encode()).decode()
@@ -240,7 +240,7 @@ def test_netrc_redaction_keeps_json_in_a_string_parseable():
 
 
 def test_prefixed_pw_and_rediscli_auth_are_redacted_in_command_text():
-    from opentine._redact_forms import redact_forms
+    from opentine.redact.forms import redact_forms
 
     out = redact_forms(b"export LDAP_BIND_PW=hunter2xyz REDISCLI_AUTH=s3cr3t PWD=/home/u")
     assert b"hunter2xyz" not in out and b"s3cr3t" not in out and b"PWD=/home/u" in out
@@ -295,7 +295,7 @@ def test_wrapped_base64_key_is_redacted_in_every_carrier(width, form):
 
 
 def test_a_wrapped_base64_certificate_is_not_a_secret():
-    from opentine._redact_forms import redact_forms
+    from opentine.redact.forms import redact_forms
 
     cert = b"LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUJ" + b"A" * 40
     assert redact_forms(cert) == cert
@@ -342,7 +342,7 @@ def test_netrc_redaction_never_breaks_the_json_around_it(value):
     ],
 )
 def test_pw_hosts_and_ports_are_not_credentials(text):
-    from opentine._redact_forms import redact_forms
+    from opentine.redact.forms import redact_forms
 
     assert redact_forms(text.encode()) == text.encode()
 
@@ -357,7 +357,7 @@ def test_pw_hosts_and_ports_are_not_credentials(text):
     ],
 )
 def test_pw_assignments_are_still_redacted(text, secret):
-    from opentine._redact_forms import redact_forms
+    from opentine.redact.forms import redact_forms
 
     assert secret.encode() not in redact_forms(text.encode())
 
@@ -408,7 +408,7 @@ def test_quoted_netrc_in_json_keeps_the_json_parseable():
 
 
 def test_prose_after_password_is_kept():
-    from opentine._redact_forms import redact_forms
+    from opentine.redact.forms import redact_forms
 
     assert redact_forms(b"password is required\n") == b"password is required\n"
 
@@ -461,7 +461,7 @@ def test_redaction_never_breaks_json(text):
     ],
 )
 def test_prose_with_a_quoted_word_after_password_is_kept(text):
-    from opentine._redact_forms import redact_forms
+    from opentine.redact.forms import redact_forms
 
     assert redact_forms(text.encode()) == text.encode()
 
@@ -1059,7 +1059,7 @@ def test_redaction_grows_linearly_with_many_removals(build):
 
 
 def test_many_removed_words_are_found_wherever_they_survive():
-    from opentine._redact_survive import any_left
+    from opentine.redact.survive import any_left
 
     words = {b"tok%010d" % i for i in range(5000)}
     after = b" ".join(b"x" * 20 for _ in range(5000))
@@ -1126,7 +1126,7 @@ def test_a_symbol_only_secret_beside_a_breaker_is_redacted(tmp_path, doc):
 def test_a_structural_only_removal_does_not_redact_a_string():
     import re
 
-    from opentine._redact_edits import changed, sub_step
+    from opentine.redact.edits import changed, sub_step
 
     swallow = sub_step(re.compile(rb'x\\"'), b"x")
     assert changed(b'x\\" y', [swallow]) == []

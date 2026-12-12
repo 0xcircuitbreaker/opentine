@@ -1,6 +1,6 @@
 [project]
 name = "opentine"
-version = "0.99.7"
+version = "0.99.8"
 description = "Git-shaped provenance for agent runs with verified objects, semantic forks, and universal usage accounting."
 readme = "README.md"
 license = "Apache-2.0"
@@ -117,6 +117,7 @@ include = [
     "/actions",
     "/.gitattributes",
     "/.github/dependabot.yml",
+    "/.github/pip-audit-ignores.txt",
     "/.github/workflows",
     "/.gitignore",
     "/CHANGELOG.md",

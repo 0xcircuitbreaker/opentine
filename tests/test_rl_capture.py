@@ -15,9 +15,9 @@ from opentine import (
     _rl_merkle,
     _rl_segment,
     _rl_verify,
-    _schemas,
     cli,
 )
+from opentine import schemas as _schemas
 from opentine._ingest_policy import IngestError
 from opentine._signing_pins import key_fingerprint
 from opentine.repository import Repo, _oplog

@@ -6,18 +6,15 @@ import json
 
 import pytest
 
-from opentine import (
-    _ingest_holds,
-    _monitor_coverage,
-    _monitor_heartbeat,
-    _monitor_ledger,
-    _monitor_suspicion,
-    _monitor_validation,
-    _monitor_verdict,
-    _oversight_queue,
-)
-from opentine._monitor_runner import Runner
-from opentine._monitor_verdict import monitors
+from opentine import _ingest_holds, _oversight_queue
+from opentine.monitors import coverage as _monitor_coverage
+from opentine.monitors import heartbeat as _monitor_heartbeat
+from opentine.monitors import ledger as _monitor_ledger
+from opentine.monitors import suspicion as _monitor_suspicion
+from opentine.monitors import validation as _monitor_validation
+from opentine.monitors import verdict as _monitor_verdict
+from opentine.monitors.runner import Runner
+from opentine.monitors.verdict import monitors
 from tests._auth_helpers import make_app, push
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.monitor_ledger_helpers import T0, config, event, ingest, key, repo_fixture  # noqa: F401

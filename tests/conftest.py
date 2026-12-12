@@ -41,7 +41,7 @@ def pytest_configure(config):
     os.environ["TTY_COMPATIBLE"] = "0"
     # 0.11 compresses .tine files and new repositories by default. Most tests
     # read or corrupt stored bytes directly, so they pin the plain form; the
-    # compression tests (test_compression_0_11.py) turn it back on themselves.
+    # compression tests (test_compression.py) turn it back on themselves.
     os.environ.setdefault("OPENTINE_COMPRESS", "0")
     # 0.17: a developer shell exporting OPENTINE_OUTPUT=json would turn every
     # --json-capable command's default output into JSON; the output-format tests

@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from opentine._canon_redact import _field_name
-from opentine._redact_extra import secret_keys
-from opentine._redact_obfuscated import REDACTION_RULESET
+from opentine.redact.extra import secret_keys
+from opentine.redact.obfuscated import REDACTION_RULESET
 
 #: Field names the formats themselves use. Redacting one corrupts the run
 #: (``steps``, ``parent_ids``) instead of hiding a secret, so no policy names one.

@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _claim_status, _eval_stats, _schemas, cli
+from opentine import _claim_status, _eval_stats, cli
+from opentine import schemas as _schemas
 from opentine.attest_signing import verify_attestation
 from tests.promote_helpers import EVALER, RUN_A, RUN_B, make_eval, write_key
 

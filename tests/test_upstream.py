@@ -9,7 +9,7 @@ import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from opentine import _schemas
+from opentine import schemas as _schemas
 from opentine._upstream_pin import HOLD
 from opentine.repository._holds import HoldError, release
 from tests.exports_helpers import PAYLOAD_TYPE, pae, run_file, statement_of, tine, world

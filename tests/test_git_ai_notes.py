@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._git_ai_convert import from_attribution
 from opentine._git_ai_notes import GitAiFormatError, format_ranges, parse, parse_ranges, render
 from opentine._signing_keys import generate_ed25519

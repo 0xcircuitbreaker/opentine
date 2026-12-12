@@ -17,7 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, _uplift
+from opentine import _uplift
+from opentine import schemas as _schemas
 from opentine.repository import Repo
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 from tests.lineage_helpers import RECORDER

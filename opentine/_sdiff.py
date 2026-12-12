@@ -172,8 +172,8 @@ def compute(old_root: Path, new_root: Path, *, from_variant: str | None = None,
 
 
 def sign(claim: dict[str, Any], key: Any, *, at: str) -> dict[str, Any]:
-    from opentine._promote import _who
     from opentine.attest_signing import sign_attestation
+    from opentine.promotion import _who
 
     target = claim["to"]["variant"] or claim["to"]["tree"]
     payload = {"claim": claim, "evidence_ids": [], "signer": _who(key), "target_id": target}

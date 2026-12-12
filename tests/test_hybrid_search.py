@@ -10,9 +10,9 @@ import types
 import pytest
 
 import opentine.cli as cli
-from opentine._schemas import validate
 from opentine.graph import Run, RunStatus, StepKind
 from opentine.repository import Repo, _embed, _embed_index, _hybrid, _search_index
+from opentine.schemas import validate
 
 GHP = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
 

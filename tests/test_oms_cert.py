@@ -24,7 +24,7 @@ from opentine import _oms, _oms_factor, _oms_sign, cli
 from opentine._signed_record import RecordError
 from tests._oms_fixtures import cert_bundle, payload_for, write_json
 from tests._sigstore_fakes import IDENTITY, ISSUER_URL, FakeFulcio, FakeLog
-from tests.test_trusted_root_0_18 import make_root
+from tests.test_trusted_root import make_root
 
 LATER = "2200-01-01T00:00:00Z"
 

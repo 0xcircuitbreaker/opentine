@@ -117,7 +117,7 @@ def test_result(folder: str | Path, fpr: str, trust: dict | None = None) -> dict
 
 def _decision(path: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     from opentine._lineage import loads, signed
-    from opentine._promote_checks import DECISION
+    from opentine.promotion.checks import DECISION
 
     raw = Path(path).read_bytes()
     try:

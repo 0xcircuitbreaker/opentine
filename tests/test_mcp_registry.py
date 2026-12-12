@@ -13,10 +13,10 @@ import json
 import pytest
 
 from opentine import cli, mcp_server
-from opentine._mcp_cli_tools import cli_argv
-from opentine._mcp_readonly import ALLOW_WRITES_ENV
-from opentine._mcp_registry import CLI_TOOLS, TOOLS
 from opentine.core import Run, StepKind
+from opentine.mcp.cli_tools import cli_argv
+from opentine.mcp.readonly import ALLOW_WRITES_ENV
+from opentine.mcp.registry import CLI_TOOLS, TOOLS
 from opentine.parallel._state import State
 from opentine.repository import Repo
 from opentine.trace import Recorder, TraceEvent

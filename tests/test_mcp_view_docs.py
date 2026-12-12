@@ -11,9 +11,9 @@ from types import SimpleNamespace
 import pytest
 
 from opentine import mcp_server
-from opentine._mcp_readonly import ALLOW_WRITES_ENV, writes_allowed
 from opentine._view_html import CSP, render_run
 from opentine.core import RunStatus, StepKind
+from opentine.mcp.readonly import ALLOW_WRITES_ENV, writes_allowed
 
 SECRET = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
 WRITE_TOOLS = {"fork_run", "fork_run_v3", "resume_run_v3", "attest_run", "evaluate_run"}

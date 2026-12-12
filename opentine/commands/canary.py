@@ -64,8 +64,8 @@ def _row(args: argparse.Namespace) -> dict[str, Any]:
     root = Path(args.repo)
     verb = args.dataset_command
     if verb == "canary-add":
-        from opentine._promote import _now
         from opentine.commands.integrity import _key
+        from opentine.promotion import _now
 
         row = _canary.register(root, _key(args), args.text, args.entropy_bits, args.holdout,
                                args.at or _now())  # fmt: skip
@@ -113,8 +113,8 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
     import json
 
     from opentine._canary_check import read_lengths, sign_lengths
-    from opentine._promote import _now
     from opentine.commands.integrity import _key
+    from opentine.promotion import _now
 
     source = Path(args.lengths)
     try:

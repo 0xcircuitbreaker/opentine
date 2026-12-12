@@ -17,7 +17,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _memory, _prompt, _schemas, cli
+from opentine import _memory, _prompt, cli
+from opentine import schemas as _schemas
 from opentine._pyz import _registry as pyz
 from opentine._pyz_build import build_bytes
 from opentine._signed_record import RecordError

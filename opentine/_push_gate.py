@@ -22,10 +22,10 @@ from __future__ import annotations
 from typing import Any
 
 from opentine._push_preview import tracking_ref
-from opentine._redact_obfuscated import REDACTION_RULESET
 from opentine._signing_v4 import SCHEME_V3
 from opentine._signing_verify import HEADER_KEYS, SignatureResult, sign_block, verify_block
 from opentine.kernel import canonical_json
+from opentine.redact.obfuscated import REDACTION_RULESET
 from opentine.redaction import redact_blob
 from opentine.repository._pack_fit import fitted_pack
 from opentine.repository.pack import reachable

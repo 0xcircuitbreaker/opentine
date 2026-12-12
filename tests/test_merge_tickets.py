@@ -13,7 +13,8 @@ import sys
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _merge_record, _schemas, cli
+from opentine import _merge_record, cli
+from opentine import schemas as _schemas
 from opentine.coord import _merge_queue as queue
 from opentine.coord._merge_tickets import issue
 from opentine.coord._tasks import LeaseError

@@ -17,7 +17,7 @@ import json
 
 import pytest
 
-from opentine import _schemas
+from opentine import schemas as _schemas
 from opentine.commands import json as _cli_json
 
 

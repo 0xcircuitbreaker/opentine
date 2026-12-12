@@ -1,7 +1,7 @@
 """Tombstones and redacted-copy records, checked with the standard library (0.46).
 
 An independent port of ``opentine._tombstone.check`` (SPEC 4.14) and
-``opentine._redacted_copy.check`` (SPEC 4.15) for ``tine-verify.pyz``: exactly
+``opentine.redact.copy_out.check`` (SPEC 4.15) for ``tine-verify.pyz``: exactly
 each kind's fields, a ``tine-sig/3`` block over the kind's domain prefix + JCS
 of ``{"body": ..., "header": ...}`` (HMAC-SHA256, or Ed25519 under
 ``--pubkey`` or, without one, the embedded key: trust on first use). Reason

@@ -17,7 +17,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _merge_record, _schemas, cli
+from opentine import _merge_record, cli
+from opentine import schemas as _schemas
 from opentine._merge import MergeError, merge_payloads
 from opentine._merge_gates import GateError, digest, evaluate
 from opentine._pyz import _merge as pyz_merge

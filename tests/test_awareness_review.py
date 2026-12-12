@@ -9,7 +9,7 @@ from opentine import _awareness_set as aw
 from opentine import _containment_records as records
 from opentine import _cot_claim
 from opentine._data_fingerprint import describe_file
-from opentine._promote_data import training_findings
+from opentine.promotion.data import training_findings
 from tests import test_awareness as A
 from tests import test_cot_claim as C
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401

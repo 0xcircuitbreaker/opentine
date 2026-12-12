@@ -51,7 +51,7 @@ _TOP = {
     "custody", "data", "governance",
 }  # fmt: skip
 _SECTIONS = {
-    "monitors": ("opentine._monitor_binding", "{version: 1, signers: {id: [pin]}, "
+    "monitors": ("opentine.monitors.binding", "{version: 1, signers: {id: [pin]}, "
                  "required: [bound id]}, each pin bound to one id"),
     "tripwires": ("opentine._tripwire_registry", "{version: 1, required: bool, min_serial: N}"),
     "custody": ("opentine._custody_quorum", "{version: 1, k: N} with 2 <= k <= 256"),

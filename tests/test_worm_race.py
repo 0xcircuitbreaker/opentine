@@ -172,7 +172,8 @@ def test_records_written_before_0_52_still_protect_their_chunks():
 
 
 def test_gc_sweep_expired_cli(monkeypatch, capsys, tmp_path):
-    from opentine import _schemas, cli
+    from opentine import cli
+    from opentine import schemas as _schemas
     from opentine.remote import _worm_config
 
     fake = FakeBlobClient()

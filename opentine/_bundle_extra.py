@@ -39,7 +39,8 @@ def tombstones_for(repo: Any, pack: bytes) -> list[dict[str, Any]]:
 
 def check(manifest: dict, shallow: list[str], refs: dict[str, str]) -> tuple[list, dict | None]:
     """``(tombstones, redacted_public)`` after their shape and binding rules."""
-    from opentine import _redacted_copy, _tombstone
+    from opentine import _tombstone
+    from opentine.redact import copy_out as _redacted_copy
 
     records = manifest.get("tombstones", [])
     if not isinstance(records, list) or len(records) > MAX_TOMBSTONES:

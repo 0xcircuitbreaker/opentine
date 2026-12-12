@@ -19,9 +19,9 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _promote
-from opentine._promote_checks import load_policy
+from opentine import promotion as _promote
 from opentine._pyz_build import build_bytes
+from opentine.promotion.checks import load_policy
 from tests.conformance.adapter import OPS, OpInput
 from tests.promote_helpers import (
     APPROVER,

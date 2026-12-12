@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from opentine._mcp_protocol import (
+from opentine.mcp.protocol import (
     HANDSHAKE,
     MODERN,
     UNSUPPORTED_PROTOCOL_VERSION,

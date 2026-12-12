@@ -14,9 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, cli
-from opentine._mcp_tool_pins import CHANGED, tool_def_digest
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._scaffold_manifest import build
+from opentine.mcp.tool_pins import CHANGED, tool_def_digest
 from tests.promote_helpers import AT, PROMOTER, key, write_key
 
 pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")
@@ -59,9 +60,9 @@ def _line(obj) -> bytes:
 def test_scaffold_manifest_tool_pins_skill_lineage_and_signed_diff(tmp_path, capsys, monkeypatch):
     from opentine import _containment_records as records
     from opentine._lineage import record as lineage_record
-    from opentine._mcp_proxy_record import CLIENT, SERVER, McpRecorder
     from opentine._scaffold_record import record, recorded
     from opentine.core import Run
+    from opentine.mcp.proxy_record import CLIENT, SERVER, McpRecorder
     from opentine.repo import Repo
 
     monkeypatch.setenv("XDG_CONFIG_HOME", (tmp_path / "config").as_posix())

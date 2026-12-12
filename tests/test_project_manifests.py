@@ -19,7 +19,8 @@ import httpx
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _mirror_state, _project, _schemas, cli
+from opentine import _mirror_state, _project, cli
+from opentine import schemas as _schemas
 from opentine._pyz import _project as pyz
 from opentine._pyz_build import build_bytes
 from opentine._signed_record import RecordError

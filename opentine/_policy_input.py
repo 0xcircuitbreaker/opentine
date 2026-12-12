@@ -82,8 +82,8 @@ def _roles(store: Path) -> tuple[str, dict[str, list[str]]]:
 
 
 def _evals(store: Path, run: str, eval_dirs: list[str], who: Any, digests: set[str]) -> list:
-    from opentine._query_build import eval_files
-    from opentine._query_rows import verdict_lines
+    from opentine.query.build import eval_files
+    from opentine.query.rows import verdict_lines
 
     out = []
     dirs = sorted({Path(d).resolve().as_posix() for d in eval_dirs})
@@ -171,7 +171,7 @@ def build(repo: Any, root: Path, run: str, *, eval_dirs: list[str] | None = None
           params: dict[str, Any] | None = None,
           now_ms: int | None = None) -> dict[str, Any]:  # fmt: skip
     """The input document for *run* (a ``run:`` id)."""
-    from opentine._query_rows import fast_reader, object_rows
+    from opentine.query.rows import fast_reader, object_rows
 
     store = Path(repo.path)
     status, by_key = _roles(store)
@@ -201,8 +201,8 @@ def build(repo: Any, root: Path, run: str, *, eval_dirs: list[str] | None = None
                  and who(r.get("signer")) is not None and _about(r, run, label)]  # fmt: skip
     approvers = sorted({r["signer"] for r in _latest(decisions) if r["decision"] == "approve"
                         and "approver" in (who(r["signer"]) or [])})  # fmt: skip
-    from opentine._query_build import _lineage_files
-    from opentine._query_rows import lineage_rows
+    from opentine.query.build import _lineage_files
+    from opentine.query.rows import lineage_rows
 
     lin = lineage_rows(_lineage_files(store))
     parents: dict[str, list[str]] = {}

@@ -30,7 +30,7 @@ be a pinned ``scorer`` or ``policy`` key that is not an ``optimizer`` key
 its own judge. :func:`validated` reads the records back and keeps only those
 that verify, are signed by such a key, and still meet a given floor. ``tine
 promote`` does not trust the recorded agreement: it recomputes it
-(:mod:`opentine._promote_judges`).
+(:mod:`opentine.promotion.judges`).
 """
 
 from __future__ import annotations

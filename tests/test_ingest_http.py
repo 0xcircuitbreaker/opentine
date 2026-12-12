@@ -9,7 +9,8 @@ import threading
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _ingest_http, _ingest_policy, _ingest_verify, _schemas, cli
+from opentine import _ingest_http, _ingest_policy, _ingest_verify, cli
+from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
 from opentine.kernel import ObjectEnvelope
 from opentine.remote import LocalKeyProvider

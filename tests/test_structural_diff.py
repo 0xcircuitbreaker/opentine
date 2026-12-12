@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._sdiff import DiffRefused, check, compute, dumps, sign
 from tests.promote_helpers import AT, PROMOTER, key, write_key
 

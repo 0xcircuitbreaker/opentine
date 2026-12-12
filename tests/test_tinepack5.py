@@ -16,7 +16,7 @@ from opentine.repository import _run_delta as forms
 from opentine.repository import client as repository_client
 from opentine.repository._pack_v3 import stored_forms
 from opentine.repository.pack import MAGIC, inspect_pack
-from tests.test_remote_0_12 import URL, _remote
+from tests.test_remote_basics import URL, _remote
 
 needs_zstd = pytest.mark.skipif(not _codec.available("zstd"), reason="zstd not installed")
 

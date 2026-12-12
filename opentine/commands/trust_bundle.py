@@ -10,7 +10,7 @@ named trust policy's portable fields or ``--pin`` fingerprints, an
 ``--oversight FILE`` (a JSON section) and ``--oversight-policy FILE`` (an
 ``oversight.toml``: its sha256 and routed sources) pin the oversight policy so
 an older signed copy cannot be put back. 0.90: ``--monitors FILE`` (a JSON
-section) binds monitor ids to signer keys (:mod:`opentine._monitor_binding`).
+section) binds monitor ids to signer keys (:mod:`opentine.monitors.binding`).
 0.91: ``--tripwires FILE`` and ``--custody FILE`` pin those rules; 0.92: ``--data FILE``.
 ``verify FILE --owner-vkey V [--min-serial N]`` checks one against the owner
 key pinned out of band and exits 4 when it does not hold. Both take ``--json``

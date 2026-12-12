@@ -1,6 +1,6 @@
 /**
  * SPEC 4.13 `opentine.redaction-report`: one signed re-scan of a run. A port of
- * `opentine._redact_report.check`: exactly the report fields, a `tine-sig/3`
+ * `opentine.redact.report.check`: exactly the report fields, a `tine-sig/3`
  * block over `opentine.redaction-report.v1:` + JCS of `{"body", "header"}`
  * (HMAC-SHA256, or Ed25519 under the trusted key or, without one, the embedded
  * key: trust on first use), and `clean` must equal "no findings". Refusals

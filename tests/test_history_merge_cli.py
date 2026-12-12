@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas
+from opentine import schemas as _schemas
 from opentine.coord import _merge_queue
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, holds_path, read_holds, release

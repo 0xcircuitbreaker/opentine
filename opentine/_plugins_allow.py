@@ -25,6 +25,7 @@ import stat
 from pathlib import Path
 from typing import Any
 
+from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
 
 SCHEMA = "opentine-plugin-allow/1"
@@ -102,11 +103,7 @@ def add(kind: str, name: str, distribution: str, version: str) -> dict[str, str]
     target = path()
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     body = {"schema": SCHEMA, "allow": sorted(entries, key=lambda e: (e["kind"], e["name"]))}
-    temp = target.with_suffix(".json.tmp")
-    temp.write_text(json.dumps(body, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    if os.name == "posix":
-        temp.chmod(0o600)
-    os.replace(temp, target)
+    atomic_write_text(target, json.dumps(body, indent=2, sort_keys=True) + "\n", mode=0o600)
     return entry
 
 

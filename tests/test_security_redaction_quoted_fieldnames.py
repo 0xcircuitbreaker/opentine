@@ -1,4 +1,4 @@
-"""Quoted fields use the record walk's secret-name predicate (``_redact_names``).
+"""Quoted fields use the record walk's secret-name predicate (``redact.names``).
 
 ``"MYSQL_PWD": "…"``, ``"X_PW": "…"``, ``"app.db.pwd": "…"`` and the other names the
 dict walk redacts were kept verbatim by the text rule, whose name list was older, so
@@ -15,8 +15,8 @@ import pytest
 
 from opentine import Repo, Run
 from opentine._canon_redact import _field_name, _secret_field
-from opentine._redact_names import CREDENTIAL_NAMES, SECRET_SUFFIXES, secret_name
 from opentine.graph import StepKind
+from opentine.redact.names import CREDENTIAL_NAMES, SECRET_SUFFIXES, secret_name
 from opentine.redaction import redact_blob, redact_text, redact_value
 
 SECRET = "Zq9SeKrEtValue77"
