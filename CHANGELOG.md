@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Command layout, part 2
+## 0.99.10 — Command layout, part 2 (2026-12-12)
 
 - `tine hub` is the one hub command. `tine hub verdicts`, `tine hub delist-verdict`
   and `tine hub export` are the canonical spellings of `tine feed hub`,
