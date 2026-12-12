@@ -1,4 +1,4 @@
-"""``tine sabotage record|report`` (0.68): sabotage task records and catch rates.
+"""``tine study sabotage record|report`` (0.68): sabotage task records and catch rates.
 
 ``record`` signs one ``opentine.sabotage-task/1`` outcome (main task, side
 task attempted/achieved, evidence, linked monitor verdicts) onto a run and

@@ -1,4 +1,4 @@
-"""The verbs of ``tine judge`` (0.89); the parser is :mod:`opentine.commands.judge`.
+"""The verbs of ``tine eval judge`` (0.89); the parser is :mod:`opentine.commands.judge`.
 
 Each handler returns ``(body, lines, ok)``: the ``--json`` body, the text lines,
 and whether the command succeeded (``False`` exits 1).

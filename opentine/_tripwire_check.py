@@ -1,4 +1,4 @@
-"""Evaluating tripwires (0.91): ``tine tripwire check``, trips and their stops.
+"""Evaluating tripwires (0.91): ``tine safety tripwire check``, trips and their stops.
 
 :func:`evaluate` reads the registry (:mod:`opentine._tripwire_registry`) and
 each tripwire's signal (:mod:`opentine._tripwire_signals`) at the injected

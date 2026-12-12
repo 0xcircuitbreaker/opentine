@@ -1,6 +1,6 @@
-"""``tine monitor run|heartbeat|coverage|validate|suspicion``: monitors as evidence.
+"""``tine safety monitor run|heartbeat|coverage|validate|suspicion``: monitors as evidence.
 
-Registered under ``tine monitor`` by :mod:`opentine.commands.monitor`.
+Registered under ``tine safety monitor`` by :mod:`opentine.commands.monitor`.
 
 ``run --config C --stream S --key K`` evaluates the stream's pending ingest
 batches with the monitor and writes coverage records

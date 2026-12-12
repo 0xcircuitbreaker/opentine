@@ -72,6 +72,22 @@ def _federated(store: Path) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     return sorted(out, key=lambda pair: (pair[0]["origin"], pair[1]["verdict"]))
 
 
+def refused(store: Path) -> list[dict[str, str]]:
+    """Listed feeds whose cached ``federated`` verdicts a recheck does not confirm.
+
+    The stored snapshot is missing, edited, no longer the accepted checkpoint, or
+    a verdict's signer or witnesses are no longer trusted (an unpinned or
+    optimizer key grants nothing): ``tine hub verdicts`` reports each such feed.
+    """
+    out = []
+    for state in _feed_subscribe.states(store):
+        cached = {v.get("verdict") for v in state.get("verdicts", [])
+                  if isinstance(v, dict) and v.get("status") == "federated"}  # fmt: skip
+        if state.get("listed") is True and cached - _feed_recheck.federated(store, state):
+            out.append({"origin": str(state.get("origin")), "code": "hub.feed-recheck"})
+    return out
+
+
 def index(store: Path, query: str | None = None) -> dict[str, Any]:
     feeds: dict[str, dict[str, Any]] = {}
     for state, verdict in _federated(store):
@@ -123,4 +139,4 @@ def export(store: Path, fmt: str, bundle_url: str | None = None) -> dict[str, An
             "format": fmt, "assumed_fields": True, "results": rows}  # fmt: skip
 
 
-__all__ = ["FORMATS", "delisted", "export", "index", "index_bytes", "report"]
+__all__ = ["FORMATS", "delisted", "export", "index", "index_bytes", "refused", "report"]

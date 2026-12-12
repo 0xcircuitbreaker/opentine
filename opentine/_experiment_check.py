@@ -1,6 +1,6 @@
-"""``tine experiment check``: judge an experiment manifest offline (0.67).
+"""``tine study experiment check``: judge an experiment manifest offline (0.67).
 
-Codes are ``tine experiment check`` codes, not ``tine verify`` codes (D12):
+Codes are ``tine study experiment check`` codes, not ``tine verify`` codes (D12):
 
 * ``fail:experiment.malformed`` - the manifest's fields are not the convention's;
 * ``fail:experiment.unsigned`` / ``fail:experiment.bad-signature`` - the manifest

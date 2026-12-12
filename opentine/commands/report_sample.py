@@ -1,4 +1,4 @@
-"""``tine compliance sample commit|draw|verify``: seeded report samples (0.96).
+"""``tine safety compliance sample commit|draw|verify``: seeded report samples (0.96).
 
 ``commit --id S --size K --population TEXT --runs LIST --key KEY --seed-out FILE``
 writes a fresh random seed to FILE (the caller keeps it private until the draw)

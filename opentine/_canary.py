@@ -14,7 +14,7 @@ bits a model that never saw it needs, at least, to code it.
 A registration *counts* only when it verifies and its signer holds the
 ``dataset`` role, and not the ``optimizer`` role, in roles pinned by an
 owner-signed trust bundle (:mod:`opentine._key_roles_pin`). Others are listed
-with ``counted: false``: ``tine integrity scan`` still looks for them (finding
+with ``counted: false``: ``tine safety integrity scan`` still looks for them (finding
 more never weakens a check), ``tine dataset canary-check`` does not judge by
 them, so an optimizer cannot lower a declared entropy by filing its own copy.
 

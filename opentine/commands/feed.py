@@ -20,6 +20,11 @@ from typing import Any
 from opentine.commands.common import console
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 
+# CLI layout batch 2 (0.99.10): ``tine hub verdicts|delist-verdict|export`` is the canonical
+# spelling of ``tine feed hub|report|export`` (a group rewrite onto this parser). The
+# --json schema is keyed by the argv typed: the old spelling keeps ``tine-cli-feed-hub/1``.
+CANONICAL = {"hub": "hub verdicts", "report": "hub delist-verdict", "export": "hub export"}
+HUB_SCHEMA = "tine-cli-hub-verdicts/1"
 VERBS = ("publish", "show", "cosign", "push", "subscribe", "status", "hub", "report", "export")
 
 
@@ -139,8 +144,22 @@ def body(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
     return row
 
 
+def _typed_hub(args: argparse.Namespace) -> bool:
+    typed = list(getattr(args, "tine_argv", None) or [])
+    return args.feed_command in CANONICAL and typed[:1] == ["hub"]
+
+
+def _as_hub(args: argparse.Namespace, row: dict[str, Any], store: Path) -> dict[str, Any]:
+    from opentine import _feed_hub
+
+    row = {**row, "command": CANONICAL[args.feed_command], "schema": HUB_SCHEMA}
+    return {**row, "refused": _feed_hub.refused(store)} if args.feed_command == "hub" else row
+
+
 def text(row: dict[str, Any]) -> list[str]:
-    command = row["command"]
+    command = (
+        row["command"].replace("hub verdicts", "feed hub").replace("hub export", "feed export")
+    )
     if command == "feed subscribe":
         lines = []
         for source in row["sources"]:
@@ -169,14 +188,17 @@ def cmd_feed(args: argparse.Namespace) -> None:
     from opentine.commands.json import emit
     from opentine.repo import Repo
 
+    prefix = "tine hub: " if _typed_hub(args) else "tine feed: "
     try:
         repo = Repo.open(args.repo)
         row = body(args, repo)
+        if _typed_hub(args):
+            row = _as_hub(args, row, Path(repo.path))
     except FeedError as exc:
         code = VERIFICATION_FAILED if exc.code.startswith(("feed.", "verdict.")) else 1
-        fail(f"{exc.code}: {exc}", code, prefix="tine feed: ", cause=exc)
+        fail(f"{exc.code}: {exc}", code, prefix=prefix, cause=exc)
     except (OSError, ValueError, KeyError) as exc:
-        fail(exc, prefix="tine feed: ", cause=exc)
+        fail(exc, prefix=prefix, cause=exc)
     if args.json or (args.feed_command == "show" and not args.out):
         emit(row)
     else:
@@ -188,4 +210,4 @@ def cmd_feed(args: argparse.Namespace) -> None:
 
 COMMANDS = {"feed": cmd_feed}
 
-__all__ = ["COMMANDS", "VERBS", "add_feed_parser", "cmd_feed"]
+__all__ = ["CANONICAL", "COMMANDS", "HUB_SCHEMA", "VERBS", "add_feed_parser", "cmd_feed"]

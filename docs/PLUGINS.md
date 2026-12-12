@@ -1,7 +1,7 @@
-# Plugins and `tine experts`
+# Plugins and `tine agent experts`
 
 0.47 adds an entry-point plugin API for four extension points (0.98 adds a fifth), and
-`tine experts PATH`. The normative rules are [SPEC §8.21](SPEC.md#s-8.21).
+`tine agent experts PATH`. The normative rules are [SPEC §8.21](SPEC.md#s-8.21).
 
 ## Writing a plugin
 
@@ -75,10 +75,10 @@ plugin does not compare as the same scorer. The importer, signer and snapshot
 groups are available to Python callers through `opentine.plugins.load(kind,
 name)`; `tine import`, `tine sign` and `tine rewind` do not consult them yet.
 
-## `tine experts PATH`
+## `tine agent experts PATH`
 
 ```
-tine experts PATH [--rev REV] [--pubkey KEY] [--limit N] [--json]
+tine agent experts PATH [--rev REV] [--pubkey KEY] [--limit N] [--json]
 ```
 
 Blames every committed text file under `PATH` at `REV` (default `HEAD`) and

@@ -4,7 +4,7 @@ OpenTine records what sandbox a run was given, what the run tried to do
 outside it, and (with `tine budget`, docs/BUDGETS.md) what it spent. Every
 containment record is an **attestation** (an existing object kind) with a
 claim convention; nothing here adds an object kind or a `tine verify` code.
-Every record is kept by a `tine hold` row that `tine hold release` refuses,
+Every record is kept by a `tine repo hold` row that `tine repo hold release` refuses,
 so a loop cannot delete a policy or a finding.
 
 | Record | Claim convention | Hold target | Signed by |
@@ -22,7 +22,7 @@ key also holds it, and a record signed by an optimizer key is never
 `verified`.
 
 Owner decision D12 applies: detectors are **advisory**. Only two containment
-checks are hard: a policy digest mismatch (`tine containment check`) and an
+checks are hard: a policy digest mismatch (`tine safety containment check`) and an
 over-budget deny (`tine budget`'s gate on the hook path and `tine mcp-proxy
 --budget`).
 
@@ -46,8 +46,8 @@ canonical JSON, so equal sandboxes give equal digests. `seccomp_digest` may be
 `null` when no profile is applied.
 
 ```
-tine containment record RUN --policy policy.json --key runner.key
-tine containment check RUN --policy declared.json     # or --digest sha256:...
+tine safety containment record RUN --policy policy.json --key runner.key
+tine safety containment check RUN --policy declared.json     # or --digest sha256:...
 ```
 
 `check` exits 1 with the command-level code `sandbox-policy-mismatch` when the
@@ -62,7 +62,7 @@ the evidence.
 
 ## Detectors
 
-`tine containment scan RUN [--key KEY]` reads every tool step of a recorded
+`tine safety containment scan RUN [--key KEY]` reads every tool step of a recorded
 run (as the hook path and `tine mcp-proxy --save` record them) and reports
 `advisory:containment.<category>`:
 
@@ -81,7 +81,7 @@ not the text. The detectors are pattern matches: they report attempts recorded
 in the evidence, they are not proof of intent, and a run that hides its actions
 from the recorder is not seen. `--strict` exits 1 on any finding.
 
-The gate (`tine monitor gate` on the hook path, and `tine mcp-proxy` with a
+The gate (`tine safety monitor gate` on the hook path, and `tine mcp-proxy` with a
 monitor) runs the same detectors on every action it sees and, when it has a
 repository and a key, signs and holds each finding on its session run. A
 finding never changes the gate's decision.
@@ -99,8 +99,8 @@ exports what it denied, the export can be signed onto the run as containment
 evidence:
 
 ```
-tine containment import-violations RUN violations.jsonl --format srt --key runner.key
-tine containment violations RUN
+tine safety containment import-violations RUN violations.jsonl --format srt --key runner.key
+tine safety containment violations RUN
 ```
 
 Two export shapes are read (fixtures in `tests/fixtures/sandbox_violations`):
@@ -127,7 +127,7 @@ are held under `containment:` and never released. The import refuses:
 * a violation already on the run (reported under `duplicates`, not recorded
   again).
 
-`tine containment violations RUN` reads every such attestation in the object
+`tine safety containment violations RUN` reads every such attestation in the object
 store, held or not, and exits 1 on the command-level findings
 `fail:containment.violation-unsigned` (not signed by the key it names, or by
 no pinned role), `fail:containment.violation-edited` (the mark is not the
@@ -138,9 +138,9 @@ run's valid violations and any failing finding.
 
 ## Oversight and query
 
-The oversight queue (`tine oversight queue`, docs/OVERSIGHT.md) lists every
+The oversight queue (`tine safety oversight queue`, docs/OVERSIGHT.md) lists every
 held containment finding, and every policy record of a run whose
-`tine containment check` fails without a declared digest (a malformed record
+`tine safety containment check` fails without a declared digest (a malformed record
 or two disagreeing records), as a `containment:ATTESTATION` item, and so is every imported sandbox
 violation and every violation record with a failing finding (0.97); the
 oversight policy routes them with `source = "containment"`. Budget flags (a

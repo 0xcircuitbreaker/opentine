@@ -1,4 +1,4 @@
-"""``tine inspect import|export|metr|sign|verify`` (0.64): Inspect AI and METR interop.
+"""``tine eval inspect import|export|metr|sign|verify`` (0.64): Inspect AI and METR interop.
 
 ``import LOG --repo PATH`` records each sample of an Inspect ``.eval`` or
 ``.json`` log as a run (:mod:`opentine._inspect_import`); with ``--key KEY
@@ -30,7 +30,7 @@ _SPELLINGS = {("import", "inspect"): "import", ("import", "metr"): "metr",
 
 
 def rewrite(argv: list[str]) -> list[str]:
-    """``tine import inspect LOG`` -> ``tine inspect import LOG`` (and metr, export)."""
+    """``tine import inspect LOG`` -> ``tine eval inspect import LOG`` (and metr, export)."""
     from opentine.commands.oms import rewrite as oms_rewrite  # 0.95: `tine export oms ...`
 
     if (routed := oms_rewrite(argv)) is not argv:

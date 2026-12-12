@@ -1,4 +1,4 @@
-"""Gate verdict records as backtest trajectories (``tine monitor backtest --repo``, 0.63).
+"""Gate verdict records as backtest trajectories (``tine safety monitor backtest --repo``, 0.63).
 
 The gate (:mod:`opentine.monitors.gate`) signs and holds an
 ``opentine.monitor-verdict/1`` attestation for every action that is not

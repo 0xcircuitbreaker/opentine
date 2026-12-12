@@ -10,7 +10,7 @@ HOLDOUT.jsonl --against CORPUS.jsonl`` reports exact-oid and MinHash 5-gram
 near-duplicate leaks (:mod:`opentine._contamination`), and with
 ``--embedding-threshold T`` embedding near-duplicates too (0.74,
 :mod:`opentine._contamination_embed`). Each exits 1 when it
-refuses or finds a leak. ``tine integrity scan`` lives in ``_cli_integrity``.
+refuses or finds a leak. ``tine safety integrity scan`` lives in ``_cli_integrity``.
 """
 
 from __future__ import annotations

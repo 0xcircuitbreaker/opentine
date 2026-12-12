@@ -1,4 +1,4 @@
-"""``tine containment record|check|scan`` (0.69): sandbox policy and containment evidence.
+"""``tine safety containment record|check|scan`` (0.69): sandbox policy and containment evidence.
 
 ``record RUN --policy FILE --key KEY`` signs and holds the run's sandbox policy
 (:mod:`opentine._containment`); ``check RUN [--policy FILE|--digest D]`` compares
@@ -53,16 +53,20 @@ def add_containment_parser(subparsers: argparse._SubParsersAction) -> None:
     add_keyless_parser(subparsers)  # 0.74: tine keyless verify
     add_oms_parser(subparsers)  # 0.95: tine export oms sign|verify (also `tine oms`)
     add_ingest_parser(subparsers)  # 0.77: tine ingest --batch, policy|verify|serve|packs
-    add_organism_parser(subparsers)  # 0.72: tine organism tag|untag|approve|status|gate
-    add_interp_parser(subparsers)  # 0.83: tine interp store|list|export|calibrate|check|score
+    add_organism_parser(subparsers)  # 0.72: tine safety organism tag|untag|approve|status|gate
+    add_interp_parser(
+        subparsers
+    )  # 0.83: tine safety interp store|list|export|calibrate|check|score
     add_provenance_parser(subparsers)  # 0.84: tine provenance embed|verify
     add_transcripts_parser(
         subparsers
     )  # 0.74: tine transcripts index|search|similar|cluster|label|flags
     add_policy_parser(subparsers)  # 0.75 (release 0.74.0): tine policy check|list|show
-    add_judge_parser(subparsers)  # 0.89: tine judge classify|label|queue|agreement|validate|...
-    add_tripwire_parser(subparsers)  # 0.91: tine tripwire add|remove|list|check|trips
-    add_case_parsers(subparsers)  # 0.96: tine case, tine threshold
+    add_judge_parser(
+        subparsers
+    )  # 0.89: tine eval judge classify|label|queue|agreement|validate|...
+    add_tripwire_parser(subparsers)  # 0.91: tine safety tripwire add|remove|list|check|trips
+    add_case_parsers(subparsers)  # 0.96: tine safety case, tine safety threshold
     parser = subparsers.add_parser("containment", help="Sandbox policy and containment evidence")
     verbs = parser.add_subparsers(dest="containment_command", required=True)
     rec = verbs.add_parser("record", help="Sign and hold a run's sandbox policy")

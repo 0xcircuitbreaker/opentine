@@ -220,7 +220,7 @@ tine repo-diff heads/main experiments/terse --repo . --exit-code
 Attach immutable judgements, then move a release gate:
 
 ```bash
-tine trust evaluate experiments/terse --evaluator judge --score quality=0.9 --repo .
+tine eval score experiments/terse --evaluator judge --score quality=0.9 --repo .
 tine trust attest experiments/terse --signer release-manager \
     --claim '{"kind":"approval"}' --repo .
 tine trust promote experiments/terse --name production --repo .
@@ -242,7 +242,7 @@ Search and re-verify at any point:
 
 ```bash
 tine repo-search "one sentence" --repo .
-tine context event:sha256:... --repo .   # only an event's causal ancestors
+tine repo context event:sha256:... --repo .   # only an event's causal ancestors
 tine repo storage fsck --repo .          # recompute every id, ref, and link
 ```
 

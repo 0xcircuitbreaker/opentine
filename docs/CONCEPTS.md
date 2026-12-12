@@ -301,9 +301,9 @@ different, never 2 — argparse keeps 2 for a usage error.
 
 Three ways to say something *about* a run without modifying it.
 
-- **`tine attest`** attaches a signed-by-label claim — an approval, a provenance
+- **`tine trust attest`** attaches a signed-by-label claim — an approval, a provenance
   statement, a review.
-- **`tine evaluate`** attaches immutable numeric scores from a named evaluator.
+- **`tine eval score`** attaches immutable numeric scores from a named evaluator.
 - **`tine promote`** moves a `promotions/<name>` ref: the release gate.
 
 All three are content-addressed objects, so the judgement is itself provenance.

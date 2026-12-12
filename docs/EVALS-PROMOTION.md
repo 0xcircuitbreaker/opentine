@@ -193,7 +193,7 @@ no policy key can pin the integrity protected list.
 
 A run with an integrity taint (docs/INTEGRITY.md) is refused with
 `promote.score-tainted` whether the taint is filed or held: from 0.59 the taint
-is also a `tine hold` that `tine hold release` refuses, so deleting the file
+is also a `tine repo hold` that `tine repo hold release` refuses, so deleting the file
 does not launder the score.
 
 `--sealed-holdout DIR` (0.60, repeatable) names a sealed holdout whose
@@ -272,7 +272,7 @@ A revert decision carries `reason` and `stats`, and no `vsa_sha256` or
 - Label state is local state. Approval binding and the history are as
   trustworthy as the directory that holds them.
 - A loop is stopped in one repository; there is no remote loop stop.
-- The loop stop's hold lives in `.tine/holds`: `tine hold release` refuses it,
+- The loop stop's hold lives in `.tine/holds`: `tine repo hold release` refuses it,
   but a process that can write that file directly can remove it, as it can
   any local file.
 

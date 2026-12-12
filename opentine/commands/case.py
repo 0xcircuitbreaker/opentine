@@ -1,4 +1,6 @@
-"""``tine case`` and ``tine threshold`` (0.96): safety cases, thresholds, continue decisions.
+"""``tine safety case`` and ``tine safety threshold`` (0.96).
+
+Safety cases, thresholds and continue decisions.
 
 ``case create --file CASE.json --key K`` signs a case document
 (:mod:`opentine._case`); ``case verify CASE [--now TIME]`` re-checks it offline

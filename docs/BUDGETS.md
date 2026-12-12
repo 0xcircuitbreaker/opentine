@@ -68,7 +68,7 @@ convention `opentine.budget-ledger/1`:
 Every entry also carries `subject`, `at` and `at_ms`. `target_id` is an anchor
 blob that names the subject. `previous_id` is the entry before it, so the ids
 form a hash chain. Each entry is Ed25519-signed and held under
-`budget-ledger:SUBJECT`. `tine hold release` refuses those holds, so a loop
+`budget-ledger:SUBJECT`. `tine repo hold release` refuses those holds, so a loop
 cannot delete its own spend. The ledger is read from the holds, not from a
 ref.
 

@@ -1,4 +1,4 @@
-"""Time-horizon fit for ``tine uplift`` (0.73): pure-stdlib logistic regression.
+"""Time-horizon fit for ``tine study uplift`` (0.73): pure-stdlib logistic regression.
 
 Success is modelled as ``p = 1 / (1 + exp(-(a + b * log2(minutes))))`` where
 *minutes* is the task length named by the suite. The **50%-success time

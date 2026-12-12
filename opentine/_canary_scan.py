@@ -1,4 +1,4 @@
-"""``tine integrity scan`` (0.60): find registered canaries in runs, prompts, memory, packs.
+"""``tine safety integrity scan`` (0.60): find registered canaries in runs, prompts, memory, packs.
 
 Every object in the repository (loose or in a pack) is read once, decoded and
 searched for every registered canary in one pass (one compiled alternation,

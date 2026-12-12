@@ -1,10 +1,10 @@
 # Experiment manifests and reproduce
 
 An experiment manifest states what an experiment was, what it found, and which
-signed evidence backs each result. `tine reproduce` reruns a deterministic sample
+signed evidence backs each result. `tine study reproduce` reruns a deterministic sample
 of it and signs whether the reruns agree. Both are **file conventions**: no object
 kind is added and `tine verify` has no new code. Experiment checks live in
-`tine experiment check`, with their own `experiment.*` codes.
+`tine study experiment check`, with their own `experiment.*` codes.
 
 ## The manifest (`opentine.experiment-manifest/1`)
 
@@ -42,13 +42,13 @@ kind is added and `tine verify` has no new code. Experiment checks live in
 Write a draft without `signer` and `signature`, then sign it:
 
 ```
-tine experiment sign exp.json --key author.key
+tine study experiment sign exp.json --key author.key
 ```
 
-## `tine experiment check`
+## `tine study experiment check`
 
 ```
-tine experiment check exp.json [--repo PATH] [--strict] [--json]
+tine study experiment check exp.json [--repo PATH] [--strict] [--json]
 ```
 
 | Code | Meaning |
@@ -84,10 +84,10 @@ leaves nondeterministic to be listed. Additional codes:
 The built-in `verdict` runner refuses a verdict file that does not verify or is
 not the one the row names.
 
-## `tine reproduce`
+## `tine study reproduce`
 
 ```
-tine reproduce exp.json --sample 20 --key reproducer.key \
+tine study reproduce exp.json --sample 20 --key reproducer.key \
   [--seed N] [--tolerance 0.05] [--repeats 2] [--runner verdict|FILE.py:FUNC|MODULE:FUNC] \
   [--out report.json]
 ```
@@ -122,14 +122,14 @@ Each row is run `--repeats` times. A row agrees when every rerun score is within
 The signed report (`opentine.reproduce-report/1`, domain
 `opentine.reproduce-report.v1:`) names the manifest digest, runner, selection,
 tolerance, repeats, per-row results, `agreed`/`disagreed` and `verdict`
-(`agree` or `disagree`). `tine reproduce` exits 1 on `disagree`.
+(`agree` or `disagree`). `tine study reproduce` exits 1 on `disagree`.
 
-## `tine experiment ab`
+## `tine study experiment ab`
 
 ```
-tine experiment ab --harness old.py:score new.py:score --eval eval.json \
+tine study experiment ab --harness old.py:score new.py:score --eval eval.json \
   --key scorer.key --out ab.json [--repo PATH] [--at TIME]
-tine experiment check ab.json --eval eval.json --harness old.py:score new.py:score
+tine study experiment check ab.json --eval eval.json --harness old.py:score new.py:score
 ```
 
 A harness build is `FILE.py:FUNC`; `FUNC(eval_document, seed)` returns a
@@ -142,7 +142,7 @@ digest, the seeds, both harness specs and digests, per-seed `old`, `new` and
 `interval` (lowest and highest per-seed delta). Only a pinned `scorer`, `eval`
 or `verdict` key may sign it, never an `optimizer` key.
 
-`tine experiment check` on such a record fails closed with these
+`tine study experiment check` on such a record fails closed with these
 command-level codes: `fail:experiment.ab-signer-unpinned` (no pinned
 non-optimizer role, or no trust bundle), `fail:experiment.key-separation`,
 `fail:experiment.ab-eval-missing` / `ab-eval-mismatch`,

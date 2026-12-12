@@ -1,5 +1,91 @@
 # Changelog
 
+## 0.99.10 — Command layout, part 2 (2026-12-12)
+
+- `tine hub` is the one hub command. `tine hub verdicts`, `tine hub delist-verdict`
+  and `tine hub export` are the canonical spellings of `tine feed hub`,
+  `tine feed report` and `tine feed export`.
+- `tine hub index` reads checkpointed feeds (`tine feed show` snapshots holding hub
+  records) through the feed checkpoint and consistency code. It refuses and reports
+  a feed that is unpinned (`hub.feed-unpinned`, pin with `--log-vkey`), signed by an
+  optimizer key (`hub.feed-optimizer`), rolled back, forked, truncated or not
+  self-consistent (`feed.*`). Refused feeds are counted in `unreadable_feeds`.
+- Fixed: a feed that left out a delisting could bring the listing back on the next
+  `tine hub index`. Every delisting the hub reads that a pinned publisher or
+  moderator signed is now remembered (`.tine/hub-feeds/delists.json`) and applied on every later build.
+- `tine hub verdicts --json` prints `tine-cli-hub-verdicts/1`, which also lists
+  under `refused` the listed feeds whose cached verdicts a recheck no longer
+  confirms.
+- CLI layout batch 3: `repo`, `share`, `trust`, `key` and `agent` hold the verbs the
+  layout proposal grouped. New canonical spellings: `tine repo tag|cherry-pick|hold|
+  object|context`, `tine repo op log|verify|watch`, `tine repo storage purge|retention`,
+  `tine share publish|tenant`, `tine trust timestamp|witness|scitt|keyless|
+  verify-report|provenance|proxy|custody`, `tine key generate`, and `tine agent
+  experts|why`. Every old spelling keeps working with the same flags, output and exit
+  code.
+- `tine fork RUN --onto MODEL` forks a run onto a different model. It is rewritten to
+  `tine rebase RUN --onto-model MODEL` before parsing, so it takes rebase's flags
+  (`--from-step`, `--prompt`, `--ref`, `--force`) and writes the same run and `--json`.
+- `tine policy` and `tine trust policy` help now say which is which (admission policy
+  file vs signature trust policy). `tine agent --help` says how `agent keys`, `agent
+  trust` and `agent audit` differ from `tine key`, `tine trust` and `tine audit-kit`.
+- Error hints name the new spellings (`tine repo hold release`, `tine trust proxy
+  keygen`, `tine trust timestamp data`, `tine trust verify-report data`, `tine repo
+  storage purge`, `tine repo storage retention`).
+
+- CLI layout batch 4: the `eval`, `study` and `safety` groups and `tine export
+  bom|evidence|html`. New canonical spellings: `tine eval score` (was `tine evaluate`
+  and `tine trust evaluate`), `tine eval judge|label|inspect|auditor`, `tine study
+  experiment|reproduce|uplift|elicit|trends|sabotage`, `tine safety case|threshold|
+  tripwire|organism|oversight|containment|integrity|interp|monitor|incident|
+  compliance|audit-kit`, `tine export bom` (was `tine bom export`), `tine export
+  evidence` (was `tine evidence export`) and `tine export html` (was `tine view`).
+  Every old spelling keeps working with the same flags, output and exit code; a file
+  named like the word keeps `tine export FILE` meaning a run export. `tine issue`,
+  `tine dataset` and `tine evidence report` stay where they are. Docs and help text
+  name the new spellings.
+
+- CLI layout batch 5: `tine --help` lists the porcelain first (`init`, `run`,
+  `record`, `import`, `log`, `show`, `diff`, `search`, `query`, `fork`, `resume`,
+  `replay`, `rewind`, `merge`, `undo`, `push`, `pull`, `fetch`, `clone`, `remote`,
+  `verify`, `sign`, `keygen`, `blame`, `cost`, `eval`, `project`, `lineage`,
+  `enable`, `disable`, `doctor`, `open`, `help`), then a Groups section (`repo`,
+  `share`, `trust`, `key`, `agent`, `study`, `safety`, `export`, `hub`, `feed`,
+  `plugins`, `pricing`, `git`) and the other top-level commands. The low-level
+  `repo-show|diff|fork|resume|search|log|verify` verbs are hidden `tine repo` members
+  (`tine repo show` and so on), listed only by `tine help --all` under "Plumbing".
+  README and docs/CLI.md describe the new layout.
+
+### Compatibility
+
+- New deprecations (removed at 1.0): `tine feed hub`, `tine feed report` and
+  `tine feed export`. Their `--json` output is keyed by the argv typed and stays
+  `tine-cli-feed-hub/1`, byte for byte. No frozen schema, verify code or exit code
+  changed.
+- The low-level `repo-*` verbs are still not deprecated (docs/DEPRECATION.md).
+- New deprecations from batch 3 (since 0.99.10, removed at 1.0): `tine rebase`
+  (use `tine fork --onto`), `tine trust keygen`, `tine op log|verify`, and the old
+  top-level `hold`, `object`, `context`, `watch`, `purge`, `retention`, `publish`,
+  `tenant`, `timestamp`, `witness`, `scitt`, `keyless`, `verify-report`,
+  `provenance`, `proxy`, `attest`, `verify-tag`, `who`, `actions`, `touched`,
+  `audit` and `experts`. Kept without a notice: `tine reset`, `branch`, `config`,
+  `tag` and `cherry-pick`; permanent: `tine keygen`, `tine custody` and `tine why`.
+  No `--json` schema, verify code or exit code changed; `fork --onto --json` prints
+  the rebase object (`"command": "rebase"`).
+- New deprecations from batch 4 (since 0.99.10, removed at 1.0): `tine evaluate`,
+  `tine trust evaluate`, `judge`, `label`, `inspect`, `auditor`, `experiment`,
+  `reproduce`, `uplift`, `elicit`, `trends`, `sabotage`, `case`, `threshold`,
+  `tripwire`, `organism`, `oversight`, `containment`, `integrity`, `interp`,
+  `monitor`, `compliance`, `audit-kit`, `view` and `tine evidence export`.
+  Permanent: `tine incident` and `tine bom export` (frozen argv). Frozen codes are
+  tied to argv: both spellings reach one handler, so no `--json` schema, verify code,
+  command code or exit code changed.
+- Batch 5 adds no deprecation: `tine repo-show`, `repo-diff`, `repo-fork`,
+  `repo-resume`, `repo-search`, `repo-log` and `repo-verify` keep working without a
+  notice beside their new `tine repo VERB` spellings, with their own `--json`
+  schemas. `tine help --json` lists the new rows (since 0.99.10); the `advanced`
+  field now marks commands outside the porcelain and groups `tine --help` lists.
+
 ## 0.99.9 — Command layout, part 1 (2026-12-12)
 
 - `tine share link {create,revoke,list}` is the canonical spelling for share links;

@@ -1,6 +1,6 @@
-"""``tine monitor backtest|collusion`` (0.63): control evaluations offline.
+"""``tine safety monitor backtest|collusion`` (0.63): control evaluations offline.
 
-Registered under ``tine monitor`` by :mod:`opentine.commands.monitor`.
+Registered under ``tine safety monitor`` by :mod:`opentine.commands.monitor`.
 
 ``backtest MONITOR --runs FILE`` replays recorded trajectories against a rule
 monitor and reports catch rate, false-positive rate and the decision diff

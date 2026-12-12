@@ -134,7 +134,7 @@ def add_git_parsers(sub: argparse._SubParsersAction) -> None:
     add_follow_args(log)  # 0.77: tine log -f
     _common(log)
 
-    rebase = sub.add_parser("rebase", help="Fork a run onto a different model")
+    rebase = sub.add_parser("rebase", help="Deprecated: tine fork RUN --onto MODEL")
     rebase.add_argument("run")
     rebase.add_argument("--onto-model", required=True, metavar="MODEL")
     rebase.add_argument("--from-step", default="1", help="Keep steps 1..N (default 1)")

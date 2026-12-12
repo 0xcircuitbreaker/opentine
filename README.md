@@ -160,7 +160,7 @@ tine diff result.tine retry.tine
 
 `Run.load()` reads v1, v2, v4 and v5, migrates v1 in memory, and `Run.save()` writes
 v5 (`OPENTINE_FORMAT=4` for v4, `OPENTINE_FORMAT=2` for the deprecated v2). HMAC-SHA256
-and Ed25519 signatures are implemented through `tine trust sign`, `tine trust keygen`, and
+and Ed25519 signatures are implemented through `tine trust sign`, `tine key generate`, and
 fail-closed `tine verify` options. See [TINE_FORMAT.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/TINE_FORMAT.md).
 
 ## The model-agnostic core
@@ -413,7 +413,7 @@ tine repo-log heads/main --repo .
 tine repo-fork heads/main --from-event event:sha256:... --ref experiments/alt --repo .
 tine repo-resume heads/main --ref experiments/live --repo .
 tine trust promote experiments/alt --name released --repo .
-tine object run:sha256:... --repo . --resolve-blobs
+tine repo object run:sha256:... --repo . --resolve-blobs
 tine repo pack --repo . --output run.pack
 ```
 
@@ -592,10 +592,10 @@ person at the terminal is authenticated by having the shell, a model reached
 over MCP is not.
 
 ```bash
-tine trust keygen --hmac --out ~/.keys/release.hmac      # a strong shared secret
+tine key generate --hmac --out ~/.keys/release.hmac      # a strong shared secret
 tine trust attest heads/main --signer release-manager --claim '{"kind":"approval"}' \
     --key-file ~/.keys/release.hmac --key-id release-2026   # signs the claim
-tine trust evaluate heads/main --evaluator judge --score quality=0.9 --score safety=1
+tine eval score heads/main --evaluator judge --score quality=0.9 --score safety=1
 tine trust promote heads/main --name production      # creates the release gate
 tine trust promote <run-oid> --name production --expected-old <current-oid>  # moves it
 tine repo-verify heads/main --key-file ~/.keys/release.hmac \
@@ -706,44 +706,58 @@ See [SECURITY_MODEL.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.
 
 ## CLI Reference
 
-`tine` ships 163 subcommands; `tine --help` lists the 13 everyday ones by
-section and `tine help --all` lists every one. Each one prints its own `--help`, which is
+`tine` ships 165 subcommands; `tine --help` lists the 58 everyday ones (the
+porcelain first, then the command groups) and `tine help --all` lists every one,
+including the low-level `tine repo` plumbing. Each one prints its own `--help`, which is
 authoritative when this page has drifted. `tine --version` (`-V`) prints the
 installed version.
 Every subcommand and flag is listed in [docs/CLI-REFERENCE.md](docs/CLI-REFERENCE.md),
 generated from the parser by `scripts/gen_cli_reference.py`.
 
-Everyday commands (`tine --help`):
+Porcelain (`tine --help`, first section):
 
 ```text
-Record        tine run, tine import         capture agent runs
-Inspect       tine log, tine show           read history and runs
-Branch        tine fork, tine replay        explore from any step
-Trust         tine verify, tine trust       verify and sign what was recorded
-Collaborate   tine share                    push, fetch, clone and bundle runs
-Agents        tine agent                    agent identities, keys and history
-Repository    tine init, tine repo          set up, maintain and integrate a repository
-Help          tine help [--all] [COMMAND]   find every other command
+Record       init, run, record, import
+Inspect      log, show, diff, search, query, blame, cost, lineage, project
+Branch       fork [--onto MODEL], resume, replay, rewind, merge, undo
+Sync         push, pull, fetch, clone, remote
+Trust        verify, sign, keygen
+Evaluate     eval
+Setup        enable, disable, doctor, open, help [--all] [COMMAND]
 ```
+
+Groups (`tine --help`, second section; `tine GROUP --help` lists one):
+
+```text
+repo      set up, maintain and integrate a repository (storage, integrate, op, hold, tag, ...)
+share     push, fetch, clone, bundle, links, publish, tenant export
+trust     sign, attest, timestamp, witness, scitt, keyless, provenance, custody, policy
+key       generate, encrypt, show, rotate, revoke, delegate, lint
+agent     agent identities, keys, who, actions, touched, audit, experts, why
+study     experiment, reproduce, uplift, elicit, trends, sabotage
+safety    case, threshold, tripwire, organism, oversight, containment, monitor, incident, ...
+export    run exports: slsa, bom, evidence, html, oms, eee, ...
+hub       hub listings, federated verdicts and their exports
+feed      publish, witness and subscribe to verified-results feeds
+plugins, pricing, git
+```
+
+Also listed: `ls`, `hook`, `code-graph`, `stats`, `promote`, `fleet`, `budget`,
+`custody`, `dataset`, `policy`, `stop`, `fan-out`. The low-level `repo-*` verbs are
+hidden `tine repo` members (`tine repo show|diff|fork|resume|search|log|verify`),
+shown only by `tine help --all`; `tine repo-show` and the other old spellings keep
+working without a notice.
 
 Named trust policies keep verification flags in one place: store them once with
 `tine trust policy set prod --pubkey release.pub`, then `tine verify RUN --policy prod`
 (see [SECURITY_MODEL.md](docs/SECURITY_MODEL.md)).
 
-**Command groups.** Since 0.16 related verbs are also reachable under a noun
-group: `tine repo init|config|worktree|branch|reset|reflog|archive|pack|serve`,
-`tine repo migrate [--to-v3]` (`migrate` / `migrate-v3`),
-`tine repo storage du|gc|repack|prune|compress|fsck|reindex` and
-`tine repo integrate hook|plugin|harnesses|git`;
-`tine share push|fetch|pull|clone|remote|bundle|archive|create|revoke|list`;
-`tine trust sign|keygen|attest|evaluate|promote|verify-tag`; and
-`tine agent who|actions|touched|blame|audit` next to the existing
-`tine agent id|show|trust|keys`. `tine verify FILE` on a `tine share bundle` file runs
-`tine share bundle verify FILE`. A group spelling is rewritten to
-the old verb before parsing, so it takes the same flags and gives the same output
-and exit code; the old top-level spellings keep working unchanged. `tine repo
---help` (or `tine help repo`) lists the group. The full old -> new table is in
-[docs/CLI.md](docs/CLI.md).
+**Command groups.** A group spelling is rewritten to the old verb before parsing,
+so it takes the same flags and gives the same output and exit code; the old
+top-level spellings keep working (deprecated ones print an opt-in notice until
+1.0). `tine verify FILE` on a `tine share bundle` file runs
+`tine share bundle verify FILE`. The full old -> new table is in
+[docs/CLI.md](docs/CLI.md) and `tine help --json` (`aliases`).
 
 Portable `.tine` artifacts:
 
@@ -757,8 +771,8 @@ tine show <run> --cost                       Show cost, tokens, and budget state
 tine show <run> --price --at 2026-07-15      Re-price a run from the catalog (also prices imports)
 tine verify <run>                            Verify integrity, and authenticity when a key is given
 tine trust sign <run> --key-env TINE_KEY     Sign an artifact (hmac-sha256 or ed25519)
-tine trust keygen --out key --pub key.pub    Generate an Ed25519 keypair (private key 0600)
-tine trust keygen --hmac --out release.hmac  Generate a 32-byte HMAC key
+tine key generate --out key --pub key.pub      Generate an Ed25519 keypair (private key 0600)
+tine key generate --hmac --out release.hmac    Generate a 32-byte HMAC key
 tine fork <run> --from-step 3                Branch from a step and continue there
 tine replay <run> --mode cache               Reuse recorded steps; --mode rerun re-executes
 tine replay <run> --verify                   Check the replay reproduces the run: exit 0/1
@@ -783,7 +797,7 @@ tine agent audit --policy agents.toml               Check actions against deny/w
 tine agent audit --policy p.toml --require-signed   Also fail unless every run's action manifest verifies
 tine agent id --harness claude-code --model M       The agt_ ref an agent records (definition files hashed)
 tine agent show <run|agt_ref>                       Identity, trust state and lineage of a run or agent
-tine trust keygen --agent coder                     An agent signing key, kept in the user config dir
+tine key generate --agent coder                       An agent signing key, kept in the user config dir
 tine key rotate --agent coder                       New key; the old one gets not_after=now and endorses it
 tine key revoke sha256:... --at 2026-01-01T00:00:00Z  Signatures verified as made after that time fail
 tine key delegate boss.key --to coder.pub --agent coder --action Bash --out chain.json  Scoped, expiring authority
@@ -823,7 +837,7 @@ tine tag <name> [run] [-s]                            Tag a run; -s signs it; ti
 tine repo reflog [ref] / tine repo reset <ref> <run>  Every ref move is recorded and recoverable
 tine repo config --list / alias.<name>                Porcelain settings, aliases and hooks (trust-gated)
 tine log --graph --all --oneline                      The fork tree with model, status and cost
-tine rebase <run> --onto-model <model>                Fork a run onto another model
+tine fork <run> --onto <model>                        Fork a run onto another model
 tine cherry-pick <run>:<step> --onto <run>            Copy one step onto another run
 tine fan-out <run> --vary model=a,b -- CMD ...        Fork N ways from one step, run them concurrently
 tine run --parallel 4 --harness codex --prompt P      Run one invocation N times at once (--jobs, --budget)
@@ -942,8 +956,8 @@ network, escapes every recorded string, caps huge fields, and is byte-identical
 for the same run, so it can be attached to an issue or archived:
 
 ```text
-tine view 3f9c2a -o run.html
-tine view run.tine --open
+tine export html 3f9c2a -o run.html
+tine export html run.tine --open
 ```
 
 Or browse runs interactively with `tine ui`: a read-only viewer served on
@@ -965,19 +979,19 @@ runs with their reports, timeline, trust material and a signed custody record:
 ```text
 tine verify run.tine --offline --pubkey release.pub --locate --strict
 tine verify ./runs --offline --json --report dataset.json
-tine evidence export run1.tine run2.tine --out case-42 --pubkey release.pub --sign me.key
+tine export evidence run1.tine run2.tine --out case-42 --pubkey release.pub --sign me.key
 tine evidence report run.tine --format html -o report.html         # deterministic page
 python3 -I docs/conformance/minimal_verifier.py artifact run.tine   # no opentine needed
 tine export run.tine --format citation --output CITATION.cff        # or --format ro-crate
 tine export run.tine --format run-crate                             # Provenance Run Crate
-tine compliance check run.tine --profile eu-ai-act --repo . --pubkey release.pub  # draft
-tine audit-kit build run.tine --out kit --zip --pubkey release.pub  # air-gapped audit kit
-tine audit-kit verify kit.zip                                       # offline re-check
+tine safety compliance check run.tine --profile eu-ai-act --repo . --pubkey release.pub  # draft
+tine safety audit-kit build run.tine --out kit --zip --pubkey release.pub  # air-gapped audit kit
+tine safety audit-kit verify kit.zip                                       # offline re-check
 ```
 
 `docs/conformance/minimal_verifier.py` re-checks digests, signatures, evidence
 folders and dataset roots with the standard library alone (SPEC Part 8), and
-`--format citation`/`ro-crate` make a run citable by its digest. `tine compliance
+`--format citation`/`ro-crate` make a run citable by its digest. `tine safety compliance
 check` maps a run's evidence onto FRE 902(13)/(14), EU AI Act Art. 12/19/26 and
 eIDAS profiles (draft — not legal advice, pending counsel review; see
 [docs/compliance](docs/compliance/)).
@@ -1113,19 +1127,19 @@ tine repo-log [ref] --repo . [--limit N] [--json]
 tine repo-show <ref-or-run-oid> --repo . [--json]
 tine repo-diff <left> <right> --repo . [--exit-code] [--json]
 tine repo-search [query] --repo . [--limit N] [--min-score S] [--model M] [--json]
-tine context <event-oid> --repo . [--depth N] [--json]
+tine repo context <event-oid> --repo . [--depth N] [--json]
 tine repo-fork <ref-or-run-oid> --from-event <oid> --ref REF \
     [--model M] [--prompt P] [--policy JSON] [--repo .] [--json]
 tine repo-resume <ref-or-run-oid> --ref REF [--repo .] [--json]
 tine trust attest <ref-or-run-oid> --signer NAME (--claim JSON | --claim-file PATH) \
     [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] [--key-id ID] [--json]
-tine trust evaluate <ref-or-run-oid> --evaluator NAME --score NAME=VALUE... \
+tine eval score <ref-or-run-oid> --evaluator NAME --score NAME=VALUE... \
     [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] [--key-id ID] [--json]
 tine trust promote <ref-or-run-oid> --name NAME [--expected-old OID] [--json]
 tine repo-verify <attestation-oid|ref-or-run-oid> --repo . \
     [--key-env VAR | --key-file PATH | --pubkey PATH | --trust-embedded-key] \
     [--pin FINGERPRINT]... [--require-signature] [--signer NAME]... [--claim JSON] [--json]
-tine object <object-id> --repo . [--resolve-blobs]
+tine repo object <object-id> --repo . [--resolve-blobs]
 tine repo pack --repo . --output run.pack [object-id ...]
 ```
 
@@ -1225,11 +1239,11 @@ Reference:
 - [TINE_FORMAT.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/TINE_FORMAT.md): portable v2 and repository v3 boundaries.
 - [PRICING.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/PRICING.md): signed catalogs and billing semantics.
 - [REPOSITORY.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/REPOSITORY.md): objects, packs, migration, remote, and MCP.
-- [PLUGINS.md](docs/PLUGINS.md): the entry-point plugin API, its loading rules and allow-list, and `tine experts`.
+- [PLUGINS.md](docs/PLUGINS.md): the entry-point plugin API, its loading rules and allow-list, and `tine agent experts`.
 - [PROJECTS.md](docs/PROJECTS.md): project manifests, mirror-state host statements, the git object check and the `tine serve` project routes.
 - [PROMPTS_AND_MEMORY.md](docs/PROMPTS_AND_MEMORY.md): the signed prompt registry, team memory in MCP `recall`, `tine eval ci` and MCP tasks.
 - [STORAGE.md](docs/STORAGE.md): `tine serve` on S3 Object Lock or Azure immutable blobs, retention modes, legal holds, and FastCDC chunking with lazy fetch.
-- [EVENTS.md](docs/EVENTS.md): `tine watch`, the remote's SSE event stream, and signed webhooks with a 20-line verifier.
+- [EVENTS.md](docs/EVENTS.md): `tine repo op watch`, the remote's SSE event stream, and signed webhooks with a 20-line verifier.
 - [SECURITY_MODEL.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/SECURITY_MODEL.md): trust, redaction, signing, and remote security.
 - [RELEASING.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/docs/RELEASING.md): trusted publication and release verification.
 - [SUPPORT.md](https://github.com/0xcircuitbreaker/opentine/blob/v0.53.0/SUPPORT.md): supported runtimes and support levels.

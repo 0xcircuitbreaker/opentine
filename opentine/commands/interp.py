@@ -1,4 +1,4 @@
-"""``tine interp store|list|export|calibrate|check|score`` (0.83): interpretability custody.
+"""``tine safety interp store|list|export|calibrate|check|score`` (0.83): interpretability custody.
 
 ``store FILE --kind K --checkpoint D [--layer N] --key KEY`` stores an attribution
 graph, SAE feature dashboard or probe weights as a held blob keyed to a

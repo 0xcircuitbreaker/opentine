@@ -65,9 +65,9 @@ revision of the incident named: an amendment can add a clock, never remove one.
 ## Seeded report samples
 
 ```
-tine compliance sample commit --id S --size 20 --population TEXT --runs LIST --key KEY --seed-out FILE
-tine compliance sample draw --id S --seed FILE --runs LIST [--out FILE]
-tine compliance sample verify DOC [--runs LIST]
+tine safety compliance sample commit --id S --size 20 --population TEXT --runs LIST --key KEY --seed-out FILE
+tine safety compliance sample draw --id S --seed FILE --runs LIST [--out FILE]
+tine safety compliance sample verify DOC [--runs LIST]
 ```
 
 `commit` writes a fresh 32-byte seed to FILE (never overwriting one) and signs
@@ -82,7 +82,7 @@ also checked against an independently produced listing).
 
 ## In compliance profiles
 
-`tine compliance check --repo` reads two facts from these records:
+`tine safety compliance check --repo` reads two facts from these records:
 `incident.records` (incident records are held and every chain verifies) and
 `report.sample` (a sample commitment verifies). An all-`evidenced` report says
 the records exist and verify; it never says a system is safe.

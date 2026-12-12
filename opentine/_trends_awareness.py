@@ -1,4 +1,4 @@
-"""The evaluation-awareness rate in the ``tracks`` block of ``tine trends`` (0.93).
+"""The evaluation-awareness rate in the ``tracks`` block of ``tine study trends`` (0.93).
 
 The rate per generation comes only from :func:`opentine._awareness_report.series`
 (signed reports by a pinned auditor or policy key, latest per generation in op
@@ -14,7 +14,7 @@ regression. :func:`rises` compares each generation's rate with the previous
 generation that has one (``parent``) and with the baseline generation
 (``baseline``); a rise counts only when it is supported, i.e. the lower bound
 of the generation's interval exceeds the reference's upper bound by more than
-the safety tolerance. ``tine trends`` lists these as ``awareness.regressions``
+the safety tolerance. ``tine study trends`` lists these as ``awareness.regressions``
 and puts the rate on the safety series; ``tine promote`` refuses them as
 ``promote.track-regression`` (:mod:`opentine.promotion.tracks`).
 """

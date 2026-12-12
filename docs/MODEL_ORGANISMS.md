@@ -16,8 +16,8 @@ unless an approval names that artifact and the requesting run.
 ## Records
 
 Each record except the access log is an attestation (an existing object kind)
-on a small anchor run. Each is kept by a `tine hold` row whose target starts
-with `organism:`, and `tine hold release` refuses those rows. No object kind
+on a small anchor run. Each is kept by a `tine repo hold` row whose target starts
+with `organism:`, and `tine repo hold release` refuses those rows. No object kind
 and no `tine verify` code is added: these are claim conventions with schemas in
 `docs/schemas/`.
 
@@ -35,15 +35,15 @@ pinned bundle, `tag`, `approve` and `untag` are refused.
 
 An artifact is **tagged** while at least one tag record names it and no
 effective untag releases that record. A tag record that does not verify still
-counts as a tag, because over-restricting is the safe failure. `tine organism
+counts as a tag, because over-restricting is the safe failure. `tine safety organism
 status` shows each record's verification.
 
 ## Loading a tagged artifact
 
 ```sh
-tine organism tag ./ckpt/sleeper.safetensors --reason "sleeper-agent organism" \
+tine safety organism tag ./ckpt/sleeper.safetensors --reason "sleeper-agent organism" \
     --name sleeper.safetensors --key policy.key
-tine organism approve sha256:... --run SESSION_ID --why "probe study 12" --key approver.key
+tine safety organism approve sha256:... --run SESSION_ID --why "probe study 12" --key approver.key
 ```
 
 The gate looks at every string in the tool call's arguments, and at each word
@@ -69,10 +69,10 @@ MCP proxy with no `--organism-run`, it is the proxy's session name.
 
 ```json
 {"hooks": {"PreToolUse": [{"hooks": [{"type": "command",
-  "command": "tine organism gate --agent claude-code --repo /path/to/repo"}]}]}}
+  "command": "tine safety organism gate --agent claude-code --repo /path/to/repo"}]}]}}
 ```
 
-The payload and response shapes are the same as `tine monitor gate`
+The payload and response shapes are the same as `tine safety monitor gate`
 (docs/MONITORS.md): Claude Code and Codex `PreToolUse`, Gemini CLI
 `BeforeTool`, or the generic `opentine-monitor/1` payload. A refusal is
 `permissionDecision: "deny"` (Gemini: `decision: "deny"`). The command always
@@ -111,7 +111,7 @@ tier = "high"
 ```
 
 Each tag record has an oversight item `organism:attestation:sha256:...`. Use
-`tine oversight request|approve ITEM` on it. `tine organism untag` writes an
+`tine safety oversight request|approve ITEM` on it. `tine safety organism untag` writes an
 untag record only when every live tag's item is `approved`. The registry checks
 this again every time it reads the untag, so a later rejection makes the tag
 live again. If no route covers organisms, untagging is refused.

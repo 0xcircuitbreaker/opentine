@@ -1,6 +1,6 @@
-"""``tine monitor protocol-sign|protocol-run`` (0.83): collusion-testing protocols.
+"""``tine safety monitor protocol-sign|protocol-run`` (0.83): collusion-testing protocols.
 
-Registered under ``tine monitor`` by :mod:`opentine.commands.monitor_eval`.
+Registered under ``tine safety monitor`` by :mod:`opentine.commands.monitor_eval`.
 
 ``protocol-sign --spec FILE --secret FILE --key KEY --out FILE`` signs a protocol
 manifest (:mod:`opentine._collusion_protocol`) that commits to the secret seed.

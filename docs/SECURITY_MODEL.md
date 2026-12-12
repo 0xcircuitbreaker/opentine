@@ -227,8 +227,8 @@ The **integrity digest is unchanged and still excludes the whole `metadata` obje
 
 Signing is always an explicit act: any plain re-save — including `tine tag`, which rewrites the artifact — **removes** the signature block rather than re-attaching a signature the current writer did not produce. `tine tag` says so when it does this. Under v2 a re-tag is also a real content change, so an out-of-band edit to `tags` now reports *mismatch*: re-run `tine trust sign` afterwards, and treat "no signature" as a state to check for, not merely "mismatch".
 
-- **HMAC-SHA256** (stdlib, no extra dependency): shared-secret authenticity. Keys shorter than 16 bytes are refused, and a key that looks guessable (under about 128 bits by an alphabet × length estimate — `passwordpassword` is about 75) is announced on stderr; `tine trust keygen --hmac --out FILE` writes 32 random bytes as hex. Keys come from `--key-env` or `--key-file`; they are never written into the artifact. A public key is never HMAC material: `--key-file` refuses a `*.pub` file or a PEM/OpenSSH public key, since the public half as the shared secret would let anyone sign. A key file readable by group or others is announced (POSIX).
-- **Ed25519**: public-key signatures. Verifying against the artifact's own embedded key is reported as `verified-tofu` (trust-on-first-use) — the key is self-asserted, not authenticated. Every Ed25519 verdict names its key by fingerprint (`sha256:` + the SHA-256 of the raw 32 bytes), and `--pin FINGERPRINT` (repeatable; the full digest) turns trust-on-first-use into a check against keys the operator chose: a pinned key is `verified`, any other `mismatch`. A small-order public key — which verifies a crafted signature over every message under OpenSSL's cofactorless check — or a non-canonical encoding of one is refused as `error` wherever a key is trusted. `tine trust keygen` writes the private key to `--out` (mode 0600) and prints it only with `--stdout`.
+- **HMAC-SHA256** (stdlib, no extra dependency): shared-secret authenticity. Keys shorter than 16 bytes are refused, and a key that looks guessable (under about 128 bits by an alphabet × length estimate — `passwordpassword` is about 75) is announced on stderr; `tine key generate --hmac --out FILE` writes 32 random bytes as hex. Keys come from `--key-env` or `--key-file`; they are never written into the artifact. A public key is never HMAC material: `--key-file` refuses a `*.pub` file or a PEM/OpenSSH public key, since the public half as the shared secret would let anyone sign. A key file readable by group or others is announced (POSIX).
+- **Ed25519**: public-key signatures. Verifying against the artifact's own embedded key is reported as `verified-tofu` (trust-on-first-use) — the key is self-asserted, not authenticated. Every Ed25519 verdict names its key by fingerprint (`sha256:` + the SHA-256 of the raw 32 bytes), and `--pin FINGERPRINT` (repeatable; the full digest) turns trust-on-first-use into a check against keys the operator chose: a pinned key is `verified`, any other `mismatch`. A small-order public key — which verifies a crafted signature over every message under OpenSSL's cofactorless check — or a non-canonical encoding of one is refused as `error` wherever a key is trusted. `tine key generate` writes the private key to `--out` (mode 0600) and prints it only with `--stdout`.
 - `tine verify` is **fail-closed**: supplying any key (`--key-env`/`--key-file`/`--pubkey`), `--trust-embedded-key`, `--pin`, or `--require-signature` makes an unsigned, unsupported, or mismatched artifact exit non-zero. `--trust-embedded-key` is itself a request to check authenticity, so it arms the check exactly as a supplied key does. Without any of them, `tine verify` checks the digest only — and on a signed artifact says *signature present but NOT checked* (JSON `signature_present: true`, `signature_checked: false`) rather than letting an `OK` read as "authentic".
 
 What a valid signature **does** prove: the signed view for the block's own scheme — the body plus all metadata under `tine-sig/2`, the body plus the allowlist under `tine-sig/1` — has not changed since signing by a holder of the key.
@@ -244,7 +244,7 @@ What it does **not** prove:
 
 A v3 `attestation` is the object that says *someone approved this run*. Through 0.8.1 its `signer` was a bare label: anyone who could write to the repository could write `signer: security-team`, and nothing could tell. From 0.9.0 an attestation can be **signed**, with the same algorithms, key flags and verdicts as artifact signing.
 
-`tine trust attest` / `tine trust evaluate` / `Repo.attest(..., key=...)` store a signature block at the attestation payload's `signature` key. The block commits to a canonical *signed view* of the attestation, recomputed from the stored object at verification time:
+`tine trust attest` / `tine eval score` / `Repo.attest(..., key=...)` store a signature block at the attestation payload's `signature` key. The block commits to a canonical *signed view* of the attestation, recomputed from the stored object at verification time:
 
 - **covered:** every payload key except `signature` — `target_id` (which run), `claim` (what is asserted), `signer` (whose assertion), `evidence_ids` (what backs it), and any field a later writer adds — plus the signature header (`alg`, `key_id`, `scheme`, `signed_at`, `signer`). Editing the claim, retargeting the approval at another run, renaming the signer, adding or dropping evidence, or downgrading the algorithm all report **mismatch**.
 - **excluded:** the signature `value` itself (it is what is being computed; the rest of the block is inside the view), and the object id and envelope. The oid is the digest of the stored payload *including* the signature, so it cannot be signed — and needs no coverage, because content addressing already makes payload → oid tamper-evident and the payload is signed in full.
@@ -308,7 +308,7 @@ key's lifecycle window against this time (below).
 **X22.** A verify report used to be a claim anyone could edit. With
 `--sign-key` it is canonical JSON signed (`tine-sig/3`, domain
 `opentine.verify-report.v2:`) by the verifier's key, optionally timestamped
-over that signature, and `tine verify-report check` detects any edit offline.
+over that signature, and `tine trust verify-report check` detects any edit offline.
 It proves *who verified* and *what they concluded*, not that the conclusion
 is right: re-run `tine verify` to check the run itself. Without `--pubkey`
 the embedded key is trust on first use. Unsigned and `/1` reports are never
@@ -793,7 +793,7 @@ v2) or an evidence folder with only the Python 3.11+ standard library: run it as
   connect and name lookup in its process with a refusal. Offline verification
   never touches the network (ROADMAP §2).
 - **zstd.** zstd needs a native decoder, so zstd-coded content is refused with
-  `digest.zstd-unsupported` and the hint to re-export. `tine evidence export
+  `digest.zstd-unsupported` and the hint to re-export. `tine export evidence
   --with-verifier` re-encodes zstd runs to the archival codec (xz, else zlib)
   over the same uncompressed bytes, which leaves digests, roots and signatures
   unchanged, and puts the pyz in the folder under the manifest.
@@ -860,9 +860,9 @@ security boundary. A model holding the fork tool can create runs and consume
 storage under `experiments/`, and the tools run with whatever filesystem access
 the host process has.
 
-## `tine view` HTML
+## `tine export html` HTML
 
-`tine view` writes one static page per run. Every recorded string is scrubbed
+`tine export html` writes one static page per run. Every recorded string is scrubbed
 by the redaction pass again when the page is rendered (an artifact written by
 an older or foreign tool may never have been redacted) and is HTML-escaped. The
 page carries a Content-Security-Policy meta tag (`default-src 'none'`, the one
@@ -889,7 +889,7 @@ computed by `tine verify`, never read from the run:
 | T2 | Witnessed by `tine record` or `tine mcp-proxy` | a `tine-sig/3` Ed25519 signature that a trusted **proxy key** verifies |
 | T3 | T2 plus an RFC 3161 timestamp | additionally, a timestamp token over the run digest that a `--tsa-roots` root verifies |
 
-- The proxy key is made by `tine proxy keygen` and lives in
+- The proxy key is made by `tine trust proxy keygen` and lives in
   `$XDG_CONFIG_HOME/opentine/proxy-keys/` (private half 0600), a sibling of the
   agent-key directory. A key whose fingerprint is also one of this user's agent
   keys is never accepted as a witness, so an agent signing its own run with its
@@ -901,7 +901,7 @@ computed by `tine verify`, never read from the run:
 - Limit: in 0.39 the proxy key is a file readable by the user the proxy runs
   as. An agent running as that same user with file access can read it; T2 is
   meaningful when the proxy runs under a separate account or on another host.
-  Since 0.41 the key is encrypted at rest, and `tine proxy migrate --to URI`
+  Since 0.41 the key is encrypted at rest, and `tine trust proxy migrate --to URI`
   moves it into ssh-agent, a PKCS#11 HSM or a cloud KMS (below).
 - `tine verify --compare-capture` lines up the witnessed actions with the
   transcript's and reports each missing, unwitnessed or changed step.
@@ -911,7 +911,7 @@ computed by `tine verify`, never read from the run:
 Until 0.40 every private key was a plaintext-hex seed in a 0600 file. Since
 0.41:
 
-- **Encrypted at rest.** `tine keygen`, `tine keygen --agent` and `tine proxy
+- **Encrypted at rest.** `tine keygen`, `tine keygen --agent` and `tine trust proxy
   keygen` write encrypted PKCS#8 (PBES2, AES-256-CBC, PBKDF2-HMAC-SHA256 via
   `cryptography`'s `BestAvailableEncryption`). The passphrase comes from
   `OPENTINE_KEY_PASSPHRASE`, the OS keyring (opt-in, `OPENTINE_KEY_KEYRING=1`),

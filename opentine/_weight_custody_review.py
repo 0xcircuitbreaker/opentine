@@ -1,6 +1,6 @@
 """Custody gaps and refused tagged loads in the oversight queue (0.72).
 
-:func:`items` lists what ``tine oversight queue`` shows under the ``custody``
+:func:`items` lists what ``tine safety oversight queue`` shows under the ``custody``
 source, recomputed from held records on every read (nothing new is trusted):
 
 * ``custody:attestation:sha256:...`` -- a held weight custody event that a

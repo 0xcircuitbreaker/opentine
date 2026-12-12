@@ -66,7 +66,10 @@ def _rotate_paths(args: argparse.Namespace) -> tuple[Path, Path | None, Path | N
             from opentine import _proxy_key
 
             if _proxy_key.signer_path().exists():
-                fail("the proxy key is held by a signer; use tine proxy migrate --to URI", USAGE)
+                fail(
+                    "the proxy key is held by a signer; use tine trust proxy migrate --to URI",
+                    USAGE,
+                )
             key_paths = _proxy_key.key_paths
             retired_dir = _proxy_key.base() / "retired"
         else:

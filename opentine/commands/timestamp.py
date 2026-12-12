@@ -103,7 +103,9 @@ def cmd_timestamp(args: argparse.Namespace) -> None:
         if hashlib.new(token.hash_name, b.encode("utf-8")).digest() == token.imprint
     ]
     if not covered:
-        _fail(f"the token does not cover this run's digest {bound}; see `tine timestamp data`")
+        _fail(
+            f"the token does not cover this run's digest {bound}; see `tine trust timestamp data`"
+        )
     bound = covered[0]
     try:
         added = sidecar.attach(path, bound, raw)

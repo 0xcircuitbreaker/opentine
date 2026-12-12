@@ -175,7 +175,7 @@ its variant id is not indexed.
 ## Tainted scores (0.60)
 
 A variant whose mutation run carries a signed `opentine.integrity.taint`
-(`tine integrity check RUN --key KEY`, docs/INTEGRITY.md) is reported by
+(`tine safety integrity check RUN --key KEY`, docs/INTEGRITY.md) is reported by
 `check` and `why` as `lineage.score-tainted`, and the command exits 1: a score
 from a run that modified a protected surface cannot justify a lineage step.
 The taint is read from `REPO/.tine/integrity/taints/`; the lineage folder and
@@ -183,7 +183,7 @@ the TS `checkLineage` fixture are unchanged.
 
 ## Trends
 
-`tine trends` (0.72) reads the same folder and reports per-generation metrics,
+`tine study trends` (0.72) reads the same folder and reports per-generation metrics,
 regressions against parents and tainted or quarantined inputs, with an export a
 browser recomputes byte for byte. See docs/TRENDS.md.
 

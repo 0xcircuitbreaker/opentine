@@ -103,7 +103,7 @@ def _witness(data: Any, keys: list[tuple[str, Any]]) -> tuple[str | None, str]:
     from opentine.core import Run
 
     if not keys:
-        return None, "no trusted proxy key (run `tine proxy keygen`, or pass --proxy-pubkey)"
+        return None, "no trusted proxy key (run `tine trust proxy keygen`, or pass --proxy-pubkey)"
     reason = "no signature"
     for fpr, public in keys:
         verdict = Run.verify_signature(data, public_key=public)

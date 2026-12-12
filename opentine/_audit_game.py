@@ -15,7 +15,7 @@ nonce}``: the auditor sees the commitment, not the target. A reveal names the
 findings attestation it follows by object id, so a reveal made before a
 verdict is detectable offline: ``findings`` is null, names another record, or
 the findings were signed after the reveal (``fail:audit-game.reveal-before-verdict``
-from ``tine auditor check``). Findings count as the auditor's only when signed by
+from ``tine eval auditor check``). Findings count as the auditor's only when signed by
 a key in the ``auditor`` role of the owner-pinned key roles; otherwise they are
 reported ``advisory:`` (D12). No object kind and no ``tine verify`` code is added.
 """

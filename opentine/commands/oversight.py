@@ -1,4 +1,4 @@
-"""``tine oversight policy|sign-policy|request|approve|reject|queue|fatigue`` (0.64).
+"""``tine safety oversight policy|sign-policy|request|approve|reject|queue|fatigue`` (0.64).
 
 ``policy`` reports whether ``.tine/oversight.toml`` is pinned
 (:mod:`opentine._oversight_policy`); ``sign-policy --key`` writes

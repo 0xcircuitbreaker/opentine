@@ -41,7 +41,7 @@ object kind) with the claim convention `opentine.weight-custody/1`
 
 The attestation's `signer` must be the fingerprint of the key that signed it
 (`used_key_fingerprint`). Each event is kept by a hold
-`custody:weights:<artifact>:<seq>`; `tine hold release` refuses these, so a
+`custody:weights:<artifact>:<seq>`; `tine repo hold release` refuses these, so a
 loop cannot delete a record of a copy or a load. This is a claim convention,
 not a new object kind, and adds no `tine verify` codes.
 
@@ -104,12 +104,12 @@ path no event names (a symlink, an alias, re-encoded bytes) is not seen. The
 
 Each call the gate denies is logged as a held blob
 `opentine.weight-custody-refusal/1` (`artifact`, `reason`, `tool`, `at`; hold
-`custody:weights-refused:NAME`, which `tine hold release` refuses). Writing the
+`custody:weights-refused:NAME`, which `tine repo hold release` refuses). Writing the
 log never changes the decision: a denial stands when the log cannot be written.
 
-`tine oversight queue` lists, under the source `custody`, every event that a
+`tine safety oversight queue` lists, under the source `custody`, every event that a
 `fail:` finding of `tine custody check` names, every held refusal and every
-refused `tine organism gate` access (docs/OVERSIGHT.md). The items are
+refused `tine safety organism gate` access (docs/OVERSIGHT.md). The items are
 recomputed from the held records on each read; with no `custody` route they are
 `unrouted` and are not listed. Approving an item records a review and does not
 allow a load.
@@ -127,7 +127,7 @@ carries a `custody` section (`tine trust bundle create --custody FILE`):
 {"version": 1, "k": 3}
 ```
 
-a weight `copied` or `exported` event and a `tine interp export` need `k`
+a weight `copied` or `exported` event and a `tine safety interp export` need `k`
 approvals (default 2; at least 2) from **distinct** custodian keys:
 
 ```
@@ -147,7 +147,7 @@ exactly one request:
 - `checkpoint`: what the bytes cover. For a weight artifact this is the digest
   of its `created` event; for an interpretability artifact, its checkpoint.
 - `requester`: the fingerprint of the key that records the event (weights) or
-  of `tine interp export --requester-key KEY`.
+  of `tine safety interp export --requester-key KEY`.
 
 An approval counts only when it is signed by its key, that key is a pinned
 `custodian` key that is not an `optimizer` key, it is not the requester's own
@@ -171,7 +171,7 @@ does not parse (an unknown `version`, a `k` outside 2..256, not an object): it
 is never read as "no section". Without custodian keys or the section nothing
 changes.
 
-`tine interp calibrate` reads probe weights for scoring and is not an export.
+`tine safety interp calibrate` reads probe weights for scoring and is not an export.
 
 Limits: distinct keys are counted, not distinct people; give each custodian
 one key. Approvals carry no expiry; revoke an approval that is no longer

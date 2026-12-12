@@ -139,8 +139,8 @@ signer, the claim is well formed, and the signer still holds a pinned
 `unverified: <reason>`, and an unverified flag does not count in cluster
 `flags`.
 
-**Holds.** Every flag is kept by a `tine hold` row whose target is
-`transcript-flag:LABEL:RUN`; `tine hold release` refuses it, so a loop that
+**Holds.** Every flag is kept by a `tine repo hold` row whose target is
+`transcript-flag:LABEL:RUN`; `tine repo hold release` refuses it, so a loop that
 can prune the repository cannot delete the record that flagged it.
 
 ## Recall on the seeded corpus
@@ -181,7 +181,7 @@ docs/INTEGRITY.md.
 ## Oversight queue
 
 Verified flags and the runs like them are items of the 0.63 oversight queue
-(`tine oversight queue`, docs/OVERSIGHT.md), source `transcript`:
+(`tine safety oversight queue`, docs/OVERSIGHT.md), source `transcript`:
 
 - `transcript:ATTESTATION`: a verified flag, routed by its label;
 - `transcript:LABEL:RUN`: a run whose centred cosine to one of a verified

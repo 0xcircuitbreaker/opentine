@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-hub-verdicts-1.schema.json",
+  "title": "tine hub verdicts|delist-verdict|export --json",
+  "description": "The hub index of listed feeds' federated verdicts (with the listed feeds a recheck refuses), a delisting of one verdict from this node's index, and the HF .eval_results / EEE export rows (field names assumed), each linking to its feed entry. `tine feed hub|report|export` (deprecated aliases) print tine-cli-feed-hub/1.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "feeds",
+        "delisted",
+        "refused"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-hub-verdicts/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "hub verdicts"
+        },
+        "delisted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "feeds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "origin",
+              "size",
+              "witnesses",
+              "verdicts"
+            ],
+            "properties": {
+              "origin": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "witnesses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "verdicts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "verdict",
+                    "signer",
+                    "target",
+                    "claim"
+                  ],
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "pattern": "^attestation:sha256:[0-9a-f]{64}$"
+                    },
+                    "signer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "target": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "claim": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "refused": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "origin",
+              "code"
+            ],
+            "properties": {
+              "origin": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^hub\\.[a-z-]+$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "delisted",
+        "reason"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-hub-verdicts/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "hub delist-verdict"
+        },
+        "delisted": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "schema",
+        "ok",
+        "format",
+        "assumed_fields",
+        "results"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tine-cli-hub-verdicts/1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "command": {
+          "const": "hub export"
+        },
+        "format": {
+          "enum": [
+            "hf-eval-results",
+            "eee"
+          ]
+        },
+        "assumed_fields": {
+          "const": true
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}

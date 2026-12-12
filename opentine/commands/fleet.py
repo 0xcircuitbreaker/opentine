@@ -77,19 +77,19 @@ def add_fleet_parser(subparsers: argparse._SubParsersAction) -> None:
     add_keys_parser(subparsers)  # 0.58: tine keys lint
     add_loop_parser(subparsers)  # 0.58: tine loop stop|status
     add_lineage_parser(subparsers)  # 0.58: tine lineage record|check|graph|why|archive|index
-    add_integrity_parser(subparsers)  # 0.60: tine integrity check|pin|sign
-    add_monitor_parser(subparsers)  # 0.63: tine monitor verdicts, gate, backtests
-    add_oversight_parser(subparsers)  # 0.64: tine oversight queue, approve, reject
-    add_inspect_parser(subparsers)  # 0.64: tine inspect import|export|metr|sign|verify
-    add_auditor_parser(subparsers)  # 0.65: tine auditor import-petri, blind audit games
+    add_integrity_parser(subparsers)  # 0.60: tine safety integrity check|pin|sign
+    add_monitor_parser(subparsers)  # 0.63: tine safety monitor verdicts, gate, backtests
+    add_oversight_parser(subparsers)  # 0.64: tine safety oversight queue, approve, reject
+    add_inspect_parser(subparsers)  # 0.64: tine eval inspect import|export|metr|sign|verify
+    add_auditor_parser(subparsers)  # 0.65: tine eval auditor import-petri, blind audit games
     add_query_parser(subparsers)  # 0.65: tine query SQL, tine query index
-    add_experiment_parser(subparsers)  # 0.67: tine experiment sign|check, tine reproduce
-    add_elicit_parser(subparsers)  # 0.68: tine elicit link|report
-    add_sabotage_parser(subparsers)  # 0.68: tine sabotage record|report
+    add_experiment_parser(subparsers)  # 0.67: tine study experiment sign|check, study reproduce
+    add_elicit_parser(subparsers)  # 0.68: tine study elicit link|report
+    add_sabotage_parser(subparsers)  # 0.68: tine study sabotage record|report
     add_merge_history_parser(subparsers)  # 0.69: tine merge-history snapshot|plan|apply|verify
     add_budget_parser(subparsers)  # 0.69: tine budget sign-policy|apply|record|status|check
-    add_containment_parser(subparsers)  # 0.69: tine containment record|check|scan
-    add_uplift_parser(subparsers)  # 0.73: tine uplift suite|record|horizon|compare
+    add_containment_parser(subparsers)  # 0.69: tine safety containment record|check|scan
+    add_uplift_parser(subparsers)  # 0.73: tine study uplift suite|record|horizon|compare
 
 
 def _fail(message: object) -> SystemExit:

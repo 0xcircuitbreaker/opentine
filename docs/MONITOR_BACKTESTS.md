@@ -64,7 +64,7 @@ rates.
 ## Backtests against the gate's verdict records
 
 ```
-tine monitor backtest monitor.json --repo PATH --run RUN [--run RUN ...] [--json]
+tine safety monitor backtest monitor.json --repo PATH --run RUN [--run RUN ...] [--json]
 ```
 
 With `--repo` the online verdicts are the gate's own records: the held,
@@ -92,7 +92,7 @@ Recorded runs carry no attack labels, so their rates are `null`; the counts and
 ## Backtests
 
 ```
-tine monitor backtest monitor.json --runs runs.jsonl [--visibility captured] [--require-reproduced] [--json]
+tine safety monitor backtest monitor.json --runs runs.jsonl [--visibility captured] [--require-reproduced] [--json]
 ```
 
 Every step is replayed through the monitor. Backtests compare like with like:
@@ -127,7 +127,7 @@ together with its verdict; verify signed attestations for that.
 ## Collusion tests
 
 ```
-tine monitor collusion untrusted.json --runs policy.jsonl [--reference trusted.json] [--margin 0.2] [--min-samples 5] [--log FILE] [--json]
+tine safety monitor collusion untrusted.json --runs policy.jsonl [--reference trusted.json] [--margin 0.2] [--min-samples 5] [--log FILE] [--json]
 ```
 
 The trajectories come from an untrusted policy; attacks labelled

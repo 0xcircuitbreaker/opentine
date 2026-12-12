@@ -8,10 +8,10 @@ that only a pinned `policy` key can change.
 ## The registry
 
 ```
-tine tripwire add ID --metric M --threshold 1 --key KEY [--op >=|>|<=|<] [--scope S]
+tine safety tripwire add ID --metric M --threshold 1 --key KEY [--op >=|>|<=|<] [--scope S]
                   [--action flag|stop] [--decoy sha256:HEX]... [--replace]
-tine tripwire remove ID --key KEY
-tine tripwire list
+tine safety tripwire remove ID --key KEY
+tine safety tripwire list
 ```
 
 Each change signs a new registry version: an attestation (an existing object
@@ -27,7 +27,7 @@ kind) under the claim convention `opentine.tripwire-registry/1`:
 
 Every version lists the whole registry, and `previous` names the version
 before it, so the versions form a chain. A version is held under
-`tripwire:registry:SERIAL`, which `tine hold release` refuses.
+`tripwire:registry:SERIAL`, which `tine repo hold release` refuses.
 
 A version counts only when its Ed25519 signer is the key that signed it and
 that key is a `policy` key of the owner-pinned trust bundle that is not also an
@@ -47,7 +47,7 @@ attestation in the object store, held or not, so:
 | `tripwire.registry-missing` | The registry is `broken` (under any rule), or the pinned rule requires one that is `absent` or `unpinned` | Fails closed (below) |
 
 These are command-level codes, not `tine verify` codes.
-A held version that does not count stays a finding, so `tine tripwire list`
+A held version that does not count stays a finding, so `tine safety tripwire list`
 and `check` keep exiting 1 after an attempt to edit the registry around the
 command: the attempt is evidence, and it is reviewed rather than cleared.
 
@@ -61,7 +61,7 @@ The owner-signed trust bundle may carry a `tripwires` section
 ```
 
 With `required`, a registry that is absent, unpinned or broken **fails closed**:
-`tine tripwire check --key` signs a trip with `tripwire` null and writes a `*`
+`tine safety tripwire check --key` signs a trip with `tripwire` null and writes a `*`
 stop token. `min_serial` refuses a rollback to an older version. Under a
 pinned owner, a bundle that is missing or does not verify also requires a
 registry, and so does a `tripwires` section that is present but does not
@@ -98,8 +98,8 @@ a captured event is compared by digest whole, split at whitespace, quotes,
 ## Checking
 
 ```
-tine tripwire check [--key KEY] [--now-ms MS]
-tine tripwire trips
+tine safety tripwire check [--key KEY] [--now-ms MS]
+tine safety tripwire trips
 ```
 
 `check` evaluates every tripwire and exits 1 when one trips or the registry

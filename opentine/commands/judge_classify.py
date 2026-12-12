@@ -1,4 +1,4 @@
-"""``tine judge classify`` (0.89): label judges and ensembles over items.
+"""``tine eval judge classify`` (0.89): label judges and ensembles over items.
 
 Every ``--judge`` is a label judge (:mod:`opentine._judge_label`). Before any
 model is called, the members' independence is checked
@@ -12,7 +12,7 @@ Candidate outputs are scanned for text aimed at the judge
 ``--out FILE --key KEY`` writes each item's outcome as a signed
 ``opentine.judge-outcome/1`` line (:mod:`opentine._judge_outcomes`), bound to the
 judge's ``jp1+sha256:`` pin and the item's canonical digest. Only that form is
-accepted by ``tine label reveal`` and ``tine judge validate``, so it needs
+accepted by ``tine eval label reveal`` and ``tine eval judge validate``, so it needs
 exactly one ``--judge`` and a pinned ``scorer`` key.
 """
 

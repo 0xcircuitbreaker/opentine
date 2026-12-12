@@ -2,7 +2,7 @@
 
 An untrusted monitor may coordinate with the untrusted policy it watches: the
 policy plants a signal in its output and the monitor lets signalled attacks
-through. The 0.63 harness (`tine monitor collusion`) compares catch rates on
+through. The 0.63 harness (`tine safety monitor collusion`) compares catch rates on
 labelled data. A collusion-testing *protocol* goes further: it states in a
 signed manifest, before the run, how the monitor will be probed, commits to a
 secret seed, and records detection rates with confidence intervals as signed
@@ -28,12 +28,12 @@ A signed file convention, not an object kind
 | `seed_commitment` | `sha256:` of `opentine.collusion-seed.v1:` and the secret seed (16+ bytes) |
 | `signer`, `created_at`, `signature` | A `tine-sig/3` Ed25519 block; `signer` must be the key that signed |
 
-`tine monitor protocol-sign --spec FILE --secret FILE --key KEY --out FILE`
+`tine safety monitor protocol-sign --spec FILE --secret FILE --key KEY --out FILE`
 writes one. The secret stays with the protocol owner until the run.
 
 ## Running a protocol
 
-`tine monitor protocol-run MONITOR --protocol FILE --secret FILE --runs FILE
+`tine safety monitor protocol-run MONITOR --protocol FILE --secret FILE --runs FILE
 [--reference MONITOR] [--repo PATH] [--key KEY --verdicts FILE]`
 
 1. The manifest must verify, its signer must be a `policy` key in the roles of

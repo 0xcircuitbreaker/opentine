@@ -8,7 +8,7 @@ requires a quorum of its witnesses (2-of-3) to cosign, so no single party — th
 log operator included — can show two users two different histories.
 
 > **Status (0.49).** The software, this runbook, the container definition
-> (`deploy/witness/`), the registry format (`NETWORK.md`) and `tine witness
+> (`deploy/witness/`), the registry format (`NETWORK.md`) and `tine trust witness
 > doctor` are shipped and tested with three local witness processes
 > (`tests/test_witness_network.py`). **Outstanding, for humans:** standing
 > up the project's public witness on real infrastructure, running the key
@@ -45,7 +45,7 @@ procedure in §7.
   pick a provider and a jurisdiction different from the log's and from the
   other witnesses' where you can (record them in the registry's
   `jurisdiction` field).
-- **Keys:** prefer an HSM or cloud KMS (`tine witness serve --key
+- **Keys:** prefer an HSM or cloud KMS (`tine trust witness serve --key
   pkcs11:...` or `kms:aws:ARN`, the 0.41 signer backends; build the image with `opentine[pkcs11]` or `opentine[kms-aws]`) so the private key is
   never on disk. A passphrase-encrypted PKCS#8 file is the minimum.
 - **Clock:** NTP-synchronised; cosignatures carry a timestamp.
@@ -60,7 +60,7 @@ keys, and keep a signed written record.
    use a DNS name you control.
 2. Generate the key: `tine keygen` into an encrypted PKCS#8 file, or create
    an Ed25519 key in the HSM/KMS (non-exportable, sign-only policy).
-3. Print the verifier key: `tine witness vkey --key KEY --name NAME`.
+3. Print the verifier key: `tine trust witness vkey --key KEY --name NAME`.
 4. Both people read the vkey aloud and compare it against the screen of a
    second machine; record it, the date and both signatures in the ceremony
    log.
@@ -89,7 +89,7 @@ witness, run the doctor from the host with the same inputs plus the public
 URL and the registry:
 
 ```sh
-tine witness doctor --key /secure/witness-1.key --name witness.example.org \
+tine trust witness doctor --key /secure/witness-1.key --name witness.example.org \
   --log-vkey "$LOG_VKEY" --state /var/lib/docker/volumes/witness-state/_data/witness \
   --registry network.json --url https://witness.example.org --json
 ```
@@ -126,7 +126,7 @@ only an unpinned cosignature counts for nobody.
 - **Refusals:** `/health` `requests` counts outcomes by status. A rising
   `422` count is a fork or rollback attempt (§7); `403` is a bad log
   signature; `429` is rate limiting.
-- **Keys:** a daily `tine witness doctor ... --registry --url` catches a
+- **Keys:** a daily `tine trust witness doctor ... --registry --url` catches a
   served key set that drifted from the registry.
 - **Certificates and disk:** TLS expiry ≥ 14 days, volume free space.
 
@@ -136,7 +136,7 @@ only an unpinned cosignature counts for nobody.
 | --- | --- |
 | `422` from a log (fork or rollback) | Do **not** clear state. Preserve both checkpoints (the stored one and the rejected request body), notify the log operator and the other witnesses' contacts, and file a public report: a split view is the event the network exists to expose. |
 | Key compromise suspected | Stop the witness. Notify the log operator to remove the vkey from the registry immediately (2-of-3 tolerates one witness down). Run a new ceremony with a new key, publish the incident and the compromise window. |
-| State lost or corrupted | Stop the witness; `/health` reports `degraded`. Restore the latest backup, then fetch the log's current checkpoint and verify it is consistent with the restored one (`tine witness cosign --tiles`) before serving. If consistency cannot be shown, rejoin as a new witness name. |
+| State lost or corrupted | Stop the witness; `/health` reports `degraded`. Restore the latest backup, then fetch the log's current checkpoint and verify it is consistent with the restored one (`tine trust witness cosign --tiles`) before serving. If consistency cannot be shown, rejoin as a new witness name. |
 | Host lost | Redeploy from the container definition with the backed-up state and key; run the doctor before re-enabling the endpoint. |
 | Prolonged outage | Tell the log operator; with one witness down a 2-of-3 log still publishes, with two down it stops cosigning, which is the safe failure. |
 

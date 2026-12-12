@@ -1,6 +1,6 @@
-"""``tine experiment check`` for an ``opentine.harness-ab/1`` record (0.97).
+"""``tine study experiment check`` for an ``opentine.harness-ab/1`` record (0.97).
 
-Codes are ``tine experiment check`` codes, not ``tine verify`` codes. Every one
+Codes are ``tine study experiment check`` codes, not ``tine verify`` codes. Every one
 is a ``fail`` (the check is a gate and fails closed):
 
 * ``experiment.malformed`` / ``experiment.unsigned`` / ``experiment.bad-signature``;

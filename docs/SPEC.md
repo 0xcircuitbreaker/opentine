@@ -2501,7 +2501,7 @@ bundle that does not open refuses (fail closed). Roles only in the unsigned
 `.tine/key-roles.toml` are *unpinned*: they may refuse (key separation) and
 grant nothing. No kind, claim or wire format changes.
 
-**Integrity taint (0.59, claim convention).** `tine integrity check RUN --key
+**Integrity taint (0.59, claim convention).** `tine safety integrity check RUN --key
 KEY` marks a run that tripped a `fail:` with an `attestation` (no new kind) on
 the run (`target_id`), Ed25519-signed, whose claim is
 `{"convention": "opentine.integrity.taint", "run": RUN, "codes": [CODE, ...],
@@ -3280,7 +3280,7 @@ prefixes keep a leaf from ever equalling a node.
 <a id="s-8.4"></a>
 ## 8.4 The evidence folder and `tine-custody/1`
 
-`tine evidence export RUN… --out DIR` writes `runs/` (the run files byte for
+`tine export evidence RUN… --out DIR` writes `runs/` (the run files byte for
 byte), `verify-report.json` (`tine-evidence-verify/1`: `{schema, ok, runs}`,
 one §8.1 report per run), `timeline.jsonl`/`timeline.csv`, `trust/` (the
 `--pubkey`, `--action-policy`, `--attestation` and `--trusted-root` files the
@@ -3311,7 +3311,7 @@ the record's own key, so on its own it shows consistency; compare
 
 ### 8.4.1 The audit kit (0.49.0)
 
-`tine audit-kit build` places existing formats in one directory and adds no
+`tine safety audit-kit build` places existing formats in one directory and adds no
 object kind or wire format: an §8.4 evidence folder exported with the verifier
 (`evidence/`), `tine-verify.pyz` (§8.6), the §12.5 Provenance Run Crate of each
 run beside a copy of it (`crate/STEM/`), an in-toto `replay/v1` envelope and its
@@ -3332,7 +3332,7 @@ and the kit's own `pubkey.pub` prove integrity only, since whoever alters a kit
 can regenerate them; a checker SHOULD take the run-signature key from outside
 the kit and refuse a kit whose `pubkey.pub` differs from it. The
 browser page pins no key, so it reports an embedded-key signature as
-verified-tofu; the pinned-key verdict is the pyz's and `tine audit-kit
+verified-tofu; the pinned-key verdict is the pyz's and `tine safety audit-kit
 verify`'s.
 
 <a id="s-8.5"></a>
@@ -4501,7 +4501,7 @@ same envelopes and the same `tine-sig/3` blocks. Since 0.42 it is the
 **default writer** (`_format_v4.writer_format`), following ROADMAP §2 (a new
 file format becomes the default only two minor releases after its reader
 ships). `tine --for-legacy ...`, `tine --format 4 ...` or `OPENTINE_FORMAT=4`
-write v4 for readers before 0.40, and `tine evidence export` always copies runs
+write v4 for readers before 0.40, and `tine export evidence` always copies runs
 into the evidence folder as v4 (§10.3 conversion, same root and signatures).
 A v5 file needs opentine 0.40 or
 newer (or the 0.40 TypeScript verifier) to read; 0.26–0.39 refuse it as an
@@ -4760,7 +4760,7 @@ verifier fact `missing`); `signature.authenticated` requires the `signature`
 check itself to pass under a supplied, pinned or HMAC key, and a `legal_hold`
 entry counts only when it equals the run's whole digest. A
 requirement is `out-of-scope` when its profile says so, `evidenced` when every
-listed fact is, and `missing` otherwise. `tine compliance check --json` writes
+listed fact is, and `missing` otherwise. `tine safety compliance check --json` writes
 `tine-cli-compliance-check-1`; the report is a CLI output, not an object kind,
 and is never stored or signed.
 

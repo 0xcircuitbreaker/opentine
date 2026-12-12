@@ -602,6 +602,8 @@ DRIVEN = (
         "tine-cli-feed-ops-1",
     ),  # 0.99
     (("feed", "hub", "--repo", "repo", "--json"), "tine-cli-feed-hub-1"),  # 0.99
+    (("hub", "verdicts", "--repo", "repo", "--json"), "tine-cli-hub-verdicts-1"),  # 0.99.10
+    (("hub", "export", "--format", "eee", "--repo", "repo", "--json"), "tine-cli-hub-verdicts-1"),
     (("feed", "export", "--format", "eee", "--repo", "repo", "--json"), "tine-cli-feed-hub-1"),
 )
 

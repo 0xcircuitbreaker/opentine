@@ -19,13 +19,27 @@ import argparse
 import os
 import sys
 
-from opentine.commands.registry import DEPRECATED, EXTENDED, GROUPS, NODES, SWITCHES
+from opentine.commands.registry import (
+    DEPRECATED,
+    EXPORT_WORDS,
+    EXTENDED,
+    FLAG_VERBS,
+    GROUPS,
+    HIDDEN,
+    NODES,
+    SWITCHES,
+)
 
 
 def rewrite(argv: list[str]) -> list[str]:
     """The old-verb argv a group spelling stands for; any other argv is unchanged."""
     if bundle := _bundle_target(argv):
         return ["bundle", "verify", bundle]
+    if moved := _flag_verb(argv):
+        return moved
+    if len(argv) > 1 and argv[0] == "export" and (old := EXPORT_WORDS.get((argv[1],))):
+        if not _names_a_run(argv[1]):  # `tine export html` on a run named html
+            return [*old, *argv[2:]]
     if not argv or argv[0] not in GROUPS:
         return argv
     group, words = argv[0], GROUPS[argv[0]][1]
@@ -35,6 +49,37 @@ def rewrite(argv: list[str]) -> list[str]:
             rest = argv[1 + size :]
             return [*_switch((group, *key), rest, words[key]), *_drop((group, *key), rest)]
     return argv
+
+
+# Global flags that may precede the verb (``tine --fips fork ...``): kept as is.
+_GLOBALS: frozenset[str] = frozenset({"--no-compress", "--fips", "--for-legacy"})
+
+
+def _lead(argv: list[str]) -> int:
+    """How many leading argv words are global flags (``--format N`` counts two)."""
+    at = 0
+    while at < len(argv):
+        if argv[at] in _GLOBALS or argv[at].startswith("--format="):
+            at += 1
+        elif argv[at] == "--format" and at + 1 < len(argv):
+            at += 2
+        else:
+            break
+    return at
+
+
+def _flag_verb(argv: list[str]) -> list[str] | None:
+    """``tine fork RUN --onto M ...`` is ``tine rebase RUN --onto-model M ...``."""
+    if (lead := _lead(argv)) and (moved := _flag_verb(argv[lead:])):
+        return [*argv[:lead], *moved]
+    if not argv or argv[0] not in FLAG_VERBS:
+        return None
+    flag, target, old = FLAG_VERBS[argv[0]]
+    head = _head(argv[1:])
+    if not any(a == flag or a.startswith(f"{flag}=") for a in head):
+        return None
+    renamed = [old + a[len(flag) :] if a == flag or a.startswith(f"{flag}=") else a for a in head]
+    return [*target, *renamed, *argv[1 + len(head) :]]
 
 
 def _bundle_target(argv: list[str]) -> str | None:
@@ -51,6 +96,13 @@ def _bundle_target(argv: list[str]) -> str | None:
             return argv[1] if handle.read(len(MAGIC)) == MAGIC else None
     except OSError:
         return None
+
+
+def _names_a_run(word: str) -> bool:
+    """Whether the old ``tine export WORD`` found a run (file, or id under .tine_runs)."""
+    from opentine.commands.common import _find_run
+
+    return os.path.exists(word) or _find_run(word) is not None
 
 
 def _head(rest: list[str]) -> list[str]:
@@ -112,8 +164,10 @@ def add_group_parsers(sub: argparse._SubParsersAction, summaries: dict[str, str]
                         key[depth - 1], help=text, description=text
                     )
                     nodes[key[:depth]] = child.add_subparsers(metavar="SUBCOMMAND")
-            text = summaries.get(prefix[0], "")
+            text = NODES.get((group, *key)) or summaries.get(prefix[0], "")
             nodes[key[:-1]].add_parser(key[-1], help=text, add_help=False)
+            if (group, *key) in HIDDEN:  # parses, but only `tine help --all` lists it
+                nodes[key[:-1]]._choices_actions.pop()
         if adder := OWNED.get(group):  # a real subcommand, not a rewrite
             adder(nodes[()])
 

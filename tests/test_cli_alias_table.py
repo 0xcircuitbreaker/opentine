@@ -30,8 +30,37 @@ TAILS: dict[str, list[str]] = {
     "migrate": ["r1"], "repo reset": ["heads/x", "r1"], "clone": ["origin", "p"],
     "share link create": ["r1"], "share link revoke": ["s1"],
     "export": ["slsa", "r1"], "remote remove": ["origin"], "agent touched": ["--path", "a"],
-    "promote": ["r1"], "sign": ["r1"], "trust verify-tag": ["t1"], "repo worktree": ["list"],
+    "promote": ["r1"], "hub export": ["--format", "eee"],
+    "hub delist-verdict": ["V", "--reason", "r"], "sign": ["r1"], "trust verify-tag": ["t1"],
+    "repo worktree": ["list"],
+    # CLI layout batch 3.
+    "repo cherry-pick": ["r1:1", "--onto", "r2"], "repo context": ["e1"], "repo tag": ["r1"],
+    "repo hold": ["list"], "repo object": ["o1"], "repo storage retention": ["show"],
+    "agent why": ["f.py:1"], "agent experts": ["a.py"], "trust custody": ["log"],
+    "trust keyless": ["verify", "r1", "--fulcio-root", "f", "--rekor-key", "k"],
+    "trust scitt": ["verify", "r1", "--key", "k"], "trust provenance": ["verify", "r1"],
+    "share publish": ["hf", "r1", "--dataset", "d"], "share tenant": ["export", "--out", "o"],
+    "trust timestamp": ["data", "r1"], "trust verify-report": ["data", "r1"],
+    "trust witness": ["vkey", "--key", "k", "--name", "n"], "fork --onto": ["m", "r1"],
+    # CLI layout batch 4.
+    "eval score": ["r1", "--evaluator", "e", "--score", "1"],
+    "eval judge": ["agreement", "--queue", "q"], "eval label": ["next", "n", "--reviewer", "r"],
+    "eval inspect": ["verify", "l"], "eval auditor": ["check"], "study experiment": ["check", "m"],
+    "study reproduce": ["x", "--sample", "1", "--key", "k"], "study uplift": ["suite", "s"],
+    "study elicit": ["report"], "study sabotage": ["report"], "safety case": ["list"],
+    "safety threshold": ["list"], "safety tripwire": ["list"], "safety organism": ["status"],
+    "safety oversight": ["queue"], "safety containment": ["violations", "r1"],
+    "safety integrity": ["check", "r1"], "safety interp": ["list"], "safety monitor": ["stops"],
+    "safety incident": ["list"], "safety compliance": ["list"],
+    "safety audit-kit": ["verify", "k"], "export bom": ["r1", "--format", "cyclonedx"],
+    "export evidence": ["r1", "--out", "d"], "export html": ["r1"],
+    # CLI layout batch 5: hidden repo plumbing.
+    "repo show": ["heads/main"], "repo diff": ["a", "b"], "repo verify": ["heads/main"],
+    "repo fork": ["heads/main", "--from-event", "ev", "--ref", "heads/f"],
+    "repo resume": ["heads/main", "--ref", "heads/r"],
 }  # fmt: skip
+# Rows whose canonical spelling carries a renamed flag: the old spelling's own tail.
+OLD_TAILS: dict[str, list[str]] = {"rebase": ["--onto-model", "m", "r1"]}
 _NOISE = {"tine_argv", "group_handler"}
 # Same-parser aliases that record which spelling was typed (pinned by the compat table).
 _TYPED = {("remote", "rm"): "remote_action"}
@@ -71,7 +100,8 @@ def _sub(parser: argparse.ArgumentParser) -> argparse._SubParsersAction:
 @pytest.mark.parametrize("row", aliases.table(), ids=lambda r: " ".join(r.old))
 def test_every_alias_reaches_its_canonical_handler(row, plain) -> None:
     tail = TAILS.get(" ".join(row.new), [])
-    (old_h, old_s), (new_h, new_s) = _resolve([*row.old, *tail]), _resolve([*row.new, *tail])
+    old_tail = OLD_TAILS.get(" ".join(row.old), tail)
+    (old_h, old_s), (new_h, new_s) = _resolve([*row.old, *old_tail]), _resolve([*row.new, *tail])
     if key := _TYPED.get(row.old):
         assert (old_s.pop(key), new_s.pop(key)) == (row.old[-1], row.new[-1])
     assert (old_h, old_s) == (new_h, new_s)
@@ -173,3 +203,24 @@ def test_the_canonical_export_spelling_never_warns(argv, plain, capsys, monkeypa
     assert "is now" not in capsys.readouterr().err
     cli.parse(["exports", *argv[1:]])
     assert "`tine exports` is now `tine export`" in capsys.readouterr().err
+
+
+def test_export_words_reach_the_old_verbs_unless_a_file_is_so_named(plain, capsys, monkeypatch):
+    monkeypatch.delenv("OPENTINE_NO_DEPRECATION", raising=False)
+    assert cli.parse(["export", "html", "r1"])[1].command == "view"
+    assert cli.parse(["export", "bom", "n", "--format", "spdx"])[1].command == "bom"
+    assert "is now" not in capsys.readouterr().err
+    cli.parse(["view", "r1"])
+    assert "`tine view` is now `tine export html`" in capsys.readouterr().err
+    cli.parse(["bom", "export", "n", "--format", "spdx"])  # permanent: frozen argv
+    assert capsys.readouterr().err == ""
+    (plain / "html").write_text("{}", "utf-8")
+    assert cli.parse(["export", "html"])[1].command == "export"
+
+
+def test_export_words_keep_a_run_stored_under_that_id(plain):
+    """`tine export html` exported `.tine_runs/html.tine` before batch 4; it still does."""
+    (plain / ".tine_runs").mkdir(exist_ok=True)
+    (plain / ".tine_runs" / "html.tine").write_text("{}", "utf-8")
+    assert cli.parse(["export", "html"])[1].command == "export"
+    assert cli.parse(["export", "bom", "n", "--format", "spdx"])[1].command == "bom"

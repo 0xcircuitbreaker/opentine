@@ -1,4 +1,4 @@
-"""``tine experiment sign|check`` and ``tine reproduce`` (0.67).
+"""``tine study experiment sign|check`` and ``tine study reproduce`` (0.67).
 
 ``experiment sign DRAFT --key KEY`` signs an ``opentine.experiment-manifest/1``
 draft (:mod:`opentine._experiment`); ``experiment check FILE`` judges a manifest

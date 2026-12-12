@@ -83,18 +83,18 @@ Every held stream is re-verified on every read; advisory findings open
 nothing (docs/INGEST.md).
 
 A `collusion:BLOB` item (0.83, route `source = "collusion"`) names a held
-collusion-protocol verdict line (`tine monitor protocol-run --record`): an
+collusion-protocol verdict line (`tine safety monitor protocol-run --record`): an
 overall verdict the monitor did not clear, or a held line that no longer checks
 (signature, arithmetic or verdict role). Cleared runs open nothing
 (docs/MONITOR-COLLUSION.md).
 
 A `suspicion:ANNOTATION` item (route `source = "suspicion"`) names the monitor
 coverage record in which a cumulative-suspicion or doom-loop flag was first
-reached (`tine monitor suspicion`, docs/MONITORS.md). Flags are recomputed from
+reached (`tine safety monitor suspicion`, docs/MONITORS.md). Flags are recomputed from
 the held coverage records on every read.
 
 A `tripwire:ATTESTATION` item (0.91, route `source = "tripwire"`) names a held
-tripwire trip (`tine tripwire check --key`, docs/TRIPWIRES.md), including a
+tripwire trip (`tine safety tripwire check --key`, docs/TRIPWIRES.md), including a
 trip whose signer does not count.
 
 An item routed into several tiers must satisfy each of them.
@@ -107,7 +107,7 @@ bytes: an attestation-shaped document whose claim is
 `{"schema": "opentine.oversight-policy/1", "policy_sha256": HEX}`, signed with
 Ed25519 by a `policy`-role key from the owner-pinned trust bundle
 (`tine trust bundle create --key-roles`, see docs/LINEAGE.md) that is not an
-`optimizer` key. `tine oversight sign-policy --key KEY` writes it.
+`optimizer` key. `tine safety oversight sign-policy --key KEY` writes it.
 
 An unsigned, edited or wrongly signed policy is `unpinned` and grants
 nothing: every routed promotion is refused with
@@ -127,7 +127,7 @@ to the key roles:
 Each pinned tier's k is then at least the pinned value: the file may raise it
 but never lower it. A pinned tier the file lacks leaves the policy `unpinned`
 (it grants nothing), and a bad or rolled-back bundle under a pinned owner
-refuses with `promote.oversight-insufficient`. `tine oversight policy` and
+refuses with `promote.oversight-insufficient`. `tine safety oversight policy` and
 `queue` report `"floors": true` when a floor section is in force.
 
 ### Owner-pinned routes and policy digest (0.85)
@@ -215,8 +215,8 @@ stale and `promote` says so with `promote.oversight-stale`.
 
 ### Holds
 
-Every decision is kept by a `tine hold` row whose target starts
-`oversight-decision:`. `tine hold release` refuses it, so `gc` and `prune`
+Every decision is kept by a `tine repo hold` row whose target starts
+`oversight-decision:`. `tine repo hold release` refuses it, so `gc` and `prune`
 never delete an approval, a rejection or a request a loop would want gone.
 
 Every decision on an item counts, ordered by `decided_at`, not only those on
@@ -242,7 +242,7 @@ they are not `tine verify` codes.
 
 ## The queue
 
-`tine oversight queue` lists every routed item with, per tier, `k`, `n`, the
+`tine safety oversight queue` lists every routed item with, per tier, `k`, `n`, the
 number of distinct approvers and who they are, the item's state (`pending`,
 `approved`, `rejected`, or `unrouted` when decisions exist but no route
 applies) and the decisions that do not count, each with a reason
@@ -263,7 +263,7 @@ stay counted. `--only STATE` filters the text output.
 ### `tine ui` queue view
 
 `tine ui --repo PATH` serves `/queue.html` and `/api/oversight/queue`. The API
-answers the same JSON object `tine oversight queue --json` prints, recomputed
+answers the same JSON object `tine safety oversight queue --json` prints, recomputed
 from the repository on each request. The page renders that object as text
 nodes and shows its digest, so a reviewer can compare it with the CLI's.
 
@@ -271,7 +271,7 @@ nodes and shows its digest, so a reviewer can compare it with the CLI's.
 
 `approve` and `reject` take `--viewed OID` (repeatable) and `--viewed-at
 TIME` to record, inside the signed decision, the evidence the approver opened
-and when. `tine oversight fatigue --repo PATH [--min-review-seconds N] [--at
+and when. `tine safety oversight fatigue --repo PATH [--min-review-seconds N] [--at
 TIME]` reports, over counted decisions only:
 
 - time to decision: `decided_at` minus the item's `opened_at` (median and
@@ -299,7 +299,7 @@ reads it to gate.
   without a hold row; they never change a verdict, but the two listings can
   then differ (`--from-objects` and the gate see them).
 * A loop with direct filesystem access can delete a decision object outright;
-  holds stop `tine hold release` and gc, not that.
+  holds stop `tine repo hold release` and gc, not that.
 * Approver-fatigue metrics are advisory and never gate.
 * The `--from-objects` rebuild and the promote gate scan the repository's
   annotation objects.

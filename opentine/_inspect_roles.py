@@ -1,4 +1,4 @@
-"""Who may sign Inspect scores (0.65): key roles for ``tine inspect import|verify``.
+"""Who may sign Inspect scores (0.65): key roles for ``tine eval inspect import|verify``.
 
 A self-improving loop holds its optimizer key. Without this check it could
 sign its own Inspect scores as eval verdicts (``import --key``) or sign a

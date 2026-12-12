@@ -1,4 +1,4 @@
-"""The oversight queue (0.64): ``tine oversight queue`` and ``tine ui --repo``.
+"""The oversight queue (0.64): ``tine safety oversight queue`` and ``tine ui --repo``.
 
 The queue is never stored. It is recomputed from the decision annotations the
 gate reads (:mod:`opentine._oversight`), the monitor verdicts and taints the
@@ -30,7 +30,7 @@ STATES = ("pending", "approved", "rejected", "unrouted")
 def _sources(repo: Any) -> list[dict[str, Any]]:
     """Items the repository holds for review: flagged monitor verdicts, taints, budget
     flags (0.69), containment evidence (0.69: held findings and policy records of a
-    run whose ``tine containment check`` fails; 0.97: imported sandbox violations) and
+    run whose ``tine safety containment check`` fails; 0.97: imported sandbox violations) and
     custody gaps and refused tagged loads (0.72, :mod:`opentine._weight_custody_review`),
     and behaviour flags and
     similar-to-known-bad runs (0.74, :mod:`opentine._transcript_oversight`), and

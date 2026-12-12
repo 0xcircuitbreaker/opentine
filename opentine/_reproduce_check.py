@@ -1,4 +1,4 @@
-"""``tine experiment check REPORT [--manifest M]``: judge a reproduce report (0.67).
+"""``tine study experiment check REPORT [--manifest M]``: judge a reproduce report (0.67).
 
 A valid signature only says who wrote the report. The check also recomputes
 what the signer could otherwise misstate:

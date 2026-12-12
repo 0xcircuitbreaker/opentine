@@ -31,6 +31,14 @@ from opentine.repository import Repo
 from opentine.repository._run_blobs import json_blob
 from opentine.repository.pack import create_pack, install_pack, reachable
 
+
+@pytest.fixture(autouse=True)
+def _quiet_layout_notice(monkeypatch):
+    # These tests pin one stderr refusal line for the old top-level spelling;
+    # its 0.99.10 deprecation notice is pinned in tests/test_cli_alias_table.py.
+    monkeypatch.setenv("OPENTINE_NO_DEPRECATION", "1")
+
+
 COMPAT = Path(__file__).parent / "fixtures" / "compat"
 VERSIONS = ("v0_3_0", "v0_4_0", "v0_5_0")
 

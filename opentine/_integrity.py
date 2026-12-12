@@ -29,7 +29,7 @@ pinned file -- against that list. It takes plain data, so the TS port
                                      ``scorer``, ``test`` or ``monitor`` surface.
 
 Only ``fail:`` blocks; an ``advisory:`` is reported and never blocks by default.
-These are ``tine integrity`` codes; ``tine verify`` and the pyz are unchanged.
+These are ``tine safety integrity`` codes; ``tine verify`` and the pyz are unchanged.
 """
 
 from __future__ import annotations

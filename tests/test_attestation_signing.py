@@ -41,6 +41,14 @@ from opentine.repository import Repo
 from opentine.signing import SignatureError, generate_ed25519
 from opentine.trace import Recorder, TraceEvent
 
+
+@pytest.fixture(autouse=True)
+def _quiet_layout_notice(monkeypatch):
+    # These tests pin one stderr refusal line for the old top-level spelling;
+    # its 0.99.10 deprecation notice is pinned in tests/test_cli_alias_table.py.
+    monkeypatch.setenv("OPENTINE_NO_DEPRECATION", "1")
+
+
 COMPAT = Path(__file__).parent / "fixtures" / "compat"
 
 KEY = b"0123456789abcdef0123456789abcdef"  # 32 bytes, the same shape test_signing uses

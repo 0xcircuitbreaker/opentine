@@ -87,7 +87,7 @@ they go through the same ``emit`` and follow every rule above.
     signature, i.e. exactly when a key flag was given; ``signature`` object or
     null — that block verbatim as stored.
 
-``tine evaluate TARGET --json``
+``tine eval score TARGET --json``
     ``command`` ``"evaluate"``; ``repo``; ``target``; ``run_id``;
     ``attestation_id``; ``evaluator`` str — stored as the attestation's
     ``signer``; ``scores`` object of finite floats; ``signed`` and ``signature``

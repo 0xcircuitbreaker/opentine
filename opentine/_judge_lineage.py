@@ -17,7 +17,7 @@ wrote drifts toward self-preference. :func:`check` joins the evidence:
   reaches the threshold (:func:`opentine._judge_ensemble.similarity`, default
   0.8) is a fork with small edits.
 
-Findings (command-level codes of ``tine judge independence`` and of
+Findings (command-level codes of ``tine eval judge independence`` and of
 ``tine promote`` under ``judge_assurance = "required"``):
 
 ``fail:lineage.judge-not-independent``    a judge's prompt or rubric digest is a

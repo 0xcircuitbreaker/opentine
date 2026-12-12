@@ -30,9 +30,18 @@ tine hub list - --kind eval --eval DIR --title T [--tag TAG]... --key KEY --repo
 tine hub report LISTING --reason T [--feed PATH]... --key KEY --repo PATH
 tine hub delist LISTING --reason T [--feed PATH]... --key KEY --repo PATH
 tine hub records [--output FILE] --repo PATH
-tine hub index [--feed PATH]... [--no-local] [--output FILE] --repo PATH
+tine hub index [--feed PATH]... [--log-vkey VKEY]... [--no-local] [--output FILE] --repo PATH
 tine hub search [TEXT] --index FILE [--kind K] [--tag TAG]
+tine hub verdicts [--query TEXT] [--write FILE] --repo PATH
+tine hub delist-verdict VERDICT --reason TEXT --repo PATH
+tine hub export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] --repo PATH
 ```
+
+`hub verdicts`, `hub delist-verdict` and `hub export` work on the federated verdicts of
+the feeds this node subscribed to (docs/FEED.md); they were `tine feed hub|report|export`,
+which keep working as deprecated aliases and keep their `tine-cli-feed-hub/1` output.
+`hub verdicts --json` (`tine-cli-hub-verdicts/1`) also lists, under `refused`, each
+listed feed whose cached verdicts a recheck no longer confirms (`hub.feed-recheck`).
 
 `hub list` refuses with a command-level code:
 
@@ -59,6 +68,27 @@ layout, a single payload, or a list of payloads; a directory is read
 recursively (`*.json`). Any non-hub entry in a feed is ignored. A feed that
 cannot be read, or is not there (an offline node), is counted in `unreadable_feeds`
 and changes nothing else.
+
+### Checkpointed feeds and remembered delistings
+
+A `--feed` file may also be a checkpointed feed: a `tine feed show` snapshot of a
+feed whose entries are hub records (`tine feed publish OID`). `hub index` reads it
+through the feed checkpoint code and refuses it, reporting `hub index: refused PATH:
+CODE` on stderr and counting it in `unreadable_feeds`, when:
+
+| Code | When |
+| --- | --- |
+| `hub.feed-unpinned` | its log key is not pinned by `--log-vkey`, a `tine feed subscribe` of that origin, or an earlier `hub index` |
+| `hub.feed-optimizer` | its log key is an optimizer key in this repository's trust bundle |
+| `feed.key-changed` | the snapshot names another log key than the pinned one |
+| `feed.rollback`, `feed.fork`, `feed.truncated`, `feed.forged`, `feed.bad-checkpoint`, `feed.malformed` | it is smaller than, or not consistent with, the checkpoint this hub accepted before, or not self-consistent |
+
+A refused feed adds no records and does not move the accepted checkpoint
+(`.tine/hub-feeds/`). Every delisting `hub index` reads from any feed and
+that a pinned publisher or moderator signed is remembered in `.tine/hub-feeds/delists.json` and applied on every later build,
+so a feed that leaves a delisting out cannot bring the listing back (0.99.10).
+Remembered delistings are re-verified like any other record; a delisting by
+any other key is never remembered, so it cannot grow that file.
 
 ## The index
 

@@ -1,4 +1,4 @@
-"""Reading an elicitation folder into conditions for ``tine elicit report`` (0.68).
+"""Reading an elicitation folder into conditions for ``tine study elicit report`` (0.68).
 
 Every record is parsed, checked for shape, re-verified (Ed25519 under its
 named signer) and its signer looked up in the owner-pinned key roles

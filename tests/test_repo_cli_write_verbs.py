@@ -37,6 +37,14 @@ from opentine.repository import Repo, ops
 from opentine.trace import Recorder, TraceEvent
 from tests.test_mcp_repository import FakeMCP
 
+
+@pytest.fixture(autouse=True)
+def _quiet_layout_notice(monkeypatch):
+    # These tests pin one stderr refusal line for the old top-level spelling;
+    # its 0.99.10 deprecation notice is pinned in tests/test_cli_alias_table.py.
+    monkeypatch.setenv("OPENTINE_NO_DEPRECATION", "1")
+
+
 COMPAT = Path(__file__).parent / "fixtures" / "compat"
 VERSIONS = ("v0_3_0", "v0_4_0", "v0_5_0")
 

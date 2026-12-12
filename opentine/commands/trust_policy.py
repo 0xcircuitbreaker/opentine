@@ -19,7 +19,8 @@ __all__ = ["add_policy_parser", "cmd_trust_policy"]
 
 
 def add_policy_parser(group_sub: argparse._SubParsersAction) -> None:
-    text = "Named trust policies for `tine verify --policy NAME`"
+    text = ("Named signature trust policies for `tine verify --policy NAME` "
+            "(`tine policy` is the admission policy file)")  # fmt: skip
     policy = group_sub.add_parser("policy", help=text, description=text)
     policy.set_defaults(group_handler=cmd_trust_policy)
     sub = policy.add_subparsers(dest="policy_command", metavar="SUBCOMMAND")

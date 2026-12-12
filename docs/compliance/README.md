@@ -6,7 +6,7 @@ acceptance asks for an external counsel sign-off recorded in this repository.
 each one says so (`"counsel_review": "outstanding"`). Do not rely on them for a
 legal opinion.
 
-`tine compliance check RUN --profile NAME` reads one of these files and says,
+`tine safety compliance check RUN --profile NAME` reads one of these files and says,
 for each requirement, whether the run's OpenTine evidence shows it
 (`evidenced`), does not (`missing`), or whether no log can show it
 (`out-of-scope`). See [CLI.md](../CLI.md#compliance-profiles-tine-compliance-048)

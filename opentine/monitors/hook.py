@@ -1,4 +1,4 @@
-"""``tine monitor gate``: the inline monitor on the agent hook path (0.63).
+"""``tine safety monitor gate``: the inline monitor on the agent hook path (0.63).
 
 An agent CLI runs this before each tool call with the call's JSON on stdin:
 

@@ -6,7 +6,7 @@ Once the owner-pinned trust bundle names any ``custodian`` key, or carries a
     "custody": {"version": 1, "k": N}      # 2 <= N <= 256; the default N is 2
 
 a weight copy or export (``tine custody record copied|exported --artifact``)
-and an interpretability export (``tine interp export``) need ``k`` approvals
+and an interpretability export (``tine safety interp export``) need ``k`` approvals
 from **distinct** custodian keys. Each approval is an attestation (the existing
 object kind) whose claim is::
 

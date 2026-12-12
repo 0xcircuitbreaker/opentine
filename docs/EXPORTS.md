@@ -96,7 +96,7 @@ otherwise). The check runs offline, in this order:
 
 The outcome is signed as an attestation whose claim follows
 `opentine.upstream-pin/1` (schema `docs/schemas/opentine-upstream-pin-1.schema.json`)
-and held under `custody:provenance:upstream:ROLE:SHA256`, which `tine hold
+and held under `custody:provenance:upstream:ROLE:SHA256`, which `tine repo hold
 release` refuses. The check is **required** under `--profile rsi` or the trust
 bundle's pinned `data.upstream_provenance` rule (a pinned owner whose bundle
 does not verify turns it on): any finding then refuses and nothing is recorded.
@@ -328,8 +328,8 @@ runs every export above end to end against them.
 ## Eval results: Hugging Face `.eval_results` and Every Eval Ever (0.99)
 
 ```
-tine feed export --format hf-eval-results [--bundle-url URL] [--out FILE] --repo PATH
-tine feed export --format eee [--bundle-url URL] [--out FILE] --repo PATH
+tine hub export --format hf-eval-results [--bundle-url URL] [--out FILE] --repo PATH
+tine hub export --format eee [--bundle-url URL] [--out FILE] --repo PATH
 ```
 
 Each verdict this node accepted as `federated` from an opted-in (`--list`)

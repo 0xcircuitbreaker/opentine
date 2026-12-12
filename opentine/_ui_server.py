@@ -5,7 +5,7 @@ connection. The page's Content-Security-Policy allows scripts, styles, workers
 and fetches from its own origin and nothing else. Runs are loaded once, lazily,
 and cached by id; the JSON is redacted by :mod:`opentine._ui_model`.
 
-``/api/oversight/queue`` (0.64) answers the body ``tine oversight queue
+``/api/oversight/queue`` (0.64) answers the body ``tine safety oversight queue
 --json`` prints for the ``--repo`` repository, recomputed from its objects on
 each request; ``/queue.html`` renders it.
 
@@ -120,7 +120,7 @@ def artifact_bytes(catalog: Catalog, run_id: str) -> tuple[int, bytes]:
 
 
 def oversight_queue(catalog: Catalog) -> tuple[int, Any]:
-    """The queue exactly as ``tine oversight queue --json`` builds it, recomputed per request."""
+    """The queue as ``tine safety oversight queue --json`` builds it, recomputed per request."""
     from opentine._oversight_queue import queue
     from opentine.commands.oversight import SCHEMA
     from opentine.repo import Repo

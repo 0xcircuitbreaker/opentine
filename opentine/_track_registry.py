@@ -1,4 +1,4 @@
-"""The signed track registry for ``tine trends`` and ``tine promote`` (0.93):
+"""The signed track registry for ``tine study trends`` and ``tine promote`` (0.93):
 ``opentine.trends.tracks/1``.
 
 A track is a named series over lineage generations (``safety`` or

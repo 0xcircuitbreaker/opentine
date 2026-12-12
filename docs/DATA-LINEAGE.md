@@ -4,7 +4,7 @@ This page covers where a training or eval dataset came from, what it carries,
 and how an eval can carry items no honest answer can pass. Every record is an
 existing `attestation` whose claim names its convention (docs/FREEZE.md: no new
 object kind, no new `tine verify` code), held by a `dataset-record:` row that
-`tine hold release` refuses. Readers scan the object store for every record,
+`tine repo hold release` refuses. Readers scan the object store for every record,
 held or not, so deleting a hold row hides nothing; a garbled holds file fails
 closed.
 
@@ -192,7 +192,7 @@ unknown, so leaving probe outputs out can only raise the upper bound. `--sign
 --generation NAME` logs and holds an `opentine.awareness-report/1`, and is
 refused when any finding other than `awareness.unknown` stands; `tine
 dataset awareness-series` lists, per generation, the latest logged report by a
-pinned role, in op log order, for the safety track. `tine trends` puts the
+pinned role, in op log order, for the safety track. `tine study trends` puts the
 rate on the safety series (`awareness_rate`) and a supported rise of it is a
 safety regression that `tine promote` refuses under `require_tracks`
 (docs/TRENDS.md). Commitments and reveals by

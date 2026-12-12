@@ -1,4 +1,4 @@
-"""``tine monitor verify``: every blocked action has a verdict record, offline (0.63).
+"""``tine safety monitor verify``: every blocked action has a verdict record, offline (0.63).
 
 Reads only the repository and the recorded runs; no monitor is called.
 

@@ -87,3 +87,15 @@ def test_registry_names_only_real_verbs() -> None:
 
 def test_builtin_help_beats_a_porcelain_alias(v3) -> None:
     assert _resolve(["help"])[0] == "opentine.commands.help:cmd_help"
+
+
+def test_bare_exports_fails_exactly_like_bare_export(plain, capsys):
+    """The deprecated ``exports`` with no verb goes through the ``export`` parser."""
+    outputs = []
+    for verb in ("exports", "export"):
+        with pytest.raises(SystemExit) as raised:
+            cli.main([verb])
+        err = capsys.readouterr().err
+        outputs.append((raised.value.code, err[err.index("usage:") :]))
+    assert outputs[0] == outputs[1]
+    assert outputs[0][0] == 2

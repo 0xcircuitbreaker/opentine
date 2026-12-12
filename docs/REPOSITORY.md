@@ -133,7 +133,7 @@ legacy verb already owns the plain name, which is why `context`, `attest`,
 
 | Legacy verb (`.tine` file + `.tine_runs` index) | v3 verb (`.tine` repository) | MCP tool |
 | --- | --- | --- |
-| `tine show <run>` | `tine repo-show <ref-or-oid>` | — (`inspect_object` is `tine object`) |
+| `tine show <run>` | `tine repo-show <ref-or-oid>` | — (`inspect_object` is `tine repo object`) |
 | `tine search <query>` | `tine repo-search [query]` | `search_runs` |
 | `tine diff <a> <b>` | `tine repo-diff <a> <b>` | `semantic_diff` |
 | `tine fork <run> --from-step N` | `tine repo-fork <ref-or-oid> --from-event OID` | `fork_run_v3` |
@@ -155,7 +155,7 @@ a human by default and emits exactly one JSON object with `--json`:
 
 ```bash
 tine repo-show heads/main --repo . [--json]      # a whole run, as a step tree
-tine context <event-oid> --repo . [--depth N]    # only that event's ancestors
+tine repo context <event-oid> --repo . [--depth N]    # only that event's ancestors
 tine repo-log [ref] --repo . [--limit N]         # the event ancestry, one per line
 tine repo-diff <left> <right> --repo .           # the semantic diff of two runs
 tine repo-search [query] --repo . [--limit N]    # completed runs, by content
@@ -291,7 +291,7 @@ the terminal already holds the repository.
 tine trust attest <run-ref-or-oid> --signer NAME (--claim JSON | --claim-file PATH) \
     [--evidence OID]... [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] \
     [--key-id ID] [--repo .] [--json]
-tine trust evaluate <run-ref-or-oid> --evaluator NAME --score NAME=VALUE... \
+tine eval score <run-ref-or-oid> --evaluator NAME --score NAME=VALUE... \
     [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] [--key-id ID] [--json]
 tine trust promote <run-ref-or-oid> --name NAME [--expected-old OID] [--json]
 tine repo-verify <attestation-oid | run-ref-or-oid> \
@@ -494,7 +494,7 @@ repository. Human output shortens an oid as `type:<12 hex digits>` instead,
 dropping the hash-name segment rather than the digest.
 
 `entries` carries no payload in either verb, exactly like the human line. Event
-payloads are unbounded recorded content; `tine object <oid> --repo .` is the
+payloads are unbounded recorded content; `tine repo object <oid> --repo .` is the
 verb that resolves one, with `--resolve-blobs` to follow its content blobs.
 
 Everything these verbs print is recorded content — prompts, tool names, model
@@ -590,12 +590,12 @@ mapped to a tool nor listed as deliberately CLI-only.
 | MCP tool | CLI verb |
 | --- | --- |
 | `search_runs` | `tine repo-search` |
-| `inspect_object` | `tine object` |
-| `context_slice` | `tine context` |
+| `inspect_object` | `tine repo object` |
+| `context_slice` | `tine repo context` |
 | `semantic_diff` | `tine repo-diff` |
 | `fork_run_v3` | `tine repo-fork` |
 | `resume_run_v3` | `tine repo-resume` |
-| `evaluate_run` | `tine trust evaluate` |
+| `evaluate_run` | `tine eval score` |
 | `attest_run` | `tine trust attest` |
 | `promote_run` | `tine trust promote` |
 
@@ -619,7 +619,7 @@ so making the surfaces agree turns CI red and forces the argument to be re-made.
    the operator typed and what it resolved to, because it is an audit artifact.
    Shared keys always carry the same values.
 4. **The CLI refuses non-finite evaluation scores; MCP passes them through.**
-   `tine trust evaluate --score q=nan` is refused at the argument door, naming the
+   `tine eval score --score q=nan` is refused at the argument door, naming the
    flag, before any engine call, because `repo-search` averages scores.
    `evaluate_run` takes an already-typed `dict[str, float]` and adds no check of
    its own, so the value travels into `canonical_json` and is refused there as a
@@ -684,12 +684,12 @@ take the same flags.
   other objects get `keep_days`. Prune's safety floor (`MIN_GRACE`, just over an
   hour) and quarantine still apply. `--prune=never` restores the 0.35-0.38
   behaviour and `--prune=now` ignores the window (holds still kept).
-  `tine retention show` prints the effective policy; `tine retention check`
+  `tine repo storage retention show` prints the effective policy; `tine repo storage retention check`
   is a dry run listing what default gc would delete now. The same
   `RetentionPolicy` implements the remote `RetentionHook`
   (`retain_until`/`before_delete`).
 - From 0.35 to 0.38 `tine repo storage gc` deleted no unreachable objects unless
-  `--prune=now`. `tine hold add|list|release <oid|ref>` records holds in
+  `--prune=now`. `tine repo hold add|list|release <oid|ref>` records holds in
   `.tine/holds`; `prune`, `gc --prune=now`, `rewind --apply` and remote deletes
   and purges keep held objects and everything they reach.
 - `tine repo storage gc --upgrade` (0.13+) moves a repository to

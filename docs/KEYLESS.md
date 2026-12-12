@@ -6,7 +6,7 @@ authority binds that identity to an ephemeral ECDSA P-256 key for a few
 minutes. The key signs the run's in-toto statement, and the signature is
 logged to a Rekor-style transparency log. The key is then discarded.
 
-`tine keyless verify` checks the result offline and maps the signer's identity
+`tine trust keyless verify` checks the result offline and maps the signer's identity
 to an assurance tier. A keyless identity is **never trusted by default**. It is
 trusted only when an owner-pinned trust bundle names its issuer and its exact
 identity.
@@ -58,7 +58,7 @@ a `verificationMaterial` that carries more than one of `certificate`,
 ## Verifying offline
 
 ```console
-$ tine keyless verify RUN.sigstore.json --fulcio-root ROOTS.pem --rekor-key LOG.pem \
+$ tine trust keyless verify RUN.sigstore.json --fulcio-root ROOTS.pem --rekor-key LOG.pem \
       [--run RUN] [--trust-bundle FILE] [--json]
 ```
 
@@ -152,7 +152,7 @@ To verify against public-good Sigstore:
 
 ## Gaps
 
-* `tine keyless verify` takes PEM roots and a log key. It does not yet take a
+* `tine trust keyless verify` takes PEM roots and a log key. It does not yet take a
   `trusted_root.json`, which `tine verify --attestation --trusted-root` does.
 * The TS verifier already checks keyless bundles (`ts/verifier/src/keyless.ts`).
   The tier mapping and the pin rule above are Python-only for now.

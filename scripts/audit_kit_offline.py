@@ -4,7 +4,7 @@
     python scripts/audit_kit_offline.py verify DIR   # run with networking disabled
 
 ``build`` records and signs a fresh run, pins two witness keys and writes the
-kit with a ``replay/v1`` attestation. ``verify`` runs ``tine audit-kit verify
+kit with a ``replay/v1`` attestation. ``verify`` runs ``tine safety audit-kit verify
 DIR --pyz`` (every in-process check inside the offline guard, and the kit's
 own ``tine-verify.pyz`` in a separate process, which refuses the network
 itself), then the stdlib-only ``ae/verify_kit.py`` under ``python -I``. CI runs

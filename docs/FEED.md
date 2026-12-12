@@ -10,16 +10,16 @@ witnesses cosign with the existing `cosignature/v1` lines.
 ```
 tine feed publish ATTESTATION... [--list | --private] [--repo PATH] [--json]
 tine feed show [--out FILE] [--repo PATH]
-tine witness feed SNAPSHOT --key KEY --name NAME [--tier recomputed|attested]
+tine trust witness feed SNAPSHOT --key KEY --name NAME [--tier recomputed|attested]
                   [--log-vkey V] [--state DIR] [--repo PATH] [--out FILE] [--json]
 tine feed cosign CHECKPOINT... [--repo PATH] [--json]
 tine feed push URL [--token-env ENV] [--repo PATH] [--json]
 tine feed subscribe SOURCE... [--log-vkey V]... [--witness-vkey V]... [--witnesses N]
                     [--token-env ENV] [--repo PATH] [--json]
 tine feed status [--repo PATH] [--json]
-tine feed hub [--query TEXT] [--write FILE] [--repo PATH] [--json]
-tine feed report VERDICT --reason TEXT [--repo PATH] [--json]
-tine feed export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] [--repo PATH]
+tine hub verdicts [--query TEXT] [--write FILE] [--repo PATH] [--json]
+tine hub delist-verdict VERDICT --reason TEXT [--repo PATH] [--json]
+tine hub export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] [--repo PATH]
 ```
 
 ## Publishing
@@ -39,7 +39,7 @@ cosigned checkpoints, only when their body is the current checkpoint.
 
 ## Witnessing
 
-`tine witness feed` runs the existing checkpoint witness on a snapshot: it
+`tine trust witness feed` runs the existing checkpoint witness on a snapshot: it
 refuses a rollback or a fork against the last checkpoint it cosigned for the
 feed (exit 4). The `attested` tier checks the log only. The `recomputed` tier
 (the default) also checks that every entry's bytes hash to its id and that
@@ -106,17 +106,17 @@ snapshot.
 
 Owner decision D18: listing is opt-in, moderation is report-and-delist, and
 feeds are private by default. The policy is the same in `tine serve` and in a
-hosted UI. `tine feed hub` indexes only feeds whose publisher passed `--list`
+hosted UI. `tine hub verdicts` (formerly `tine feed hub`) indexes only feeds whose publisher passed `--list`
 and only their federated verdicts; `--query` filters by claim and target
-text. `tine feed report VERDICT --reason TEXT` delists a verdict from this
+text. `tine hub delist-verdict VERDICT --reason TEXT` (formerly `tine feed report`) delists a verdict from this
 node's index at once (the feed is untouched). The index holds no clock or host
 data, so rebuilding it from the same feeds on any node gives the same bytes
 (`--write FILE`).
 
-`tine feed export` writes the same opted-in federated verdicts as Hugging Face `.eval_results`
+`tine hub export` (formerly `tine feed export`) writes the same opted-in federated verdicts as Hugging Face `.eval_results`
 or Every Eval Ever rows that link to the feed entry (docs/EXPORTS.md).
 
-`tine feed hub` and `tine feed report` index and delist federated verdicts on
+`tine hub verdicts` and `tine hub delist-verdict` index and delist federated verdicts on
 one node. Signed, opt-in listings of runs, evals and verdicts, signed reports
 and moderator delistings, and the index built from them are `tine hub`
 (docs/HUB.md); its score exports are `tine exports hf-eval-results|eee`.

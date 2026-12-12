@@ -1,4 +1,4 @@
-"""``tine integrity check|pin|sign|scan`` (0.59; scan 0.60): protected surfaces.
+"""``tine safety integrity check|pin|sign|scan`` (0.59; scan 0.60): protected surfaces.
 
 ``check RUN`` judges the run's tool calls and every pinned digest against the
 signed ``.tine/protected.toml`` (:mod:`opentine._integrity_run`) and exits 1 on

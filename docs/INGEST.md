@@ -81,7 +81,7 @@ stream's held head (`ingest-head:STREAM`) moves only after the batch is
 durable, by compare and swap, so two writers cannot fork the chain: the
 second fails with `moved while this batch was written; retry` and its
 unreferenced batch is reclaimed by `tine gc`. Policies are held as
-`ingest-policy:STREAM`. Neither hold is ever released (`tine hold release`
+`ingest-policy:STREAM`. Neither hold is ever released (`tine repo hold release`
 refuses both), and the held head keeps every batch reachable through the
 chain, so deleting a ref or file hides nothing.
 

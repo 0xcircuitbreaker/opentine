@@ -247,4 +247,4 @@ def refuse_held_names(path, names, what: str) -> None:
         return
     hit = sorted({name for name in names if name} & (held(repo) | {r["target"] for r in rows}))
     if hit:
-        raise HoldError(f"{what} refused: {hit[0]} is held (tine hold release to allow it)")
+        raise HoldError(f"{what} refused: {hit[0]} is held (tine repo hold release to allow it)")

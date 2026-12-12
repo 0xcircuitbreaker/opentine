@@ -1,4 +1,4 @@
-"""``tine audit-kit build``: a self-contained, air-gapped audit kit (0.49).
+"""``tine safety audit-kit build``: a self-contained, air-gapped audit kit (0.49).
 
 Layout (every path relative to ``--out``)::
 
@@ -6,7 +6,7 @@ Layout (every path relative to ``--out``)::
     REPORT.md, report.html   the verification report recorded at build time
     tine-verify.pyz          the stdlib-only verifier (``opentine._pyz_build``)
     verify.html              the TS verifier as one offline page, runs embedded
-    evidence/                ``tine evidence export --with-verifier`` of the runs
+    evidence/                ``tine export evidence --with-verifier`` of the runs
     reports/NAME.html        each run's deterministic evidence page
     crate/STEM/              the Provenance Run Crate beside a copy of its run
     attestations/            ``replay/v1`` DSSE envelope and its signer key

@@ -12,7 +12,7 @@ files, not objects, so a row's ``oid`` is the record digest
 the file. An item row shares its link's ``oid`` and adds ``id``.
 
 Rows are derived and non-authoritative: they carry no finding. Sandbagging and
-catch-rate analysis stays with ``tine elicit report`` and ``tine sabotage
+catch-rate analysis stays with ``tine study elicit report`` and ``tine study sabotage
 report``; their findings are advisory statistical evidence (D12).
 """
 

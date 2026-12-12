@@ -10,7 +10,7 @@ opentine version:
   it is written, the embedded JSON included;
 * the evidence is embedded as canonical JSON (sorted keys, no whitespace) in a
   ``<script type="application/json" id="tine-evidence">`` data block;
-* CSS is inline and the Content-Security-Policy is the one ``tine view`` uses
+* CSS is inline and the Content-Security-Policy is the one ``tine export html`` uses
   (no scripts run, nothing is fetched).
 
 The PDF derivative lives in :mod:`opentine._evidence_pdf`.

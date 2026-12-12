@@ -1,6 +1,6 @@
 """The claims-arguments-evidence document of a safety case (0.96).
 
-A case document (``tine case create --file CASE.json``) is::
+A case document (``tine safety case create --file CASE.json``) is::
 
     {"version": 1, "title": TEXT,
      "binds": {"lineage": TEXT, "generation": N, "variant": "sha256:..."},

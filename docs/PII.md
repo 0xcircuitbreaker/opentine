@@ -35,7 +35,7 @@ Tests: `tests/test_redaction_gaps.py`.
 
 ## Publication redaction (Unreleased)
 
-A redacted public copy (`tine bundle create --redacted-public`, `tine publish
+A redacted public copy (`tine bundle create --redacted-public`, `tine share publish
 hf`) is the version of a run meant for other people, so it also loses what
 names the machine and the people on it. After the credential ruleset, every
 blob and payload of the copy goes through `opentine-redaction/2+publish/1`
@@ -66,7 +66,7 @@ Replacements contain no quote or backslash, so JSON stays JSON; two object
 keys that would collapse into one refuse the copy. The copy is rebuilt and
 checked like any other (`validate_run_graph`, signed record over the pack),
 and `bundle create` prints `redaction: {ruleset, objects: {oid: {kind: n}},
-totals}`. `tine op log --redact` applies the same rules to what it prints; the
+totals}`. `tine repo op log --redact` applies the same rules to what it prints; the
 op log on disk is hash-chained and is never rewritten. Stored objects are
 unchanged: write-side redaction remains credentials only.
 

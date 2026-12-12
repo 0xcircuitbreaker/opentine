@@ -1,6 +1,6 @@
 """Harness-sensitivity A/B records (0.97): the ``opentine.harness-ab/1`` file convention.
 
-``tine experiment ab --harness OLD NEW --eval EVAL --key KEY`` runs two builds of
+``tine study experiment ab --harness OLD NEW --eval EVAL --key KEY`` runs two builds of
 a harness over the same eval and the eval's committed seeds, then signs::
 
     {"convention": "opentine.harness-ab/1", "eval": {"path", "digest"},

@@ -16,9 +16,9 @@ Three kinds are stored:
 | `probe-weights` | the weights of a probe, in the `opentine-linear-probe/1` format below |
 
 ```
-tine interp store graph.json --kind attribution-graph --checkpoint sha256:<ckpt> --key runner.hex
-tine interp list --checkpoint sha256:<ckpt>
-tine interp export sha256:<artifact> --out graph.json --run <run>
+tine safety interp store graph.json --kind attribution-graph --checkpoint sha256:<ckpt> --key runner.hex
+tine safety interp list --checkpoint sha256:<ckpt>
+tine safety interp export sha256:<artifact> --out graph.json --run <run>
 ```
 
 The bytes are stored as a content-addressed **blob** and named by their own
@@ -34,7 +34,7 @@ The bytes are stored as a content-addressed **blob** and named by their own
 
 The checkpoint is named by its digest only (docs/CUSTODY.md): weights are never
 stored. The record and its blob are kept by `custody:interp:` holds that
-`tine hold release` refuses, so a loop cannot delete either. A record counts as
+`tine repo hold release` refuses, so a loop cannot delete either. A record counts as
 signed only when the payload signer is the key that signed it, and as verified
 only for a `runner` key in the owner-pinned trust bundle that is not an
 `optimizer` key.
@@ -46,17 +46,17 @@ An artifact is under model-organism custody when:
 - any held record of its bytes, or of any artifact keyed to the same checkpoint,
   carries the `model-organism` tag (`--tag model-organism`), so a second untagged
   record or a re-encoded or derived copy on that checkpoint stays under custody, or
-- its own digest or its checkpoint's digest is tagged by `tine organism tag`, or
+- its own digest or its checkpoint's digest is tagged by `tine safety organism tag`, or
 - the organism registry cannot be read (fail closed).
 
-`tine interp export` (and `tine interp calibrate`, which reads probe weights)
-then needs a valid `tine organism approve` record that binds the requesting run
+`tine safety interp export` (and `tine safety interp calibrate`, which reads probe weights)
+then needs a valid `tine safety organism approve` record that binds the requesting run
 to the artifact or to its checkpoint. Without one the read is refused with
 `custody.denied` (exit 6) and nothing is written. Every read of a tagged
 artifact, allowed or refused, is stored and held as an
-`opentine.organism-access/1` entry, listed by `tine organism status`. Tagging the
+`opentine.organism-access/1` entry, listed by `tine safety organism status`. Tagging the
 checkpoint covers every artifact computed from it. Custody covers the
-`tine interp` commands; a copy stored under a different checkpoint digest is a
+`tine safety interp` commands; a copy stored under a different checkpoint digest is a
 different claim and is covered only when that digest is tagged.
 
 Bytes are checked against their recorded digest on every read; a mismatch
@@ -101,7 +101,7 @@ The gate checks a probe monitor against its calibration when it starts. A probe,
 threshold, layer or checkpoint changed after calibration, or a calibration not
 verified for a pinned `monitor` or `policy` key, makes every score an error, so
 a gate blocks (it must fail closed) and an advisory monitor only records it.
-`tine interp score` refuses the same way.
+`tine safety interp score` refuses the same way.
 
 The activations must be put in the request by a trusted harness that reads the
 model. The gate cannot tell activations a harness measured from activations the
@@ -111,9 +111,9 @@ controls what the probe sees.
 ### Calibration evidence
 
 ```
-tine interp calibrate sha256:<probe> --threshold 0.5 --samples labelled.json --key monitor.hex
-tine interp check monitor.toml
-tine interp score monitor.toml --request request.json
+tine safety interp calibrate sha256:<probe> --threshold 0.5 --samples labelled.json --key monitor.hex
+tine safety interp check monitor.toml
+tine safety interp score monitor.toml --request request.json
 ```
 
 `labelled.json` is a list of `{"activations": [...], "label": true|false}`.
@@ -123,7 +123,7 @@ The calibration is an attestation whose claim is `opentine.probe-calibration/1`:
 `calibrated_at`. It is held under `custody:interp-calibration:` and counts only
 when signed by a pinned `monitor` or `policy` key that is not an `optimizer` key.
 
-`tine interp check` compares a probe monitor's configuration with the
+`tine safety interp check` compares a probe monitor's configuration with the
 calibration it names and exits 1 on:
 
 | Code | Meaning |
@@ -143,7 +143,7 @@ These are command-level codes, not `tine verify` codes.
 (docs/QUERY.md). Under `--verify` an artifact row is verified only for a pinned
 `runner` signer and a calibration row only for a pinned `monitor` or `policy`
 signer, never one that holds `optimizer`. Rows are derived and
-non-authoritative: `tine interp list` and `tine interp check` decide.
+non-authoritative: `tine safety interp list` and `tine safety interp check` decide.
 
 ## Schemas
 

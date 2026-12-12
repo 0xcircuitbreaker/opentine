@@ -1,6 +1,6 @@
 # Uplift and capability trends (0.73, release 0.72.0)
 
-`tine uplift` records how well people and AI systems do on a fixed, versioned
+`tine study uplift` records how well people and AI systems do on a fixed, versioned
 set of tasks, and turns those records into a **50%-success time horizon**: the
 task length, in human-expert minutes, at which a subject succeeds half the
 time. Records are signed and held, and every reported number can be
@@ -29,8 +29,8 @@ the suite object. Changing any task, length or the scoring text gives a new
 digest, so results from two suite versions are never mixed.
 
 ```
-tine uplift suite suite.json                       # print the digest only
-tine uplift suite suite.json --run RUN --key KEY   # sign and hold the suite
+tine study uplift suite suite.json                       # print the digest only
+tine study uplift suite suite.json --run RUN --key KEY   # sign and hold the suite
 ```
 
 The signed form is an attestation claim (`opentine.uplift-suite/1`, schema
@@ -40,7 +40,7 @@ The signed form is an attestation claim (`opentine.uplift-suite/1`, schema
 ## Records
 
 ```
-tine uplift record --suite DIGEST --type baseline|run|speed --task ID --subject ID \
+tine study uplift record --suite DIGEST --type baseline|run|speed --task ID --subject ID \
     --condition human|ai|ai-assisted|unassisted [--success yes|no] [--minutes D] \
     [--perceived-minutes D] [--generation N] --run RUN --key KEY [--at TIME]
 ```
@@ -71,7 +71,7 @@ Rules:
   being measured cannot sign its own results.
 * The suite must already be recorded and counted (`uplift.unknown-suite`), and
   the task must be one of its tasks (`uplift.unknown-task`).
-* Every suite and record is held by a `tine hold` row with target
+* Every suite and record is held by a `tine repo hold` row with target
   `uplift:<digest hex>` that is never released, so a loop cannot delete a
   result it dislikes.
 
@@ -84,11 +84,11 @@ Every suite and record attestation is a row of `uplift_suites` or
 `uplift_records` (see docs/QUERY.md), held or not; a record's `generation`
 joins `trend_points.generation` and the 0.58 lineage generations. Under
 `--verify` a row is `verified` only for a pinned `scorer` or `eval` signer that
-holds no `optimizer` role. `tine uplift` decides which records count.
+holds no `optimizer` role. `tine study uplift` decides which records count.
 
 ## The export
 
-`tine uplift horizon` and `tine uplift compare` read the suite's **export**
+`tine study uplift horizon` and `tine study uplift compare` read the suite's **export**
 and nothing else. `--export FILE` writes it; `--from FILE` recomputes from it
 without a repository:
 
@@ -119,7 +119,7 @@ same export and parameters give the same bytes.
 ## The time-horizon fit
 
 ```
-tine uplift horizon (--suite DIGEST | --from FILE) [--condition ai] [--subject ID] \
+tine study uplift horizon (--suite DIGEST | --from FILE) [--condition ai] [--subject ID] \
     [--seed N] [--resamples N] [--alpha A] [--strict] [--export FILE] \
     [--bootstrap naive|cluster] [--cluster-key task|subject]
 ```
@@ -182,7 +182,7 @@ the 100 seeds (at the time of writing it does in 98).
 ## Compare
 
 ```
-tine uplift compare (--suite DIGEST | --from FILE) --a CONDITION[:SUBJECT] \
+tine study uplift compare (--suite DIGEST | --from FILE) --a CONDITION[:SUBJECT] \
     --b CONDITION[:SUBJECT] [--seed N] [--resamples N] [--alpha A] [--strict]
 ```
 

@@ -1,4 +1,4 @@
-"""``tine organism tag|untag|approve|status|gate`` (0.72): model-organism custody.
+"""``tine safety organism tag|untag|approve|status|gate`` (0.72): model-organism custody.
 
 ``tag ARTIFACT --reason R [--name N]... --key KEY`` signs and holds a tag
 (a ``policy`` or ``curator`` key of the owner-pinned roles); ARTIFACT is

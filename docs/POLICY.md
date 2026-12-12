@@ -155,7 +155,7 @@ verification summary), with the claim (schema `opentine-policy-admission-1`):
 ```
 
 Denies are recorded too. The record is held under
-`policy-admission:RUN-HEX` and `tine hold release` refuses it, so a loop
+`policy-admission:RUN-HEX` and `tine repo hold release` refuses it, so a loop
 cannot delete a deny it received. Only a key pinned with the `policy` role
 in the owner-pinned key roles signs one (`policy.signer-role`); a pinned
 `optimizer` key is refused even if it also holds `policy`

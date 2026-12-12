@@ -1,4 +1,4 @@
-"""``tine uplift horizon|compare`` reports (0.73), computed from an export only.
+"""``tine study uplift horizon|compare`` reports (0.73), computed from an export only.
 
 ``horizon`` fits success against log2 task length for one condition (and
 optionally one subject) and reports the 50%-success time horizon with a seeded
