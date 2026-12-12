@@ -57,7 +57,7 @@ def write(root: Path, tenant: str, record: dict[str, Any]) -> bool:
     if len(data) > MAX_BYTES:
         raise ValueError("tombstone exceeds its size limit")
     path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_bytes(path, data, fsync=True)
+    atomic_write_bytes(path, data, fsync=True, mode=0o600)
     return True
 
 

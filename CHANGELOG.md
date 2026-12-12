@@ -22,8 +22,11 @@
   fan-out state, remote object writes and reseal, tombstones, the share store,
   upload metadata, webhook registrations and the tenant import journal. They
   gain unique temp names, Windows replace retries and, where they already
-  fsynced, a full fsync. A newly created webhook or journal file is now 0600.
-  File contents are unchanged.
+  fsynced, a full fsync. A newly created webhook or journal file is now 0600;
+  fan-out state and tombstones stay 0600 on every save, and a symlinked
+  destination is replaced by a 0600 file rather than taking its target's mode.
+  The upload reaper also removes stale writer temp files. File contents are
+  unchanged.
 
 ## 0.99.7 — Cleanup: layout (2026-12-09)
 

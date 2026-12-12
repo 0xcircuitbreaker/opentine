@@ -122,6 +122,13 @@ class UploadRegistry:
                 if entry[1] == 0:
                     self._entries.pop(key, None)
 
+    def _reap_temp(self, path: Path, now: float) -> None:  # a crashed writer's temp
+        try:
+            if now - path.lstat().st_mtime >= self.ttl_seconds:
+                path.unlink()
+        except OSError:
+            pass
+
     def reap(self, *, force: bool = False) -> int:
         now = time.time()
         if not force and now - self._last_reap < min(60.0, self.ttl_seconds):
@@ -132,6 +139,9 @@ class UploadRegistry:
         try:
             seen: set[str] = set()
             for candidate in self.root.glob("*/*"):
+                if candidate.name.startswith(".") and candidate.suffix == ".tmp":
+                    self._reap_temp(candidate, now)
+                    continue
                 if candidate.suffix not in {".json", ".part"}:
                     continue
                 key = f"{candidate.parent.name}/{candidate.stem}"

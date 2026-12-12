@@ -134,7 +134,7 @@ class State:
     def save(self) -> None:
         self.directory.mkdir(parents=True, exist_ok=True)
         raw = json.dumps(self.data, sort_keys=True, indent=1).encode()
-        atomic_write_bytes(self.path, raw, fsync=True)
+        atomic_write_bytes(self.path, raw, fsync=True, mode=0o600)
 
 
 __all__ = ["FANOUT_ID", "STATE_FORMAT", "State", "new_id", "validate"]
