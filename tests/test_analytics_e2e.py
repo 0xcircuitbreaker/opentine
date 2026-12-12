@@ -11,7 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _elicit, _monitor_verdict, _schemas
+from opentine import _elicit, _monitor_verdict
+from opentine import schemas as _schemas
 from opentine._elicit_load import load
 from opentine._elicit_report import report
 from opentine._signing_pins import key_fingerprint

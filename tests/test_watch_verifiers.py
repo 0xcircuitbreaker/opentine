@@ -15,7 +15,8 @@ from wsgiref.simple_server import make_server
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._pyz import _webhook
 from opentine._pyz_build import build_bytes
 from opentine.remote import Identity, LocalKeyProvider, StaticTokenIdentityProvider, server

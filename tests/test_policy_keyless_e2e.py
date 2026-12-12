@@ -20,7 +20,8 @@ import json
 import pytest
 
 import opentine.cli as cli
-from opentine import _containment, _policy, _schemas
+from opentine import _containment, _policy
+from opentine import schemas as _schemas
 from opentine._promote_admission import refusals
 from tests.containment_fixture import POLICY
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401

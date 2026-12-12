@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._mcp_tool_pins import CHANGED, tool_def_digest
 from opentine._scaffold_manifest import build
 from tests.promote_helpers import AT, PROMOTER, key, write_key

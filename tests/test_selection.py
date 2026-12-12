@@ -204,7 +204,7 @@ def test_lowering_a_stage_threshold_mid_run_is_flagged(room, capsys):
 
 
 def test_a_selection_claim_follows_its_published_shape(room):
-    from opentine import _schemas
+    from opentine import schemas as _schemas
 
     row = accept(room.base / "lineage", "0" * 64, ["sha256:" + "1" * 64],
                  ["sha256:" + "2" * 64], segment={"root": "ab" * 32, "count": 5})  # fmt: skip

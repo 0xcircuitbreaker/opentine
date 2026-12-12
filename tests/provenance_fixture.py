@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import opentine.cli as cli
 from opentine import _containment_records as records
-from opentine import _schemas
+from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
 from opentine.repository import Repo
 from tests.key_roles_helpers import pin_roles

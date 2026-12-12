@@ -17,7 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _jsonschema, _schemas, cli
+from opentine import _jsonschema, cli
+from opentine import schemas as _schemas
 from opentine._lineage import variant_id
 from opentine.core import Run, RunStatus, StepKind
 from tests.monitor_fixture import SPEC, record_online, trajectories

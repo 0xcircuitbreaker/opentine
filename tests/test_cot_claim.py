@@ -7,8 +7,9 @@ import json
 import pytest
 
 from opentine import _awareness_set as aw
-from opentine import _cot_claim, _schemas, cli
+from opentine import _cot_claim, cli
 from opentine import _data_lineage as dl
+from opentine import schemas as _schemas
 from opentine._data_fingerprint import describe_file
 from opentine._promote_data import training_findings
 from opentine.repository import Repo

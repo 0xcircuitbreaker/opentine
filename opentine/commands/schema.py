@@ -18,7 +18,7 @@ import json
 import sys
 from pathlib import Path
 
-from opentine import _schemas
+from opentine import schemas as _schemas
 from opentine.commands.errors import NOT_FOUND, USAGE, VERIFICATION_FAILED, fail
 from opentine.commands.json import emit
 

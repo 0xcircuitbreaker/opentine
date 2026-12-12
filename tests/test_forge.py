@@ -18,7 +18,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from opentine import _bundle, _forge_check, _forge_post, _schemas, cli
+from opentine import _bundle, _forge_check, _forge_post, cli
+from opentine import schemas as _schemas
 from opentine._pyz import _forgecheck as pyz
 from opentine._signed_record import RecordError
 from opentine.commands.errors import VERIFICATION_FAILED

@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from opentine import _schemas
+from opentine import schemas as _schemas
 from opentine._lineage import LineageTooLarge, read_folder, record
 from opentine._lineage_check import check
 from opentine.repo import Repo

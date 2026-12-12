@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas
+from opentine import schemas as _schemas
 from tests.test_blame_attach import _json, repo  # noqa: F401 - the attributed repository
 
 ROOT = Path(__file__).resolve().parents[1]

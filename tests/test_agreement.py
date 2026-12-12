@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from opentine import _judge_provenance, _lineage, _promote_judges, _schemas
+from opentine import _judge_provenance, _lineage, _promote_judges
+from opentine import schemas as _schemas
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 from tests.label_helpers import ADMIN, OPT, R1, SC, outputs, provenance
 from tests.promote_helpers import AT, RUN_B, key, write_key

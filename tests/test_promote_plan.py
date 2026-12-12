@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._track_registry import DEFAULT as TRACKS_FILE
 from tests.plan_helpers import items, plan_sha, run, write_plan
 from tests.promote_helpers import (

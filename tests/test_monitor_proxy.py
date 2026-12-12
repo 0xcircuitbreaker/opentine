@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _mcp_proxy_http, _monitor_verdict, _schemas, cli
+from opentine import _mcp_proxy_http, _monitor_verdict, cli
+from opentine import schemas as _schemas
 from opentine._http_linger import LingeringCloseMixin
 from opentine._mcp_proxy_record import McpRecorder
 from opentine._monitor_gate import Gate

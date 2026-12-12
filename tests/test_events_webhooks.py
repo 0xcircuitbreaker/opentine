@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import Run, _schemas, _webhook_sig
+from opentine import Run, _webhook_sig
+from opentine import schemas as _schemas
 from opentine.graph import StepKind
 from opentine.remote import Identity, LocalKeyProvider, StaticTokenIdentityProvider, server
 from opentine.remote._events import EventHub

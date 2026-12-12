@@ -7,7 +7,8 @@ from urllib.parse import quote
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine.remote._token_store import TokenStore, parse_ttl
 from tests._auth_helpers import call, make_app, mint, push
 

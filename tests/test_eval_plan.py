@@ -11,7 +11,8 @@ import pytest
 
 from opentine import _eval_plan as plans
 from opentine import _eval_reduce as reduce
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._eval_coverage import read as read_coverage
 from tests.plan_helpers import SECRET, items, plan_fields, run, write_plan
 from tests.promote_helpers import EVALER, PROMOTER, RUN_A, RUN_B, fingerprint, key

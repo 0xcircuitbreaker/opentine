@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _experiment, _schemas, cli
+from opentine import _experiment, cli
+from opentine import schemas as _schemas
 from opentine._mixed_replay import FAULT, SERVED
 from opentine.core import Run
 from opentine.repository import Repo

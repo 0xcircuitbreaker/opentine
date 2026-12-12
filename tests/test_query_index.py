@@ -7,7 +7,8 @@ from contextlib import closing
 
 import pytest
 
-from opentine import _query_index, _schemas
+from opentine import _query_index
+from opentine import schemas as _schemas
 from opentine._query_rows import COLUMNS
 from opentine._query_sql import QueryError, run
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401

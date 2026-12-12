@@ -22,7 +22,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import opentine.cli as cli
 from opentine import _interp_custody as ic
 from opentine import _probe_monitor as pm
-from opentine import _schemas
+from opentine import schemas as _schemas
 from opentine._monitor_gate import Gate
 from opentine._monitors import MonitorError, parse
 from opentine._signing_pins import key_fingerprint

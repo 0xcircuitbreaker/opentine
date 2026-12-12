@@ -7,7 +7,8 @@ import itertools
 import json
 from pathlib import Path
 
-from opentine import Run, _schemas
+from opentine import Run
+from opentine import schemas as _schemas
 from opentine.graph import StepKind
 from opentine.remote import Identity, LocalKeyProvider, StaticTokenIdentityProvider, server
 from opentine.remote._tail_http import TailLimits, limits

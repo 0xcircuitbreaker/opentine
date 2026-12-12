@@ -7,7 +7,8 @@ import json
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._key_roles import normalize_key
 from opentine._memory_quarantine import promote_refusals, quarantined
 from opentine.repository import Repo

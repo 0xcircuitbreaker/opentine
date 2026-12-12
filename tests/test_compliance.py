@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _compliance, _schemas, cli
+from opentine import _compliance, cli
+from opentine import schemas as _schemas
 from opentine._compliance_facts import FACTS
 from opentine._run_crate_check import validate as validate_crate
 from opentine.core import Run, RunStatus, StepKind

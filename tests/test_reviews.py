@@ -18,7 +18,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _eval_verdict, _review, _schemas, cli
+from opentine import _eval_verdict, _review, cli
+from opentine import schemas as _schemas
 from opentine._pyz import _review as pyz
 from opentine._pyz import _reviewfile as pyz_file
 from opentine._pyz_build import build_bytes

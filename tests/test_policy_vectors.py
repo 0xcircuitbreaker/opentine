@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _policy, _schemas
+from opentine import _policy
+from opentine import schemas as _schemas
 from opentine._policy_eval import check_input, evaluate
 from opentine._policy_lang import PolicyError, parse
 

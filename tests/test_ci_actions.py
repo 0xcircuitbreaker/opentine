@@ -11,7 +11,8 @@ import httpx
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _ci_comment, _ci_gate, _ci_run, _schemas, cli
+from opentine import _ci_comment, _ci_gate, _ci_run, cli
+from opentine import schemas as _schemas
 from opentine.core import Run, RunStatus, StepKind
 from opentine.remote._vsa import TrustPolicyAdmission
 from opentine.remote.interfaces import Identity

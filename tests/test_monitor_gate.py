@@ -5,7 +5,8 @@ from __future__ import annotations
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _key_roles, _monitor_stop, _monitor_verdict, _schemas
+from opentine import _key_roles, _monitor_stop, _monitor_verdict
+from opentine import schemas as _schemas
 from opentine._key_roles import normalize_key
 from opentine._monitor_gate import Gate
 from opentine._monitors import MonitorError, parse

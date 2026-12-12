@@ -13,7 +13,7 @@ from fractions import Fraction
 
 import pytest
 
-from opentine import _schemas
+from opentine import schemas as _schemas
 from opentine._uplift_report import report_horizon
 
 SUITE = "sha256:" + "5a" * 32

@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _incident, _incident_rules, _schemas
+from opentine import _incident, _incident_rules
+from opentine import schemas as _schemas
 from opentine.repository._holds import HoldError, release
 from tests.incident_helpers import keys, make_repo, tine
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401 - autouse

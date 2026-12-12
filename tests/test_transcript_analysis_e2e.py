@@ -14,7 +14,8 @@ import json
 import pytest
 
 import opentine.cli as cli
-from opentine import _oversight, _oversight_policy, _schemas
+from opentine import _oversight, _oversight_policy
+from opentine import schemas as _schemas
 from opentine.graph import Run, StepKind
 from opentine.repository import Repo
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401

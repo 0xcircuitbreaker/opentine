@@ -6,8 +6,9 @@ import json
 
 import pytest
 
-from opentine import _lineage, _schemas
+from opentine import _lineage
 from opentine import _slsa_provenance as slsa
+from opentine import schemas as _schemas
 from opentine._export_dsse import ExportError
 from tests.exports_helpers import (
     AT,

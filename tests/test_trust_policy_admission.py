@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _schemas, _vsa_verify
+from opentine import _vsa_verify
+from opentine import schemas as _schemas
 from opentine._pyz import _vsa as pyz_vsa
 from opentine._pyz_build import build_bytes
 from opentine.remote import (

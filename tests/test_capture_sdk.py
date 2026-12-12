@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from opentine._schemas import validate
+from opentine.schemas import validate
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = ROOT / "ts" / "capture" / "test" / "fixtures" / "expected.json"

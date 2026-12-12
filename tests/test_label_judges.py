@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 import opentine.cli as cli
-from opentine import _eval_judge, _schemas
+from opentine import _eval_judge
+from opentine import schemas as _schemas
 from opentine._judge_label import check_labels, parse
 from tests.judge_helpers import (  # noqa: F401
     AT,

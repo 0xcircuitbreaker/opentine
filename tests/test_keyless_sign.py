@@ -98,7 +98,7 @@ def _pin(root: Path, issuer: str, identity: str, serial: int = 1) -> None:
 
 
 def test_the_bundle_carries_chain_entry_proof_and_tree_head_and_no_token(ws, capsys):
-    from opentine._schemas import validate_output
+    from opentine.schemas import validate_output
 
     _setup(ws)
     row = _sign(capsys)
@@ -125,7 +125,7 @@ def test_a_keyless_identity_is_never_trusted_by_default(ws, capsys):
 
 
 def test_an_owner_pinned_issuer_and_exact_identity_is_trusted(ws, capsys):
-    from opentine._schemas import validate_output
+    from opentine.schemas import validate_output
 
     _setup(ws)
     _sign(capsys)

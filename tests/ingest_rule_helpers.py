@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _ingest_batch, _ingest_policy, _schemas, cli
+from opentine import _ingest_batch, _ingest_policy, cli
+from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
 from opentine.repository import Repo
 from tests.key_roles_helpers import pin_roles

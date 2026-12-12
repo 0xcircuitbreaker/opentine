@@ -7,7 +7,8 @@ import json
 import pytest
 
 from opentine import _data_lineage as dl
-from opentine import _data_rules, _schemas, cli
+from opentine import _data_rules, cli
+from opentine import schemas as _schemas
 from opentine._data_fingerprint import describe, describe_file
 from opentine._data_status import status
 from opentine.repository import Repo

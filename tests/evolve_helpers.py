@@ -9,7 +9,8 @@ import tarfile
 import zipfile
 from pathlib import Path
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine.repository import Repo
 from tests.promote_helpers import fingerprint, write_key
 

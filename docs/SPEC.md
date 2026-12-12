@@ -4679,11 +4679,11 @@ object kind a third party reads and per `--json` output with a fixed shape.
 `tine-verify-report-2`); each schema's `$id` is
 `https://opentine.com/schemas/NAME.schema.json`, and cross-schema `$ref`s use
 the bare file name. The set, and the tag or `command` that selects each, is
-`opentine._schemas.SCHEMAS` and `opentine._schema_defs_cli.COMMAND_SCHEMAS`;
+`opentine.schemas.SCHEMAS` and `opentine.schemas.defs_cli.COMMAND_SCHEMAS`;
 `tine schema list` prints it.
 
-The files are rendered from the definitions in `opentine/_schema_defs.py` and
-`opentine/_schema_defs_cli.py` by `scripts/gen_schemas.py`; a test fails when
+The files are rendered from the definitions in `opentine/schemas/defs.py` and
+`opentine/schemas/defs_cli.py` by `scripts/gen_schemas.py`; a test fails when
 the two differ.
 
 <a id="s-12.2"></a>

@@ -1,6 +1,6 @@
 """Write the published JSON Schemas (0.45) to ``docs/schemas``.
 
-The schemas are spelled once, in ``opentine/_schema_defs*.py``, which is what
+The schemas are spelled once, in ``opentine/schemas/defs*.py``, which is what
 ``tine schema show`` prints; ``docs/schemas`` is the rendered copy the web and
 other languages read, and ``tests/test_schemas.py`` fails when it is stale.
 Run this after editing a definition::
@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from opentine._schemas import SCHEMAS, render  # noqa: E402
+from opentine.schemas import SCHEMAS, render  # noqa: E402
 
 TARGETS = (ROOT / "docs" / "schemas",)
 

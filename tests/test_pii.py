@@ -13,10 +13,10 @@ import pytest
 from opentine import _pii, _pii_classify, _pii_ids, _pii_report, _push_gate, cli
 from opentine._pii_eval import evaluate, load, table
 from opentine._redact_report import ReportError, check
-from opentine._schemas import validate
 from opentine.graph import Run, StepKind
 from opentine.policies import PolicySet
 from opentine.repository import Repo
+from opentine.schemas import validate
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "tests" / "fixtures" / "pii" / "corpus.jsonl"

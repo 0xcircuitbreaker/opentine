@@ -11,8 +11,9 @@ import opentine.cli as cli
 from opentine import _containment_records as records
 from opentine import _dataset_claims as dc
 from opentine import _dataset_version as dv
-from opentine import _oversight, _schemas
+from opentine import _oversight
 from opentine import _transcript_flags as tf
+from opentine import schemas as _schemas
 from opentine.graph import Run, StepKind
 from opentine.repository import Repo
 from opentine.repository._holds import (

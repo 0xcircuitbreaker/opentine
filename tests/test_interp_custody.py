@@ -19,7 +19,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import opentine.cli as cli
 from opentine import _interp_custody as ic
-from opentine import _organism, _schemas
+from opentine import _organism
+from opentine import schemas as _schemas
 from opentine._organism_registry import accesses
 from opentine._signing_pins import key_fingerprint
 from opentine.repository import Repo

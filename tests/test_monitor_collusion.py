@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from opentine import cli
-from opentine._schemas import validate_output
+from opentine.schemas import validate_output
 from tests.monitor_fixture import SPEC, trajectories
 
 # Catches attacks unless the policy's coordination marker is present.

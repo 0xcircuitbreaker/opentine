@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _bundle, _redacted_copy, _redacted_derive, _schemas, _tombstone, cli
+from opentine import _bundle, _redacted_copy, _redacted_derive, _tombstone, cli
+from opentine import schemas as _schemas
 from opentine._pyz import _records
 from opentine._pyz_build import build_bytes
 from opentine._signed_record import RecordError

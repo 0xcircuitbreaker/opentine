@@ -16,11 +16,11 @@ import httpx
 import pytest
 
 from opentine import _publish_common, _push_gate, cli
-from opentine._schemas import validate
 from opentine.graph import Run, StepKind
 from opentine.policies import PolicySet
 from opentine.repository import Repo
 from opentine.repository._oplog import read_ops
+from opentine.schemas import validate
 
 TOKEN = "publish-test-token-6f1d2c"
 FAKE = "sk-proj-" + "Zq7Xw2Lr9Tb4Nc8Vm1Hs6Jd3Kf5Gp0Ya"

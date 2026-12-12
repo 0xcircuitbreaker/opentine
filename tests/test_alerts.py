@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from opentine import _alerts, _alerts_deliver, _schemas, _webhook_sig, cli
+from opentine import _alerts, _alerts_deliver, _webhook_sig, cli
+from opentine import schemas as _schemas
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

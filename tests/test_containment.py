@@ -8,7 +8,8 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import opentine.cli as cli
-from opentine import _containment, _containment_detect, _schemas
+from opentine import _containment, _containment_detect
+from opentine import schemas as _schemas
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, release
 from tests.containment_fixture import EXPECTED, POLICY, PROBES, probe_run

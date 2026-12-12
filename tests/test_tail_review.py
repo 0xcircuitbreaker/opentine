@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from opentine import _schemas, _tail
+from opentine import _tail
+from opentine import schemas as _schemas
 from opentine._tail import Follower
 
 

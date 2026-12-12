@@ -8,9 +8,10 @@ from pathlib import Path
 import pytest
 
 import opentine.cli as cli
-from opentine import _contamination_embed, _schemas
+from opentine import _contamination_embed
 from opentine import _transcript_cluster as tc
 from opentine import _transcript_space as te
+from opentine import schemas as _schemas
 from opentine._transcript_corpus import from_files
 from scripts.gen_transcript_corpus import corpus
 

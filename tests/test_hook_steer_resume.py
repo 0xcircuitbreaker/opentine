@@ -18,7 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._hook_protocol import session_ref
 from opentine._hook_resume import argv
 from opentine._pyz import _hook

@@ -21,7 +21,8 @@ from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 import pytest
 
-from opentine import _bundle, _review, _schemas, _tombstone, cli
+from opentine import _bundle, _review, _tombstone, cli
+from opentine import schemas as _schemas
 from opentine._http_linger import ExclusiveBindMixin
 from opentine.graph import Run, StepKind
 from opentine.remote import Identity, LocalKeyProvider, StaticTokenIdentityProvider, server

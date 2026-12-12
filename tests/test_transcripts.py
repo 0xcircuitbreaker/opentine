@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _schemas
 from opentine import _transcript_embed as te
 from opentine import _transcript_index as ti
+from opentine import schemas as _schemas
 from opentine._transcript_text import Caps, transcript
 from opentine.graph import Run, StepKind
 from opentine.repository import Repo

@@ -15,7 +15,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _eval_verdict, _experiment, _schemas
+from opentine import _eval_verdict, _experiment
+from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 from tests.query_helpers import add_run, tine

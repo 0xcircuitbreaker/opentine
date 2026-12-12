@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _schemas, cli
+from opentine import cli
+from opentine import schemas as _schemas
 from opentine._mcp_proxy_record import McpRecorder
 from opentine._monitor_gate import Gate
 from opentine._monitor_mcp import McpGuard

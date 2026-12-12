@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from opentine import _hub_index, _hub_records, _schemas
+from opentine import _hub_index, _hub_records
+from opentine import schemas as _schemas
 from tests.hub_helpers import a_run, build_index, fpr, hub, list_run, node
 from tests.key_roles_helpers import isolated_trust_config  # noqa: F401
 

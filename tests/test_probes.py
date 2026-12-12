@@ -10,7 +10,8 @@ import stat
 
 import pytest
 
-from opentine import _probe_report, _probe_set, _schemas, cli
+from opentine import _probe_report, _probe_set, cli
+from opentine import schemas as _schemas
 from opentine._eval_run import run_eval
 from opentine._eval_scorers import parse
 from opentine.repository import Repo

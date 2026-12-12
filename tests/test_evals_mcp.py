@@ -16,7 +16,8 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _eval_judge, _memory, _prompt, _schemas, cli
+from opentine import _eval_judge, _memory, _prompt, cli
+from opentine import schemas as _schemas
 from opentine._eval_ci import ConfigError, judge_template, load
 from opentine._eval_run import read_verdicts, verify_eval
 from opentine._mcp_tasks import MAX_TASKS, TaskError, TaskStore

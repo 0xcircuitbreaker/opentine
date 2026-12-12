@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from opentine import _monitor_verdict, _sabotage, _schemas
+from opentine import _monitor_verdict, _sabotage
+from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
 from opentine.repository import Repo
 from opentine.repository._holds import HoldError, release

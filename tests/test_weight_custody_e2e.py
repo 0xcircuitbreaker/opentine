@@ -25,8 +25,9 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import opentine.cli as cli
-from opentine import _organism, _organism_gate, _oversight_policy, _oversight_queue, _schemas
+from opentine import _organism, _organism_gate, _oversight_policy, _oversight_queue
 from opentine import _weight_custody as wc
+from opentine import schemas as _schemas
 from opentine._signing_pins import key_fingerprint
 from opentine._weight_custody_review import REFUSAL, REFUSED_HOLD
 from opentine.commands.custody_weights import gate

@@ -18,7 +18,8 @@ import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from opentine import _oms, _schemas, cli
+from opentine import _oms, cli
+from opentine import schemas as _schemas
 from opentine._pyz import _oms as pyz
 from opentine._pyz import _p256
 from opentine._signed_record import RecordError

@@ -9,9 +9,10 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import opentine.cli as cli
-from opentine import _canary, _schemas, _sft_export, _sft_verify
+from opentine import _canary, _sft_export, _sft_verify
 from opentine import _containment_records as records
 from opentine import _dataset_version as dv
+from opentine import schemas as _schemas
 from opentine.attest_signing import sign_attestation
 from opentine.graph import Run, StepKind
 from opentine.repository import Repo
