@@ -192,7 +192,7 @@ def run_verb(args: argparse.Namespace) -> dict[str, Any]:
         payloads, bad, snapshots = _hub_index.read_feed_files([Path(p) for p in args.feed])
         checked, refused = _checkpointed(store, snapshots, args.log_vkey or [])
         payloads += checked
-        _hub_feeds.remember(store, payloads)  # a later feed cannot drop a delisting
+        _hub_feeds.remember(store, payloads, publishers | moderators)  # kept for good
         payloads += _hub_feeds.remembered(store)
         if repo is not None and not args.no_local:
             payloads += hr.held(repo)

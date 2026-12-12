@@ -84,10 +84,11 @@ CODE` on stderr and counting it in `unreadable_feeds`, when:
 | `feed.rollback`, `feed.fork`, `feed.truncated`, `feed.forged`, `feed.bad-checkpoint`, `feed.malformed` | it is smaller than, or not consistent with, the checkpoint this hub accepted before, or not self-consistent |
 
 A refused feed adds no records and does not move the accepted checkpoint
-(`.tine/hub-feeds/`). Every delisting `hub index` reads from any feed is
-remembered in `.tine/hub-feeds/delists.json` and applied on every later build,
+(`.tine/hub-feeds/`). Every delisting `hub index` reads from any feed and
+that a pinned publisher or moderator signed is remembered in `.tine/hub-feeds/delists.json` and applied on every later build,
 so a feed that leaves a delisting out cannot bring the listing back (0.99.10).
-Remembered delistings are re-verified like any other record.
+Remembered delistings are re-verified like any other record; a delisting by
+any other key is never remembered, so it cannot grow that file.
 
 ## The index
 

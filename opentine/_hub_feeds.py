@@ -137,14 +137,18 @@ def remembered(store: Path | None) -> list[dict[str, Any]]:
     return [p for p in data.values() if isinstance(p, dict)] if isinstance(data, dict) else []
 
 
-def remember(store: Path | None, payloads: list[dict[str, Any]]) -> None:
-    """Keep each verifying delisting in *payloads*, for good."""
+def remember(store: Path | None, payloads: list[dict[str, Any]], trusted: set[str]) -> None:
+    """Keep each verifying delisting in *payloads* signed by a *trusted* key, for good.
+
+    Only a pinned publisher's or moderator's delisting can ever apply, so no
+    other key can grow this memory (or exhaust :data:`MAX_DELISTS`).
+    """
     if store is None:
         return
     held = {hr.digest(p): p for p in remembered(store)}
     for payload in payloads:
-        claim, _signer = hr.opened(payload)
-        if claim is not None and claim["convention"] == hr.DELIST:
+        claim, signer = hr.opened(payload)
+        if claim is not None and claim["convention"] == hr.DELIST and signer in trusted:
             held.setdefault(hr.digest(payload), payload)
     if len(held) > MAX_DELISTS:
         raise hr.HubError("hub.too-large", f"more than {MAX_DELISTS} remembered delistings")

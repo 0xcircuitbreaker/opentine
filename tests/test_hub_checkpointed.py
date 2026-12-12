@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from opentine import _feed
+from opentine import _feed, _hub_feeds
 from opentine._signing_pins import key_fingerprint
 from opentine.repository._tlog_note import parse_vkey
 from tests.feed_helpers import snapshot_bytes
@@ -147,3 +147,18 @@ def test_feed_hub_spellings_are_aliases_with_the_schema_of_the_argv_typed(tmp_pa
         assert new["schema"] == "tine-cli-hub-verdicts/1" and old["schema"] == "tine-cli-feed-hub/1"
         assert {k: v for k, v in new.items() if k not in ("command", "schema")} == {
             k: v for k, v in old.items() if k not in ("command", "schema")}  # fmt: skip
+
+
+def test_only_delistings_the_hub_trusts_are_remembered(tmp_path, monkeypatch, capsys):
+    """An untrusted key cannot grow the hub's delisting memory (or exhaust its cap)."""
+    monkeypatch.chdir(tmp_path)
+    a = node(tmp_path, "a", moderators=("mod", "anyone"))
+    _code, listed = list_run(capsys, a, a_run(a))
+    code, body = hub(capsys, "delist", listed["digest"], "--reason", "x", "--key", "anyone.key",
+                     "--repo", str(a.path.parent))  # fmt: skip
+    assert code == 0, body
+    feed = write_feed(capsys, a, tmp_path / "feed.json")
+    reader = node(tmp_path, "reader")  # trusts only "mod" as a moderator
+    code, body = build_index(capsys, reader, feed, out=tmp_path / "i.json")
+    assert code == 0 and body["delisted"] == 0 and body["entries"] == 1
+    assert _hub_feeds.remembered(reader.path) == []

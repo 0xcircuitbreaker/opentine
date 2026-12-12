@@ -11,8 +11,8 @@
   optimizer key (`hub.feed-optimizer`), rolled back, forked, truncated or not
   self-consistent (`feed.*`). Refused feeds are counted in `unreadable_feeds`.
 - Fixed: a feed that left out a delisting could bring the listing back on the next
-  `tine hub index`. Every delisting the hub reads is now remembered
-  (`.tine/hub-feeds/delists.json`) and applied on every later build.
+  `tine hub index`. Every delisting the hub reads that a pinned publisher or
+  moderator signed is now remembered (`.tine/hub-feeds/delists.json`) and applied on every later build.
 - `tine hub verdicts --json` prints `tine-cli-hub-verdicts/1`, which also lists
   under `refused` the listed feeds whose cached verdicts a recheck no longer
   confirms.
