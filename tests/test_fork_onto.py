@@ -59,3 +59,15 @@ def test_only_the_old_spelling_warns(capsys, monkeypatch) -> None:
     assert capsys.readouterr().err == ""
     groups.notice(["rebase", "r1", "--onto-model", "m"])
     assert "`tine rebase` is now `tine fork --onto`" in capsys.readouterr().err
+
+
+def test_leading_global_flags_do_not_stop_the_rewrite() -> None:
+    assert groups.rewrite(["--fips", "fork", "r1", "--onto", "m"]) == [
+        "--fips", "rebase", "r1", "--onto-model", "m",
+    ]  # fmt: skip
+    assert groups.rewrite(["--format", "4", "--no-compress", "fork", "r1", "--onto=m"]) == [
+        "--format", "4", "--no-compress", "rebase", "r1", "--onto-model=m",
+    ]  # fmt: skip
+    assert groups.rewrite(["--fips", "fork", "r1"]) == ["--fips", "fork", "r1"]
+    _, args = cli.parse(["--fips", "fork", "r1", "--onto", "m", "--from-step", "1"])
+    assert args.command == "rebase" and args.onto_model == "m" and args.fips

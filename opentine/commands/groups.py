@@ -39,8 +39,27 @@ def rewrite(argv: list[str]) -> list[str]:
     return argv
 
 
+# Global flags that may precede the verb (``tine --fips fork ...``): kept as is.
+_GLOBALS: frozenset[str] = frozenset({"--no-compress", "--fips", "--for-legacy"})
+
+
+def _lead(argv: list[str]) -> int:
+    """How many leading argv words are global flags (``--format N`` counts two)."""
+    at = 0
+    while at < len(argv):
+        if argv[at] in _GLOBALS or argv[at].startswith("--format="):
+            at += 1
+        elif argv[at] == "--format" and at + 1 < len(argv):
+            at += 2
+        else:
+            break
+    return at
+
+
 def _flag_verb(argv: list[str]) -> list[str] | None:
     """``tine fork RUN --onto M ...`` is ``tine rebase RUN --onto-model M ...``."""
+    if (lead := _lead(argv)) and (moved := _flag_verb(argv[lead:])):
+        return [*argv[:lead], *moved]
     if not argv or argv[0] not in FLAG_VERBS:
         return None
     flag, target, old = FLAG_VERBS[argv[0]]
