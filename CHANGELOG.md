@@ -27,6 +27,11 @@
   destination is replaced by a 0600 file rather than taking its target's mode.
   The upload reaper also removes stale writer temp files. File contents are
   unchanged.
+- CI: pip-audit skips the three orjson advisories published in December
+  (PYSEC-2026-4403, -4405, -4406). No fixed orjson exists; it arrives only through
+  the optional `[langchain]` extra, and OpenTine never imports it. Ignores live in
+  `.github/pip-audit-ignores.txt` with a review-by date (2027-01-12) after which
+  CI fails, and a test checks no ignored package is imported.
 
 ## 0.99.7 — Cleanup: layout (2026-12-09)
 

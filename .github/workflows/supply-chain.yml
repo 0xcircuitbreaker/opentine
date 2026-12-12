@@ -39,8 +39,18 @@ jobs:
         run: |
           uv export --locked --all-extras --no-emit-project --format requirements.txt \
             --output-file locked-requirements.txt
+          ignores=()
+          today=$(date -u +%Y-%m-%d)
+          while read -r id package review_by _reason; do
+            case "$id" in ''|'#'*) continue ;; esac
+            if [[ "$review_by" < "$today" ]]; then
+              echo "::error::$id ($package) passed its review-by date $review_by: re-check or remove it in .github/pip-audit-ignores.txt"
+              exit 1
+            fi
+            ignores+=(--ignore-vuln "$id")
+          done < .github/pip-audit-ignores.txt
           uvx pip-audit==2.10.1 --strict --require-hashes --disable-pip \
-            --requirement locked-requirements.txt
+            --requirement locked-requirements.txt "${ignores[@]}"
 
   zizmor:
     name: Static analysis of GitHub Actions (zizmor)
