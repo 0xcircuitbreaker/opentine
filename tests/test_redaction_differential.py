@@ -17,17 +17,17 @@ from pathlib import Path
 import pytest
 
 import opentine.redaction as redaction
-from opentine._redact_b64 import b64_text_step
-from opentine._redact_edits import run, sub_step
-from opentine._redact_flags import flag_edits
-from opentine._redact_forms import B64_KEY_STEP, FORM_STEPS
-from opentine._redact_json import redact_json
-from opentine._redact_memo import LRU
-from opentine._redact_obfuscated import disguised_edits, entropy_edits
-from opentine._redact_pem import private_key_edits
-from opentine._redact_ppk import ppk_edits
-from opentine._redact_shapes import QUERY_SECRET, TOKEN_NEEDLES, TOKEN_SHAPES, URL_USERINFO
-from opentine._redact_strings import CAPS_ASSIGNMENT
+from opentine.redact.b64 import b64_text_step
+from opentine.redact.edits import run, sub_step
+from opentine.redact.flags import flag_edits
+from opentine.redact.forms import B64_KEY_STEP, FORM_STEPS
+from opentine.redact.json_scan import redact_json
+from opentine.redact.memo import LRU
+from opentine.redact.obfuscated import disguised_edits, entropy_edits
+from opentine.redact.pem import private_key_edits
+from opentine.redact.ppk import ppk_edits
+from opentine.redact.shapes import QUERY_SECRET, TOKEN_NEEDLES, TOKEN_SHAPES, URL_USERINFO
+from opentine.redact.strings_scan import CAPS_ASSIGNMENT
 
 TESTS = Path(__file__).resolve().parent
 MAX_LITERAL = 200_000

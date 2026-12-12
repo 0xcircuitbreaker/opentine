@@ -1,6 +1,6 @@
 """Whether any word a redaction removed is still in its result, in linear time.
 
-``_redact_json`` checks a decoded rescan against the spans the byte scan removes:
+``redact.json_scan`` checks a decoded rescan against the spans the byte scan removes:
 a removed word of four or more letters or digits still present means the rescan
 is not trusted. Checking each span by itself re-blanked the scan labels in the
 whole result and searched it once per span, so a JSON-escaped log with a header

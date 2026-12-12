@@ -6,7 +6,7 @@ prints a payload with its quotes escaped -- and inside the raw bytes of a JSON
 string. Its name is followed by ``\\"`` rather than ``"``, so the plain field rule
 and the assignment rule both missed it and the value was written out.
 
-Which names count is decided by ``_redact_names.secret_name`` -- the predicate the
+Which names count is decided by ``redact.names.secret_name`` -- the predicate the
 record walk applies to dict keys -- so ``"MYSQL_PWD": "…"`` or ``"app.db.pwd": "…"``
 is redacted as text exactly when the same object would be redacted as a dict.
 """

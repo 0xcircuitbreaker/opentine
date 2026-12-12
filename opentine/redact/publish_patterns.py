@@ -1,4 +1,4 @@
-"""The patterns of :mod:`opentine._redact_publish` (Unreleased).
+"""The patterns of :mod:`opentine.redact.publish` (Unreleased).
 
 Separators match ``/``, any run of backslashes (JSON-escaped, or JSON inside
 JSON) and their URL encodings (``%2F``, ``%5C``); ``@`` also matches ``%40``,

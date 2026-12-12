@@ -1,6 +1,6 @@
 """Where a capped form value really ends, so a redaction never cuts a token in half.
 
-A stdlib-only leaf of ``_redact_forms``. Every form value is a bounded run
+A stdlib-only leaf of ``redact.forms``. Every form value is a bounded run
 (``{1,512}``, ``{1,4096}``) to keep the scan linear, and a value longer than its
 bound used to be cut where the bound fell: ``cookie: <4093 bytes> ghp_...`` became
 ``cookie: [REDACTED]p_...``, the vendor prefix gone with the bounded part and the

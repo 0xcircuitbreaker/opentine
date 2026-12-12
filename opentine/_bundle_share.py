@@ -1,7 +1,7 @@
 """``tine bundle create --redacted-public`` and what ``bundle verify`` says of 0.46 keys.
 
 ``create FILE REF --redacted-public --key-file K | --ed25519-key-file K`` bundles
-the redacted copy of the one run REF names (:mod:`opentine._redacted_derive`)
+the redacted copy of the one run REF names (:mod:`opentine.redact.derive`)
 under REF, with its ``opentine.redacted-copy`` record signed here by the
 caller's key (a server never signs one). ``verify`` reports a bundle's
 tombstones (the oids whose content is unavailable) and, for a public copy, the
@@ -42,8 +42,8 @@ def refuse_keys(args: argparse.Namespace) -> None:
 def create_public(
     repo: Any, args: argparse.Namespace, counts: dict[str, dict[str, int]] | None = None
 ) -> bytes:
-    from opentine._redacted_derive import public_bundle
     from opentine._signing_keys import ed25519_private_from_file, hmac_key_from_file
+    from opentine.redact.derive import public_bundle
     from opentine.repository._refs import normalize_ref
 
     if args.all or len(args.refs) != 1:
@@ -75,7 +75,7 @@ def create_public(
 
 def redaction_summary(counts: dict[str, dict[str, int]]) -> dict[str, Any]:
     """The ``redaction`` key of ``bundle create --redacted-public``: counts per object."""
-    from opentine._redact_publish import PUBLISH_RULESET
+    from opentine.redact.publish import PUBLISH_RULESET
 
     totals: dict[str, int] = {}
     for per in counts.values():
@@ -85,9 +85,9 @@ def redaction_summary(counts: dict[str, dict[str, int]]) -> dict[str, Any]:
 
 
 def verified(checked: Any, args: argparse.Namespace) -> dict[str, Any]:
-    from opentine import _redacted_copy
     from opentine._signed_record import RecordError
     from opentine._signing_keys import ed25519_public_from_file, hmac_key_from_file
+    from opentine.redact import copy_out as _redacted_copy
 
     out: dict[str, Any] = {}
     if checked.tombstones:

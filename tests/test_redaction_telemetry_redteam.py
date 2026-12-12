@@ -6,7 +6,8 @@ import json
 
 import pytest
 
-from opentine import _redact_publish, _redact_telemetry
+from opentine.redact import publish as _redact_publish
+from opentine.redact import telemetry as _redact_telemetry
 
 INIT = {
     "type": "system",

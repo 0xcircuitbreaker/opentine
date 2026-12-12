@@ -5,7 +5,7 @@ steps; each step returns the non-overlapping ``(start, end, replacement)`` edits
 it makes on a value, exactly what ``re.sub`` would. :func:`run` applies them in
 order -- that *is* the scan. :func:`changed` runs every step alone on one value
 and reports where a step would remove anything, which is what lets the JSON path
-(``_redact_json``) redact whole strings around those places instead of letting a
+(``redact.json_scan``) redact whole strings around those places instead of letting a
 byte regex eat a quote or a separator.
 """
 

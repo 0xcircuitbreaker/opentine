@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._redact_report import check
+from opentine.redact.report import check
 
 
 def op_redaction_report_verify(inp, args: dict[str, Any]) -> dict[str, Any]:

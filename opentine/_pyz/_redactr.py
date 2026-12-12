@@ -3,7 +3,7 @@
 Version 2 reports (SPEC 4.13.1) add ``classifier`` and per-finding
 ``detectors`` and sign under ``opentine.redaction-report.v2:``.
 
-An independent port of ``opentine._redact_report.check`` for ``tine-verify.pyz``
+An independent port of ``opentine.redact.report.check`` for ``tine-verify.pyz``
 (SPEC 4.13): exactly the report fields, a ``tine-sig/3`` block over
 ``opentine.redaction-report.v1:`` + JCS of ``{"body": ..., "header": ...}``
 (HMAC-SHA256, or Ed25519 under ``--pubkey`` or, without one, the embedded key:

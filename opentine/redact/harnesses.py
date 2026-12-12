@@ -1,4 +1,4 @@
-"""Per-harness telemetry patterns for :mod:`opentine._redact_telemetry` (Unreleased).
+"""Per-harness telemetry patterns for :mod:`opentine.redact.telemetry` (Unreleased).
 
 Each entry of :data:`HARNESSES` describes one agent CLI's machine-readable stream:
 

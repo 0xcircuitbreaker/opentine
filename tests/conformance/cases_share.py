@@ -12,7 +12,8 @@ import copy
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _redacted_copy, _tombstone
+from opentine import _tombstone
+from opentine.redact import copy_out as _redacted_copy
 from tests.conformance.cases import ACCEPT, REJECT, Case, Family, V
 from tests.conformance.keys import KEYS
 

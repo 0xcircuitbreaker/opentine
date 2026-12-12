@@ -6,7 +6,7 @@ skills and plugins installed, capability flags, socket paths, serving region,
 session and request ids. None of it is the run; all of it names the operator.
 The ``telemetry`` kind of ``opentine-redaction/2+publish/1`` removes it from a
 redacted public copy, harness by harness (:data:`HARNESSES`, documented in
-:mod:`opentine._redact_harnesses`):
+:mod:`opentine.redact.harnesses`):
 
 * a record is the harness's when its kind (``type``, or ``event`` in OpenTine's
   own adapter blobs) is listed under ``types`` and it carries a session id, or
@@ -36,7 +36,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from opentine._redact_harnesses import HARNESSES, kind_of, owns
+from opentine.redact.harnesses import HARNESSES, kind_of, owns
 
 
 def _clean(record: Any, spec: dict[str, Any], removed: list[int]) -> Any:

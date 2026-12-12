@@ -9,24 +9,24 @@ import re
 from typing import Any
 
 from opentine._canon_redact import MAX_CANONICAL_DEPTH, _too_deep
-from opentine._redact_b64 import b64_text_step
-from opentine._redact_edits import Edit, Step, run, sub_step
-from opentine._redact_edits import keep_ends as _keep_ends
-from opentine._redact_edits import keep_head as _keep_head
-from opentine._redact_fields import FIELD, NAME_TAIL, quoted_field_edits
-from opentine._redact_flags import flag_edits
-from opentine._redact_forms import B64_KEY_STEP, FORM_STEPS
-from opentine._redact_json import redact_json
-from opentine._redact_memo import cached
-from opentine._redact_names import secret_name
-from opentine._redact_obfuscated import disguised_edits, entropy_edits
-from opentine._redact_pem import private_key_edits
-from opentine._redact_ppk import ppk_edits
-from opentine._redact_shapes import HEADER_NEEDLES as _HEADERS
-from opentine._redact_shapes import NAME_NEEDLES as _NAMES
-from opentine._redact_shapes import QUERY_SECRET, TOKEN_NEEDLES, TOKEN_SHAPES, URL_USERINFO
-from opentine._redact_strings import CAPS_ASSIGNMENT
 from opentine._unicode_text import assert_unicode_text
+from opentine.redact.b64 import b64_text_step
+from opentine.redact.edits import Edit, Step, run, sub_step
+from opentine.redact.edits import keep_ends as _keep_ends
+from opentine.redact.edits import keep_head as _keep_head
+from opentine.redact.fields import FIELD, NAME_TAIL, quoted_field_edits
+from opentine.redact.flags import flag_edits
+from opentine.redact.forms import B64_KEY_STEP, FORM_STEPS
+from opentine.redact.json_scan import redact_json
+from opentine.redact.memo import cached
+from opentine.redact.names import secret_name
+from opentine.redact.obfuscated import disguised_edits, entropy_edits
+from opentine.redact.pem import private_key_edits
+from opentine.redact.ppk import ppk_edits
+from opentine.redact.shapes import HEADER_NEEDLES as _HEADERS
+from opentine.redact.shapes import NAME_NEEDLES as _NAMES
+from opentine.redact.shapes import QUERY_SECRET, TOKEN_NEEDLES, TOKEN_SHAPES, URL_USERINFO
+from opentine.redact.strings_scan import CAPS_ASSIGNMENT
 
 # A credential-bearing identifier: an optional vendor/scope prefix (OPENAI_, X-, AWS_, …)
 # followed by an unambiguous credential compound. Bare "token"/"key" are intentionally
@@ -130,7 +130,7 @@ def _assignment(match: re.Match[bytes]) -> bytes:
 
 
 def _field_is_secret(name: bytes) -> bool:
-    # The record walk's predicate (single source: ``_redact_names``), plus the
+    # The record walk's predicate (single source: ``redact.names``), plus the
     # name pattern this rule always used, so no field it redacted is kept now.
     name = name[-NAME_TAIL:]
     return bool(_FIELD_NAME.fullmatch(name)) or secret_name(name.decode("ascii"))
@@ -141,8 +141,8 @@ def _quoted_field_edits(value: bytes) -> list[Edit]:
 
 
 def redact_blob(value: bytes) -> bytes:
-    """Scrub credential-shaped UTF-8 text; JSON stays valid JSON (``_redact_json``)."""
-    return cached(value, _redact_blob)  # memoized only inside a save (``_redact_memo``)
+    """Scrub credential-shaped UTF-8 text; JSON stays valid JSON (``redact.json_scan``)."""
+    return cached(value, _redact_blob)  # memoized only inside a save (``redact.memo``)
 
 
 def _redact_blob(value: bytes) -> bytes:
@@ -153,14 +153,14 @@ def _redact_blob(value: bytes) -> bytes:
     return redact_json(value, _scan, STEPS)
 
 
-#: The byte scan, in order. ``_redact_json`` also runs each step alone to find
+#: The byte scan, in order. ``redact.json_scan`` also runs each step alone to find
 #: where a step would remove something. Private-key blocks go first, PEM and
 #: base64-wrapped alike: a value pattern that runs across a JSON-escaped ``\\n``
 #: (``MYSQL_PWD=x\\n-----BEGIN``) or takes a wrapped key's first line
 #: (``SSH_PRIVATE_KEY=LS0t…``) would otherwise leave the key body behind.
 STEPS: list[Step] = [
     private_key_edits,
-    ppk_edits,  # PuTTY key files carry no PEM marker (``_redact_ppk``)
+    ppk_edits,  # PuTTY key files carry no PEM marker (``redact.ppk``)
     B64_KEY_STEP,
     b64_text_step(lambda value: _scan(value)),  # other base64-wrapped secrets
     _quoted_field_edits,
@@ -175,15 +175,15 @@ STEPS: list[Step] = [
     sub_step(_ASSIGNMENT, _assignment, needles=_NAMES),
     sub_step(CAPS_ASSIGNMENT, _keep_head, needles=_NAMES),  # MYSQLROOTPASSWORDPRODUCTION= x
     sub_step(_BEARER, _keep_head, needles=(b"bearer",)),
-    flag_edits,  # ``--password x`` / ``--token "x"`` (``_redact_flags``)
+    flag_edits,  # ``--password x`` / ``--token "x"`` (``redact.flags``)
     # Tokens before the bounded form values, so a value cut at its bound cannot take
-    # a token's prefix and leave the rest behind (see also ``_redact_tails``).
+    # a token's prefix and leave the rest behind (see also ``redact.tails``).
     disguised_edits,  # URL-escaped, zero-width-split or fullwidth tokens
     sub_step(TOKEN_SHAPES, b"[REDACTED]", needles=TOKEN_NEEDLES),
     sub_step(URL_USERINFO, _keep_ends, needles=(b"://",)),
     sub_step(QUERY_SECRET, _keep_head, needles=(b"=",)),
     *FORM_STEPS,
-    entropy_edits,  # high-entropy values under key-ish names (``_redact_obfuscated``)
+    entropy_edits,  # high-entropy values under key-ish names (``redact.obfuscated``)
 ]
 
 
@@ -207,7 +207,7 @@ def redact_text(value: str) -> str:
     except UnicodeEncodeError as exc:
         assert_unicode_text(value, where="the value being redacted")
         raise ValueError(f"value is not UTF-8 text: {exc.reason}") from exc
-    # Edits end on character boundaries (``_redact_edits``); this is the backstop,
+    # Edits end on character boundaries (``redact.edits``); this is the backstop,
     # so a text value never surfaces a codec error from inside a save.
     return clean.decode("utf-8", "replace")
 

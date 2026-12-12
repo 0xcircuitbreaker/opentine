@@ -1,7 +1,7 @@
 """Credentials recognised by the command line or file format that carries them.
 
 A stdlib-only leaf of ``redaction`` (the module line cap). The shapes in
-``_redact_shapes`` are vendor token prefixes; these are the places a secret sits
+``redact.shapes`` are vendor token prefixes; these are the places a secret sits
 under no recognisable name of its own: ``curl -u user:PW``, ``mysql -pPW``,
 ``redis-cli -a PW``, a ``.netrc`` ``password`` word, an ``Authorization:`` header
 in the middle of a log line, a docker ``"auth"`` blob, ``<password>`` in XML, a
@@ -15,8 +15,8 @@ import base64
 import binascii
 import re
 
-from opentine._redact_edits import Step, run, sub_step
-from opentine._redact_tails import cli_tail, header_tail, netrc_tail, pwd_tail
+from opentine.redact.edits import Step, run, sub_step
+from opentine.redact.tails import cli_tail, header_tail, netrc_tail, pwd_tail
 
 _R = b"[REDACTED]"
 # A header name mid-line ("12:00:01 DEBUG send: Authorization: Basic ...", "> Cookie:

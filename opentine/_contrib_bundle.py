@@ -1,6 +1,6 @@
 """A contributor's public bundle of one run, its leak scan and its check (0.75).
 
-:func:`build` derives the run's redacted public copy (:mod:`opentine._redacted_derive`)
+:func:`build` derives the run's redacted public copy (:mod:`opentine.redact.derive`)
 with the contributor's deny-list applied after the publication ruleset, adds a
 signed licence annotation on the public run (:mod:`opentine._dataset_licence`)
 to the pack, and signs the ``opentine.redacted-copy`` record over that pack
@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from opentine._redact_publish import PUBLISH_RULESET
+from opentine.redact.publish import PUBLISH_RULESET
 
 RULESET = f"{PUBLISH_RULESET}+contributor/1"
 
@@ -45,8 +45,9 @@ def build(
     pack_format: str = "TINEPACK3",
 ) -> tuple[bytes, dict[str, Any]]:
     """``(bundle bytes, summary)`` for *run*'s contributed public copy under *ref*."""
-    from opentine import _bundle, _dataset_licence, _redacted_copy
-    from opentine._redacted_derive import _View, derive
+    from opentine import _bundle, _dataset_licence
+    from opentine.redact import copy_out as _redacted_copy
+    from opentine.redact.derive import _View, derive
     from opentine.repository import _pack5, _tombstones
     from opentine.repository._pack5 import V5
     from opentine.repository.pack import create_pack
@@ -126,10 +127,11 @@ def check(
     tombstones: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """The ``tine dataset check`` row; ``ok`` false lists each ``problem``."""
-    from opentine import _dataset_licence, _redacted_copy
+    from opentine import _dataset_licence
     from opentine._dataset_withdraw import tombstoned
     from opentine._signed_record import RecordError
     from opentine._signing_pins import used_key_fingerprint
+    from opentine.redact import copy_out as _redacted_copy
 
     checked, found = objects_of(data)
     problems: list[str] = []

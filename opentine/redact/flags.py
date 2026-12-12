@@ -6,7 +6,7 @@ quoted secret -- ``helm repo add ... --password "x"``, ``oras login --password '
 ``--client-secret "x"`` inside a shell tool call -- was written out verbatim, in
 plain text and inside JSON (where the rule matched only the lone ``\\`` of the
 ``\\"`` escape). A quoted value is now redacted inside its quotes, which stay, by
-the same end rule the quoted-field step uses (``_redact_fields``): backslash runs
+the same end rule the quoted-field step uses (``redact.fields``): backslash runs
 honoured, and an escaped ``\\"value\\"`` never runs past the unescaped quote that
 ends the JSON string holding it, so JSON stays JSON. A bare value is a run of whole
 escape pairs with no bound, so a long JWT after ``--access-token`` is removed whole
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from opentine._redact_fields import value_end
+from opentine.redact.fields import value_end
 
 Edit = tuple[int, int, bytes]
 _QUOTES = (34, 39)  # " and '

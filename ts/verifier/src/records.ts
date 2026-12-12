@@ -1,7 +1,7 @@
 /**
  * SPEC 4.14 `opentine.tombstone` (a signed purge record) and SPEC 4.15
  * `opentine.redacted-copy` (a public copy's link to its private run). A port of
- * `opentine._tombstone.check` and `opentine._redacted_copy.check`: exactly each
+ * `opentine._tombstone.check` and `opentine.redact.copy_out.check`: exactly each
  * kind's fields, a `tine-sig/3` block over the kind's domain prefix + JCS of
  * `{"body", "header"}` (HMAC-SHA256, or Ed25519 under the trusted key or,
  * without one, the embedded key: trust on first use). Refusals carry

@@ -9,7 +9,7 @@ of an escaped quote or the ``","`` between members. Then the output is rebuilt
 from the original bytes instead:
 
 * every step of the scan is run alone over the document and reports the spans it
-  would remove (``_redact_edits.changed``); any string, number or literal those
+  would remove (``redact.edits.changed``); any string, number or literal those
   spans touch is replaced *whole*: by its own scan as decoded text only when no
   word the spans remove survives in that, else by ``"[REDACTED]"``;
 * the rebuilt document is checked the same way, up to three rounds, so no span
@@ -29,12 +29,12 @@ import json
 import re
 from collections.abc import Callable
 
-from opentine._redact_checks import covers as _covers
-from opentine._redact_checks import survives as _survives
-from opentine._redact_checks import text as _text
-from opentine._redact_checks import within
-from opentine._redact_edits import Step, changed
-from opentine._redact_json_parse import Token, parse_blob, shape
+from opentine.redact.checks import covers as _covers
+from opentine.redact.checks import survives as _survives
+from opentine.redact.checks import text as _text
+from opentine.redact.checks import within
+from opentine.redact.edits import Step, changed
+from opentine.redact.json_parse import Token, parse_blob, shape
 
 Scan = Callable[[bytes], bytes]
 

@@ -12,9 +12,9 @@ import pytest
 
 from opentine import _pii, _pii_classify, _pii_ids, _pii_report, _push_gate, cli
 from opentine._pii_eval import evaluate, load, table
-from opentine._redact_report import ReportError, check
 from opentine.graph import Run, StepKind
 from opentine.policies import PolicySet
+from opentine.redact.report import ReportError, check
 from opentine.repository import Repo
 from opentine.schemas import validate
 

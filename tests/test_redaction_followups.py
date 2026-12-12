@@ -16,14 +16,15 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _redact_rules, cli, redaction
+from opentine import cli, redaction
 from opentine import schemas as _schemas
 from opentine._pyz import _redactr
 from opentine._pyz_build import build_bytes
-from opentine._redact_report import ReportError, check
 from opentine.commands.errors import NOT_FOUND, USAGE, VERIFICATION_FAILED
 from opentine.graph import Run, StepKind
 from opentine.policies import PolicySet
+from opentine.redact import rules as _redact_rules
+from opentine.redact.report import ReportError, check
 from opentine.repository import Repo
 
 ROOT = Path(__file__).resolve().parents[1]

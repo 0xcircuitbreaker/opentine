@@ -18,9 +18,9 @@ import time
 import pytest
 
 from opentine import Run
-from opentine._redact_extra import extra_secret_names
-from opentine._redact_obfuscated import REDACTION_RULESET
 from opentine.policies import PolicySet, RedactionPolicy, run_redaction
+from opentine.redact.extra import extra_secret_names
+from opentine.redact.obfuscated import REDACTION_RULESET
 from opentine.redaction import redact_text
 
 _RNG = random.Random(35)

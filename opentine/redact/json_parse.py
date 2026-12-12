@@ -1,6 +1,6 @@
 """A linear, hand-written JSON tokenizer for redaction: tokens with byte offsets.
 
-``_redact_json`` splices whole-string replacements back into the original bytes,
+``redact.json_scan`` splices whole-string replacements back into the original bytes,
 so it needs where every string, number and literal starts and ends -- which
 ``json.loads`` does not give -- and a structural fingerprint to tell a scan that
 kept a document's shape from one that ate a quote or a separator. No regular

@@ -5,13 +5,13 @@ is *published* (``tine bundle create --redacted-public``, ``tine publish hf``)
 also names the machine it was recorded on: home directories, the recorder's
 login, people's email addresses. This ruleset, recorded as
 ``opentine-redaction/2+publish/1``, runs after ``/2`` on every object of a
-redacted public copy (:mod:`opentine._redacted_derive`):
+redacted public copy (:mod:`opentine.redact.derive`):
 
 * ``path``: ``/root``, ``/home/<u>``, ``/Users/<u>``, ``X:\\Users\\<u>`` (also
   ``/`` and JSON-escaped separators), ``~/`` and ``~<u>/`` where a path starts
   become ``<HOME>``; the rest of the path is kept. A lone ``~`` is content.
 * ``telemetry``: harness/operator records an agent CLI wrote into captured
-  output (:mod:`opentine._redact_telemetry`).
+  output (:mod:`opentine.redact.telemetry`).
 * ``email``: an address whose domain ends in a known generic or two-letter
   country TLD becomes ``<EMAIL>``, so ``pnpm@10.33.0``, ``icon@2x.png``,
   ``@click.option`` and ``x@w.shape`` are left alone. An scp-style
@@ -30,8 +30,8 @@ import re
 from collections import Counter
 from typing import Any
 
-from opentine import _redact_telemetry
-from opentine._redact_publish_patterns import EMAIL, PATH, URL_USER, login_at
+from opentine.redact import telemetry as _redact_telemetry
+from opentine.redact.publish_patterns import EMAIL, PATH, URL_USER, login_at
 
 PUBLISH_RULESET = "opentine-redaction/2+publish/1"
 HOME, EMAIL_TOKEN, USER = "<HOME>", "<EMAIL>", "<USER>"

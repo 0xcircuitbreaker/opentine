@@ -1,6 +1,6 @@
 """Credentials wrapped in base64: decoded, scanned, and redacted whole on a hit.
 
-A stdlib-only leaf of ``redaction`` (the module line cap). ``_redact_forms``
+A stdlib-only leaf of ``redaction`` (the module line cap). ``redact.forms``
 already unwraps base64 of a PEM block; this is the general case -- a tool
 argument holding base64 of ``Authorization: Bearer ...`` or of a ``.env`` file.
 A heuristic with fixed bounds, so it stays cheap and quiet on ordinary content:
@@ -25,7 +25,7 @@ import binascii
 import re
 from collections.abc import Callable
 
-from opentine._redact_edits import Edit, Step
+from opentine.redact.edits import Edit, Step
 
 MIN_CHARS = 24
 MAX_CHARS = 8192

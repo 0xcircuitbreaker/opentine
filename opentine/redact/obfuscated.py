@@ -21,8 +21,8 @@ import unicodedata
 from collections import Counter
 from urllib.parse import unquote
 
-from opentine._redact_edits import Edit
-from opentine._redact_shapes import TOKEN_SHAPES
+from opentine.redact.edits import Edit
+from opentine.redact.shapes import TOKEN_SHAPES
 
 #: Version of the credential rules a run was redacted under, recorded in its
 #: ``RedactionPolicy``. Runs without it predate 0.35 (ruleset 1); both verify.

@@ -1,6 +1,6 @@
-"""Survivor checks for ``_redact_json``: did a rescan keep a word the scan removes?
+"""Survivor checks for ``redact.json_scan``: did a rescan keep a word the scan removes?
 
-Split out of ``_redact_json`` for the module line cap. A rescan of decoded text
+Split out of ``redact.json_scan`` for the module line cap. A rescan of decoded text
 can stop early (it sees unescaped quotes) or run across an escaped ``\\n``; these
 checks decide whether its result may stand or the whole string must be redacted.
 """
@@ -11,9 +11,9 @@ import json
 import re
 from collections import Counter
 
-from opentine._redact_edits import Step, changed
-from opentine._redact_json_parse import decoded_offsets
-from opentine._redact_survive import LABELS, WORD, any_left, more_words
+from opentine.redact.edits import Step, changed
+from opentine.redact.json_parse import decoded_offsets
+from opentine.redact.survive import LABELS, WORD, any_left, more_words
 
 #: Run separators for :func:`within`: whitespace, and the escapes a JSON string
 #: literal held in a string spells its breaks and quotes with.

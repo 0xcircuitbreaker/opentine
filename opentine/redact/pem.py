@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from opentine._redact_edits import Edit
+from opentine.redact.edits import Edit
 
 _LABEL = b"[REDACTED PRIVATE KEY]"
 # "( BLOCK)?" covers OpenPGP armor ("-----BEGIN PGP PRIVATE KEY BLOCK-----"); the

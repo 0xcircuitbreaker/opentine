@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import re
 
-from opentine._redact_edits import Edit
+from opentine.redact.edits import Edit
 
 _LABEL = b"[REDACTED PRIVATE KEY]"
 _HEADER = re.compile(rb"PuTTY-User-Key-File-\d{1,2}:[ \t]*[A-Za-z0-9@._-]{0,64}")

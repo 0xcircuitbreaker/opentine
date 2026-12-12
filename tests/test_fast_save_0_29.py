@@ -82,7 +82,7 @@ def test_save_bytes_are_identical_to_0_28(tmp_path, monkeypatch, kind, fmt):
 
 
 def test_memo_is_scoped_to_one_save():
-    from opentine._redact_memo import active, save_memo
+    from opentine.redact.memo import active, save_memo
     from opentine.redaction import redact_text
 
     assert active() is None
@@ -114,7 +114,7 @@ def test_save_time_scales_linearly(tmp_path):
 
 @pytest.mark.parametrize(("kind", "fmt"), sorted(GOLDEN))
 def test_memoized_and_unmemoized_saves_match_on_every_platform(tmp_path, monkeypatch, kind, fmt):
-    import opentine._redact_memo as memo
+    import opentine.redact.memo as memo
 
     monkeypatch.setenv("OPENTINE_FORMAT", fmt)
     monkeypatch.setenv("OPENTINE_COMPRESS", "0")

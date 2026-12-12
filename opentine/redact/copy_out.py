@@ -3,7 +3,7 @@
 ``tine bundle create --redacted-public`` derives a public copy of one run: every
 blob it reaches is re-redacted with the current ruleset, every JSON payload is
 redacted again, and each event and the run are rewritten to link the new oids
-(:mod:`opentine._redacted_derive`). The copy has its own run oid. Its bundle
+(:mod:`opentine.redact.derive`). The copy has its own run oid. Its bundle
 carries this signed record, which links the two without exposing the private
 objects: exactly these fields plus a ``tine-sig/3`` block over
 ``opentine.redacted-copy.v1:`` + JCS of ``{body, header}``

@@ -7,9 +7,10 @@ from collections import Counter
 
 import pytest
 
-from opentine import _redact_publish, _redacted_derive
 from opentine._tree import encode_tree, parse_tree
 from opentine.kernel import TREE_SCHEMA, ObjectEnvelope
+from opentine.redact import derive as _redacted_derive
+from opentine.redact import publish as _redact_publish
 
 LEAKS = [
     ("\\\\fs01\\Users\\alice\\doc.txt", "<HOME>\\doc.txt"),  # UNC share of a home

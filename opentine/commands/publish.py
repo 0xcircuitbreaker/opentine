@@ -109,7 +109,7 @@ def _hf(repo: Any, args: argparse.Namespace) -> dict[str, Any]:
     from opentine import _publish_common as common
     from opentine import _publish_hf as hf
     from opentine._push_gate import scan
-    from opentine._redacted_derive import _View, derive
+    from opentine.redact.derive import _View, derive
 
     dataset = hf.dataset_id(args.dataset)
     base = common.api_base(args.api_url or hf.HUB)

@@ -16,8 +16,8 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
-from opentine._redact_obfuscated import REDACTION_RULESET
-from opentine._redact_shapes import TOKEN_NEEDLES
+from opentine.redact.obfuscated import REDACTION_RULESET
+from opentine.redact.shapes import TOKEN_NEEDLES
 
 SCHEMA = "tine-redaction-rules/1"
 MARKER = "[REDACTED]"

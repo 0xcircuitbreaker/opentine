@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine import _redacted_copy, _tombstone
+from opentine import _tombstone
+from opentine.redact import copy_out as _redacted_copy
 
 
 def _keys(value: dict) -> dict[str, Any]:

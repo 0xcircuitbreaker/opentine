@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import json
 
-from opentine import _redact_publish, _redact_telemetry
+from opentine.redact import publish as _redact_publish
+from opentine.redact import telemetry as _redact_telemetry
 
 SID = "00000000-1111-4222-8333-444444444444"
 ADAPTER_INIT = {

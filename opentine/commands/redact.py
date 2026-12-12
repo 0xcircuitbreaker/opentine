@@ -9,10 +9,10 @@ writes version 2 reports under ``opentine-redaction/3`` (:mod:`opentine._pii_rep
 
 ``verify REPORT`` checks the signature and field rules of every report in a
 file (one report, the list ``check --out`` writes, or ``check --json`` output):
-SPEC 4.13, :mod:`opentine._redact_report`. It exits 4 when any report fails.
+SPEC 4.13, :mod:`opentine.redact.report`. It exits 4 when any report fails.
 
 ``rules`` prints the ruleset as data (``tine-redaction-rules/1``,
-:mod:`opentine._redact_rules`).
+:mod:`opentine.redact.rules`).
 """
 
 from __future__ import annotations
@@ -132,8 +132,8 @@ def _reports(path: str) -> list[Any]:
 
 
 def _verify(args: argparse.Namespace) -> None:
-    from opentine._redact_report import ReportError, check
     from opentine._signing_keys import ed25519_public_from_file, hmac_key_from_file
+    from opentine.redact.report import ReportError, check
 
     hmac = hmac_key_from_file(args.key_file) if args.key_file else None
     public = ed25519_public_from_file(args.pubkey).public_bytes_raw() if args.pubkey else None
@@ -160,7 +160,7 @@ def _verify(args: argparse.Namespace) -> None:
 
 
 def _rules(args: argparse.Namespace) -> None:
-    from opentine._redact_rules import export
+    from opentine.redact.rules import export
 
     document = export()
     if args.json:

@@ -9,7 +9,8 @@ import re
 
 import pytest
 
-from opentine import _codec, _hec, _redacted_derive
+from opentine import _codec, _hec
+from opentine.redact import derive as _redacted_derive
 from opentine.repository import Repo
 from tests.test_redacted_public import KEY, _run
 

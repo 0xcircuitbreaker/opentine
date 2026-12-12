@@ -7,7 +7,7 @@ attestations, which stay private) and rebuilds it bottom-up in memory:
 * a tree blob (schema 2) keeps its entries, its links rewritten;
 * every JSON payload (event, run) is redacted again, then each oid it names is
   rewritten to the oid of the object derived from it;
-* after the credential ruleset, the publication ruleset (:mod:`opentine._redact_publish`:
+* after the credential ruleset, the publication ruleset (:mod:`opentine.redact.publish`:
   home paths, email addresses, the local login in actor fields) runs on blobs
   and payloads alike, and the record names ``opentine-redaction/2+publish/1``.
 
@@ -24,11 +24,11 @@ import hashlib
 from collections import Counter
 from typing import Any
 
-from opentine import _redact_publish
-from opentine._redact_publish import PUBLISH_RULESET
-from opentine._redacted_copy import KIND, sign
 from opentine._v3_guards import guarded_redaction
 from opentine.kernel import TREE_SCHEMA, ObjectEnvelope, validate_links
+from opentine.redact import publish as _redact_publish
+from opentine.redact.copy_out import KIND, sign
+from opentine.redact.publish import PUBLISH_RULESET
 from opentine.redaction import redact_blob
 from opentine.repository._run_graph import validate_run_graph
 from opentine.repository.pack import create_pack

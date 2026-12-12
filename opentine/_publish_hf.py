@@ -1,6 +1,6 @@
 """``tine publish hf``: a redacted, signed run bundle as a Hugging Face Hub dataset (0.49).
 
-Only a run's redacted public copy is published (:mod:`opentine._redacted_derive`,
+Only a run's redacted public copy is published (:mod:`opentine.redact.derive`,
 the same bundle as ``tine bundle create --redacted-public``), signed by the
 caller's key, and only after the derived objects pass the push gate's scan.
 There is no override: a Hub dataset is public by default.
