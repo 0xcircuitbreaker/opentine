@@ -30,6 +30,8 @@ def rewrite(argv: list[str]) -> list[str]:
     """``tine export slsa ...`` -> ``tine exports slsa ...`` (a file named so keeps its meaning)."""
     if len(argv) >= 2 and argv[0] == "export" and argv[1] in VERBS and not Path(argv[1]).exists():
         return ["exports", *argv[1:]]
+    if argv == ["exports"]:  # bare alias: same parser, usage and error as bare ``tine export``
+        return ["export"]
     return argv
 
 
