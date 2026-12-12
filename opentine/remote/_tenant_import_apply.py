@@ -26,6 +26,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine._codec_io import atomic_write_bytes
 from opentine.kernel import canonical_json
 from opentine.remote import _project_store, _review_store
 from opentine.remote.backend import valid_tenant
@@ -64,9 +65,7 @@ def stage(root: Path, tenant: str, plan: Any) -> Path:
                "reviews": [row[0] for row in plan.reviews],
                "project": [int(m["seq"]) for m in plan.project]}  # fmt: skip
     _step("journal")
-    temporary = base / (JOURNAL + ".tmp")
-    temporary.write_bytes(canonical_json(journal))
-    os.replace(temporary, base / JOURNAL)
+    atomic_write_bytes(base / JOURNAL, canonical_json(journal))
     return base
 
 
