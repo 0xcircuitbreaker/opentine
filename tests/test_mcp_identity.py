@@ -58,3 +58,33 @@ def test_approval_promotion_and_admission_claims_are_refused(tmp_path, kind):
     with pytest.raises(ValueError, match=r"^mcp\.claim-refused: "):
         mcp.tools["attest_run"](run, {"kind": kind, "note": "ship it"}, "release-manager")
     assert repo.attestations_for(run) == before
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        {"kind": "\uff41\uff50\uff50\uff52\uff4f\uff56\uff41\uff4c"},  # fullwidth
+        {"kind": "approval\u200b"},  # zero-width space
+        {"kind": "appr\u043eval"},  # Cyrillic o
+        {"kind": "approve"},
+        {"kind": "approvals"},
+        {"kind": "promote"},
+        {"kind": "admit"},
+        {"kind": "opentine.merge-approval"},
+        {"kind": "note", "convention": "opentine.promotion-approval/1"},
+        {"kind": "note", "convention": "opentine.organism-approval/1"},
+        {"kind": "note", "convention": "opentine.custody-approval/1"},
+    ],
+)
+def test_lookalike_synonym_and_convention_gate_claims_are_refused(tmp_path, claim):
+    repo, run, mcp = _served(tmp_path)
+    before = repo.attestations_for(run)
+    with pytest.raises(ValueError, match=r"^mcp\.claim-refused: "):
+        mcp.tools["attest_run"](run, {**claim, "artifact": "x", "run": run})
+    assert repo.attestations_for(run) == before
+
+
+def test_ordinary_claim_kinds_are_still_accepted(tmp_path):
+    repo, run, mcp = _served(tmp_path)
+    for kind in ("note", "code-review", "lint/ok"):
+        assert mcp.tools["attest_run"](run, {"kind": kind})["attestation_id"]

@@ -11,6 +11,8 @@ refuses the claim kinds that gate a release outright.
 from __future__ import annotations
 
 import os
+import re
+import unicodedata
 from typing import Any
 
 #: Environment variable an operator sets to name the server's identity.
@@ -20,6 +22,12 @@ MAX_IDENTITY_CHARS = 256
 #: Claim kinds that grant or record a release decision: operator-only.
 REFUSED_CLAIM_KINDS = frozenset({"approval", "promotion", "admission"})
 CLAIM_REFUSED = "mcp.claim-refused"
+#: Stems that mark a gate claim, so near-synonyms ("approve", "promoted",
+#: "opentine.merge-approval") are refused along with the exact kinds.
+_GATE_STEMS = ("approv", "promot", "admit", "admission")
+#: Fields whose value names the claim type: ``kind`` and the record conventions.
+_TYPE_FIELDS = ("kind", "convention")
+_PLAIN = re.compile(r"[a-z0-9._/ -]*")
 
 
 def server_identity(configured: str | None = None) -> str:
@@ -31,14 +39,37 @@ def server_identity(configured: str | None = None) -> str:
     return value
 
 
+def _skeleton(value: str) -> str:
+    """NFKC-normalised, casefolded *value* with invisible format characters removed."""
+    folded = unicodedata.normalize("NFKC", value).casefold()
+    folded = "".join(ch for ch in folded if unicodedata.category(ch) != "Cf")
+    return unicodedata.normalize("NFKC", folded).strip()
+
+
 def refuse_gate_claims(claim: Any) -> None:
-    """Refuse approval, promotion and admission claims (code ``mcp.claim-refused``)."""
-    kind = claim.get("kind") if isinstance(claim, dict) else None
-    if isinstance(kind, str) and kind.strip().casefold() in REFUSED_CLAIM_KINDS:
-        raise ValueError(
-            f"{CLAIM_REFUSED}: {kind.strip().casefold()} claims are operator-only "
-            "and cannot be written over MCP"
-        )
+    """Refuse approval, promotion and admission claims (code ``mcp.claim-refused``).
+
+    The ``kind`` and ``convention`` fields are compared on a normalised skeleton;
+    a value that still holds anything but plain ASCII after normalisation is
+    refused too, since a confusable letter could make it read as a gate claim.
+    """
+    if not isinstance(claim, dict):
+        return
+    for field in _TYPE_FIELDS:
+        value = claim.get(field)
+        if not isinstance(value, str):
+            continue
+        skeleton = _skeleton(value)
+        if _PLAIN.fullmatch(skeleton) is None:
+            raise ValueError(
+                f"{CLAIM_REFUSED}: claim {field} must be plain ASCII "
+                "(letters, digits, '.', '_', '/', '-', space) over MCP"
+            )
+        if skeleton in REFUSED_CLAIM_KINDS or any(stem in skeleton for stem in _GATE_STEMS):
+            raise ValueError(
+                f"{CLAIM_REFUSED}: {skeleton} claims are operator-only "
+                "and cannot be written over MCP"
+            )
 
 
 __all__ = [

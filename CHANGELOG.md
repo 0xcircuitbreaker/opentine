@@ -11,6 +11,11 @@
   now optional. Claims of kind `approval`, `promotion` or `admission` are refused
   over MCP with `mcp.claim-refused` (a command-level code, not a `tine verify`
   code).
+- The MCP gate-claim check now compares `kind` and `convention` on an NFKC,
+  casefolded skeleton with invisible characters removed, refuses values that are
+  not plain ASCII after that (confusable letters), and refuses any value naming
+  an approval, promotion or admission stem (`approve`, `promote`, `admit`,
+  `opentine.merge-approval`, `opentine.*-approval/1` conventions).
 
 ### Tests
 
