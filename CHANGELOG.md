@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Promotion and provenance guardrails
+
+### Security
+
+- MCP `attest_run` and `evaluate_run` no longer let the client name the signer
+  (RSI-2). Every attestation is written as the server's configured identity
+  (`identity=` on `register_repository_tools`, else `OPENTINE_MCP_IDENTITY`,
+  else `opentine-mcp`); a caller-supplied `signer` or `evaluator` is ignored and
+  now optional. Claims of kind `approval`, `promotion` or `admission` are refused
+  over MCP with `mcp.claim-refused` (a command-level code, not a `tine verify`
+  code).
+
 ## 0.99.10 — Command layout, part 2 (2026-12-12)
 
 - `tine hub` is the one hub command. `tine hub verdicts`, `tine hub delist-verdict`

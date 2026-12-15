@@ -227,10 +227,10 @@ def test_the_committed_fixtures_are_never_mutated(golden_repo, capsys):
 
 def test_cli_attest_writes_the_byte_identical_object_the_mcp_tool_writes(fresh_repo, capsys):
     root, run = fresh_repo
-    claim = {"kind": "approval", "note": "ship it"}
+    claim = {"kind": "provenance", "note": "ship it"}
     mcp = FakeMCP()
-    register_repository_tools(mcp, str(root))
-    expected = mcp.tools["attest_run"](run, claim, "release-manager")["attestation_id"]
+    register_repository_tools(mcp, str(root), identity="release-manager")
+    expected = mcp.tools["attest_run"](run, claim)["attestation_id"]
 
     _run(
         "attest",
@@ -250,8 +250,8 @@ def test_cli_attest_writes_the_byte_identical_object_the_mcp_tool_writes(fresh_r
 def test_cli_evaluate_writes_the_byte_identical_object_evaluate_run_writes(fresh_repo, capsys):
     root, run = fresh_repo
     mcp = FakeMCP()
-    register_repository_tools(mcp, str(root))
-    expected = mcp.tools["evaluate_run"](run, {"quality": 0.5, "safety": 1.0}, "judge")
+    register_repository_tools(mcp, str(root), identity="judge")
+    expected = mcp.tools["evaluate_run"](run, {"quality": 0.5, "safety": 1.0})
     _run(
         "evaluate",
         "heads/main",

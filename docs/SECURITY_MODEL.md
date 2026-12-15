@@ -263,7 +263,7 @@ What a valid attestation signature proves: the target, claim, signer, evidence a
 
 **One signature, one object.** A signature block is accepted only in the exact form `tine trust attest` writes: the header keys, the lowercase-hex `value`, and — for Ed25519 — the lowercase-hex `public_key`, which must be the key that verified. An extra key, re-cased hex, or another embedded key is `error`/`mismatch`, so one signature cannot mint several attestation ids. A block with a `null` field, or an Ed25519 block without its own lowercase-hex `public_key`, is malformed whichever key checks it. `verify_attestation` (and `tine verify`'s library half) accepts exactly one of `hmac_key`, `public_key`, `trust_embedded`; given several, the block's own `alg` would pick which of the caller's keys is trusted.
 
-MCP's `attest_run` and `evaluate_run` deliberately take **no** key options: an MCP client is acting on run content it just read, and untrusted text must not be able to sign as an operator. Signing is an operator-surface capability only.
+MCP's `attest_run` and `evaluate_run` deliberately take **no** key options: an MCP client is acting on run content it just read, and untrusted text must not be able to sign as an operator. Signing is an operator-surface capability only. Since 0.99.11 they also take no signer: every attestation they write names the server's own identity (`register_repository_tools(identity=...)`, else `OPENTINE_MCP_IDENTITY`, else `opentine-mcp`), and a caller's `signer`/`evaluator` argument is ignored. Claims of kind `approval`, `promotion` or `admission` are refused with `mcp.claim-refused`.
 
 ## in-toto attestations (DSSE, 0.15)
 

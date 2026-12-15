@@ -8,6 +8,7 @@ from dataclasses import asdict
 from typing import Any
 
 from opentine.kernel import parse_oid
+from opentine.mcp.identity import refuse_gate_claims, server_identity
 from opentine.mcp.recall import register_recall
 from opentine.mcp.safety import safe_errors, visible
 from opentine.repo import Repo
@@ -31,12 +32,10 @@ MAX_MCP_MODEL_CHARS = 256
 #: Bounds on what a model may attach to a run: every attestation is stored,
 #: pushed and fetched with the run for good.
 MAX_MCP_CLAIM_BYTES = 64 * 1024
-MAX_MCP_SIGNER_CHARS = 256
+#: The signer is the server's own identity, bounded in ``opentine.mcp.identity``.
 
 
-def _bounded_claim(claim: Any, signer: Any) -> None:
-    if not isinstance(signer, str) or not 0 < len(signer) <= MAX_MCP_SIGNER_CHARS:
-        raise ValueError(f"signer must be 1 to {MAX_MCP_SIGNER_CHARS} characters")
+def _bounded_claim(claim: Any) -> None:
     try:
         size = len(json.dumps(claim, sort_keys=True, separators=(",", ":")).encode())
     except (RecursionError, TypeError, ValueError) as exc:
@@ -104,16 +103,20 @@ def _writable_ref(ref: str) -> str:
     return normalized
 
 
-def register_repository_tools(mcp, repo_path: str = ".", *, allow_promotion: bool = False) -> None:
+def register_repository_tools(
+    mcp, repo_path: str = ".", *, allow_promotion: bool = False, identity: str | None = None
+) -> None:
     """Register the v3 repository tools on an MCP server.
 
     ``allow_promotion`` is off by default. A promotion ref is a release gate, and
     the run content an MCP client reads is untrusted, so text recorded inside a
     run can ask the model to promote a run of the attacker's choosing. The
     compare-and-swap stops an existing promotion being clobbered, but creating a
-    new one is still an operator decision rather than a model's.
+    new one is still an operator decision rather than a model's. Attestations are
+    written as ``identity`` (``opentine.mcp.identity.server_identity``).
     """
     repo = Repo.open(repo_path)
+    server = server_identity(identity)
     mcp = safe_errors(mcp)
 
     @mcp.tool()
@@ -204,25 +207,31 @@ def register_repository_tools(mcp, repo_path: str = ".", *, allow_promotion: boo
     def evaluate_run(
         run_id: str,
         scores: dict[str, float],
-        evaluator: str,
+        evaluator: str | None = None,
     ) -> dict[str, str]:
-        """Attach immutable evaluation scores to a run (each within +/-1e6)."""
+        """Attach evaluation scores (each within +/-1e6), written as the server's identity."""
+        del evaluator  # ignored: a model cannot name who evaluated
         claim = {"kind": "evaluation", "scores": scores}
         _bounded_scores(claim)
-        _bounded_claim(claim, evaluator)
-        attestation = repo.attest(run_id, claim, signer=evaluator)
+        _bounded_claim(claim)
+        attestation = repo.attest(run_id, claim, signer=server)
         return {"attestation_id": attestation}
 
     @mcp.tool()
     def attest_run(
         run_id: str,
         claim: dict[str, Any],
-        signer: str,
+        signer: str | None = None,
     ) -> dict[str, str]:
-        """Attach an approval or provenance claim (a JSON object, at most 64 KiB) to a run."""
+        """Attach a claim (a JSON object, at most 64 KiB), written as the server's identity.
+
+        Approval, promotion and admission claims are refused (``mcp.claim-refused``).
+        """
+        del signer  # ignored: a model cannot name who signed
+        refuse_gate_claims(claim)
         _bounded_scores(claim)  # an evaluation is an evaluation, whichever tool wrote it
-        _bounded_claim(claim, signer)
-        return {"attestation_id": repo.attest(run_id, claim, signer=signer)}
+        _bounded_claim(claim)
+        return {"attestation_id": repo.attest(run_id, claim, signer=server)}
 
     if allow_promotion:
 
