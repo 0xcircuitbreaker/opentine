@@ -36,7 +36,7 @@ def _repo(root: Path) -> Any:
 
     try:
         return Repo.open(root)
-    except Exception:  # noqa: BLE001 - no repository: there are no holds to read
+    except (OSError, ValueError):  # no repository: there are no holds to read
         return None
 
 
@@ -78,7 +78,7 @@ def held(root: Path, run: str) -> list[dict[str, Any]]:
     for oid in oids:
         try:
             out.append(repo.get(oid).payload())
-        except Exception:  # noqa: BLE001 - a held taint that cannot be read still taints
+        except (OSError, ValueError, LookupError):  # an unreadable held taint still taints
             out.append({"unreadable": f"held taint {oid} cannot be read"})
     return out
 

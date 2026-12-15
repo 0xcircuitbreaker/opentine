@@ -127,14 +127,45 @@ def hold(repo: Any, oid: str, item: str) -> None:
     hold_row(repo, oid, OVERSIGHT_DECISION + item)
 
 
-def read(repo: Any, oid: str) -> dict[str, Any] | None:
-    """A decision row ``{"id", "item", "anchor", "previous", "signer", "signed", ...}``."""
-    from opentine.attest_signing import verify_attestation
+class CorruptDecision(ValueError):
+    """A held decision or an annotation object cannot be read (fail closed)."""
 
+
+def load(repo: Any, oid: str) -> dict[str, Any] | None:
+    """:func:`read`, but an unreadable object raises :class:`CorruptDecision`."""
     try:
         payload = repo.get(oid).payload()
-    except Exception:  # noqa: BLE001 - an unreadable object is no decision
+    except (OSError, ValueError, KeyError) as exc:
+        raise CorruptDecision(f"oversight decision {oid} cannot be read") from exc
+    return _row(oid, payload)
+
+
+def read(repo: Any, oid: str) -> dict[str, Any] | None:
+    """A decision row ``{"id", "item", "anchor", "previous", "signer", "signed", ...}``.
+
+    ``None`` for an object that is not a decision *or* cannot be read: a gate
+    must also consult :func:`corrupt_ids`, which names the unreadable ones."""
+    try:
+        return load(repo, oid)
+    except CorruptDecision:
         return None
+
+
+def corrupt_ids(repo: Any) -> list[str]:
+    """Held decisions and annotation objects that cannot be read (C5: fail closed)."""
+    oids = set(_held_ids(repo)) | {o for o in repo.iter_oids() if o.startswith("annotation:")}
+    out = []
+    for oid in sorted(oids):
+        try:
+            load(repo, oid)
+        except CorruptDecision:
+            out.append(oid)
+    return out
+
+
+def _row(oid: str, payload: Any) -> dict[str, Any] | None:
+    from opentine.attest_signing import verify_attestation
+
     value = payload.get("value") if isinstance(payload, dict) else None
     if not isinstance(value, dict) or value.get("convention") != DECISION:
         return None
@@ -210,5 +241,6 @@ def anchor_oid_of(item: Any) -> str | None:
     return ObjectEnvelope.create("blob", anchor_bytes(item), 1).oid
 
 
-__all__ = ["DECISION", "DECISIONS", "ITEM", "anchor", "anchor_oid_of", "by_objects", "by_holds",
-           "chain", "decide", "head", "now", "parse_item", "promotion_item", "read"]  # fmt: skip
+__all__ = ["DECISION", "DECISIONS", "ITEM", "CorruptDecision", "anchor", "anchor_oid_of",
+           "by_holds", "by_objects", "chain", "corrupt_ids", "decide", "head", "load", "now",
+           "parse_item", "promotion_item", "read"]  # fmt: skip

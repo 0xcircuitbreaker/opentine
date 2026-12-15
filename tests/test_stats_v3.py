@@ -44,7 +44,8 @@ def repo(tmp_path: Path, monkeypatch) -> tuple[Repo, list[Run]]:
     store = Repo.init(tmp_path / "repo")
     runs = [_run("a", [0.25, 0.5], "m1"), _run("b", [1.0, 0.125, 0.0625], "m2")]
     for index, run in enumerate(runs):
-        store.put_run(run, ref=f"tags/r{index}")
+        oid = store.put_run(run).run_id  # tags/* is written by `tine tag` only
+        store.update_ref(f"tags/r{index}", oid, expected_old=None)
     # A legacy artifact beside it must not leak into the repository's numbers.
     legacy = tmp_path / ".tine_runs"
     legacy.mkdir()

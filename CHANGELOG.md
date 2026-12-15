@@ -16,6 +16,26 @@
   not plain ASCII after that (confusable letters), and refuses any value naming
   an approval, promotion or admission stem (`approve`, `promote`, `admit`,
   `opentine.merge-approval`, `opentine.*-approval/1` conventions).
+- `promotions/*` and `tags/*` are protected ref namespaces (RSI-1). `tine reset`,
+  `rebase`/`cherry-pick --ref`, `repo-fork`/`repo-resume --ref`, imports
+  (`tine import --repo`, v4 artifacts, `migrate_v2`), merges and picks, and the
+  library's `Repo.put_run`/`Repo.fork`/`Recorder` with a `ref` refuse them with
+  `promote.protected-ref` (a command-level code) before the ref or its reflog
+  moves; only `tine promote` and `tine tag` write them.
+- A merge queue can no longer target `promotions/*` or `tags/*`:
+  `tine merge-queue init` refuses with `promote.protected-ref`, and claiming,
+  landing or syncing a queue whose stored target is protected refuses too, so a
+  landing never moves a gate around `tine promote`'s policy, oversight and holds.
+- `tine undo` refuses an op that moved `promotions/*` or `tags/*` (even with
+  `--force`) with `promote.protected-ref`: undoing a promotion would delete or
+  rewind the gate without `tine promote`'s checks. Move it forward instead.
+- Oversight fails closed on corrupt records (C5). An oversight decision or
+  annotation object that cannot be read is no longer read as absent: promotion
+  is refused with `promote.oversight-corrupt` (a command-level code), and
+  `tine dataset curate` stops with the unreadable decision named. Broad
+  `except Exception` handlers in the promotion, oversight and hold modules now
+  name the errors they mean, and a lint test keeps them out (the oversight
+  queue view's per-source isolation is the one listed exception).
 
 ### Tests
 

@@ -432,7 +432,8 @@ def _backdate_reflog(repo, ref: str, days: float) -> None:
 def test_reflog_expiry_is_conservative_and_keeps_the_current_target(tmp_path):
     repo = _repo(tmp_path)
     run = _record(repo, "heads/main", steps=6).finalize()
-    _record(repo, "tags/x", steps=1).finalize()
+    tagged = _record(repo, "heads/x", steps=1).finalize()
+    repo.update_ref("tags/x", tagged, expected_old=None)  # tags/* is written by `tine tag` only
     rows = len(read_reflog(repo.path, "heads/main"))
     _backdate_reflog(repo, "heads/main", 200)
     _backdate_reflog(repo, "tags/x", 200)

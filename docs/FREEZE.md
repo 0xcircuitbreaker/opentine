@@ -100,6 +100,12 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.99.11: promotion and provenance guardrails
+
+No object kind, wire format, vector family, schema or `tine verify` code is
+added or changed. `mcp.claim-refused`, `promote.protected-ref` and
+`promote.oversight-corrupt` are command-level codes.
+
 ## 0.99: verified-results feed and hub
 
 No object kind, wire format, vector family or `tine verify` code was added (an

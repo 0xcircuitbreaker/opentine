@@ -13,7 +13,7 @@ from opentine._unicode_text import assert_unicode_text
 from opentine.repository._autopack import after_write, settle
 from opentine.repository._write_batch import batched
 from opentine.trace._record_event import SpanMap, json_blob, put_trace_event, span_key
-from opentine.trace._run_state import advance_run
+from opentine.trace._run_state import advance_run, place_ref
 from opentine.trace._span_state import resumed_span_map, validated_span_map
 from opentine.trace.capture import code_manifest, environment_manifest
 from opentine.trace.schema import TraceEvent
@@ -78,7 +78,7 @@ class Recorder:
             "tips": [],
         }
         run_id = repo.put("run", payload)
-        repo.update_ref(ref, run_id, expected_old=repo.read_ref(ref))
+        place_ref(repo, ref, run_id)
         return cls(repo, run_id, ref)
 
     @classmethod

@@ -30,6 +30,7 @@ from opentine.repository._annotations import (
     validate_annotation_chain,
 )
 from opentine.repository._objects import present_links
+from opentine.repository._protected_refs import refuse_protected
 from opentine.repository._run_graph import validate_event_metrics, validate_run_graph
 from opentine.repository._sig_sidecar import add_signatures, signatures_for
 
@@ -148,6 +149,7 @@ def install_v4(repo: Any, data: dict[str, Any], *, ref: str | None = None) -> di
     """Install a parsed v4 artifact into *repo* unchanged; returns a summary."""
     from opentine._artifact_v4_read import read_v4_data
 
+    refuse_protected(ref)
     origin = read_v4_data(data)._v4_origin  # every oid re-derived, every rule checked
     root = origin["root"]
     written = sum(_install(repo, e) for e in _post_order(origin["objects"], root))

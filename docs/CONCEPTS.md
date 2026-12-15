@@ -118,6 +118,15 @@ writer. `tine promote` is the visible case — it defaults to *expect no existin
 ref*, so moving an existing promotion requires `--expected-old`, and there is no
 `--force`.
 
+`promotions/*` and `tags/*` are **protected namespaces** (0.99.11): only
+`tine promote` writes `promotions/*` and only `tine tag` writes `tags/*`. Every
+other writer -- `tine reset`, `rebase`/`cherry-pick --ref`, `repo-fork`,
+`repo-resume`, imports, merges, `tine merge-queue` (a queue cannot target
+them), `tine undo` (an op that moved one is never undone, even with `--force`;
+move the gate forward with `tine promote` instead) and the library's
+`put_run`/`fork`/`Recorder` with a `ref` -- refuses them with `promote.protected-ref`, leaving the ref and
+its reflog untouched. Clone, pull and archive restore copy refs verbatim.
+
 A **reflog** records where a ref has pointed, so a ref move is auditable rather
 than merely current.
 

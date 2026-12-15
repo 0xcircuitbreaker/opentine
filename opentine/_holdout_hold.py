@@ -41,7 +41,7 @@ def _repo(root: Path | None) -> Any:
         return None
     try:
         return Repo.open(Path(root))
-    except Exception:  # noqa: BLE001 - no repository: there are no holds to read
+    except (OSError, ValueError):  # no repository: there are no holds to read
         return None
 
 
@@ -71,7 +71,7 @@ def kept(root: Path | None, prefix: str) -> list[tuple[str, bytes]]:
     for row in sorted(rows, key=lambda r: (r["target"], r["oid"])):
         try:
             out.append((row["target"], bytes(repo.get(row["oid"]).body)))
-        except Exception as exc:  # noqa: BLE001 - a held copy that cannot be read
+        except (OSError, ValueError, LookupError) as exc:  # a held copy that cannot be read
             raise HoldError(f"held copy {row['oid']} ({row['target']}) cannot be read") from exc
     return out
 
