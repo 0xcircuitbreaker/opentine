@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Promotion and provenance guardrails
+## 0.99.11 — Promotion and provenance guardrails (2026-12-15)
 
 ### Security
 

@@ -4,4 +4,4 @@
  * tests/test_browser_bundles.py; the browser build reports it.
  */
 
-export const OPENTINE_VERSION = "0.99.10";
+export const OPENTINE_VERSION = "0.99.11";
