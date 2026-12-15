@@ -124,10 +124,10 @@ class Repo(ObjectDatabase):
 
         return attestations_for(self, run_id)
 
-    def promote(self, run_id: str, name: str, *, expected_old: str | None = None) -> None:
+    def promote(self, run_id: str, name: str, *, expected_old: str | None = None) -> dict:
         from opentine.repository.ops import promote
 
-        promote(self, run_id, name, expected_old=expected_old)
+        return promote(self, run_id, name, expected_old=expected_old)
 
     def update_ref_rebase(self, name: str, rebase, *, actor: str = "local") -> str:
         """Move *name* to ``rebase(current)``; on a CAS mismatch re-read and retry.

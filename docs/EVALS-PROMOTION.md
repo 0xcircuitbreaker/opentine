@@ -206,6 +206,46 @@ canary-check` on a scoring run's code lengths and refuses with
 `promote.canary-run-mismatch` when the signed lengths name a run other than
 the candidate.
 
+### A repository promotion floor (0.99.11)
+
+Opt-in: a repository with no `.tine/promotion.toml` has no floor and behaves
+as before. With one, every promotion meets it, whatever `--policy` file or
+flags the promoter passes:
+
+```toml
+[require]
+admission = ["promote"]          # policies that must have admitted the run
+min_n = 30                       # paired items, at least (--baseline)
+min_approvals = 1                # listed approvals, at least (--baseline)
+signed_evals = true              # an evaluation signed by a listed key
+eval_signers = ["sha256:<fingerprint>"]
+```
+
+- The signed gate (`--baseline`) uses the larger of the policy file's and the
+  floor's `min_n` and `min_approvals`; `--require-admission` adds to
+  `admission`, never replaces it; under `signed_evals` a policy whose
+  `eval_signers` name a key the floor does not list is refused
+  `promote.untrusted-eval`.
+- A `promotions/<name>` move (`tine promote --name`, `Repo.promote`, MCP
+  `promote_run`) needs an admission by each `admission` policy
+  (`promote.not-admitted`) and, under `signed_evals`, an `evaluation`
+  attestation on the run whose Ed25519 signature verifies under a listed key
+  (`promote.untrusted-eval`; an unsigned self-score never counts). A ref move
+  carries no paired evals or approvals, so a floor that sets `min_n` or
+  `min_approvals` refuses it (`promote.n-below-minimum`,
+  `promote.missing-approver`): promote through `--baseline`.
+- `0`, `false`, negative or non-integer counts, `signed_evals = false`,
+  `signed_evals` without `eval_signers`, an unknown key or a file that is not
+  TOML refuse every promotion: the floor never fails open.
+- `--json` carries `evidence`: the floor's `policy_sha256` (`null` without a
+  floor), the `admission` policies checked, and the signed evaluation ids
+  (`--name`) or the effective `min_n`, `min_approvals` and input URIs
+  (`--baseline`).
+
+Keep the file under review like `key-roles.toml`: whoever can rewrite it can
+lower the floor. List it in `.tine/protected.toml` so a run that edits it is
+a protected-surface fact.
+
 ### Approvals are bound to one move
 
 `--approve` reads the label state (`--state`, default `.tine/promotion/`) and

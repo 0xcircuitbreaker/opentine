@@ -88,7 +88,10 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
         return row | ({"label": args.baseline} if args.baseline else {})
     if not (args.policy and args.out):
         raise ValueError("--policy and --out are required")
-    policy = load_policy(Path(args.policy))
+    from opentine import _promotion_require as floor
+
+    require = floor.load(_tine_dir(args.repo))  # RSI-3: the repository's floor
+    policy = floor.floor(load_policy(Path(args.policy)), require)
     common = {"state": state, "out": Path(args.out),
               "at": args.at}  # fmt: skip
     if args.revert:
@@ -108,8 +111,9 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
     from opentine.promotion import PromotionRefused
     from opentine.promotion.admission import refusals
 
-    if not_admitted := refusals(
-        Path(args.repo), args.target, args.require_admission, args.admission_param,
+    specs = floor.admission_specs(args.require_admission, require)
+    if not_admitted := floor.gate_refusals(policy, require) + refusals(
+        Path(args.repo), args.target, specs, args.admission_param,
         evals=args.admission_evals, holdouts=args.admission_holdout,
         budget=args.admission_budget,
     ):  # fmt: skip
@@ -130,7 +134,19 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
                              canary_lengths=Path(args.canary_lengths) if args.canary_lengths
                              else None, **_plan_args(args))  # fmt: skip
     result["advisories"] = result.get("advisories", []) + advice
+    result["evidence"] = {"policy_sha256": (require or {}).get("sha256"), "admission": specs,
+                          "min_n": policy["min_n"], "min_approvals": policy["min_approvals"],
+                          "inputs": [row["uri"] for row in result["inputs"]]}  # fmt: skip
     return result
+
+
+def _tine_dir(repo: str) -> Path | None:
+    from opentine.repo import Repo
+
+    try:
+        return Repo.open(repo).path
+    except (OSError, ValueError, LookupError):
+        return None  # no repository: no floor (the gate's own checks still apply)
 
 
 def _plan_args(args: argparse.Namespace) -> dict[str, Path | None]:

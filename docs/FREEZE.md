@@ -104,7 +104,10 @@ and no `tine verify` code (docs/QUERY.md).
 
 No object kind, wire format, vector family, schema or `tine verify` code is
 added or changed. `mcp.claim-refused`, `promote.protected-ref` and
-`promote.oversight-corrupt` are command-level codes.
+`promote.oversight-corrupt` are command-level codes. The repository promotion
+floor (`.tine/promotion.toml`) is a local config file, not an object kind,
+and adds no code; `tine promote --json` gains the optional `evidence` member
+under the existing open `tine-cli-promote-1` schema.
 
 ## 0.99: verified-results feed and hub
 

@@ -37,12 +37,33 @@
   name the errors they mean, and a lint test keeps them out (the oversight
   queue view's per-source isolation is the one listed exception).
 
+- A repository can set a promotion floor (RSI-3, T11): `.tine/promotion.toml`
+  with a `[require]` table of `admission` (policies that must have admitted
+  the run), `min_n`, `min_approvals` and `signed_evals = true` with
+  `eval_signers`. Every promotion meets it: the signed gate uses the larger of
+  the policy file's and the floor's counts, `--require-admission` only adds
+  policies, and a policy may not trust eval signers the floor does not list.
+  `tine promote --name`, `Repo.promote` and MCP `promote_run` refuse a run
+  below the floor (no signed evaluation from a listed key, no admission, or a
+  floor that needs paired evals or approvals the ref move cannot show). A
+  floor value of `0`, `false`, a negative number or an unknown key refuses
+  every promotion instead of loosening it. New repositories get no floor;
+  nothing changes until the file is written. No new codes: refusals reuse
+  `promote.not-admitted`, `promote.untrusted-eval`, `promote.n-below-minimum`
+  and `promote.missing-approver`.
+- `tine promote --json` lists the evidence a promotion used: an `evidence`
+  object with the floor's digest (`policy_sha256`, `null` without one), the
+  admission policies and the signed evaluations (`--name`), or the effective
+  `min_n`, `min_approvals` and evidence input URIs (`--baseline`).
+
 ### Tests
 
 - A hub record signed by one key that names another, trusted key as its
   signer is refused with the exact reason (T1).
 - Direct `apply_pins` tests, and `sign_block` refuses non-string `key_id`,
   `signer` and `signed_at` with `SignatureError` (T7, T12).
+- A promotion policy's `min_n` and `min_approvals` of `0`, `false`, `-1`,
+  `1.5` or `"3"` are each refused (T11), and so are the floor's.
 
 ## 0.99.10 — Command layout, part 2 (2026-12-12)
 
