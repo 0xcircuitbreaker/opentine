@@ -9,8 +9,13 @@ policy file or flags the promoter passes::
     min_approvals = 1                # listed approvals, at least (signed gate)
     signed_evals = true              # a signed evaluation from a listed key
     eval_signers = ["sha256:<fingerprint>"]
+    min_scores = { acc = 0.9 }       # a signed eval counts only at these scores
 
-A repository with no file has no floor (backward compatible). A file that
+Under ``signed_evals`` any evaluation by a listed key counts, whatever its
+scores, unless ``min_scores`` names the metrics it must report at or above.
+
+A repository with no file has no floor (backward compatible). A dangling
+symlink in its place is not "no file". A file that
 cannot be read, or that names an unknown key, ``0``, a negative number,
 ``false`` or a non-integer, refuses every promotion: a floor never fails open.
 
@@ -34,7 +39,7 @@ from typing import Any
 
 FILE_NAME = "promotion.toml"
 _COUNTS = ("min_n", "min_approvals")
-_KEYS = frozenset({"admission", "signed_evals", "eval_signers", *_COUNTS})
+_KEYS = frozenset({"admission", "signed_evals", "eval_signers", "min_scores", *_COUNTS})
 
 
 def _refusal(code: str, detail: str) -> dict[str, str]:
@@ -73,19 +78,45 @@ def parse(data: bytes) -> dict[str, Any]:
     except (KeyRoleError, TypeError) as exc:
         raise ValueError(f"promotion.require.eval_signers: {exc}") from exc
     out["signed_evals"] = "signed_evals" in table
+    out["min_scores"] = _min_scores(table.get("min_scores", {}))
+    if out["min_scores"] and not out["signed_evals"]:
+        raise ValueError("promotion.require.min_scores needs signed_evals: whose scores count")
     if out["signed_evals"] and not out["eval_signers"]:
         raise ValueError("promotion.require.signed_evals needs eval_signers: whose evals count")
     out["sha256"] = hashlib.sha256(data).hexdigest()
     return out
 
 
+def _min_scores(value: Any) -> dict[str, float]:
+    ok = isinstance(value, dict) and all(
+        isinstance(v, (int, float)) and not isinstance(v, bool) and v == v for v in value.values()
+    )
+    if not ok:
+        raise ValueError("promotion.require.min_scores maps metric names to numbers")
+    return {str(k): float(v) for k, v in value.items()}
+
+
+def _meets(claim: dict[str, Any], minimum: dict[str, float]) -> bool:
+    scores = claim.get("scores")
+    if not isinstance(scores, dict):
+        return not minimum
+    for name, low in minimum.items():
+        value = scores.get(name)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not value >= low:
+            return False
+    return True
+
+
 def load(tine_dir: Path | None) -> dict[str, Any] | None:
     """The floor of the repository whose ``.tine`` folder is *tine_dir*, or ``None``."""
     if tine_dir is None:
         return None
+    path = Path(tine_dir) / FILE_NAME
     try:
-        data = (Path(tine_dir) / FILE_NAME).read_bytes()
+        data = path.read_bytes()
     except FileNotFoundError:
+        if path.is_symlink():  # a dangling link is not "no floor": fail closed
+            raise ValueError(f".tine/{FILE_NAME} is a dangling symlink") from None
         return None
     return parse(data)
 
@@ -116,8 +147,10 @@ def gate_refusals(policy: dict[str, Any], require: dict[str, Any] | None) -> lis
     return [_refusal("promote.untrusted-eval", why)]
 
 
-def signed_evals(repo: Any, run_id: str, signers: list[str]) -> list[str]:
-    """Evaluation attestations on *run_id* whose Ed25519 signature verifies by a listed key."""
+def signed_evals(
+    repo: Any, run_id: str, signers: list[str], minimum: dict[str, float] | None = None
+) -> list[str]:
+    """Evaluations of *run_id* signed by a listed key, at or above *minimum* scores."""
     from opentine._key_roles import KeyRoleError, normalize_key
 
     found = []
@@ -126,6 +159,8 @@ def signed_evals(repo: Any, run_id: str, signers: list[str]) -> list[str]:
         claim = payload.get("claim") if isinstance(payload, dict) else None
         block = payload.get("signature") if isinstance(payload, dict) else None
         if not (isinstance(claim, dict) and claim.get("kind") == "evaluation"):
+            continue
+        if not _meets(claim, minimum or {}):
             continue
         try:
             key = normalize_key(block.get("public_key") if isinstance(block, dict) else None)
@@ -152,9 +187,11 @@ def ref_check(repo: Any, run_id: str) -> dict[str, Any]:
     from opentine.promotion.admission import refusals
 
     out += refusals(repo.path.parent, run_id, require["admission"])
-    signed = signed_evals(repo, run_id, require["eval_signers"]) if require["signed_evals"] else []
+    signers, low = require["eval_signers"], require["min_scores"]
+    signed = signed_evals(repo, run_id, signers, low) if require["signed_evals"] else []
     if require["signed_evals"] and not signed:
         why = f"no evaluation of {run_id} is signed by a listed eval signer"
+        why += f" at min_scores {low}" if low else ""
         out.append(_refusal("promote.untrusted-eval", why))
     if out:
         raise ValueError("; ".join(f"{row['code']}: {row['detail']}" for row in out))

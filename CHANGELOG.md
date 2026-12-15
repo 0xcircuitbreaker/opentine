@@ -4,6 +4,14 @@
 
 ### Security
 
+- The promotion floor (`.tine/promotion.toml`) now holds for `Repo.update_ref`
+  and `Repo.update_refs` on `promotions/*` (either spelling), not only for
+  `Repo.promote`. The signed gate refuses when a floor file sits in a
+  `.tine` it does not load (`--repo` that will not open as a repository, or a
+  `--state` inside another `.tine`), instead of running without the floor. A dangling symlink at
+  `.tine/promotion.toml` refuses every promotion. The file is now an integrity
+  control file. A new optional `min_scores` table makes a signed evaluation
+  count only at or above the named scores. No new codes.
 - MCP `attest_run` and `evaluate_run` no longer let the client name the signer
   (RSI-2). Every attestation is written as the server's configured identity
   (`identity=` on `register_repository_tools`, else `OPENTINE_MCP_IDENTITY`,

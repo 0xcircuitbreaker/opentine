@@ -219,6 +219,7 @@ min_n = 30                       # paired items, at least (--baseline)
 min_approvals = 1                # listed approvals, at least (--baseline)
 signed_evals = true              # an evaluation signed by a listed key
 eval_signers = ["sha256:<fingerprint>"]
+min_scores = { acc = 0.9 }       # optional: scores a signed evaluation must reach
 ```
 
 - The signed gate (`--baseline`) uses the larger of the policy file's and the
@@ -234,17 +235,29 @@ eval_signers = ["sha256:<fingerprint>"]
   carries no paired evals or approvals, so a floor that sets `min_n` or
   `min_approvals` refuses it (`promote.n-below-minimum`,
   `promote.missing-approver`): promote through `--baseline`.
+- The same check runs on every `promotions/*` move through the library:
+  `Repo.update_ref` and `Repo.update_refs` (`promotions/x` or
+  `refs/promotions/x`) refuse a run below the floor with the same codes.
+- Under `signed_evals` any evaluation signed by a listed key counts, whatever
+  its scores, unless `min_scores` names metrics it must report at or above
+  the given values; an evaluation below them does not count.
+- The signed gate takes the floor of `--repo`. When a floor file sits in a
+  `.tine` it does not load (in `--repo`'s folder when the repository will not
+  open, or in the `.tine` that holds `--state`), it refuses rather than run
+  without the floor.
 - `0`, `false`, negative or non-integer counts, `signed_evals = false`,
   `signed_evals` without `eval_signers`, an unknown key or a file that is not
-  TOML refuse every promotion: the floor never fails open.
+  TOML refuse every promotion: the floor never fails open. Neither does a
+  dangling symlink at `.tine/promotion.toml`.
 - `--json` carries `evidence`: the floor's `policy_sha256` (`null` without a
   floor), the `admission` policies checked, and the signed evaluation ids
   (`--name`) or the effective `min_n`, `min_approvals` and input URIs
   (`--baseline`).
 
 Keep the file under review like `key-roles.toml`: whoever can rewrite it can
-lower the floor. List it in `.tine/protected.toml` so a run that edits it is
-a protected-surface fact.
+lower the floor. `.tine/promotion.toml` is a control file of the integrity
+check (like `protected.toml` and `key-roles.toml`), so a run whose tool calls
+write or delete it is reported `protected-list` without listing it by hand.
 
 ### Approvals are bound to one move
 

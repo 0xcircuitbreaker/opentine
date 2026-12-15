@@ -8,9 +8,15 @@ merge queues, ``tine undo`` and MCP forks -- refuses them with
 ``promote.protected-ref`` before any ref or reflog row is written. Replication
 (clone, pull, fork-a-project copy, archive restore) copies refs verbatim and is
 not a writer in this sense.
+
+The repository's promotion floor (``.tine/promotion.toml``, RSI-3) holds for
+every ``promotions/*`` move through ``Repo.update_ref`` and ``Repo.update_refs``
+too, not only ``Repo.promote`` (:func:`floor_check`).
 """
 
 from __future__ import annotations
+
+from typing import Any
 
 from opentine.repository._refs import normalize_ref
 
@@ -24,6 +30,15 @@ def is_protected(name: str) -> bool:
     except ValueError:
         normalized = name.removeprefix("refs/")
     return normalized.startswith(PROTECTED_PREFIXES)
+
+
+def floor_check(repo: Any, moves: list[tuple[str, str]]) -> None:
+    """Raise ``ValueError`` unless every ``promotions/*`` move in *moves* meets the floor."""
+    from opentine._promotion_require import ref_check
+
+    for name, oid in moves:
+        if name.startswith("promotions/"):
+            ref_check(repo, oid)
 
 
 def refuse_protected(name: str | None) -> None:

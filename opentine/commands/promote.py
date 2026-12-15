@@ -90,7 +90,7 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError("--policy and --out are required")
     from opentine import _promotion_require as floor
 
-    require = floor.load(_tine_dir(args.repo))  # RSI-3: the repository's floor
+    require = floor.load(_tine_dir(args.repo, state))  # RSI-3: the repository's floor
     policy = floor.floor(load_policy(Path(args.policy)), require)
     common = {"state": state, "out": Path(args.out),
               "at": args.at}  # fmt: skip
@@ -140,13 +140,21 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
     return result
 
 
-def _tine_dir(repo: str) -> Path | None:
+def _tine_dir(repo: str, state: Path) -> Path | None:
+    """--repo's ``.tine``; refused when a floor it would miss sits beside it or --state."""
+    from opentine._promotion_require import FILE_NAME
     from opentine.repo import Repo
 
     try:
-        return Repo.open(repo).path
+        path: Path | None = Repo.open(repo).path.resolve()
     except (OSError, ValueError, LookupError):
-        return None  # no repository: no floor (the gate's own checks still apply)
+        path = None  # no repository at --repo: no floor of its own
+    held = next((p for p in Path(state).resolve().parents if p.name == ".tine"), None)
+    for tine in {(Path(repo) / ".tine").resolve(), held} - {path, None}:
+        floor_file = tine / FILE_NAME
+        if floor_file.exists() or floor_file.is_symlink():
+            raise ValueError(f"{floor_file} applies to this promotion, but --repo cannot load it")
+    return path
 
 
 def _plan_args(args: argparse.Namespace) -> dict[str, Path | None]:
