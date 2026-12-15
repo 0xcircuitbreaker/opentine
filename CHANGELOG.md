@@ -12,6 +12,13 @@
   over MCP with `mcp.claim-refused` (a command-level code, not a `tine verify`
   code).
 
+### Tests
+
+- A hub record signed by one key that names another, trusted key as its
+  signer is refused with the exact reason (T1).
+- Direct `apply_pins` tests, and `sign_block` refuses non-string `key_id`,
+  `signer` and `signed_at` with `SignatureError` (T7, T12).
+
 ## 0.99.10 — Command layout, part 2 (2026-12-12)
 
 - `tine hub` is the one hub command. `tine hub verdicts`, `tine hub delist-verdict`
