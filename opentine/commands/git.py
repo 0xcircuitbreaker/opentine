@@ -24,6 +24,7 @@ from opentine.commands.git_refs import (
 )
 from opentine.commands.git_rewrite import cmd_cherry_pick, cmd_rebase
 from opentine.commands.git_sync import cmd_pull
+from opentine.commands.json_agent import add_json
 from opentine.commands.log_follow import add_follow_args
 from opentine.commands.remote_login import add_login_parser
 
@@ -73,6 +74,8 @@ def add_git_parsers(sub: argparse._SubParsersAction) -> None:
     rename.add_argument("name")
     rename.add_argument("new_name")
     actions.add_parser("ls", help="List remotes")
+    for name in ("add", "rm", "remove", "rename", "ls"):  # 0.99.12: tine-cli-remote-1
+        add_json(actions.choices[name], "the remotes")
     add_login_parser(actions)
     _common(remote)
 
@@ -108,7 +111,7 @@ def add_git_parsers(sub: argparse._SubParsersAction) -> None:
     reset.add_argument("ref")
     reset.add_argument("target", help="A run oid or a ref")
     reset.add_argument("--expect", metavar="OID", help="Refuse unless the ref holds this oid")
-    _common(reset, json=False)
+    _common(reset)
 
     config = sub.add_parser(
         "config",

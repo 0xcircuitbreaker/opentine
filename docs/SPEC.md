@@ -4713,7 +4713,9 @@ outside the envelope. Where a schema is published for a `command`, the
 object also validates against it. Since 0.99.12 an `error` object also
 validates against `tine-cli-error-1`: `code` is one of `error`, `usage`,
 `not_found`, `verification_failed`, `budget_exhausted`, `trust_required`,
-`no_repository` or `refused`, and an optional `reason` slug narrows it. `tine help --json` writes `tine-help/1`,
+`no_repository` or `refused`, and an optional `reason` slug narrows it. Since
+0.99.12 `init`, `clone`, `record`, `fork`, `resume`, `reset` and `remote` write
+their own objects (`tine-cli-<command>-1`) rather than the wrapper. `tine help --json` writes `tine-help/1`,
 the command and flag tree.
 
 <a id="s-12.4"></a>

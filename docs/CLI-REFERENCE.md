@@ -863,7 +863,7 @@ Re-check every leaf and defeater offline
 | `path` |  |
 | `--ref REF` |  |
 | `--depth DEPTH` |  |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--json` | Emit the clone's path (tine-cli-clone-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine code-graph`
@@ -2495,13 +2495,13 @@ Post a commit's opentine.forge-check to its forge
 | `--harness-max-output CHARS` |  |
 | `--harness-max-events N` |  |
 | `--harness-max-line-bytes BYTES` |  |
+| `--json` | Emit a machine-readable JSON object instead |
 | `--legacy` | Act on legacy .tine files |
 | `--repo REPO` | A v3 repository (default: discover from .) |
 | `--ref REF` | v3: the ref to write the fork to |
 | `--set PATH=VALUE` | Edit the fork step before forking (inputs.KEY..., model, tool_info.KEY); VALUE is JSON, else a string; PATH[+]=VALUE appends to a list |
 | `--unset PATH` | Delete a field or list item of the fork step before forking |
 | `--edit-file FILE` | A JSON object of PATH: VALUE edits for the fork step |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine fsck`
@@ -3115,7 +3115,7 @@ Check a stream's chain, counts and policy
 | `--auto` | Also wire detected agent CLIs, a signing key and capture |
 | `--push-beside-git` | With --auto: push runs with git commits (pre-push gate) |
 | `--dry-run` | With --auto: show, write nothing |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--json` | Emit the repository path (tine-cli-init-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine inspect`
@@ -5574,8 +5574,8 @@ Deposit a run bundle (and crates) on Zenodo
 | `--repo PATH` | Repository holding the budget ledger |
 | `--stop-run ID` | Run id continue proofs name (stop policy) |
 | `--stop-key KEY` | Runner key for the stop-compliance record |
+| `--json` | Emit the saved run (tine-cli-record-1); the program's stdout goes to stderr as one JSON object |
 | `cmd ...` | The command to run, after -- |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine redact`
@@ -5654,7 +5654,7 @@ Add a remote
 | `--tenant TENANT` |  |
 | `--token-file PATH` | Read the bearer token from PATH |
 | `--project PROJECT_ID` | Pin the remote's project (tine project show/push check it) |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine remote login`
@@ -5680,7 +5680,7 @@ List remotes
 
 | Argument | Description |
 | --- | --- |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine remote remove`
@@ -5690,7 +5690,7 @@ Remove a remote
 | Argument | Description |
 | --- | --- |
 | `name` |  |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine remote rename`
@@ -5701,7 +5701,7 @@ Rename a remote
 | --- | --- |
 | `name` |  |
 | `new_name` |  |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine remote rm`
@@ -5711,7 +5711,7 @@ Remove a remote
 | Argument | Description |
 | --- | --- |
 | `name` |  |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine repack`
@@ -6255,7 +6255,7 @@ Add, list, remove or prune per-branch worktrees
 | `target` | A run oid or a ref |
 | `--expect OID` | Refuse unless the ref holds this oid |
 | `--repo REPO` |  |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine resume`
@@ -6263,7 +6263,7 @@ Add, list, remove or prune per-branch worktrees
 | Argument | Description |
 | --- | --- |
 | `run_id` |  |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine retention`

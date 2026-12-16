@@ -213,9 +213,9 @@ def _build_parser() -> argparse.ArgumentParser:
     add_verify_args(verify)
 
     # --json is purely additive (not on `export`, whose output is the document itself).
-    # `replay` earns it only through --verify; a plain replay's output is its artifact.
-    # `import` returns the run id a caller must address; `tag` only lists (cmd_tag).
-    readable = (show, verify, listing, search, stats, cost, price, replay, diff, importer, tag)
+    # `replay` only via --verify (its output is its artifact); `tag` only lists (cmd_tag).
+    readable = (show, verify, listing, search, stats, cost, price, replay, diff, importer, tag,
+                fork, resume)  # fmt: skip
     for command in readable:
         command.add_argument(
             "--json", action="store_true", help="Emit a machine-readable JSON object instead"

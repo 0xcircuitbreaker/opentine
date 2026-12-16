@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-remote-1.schema.json",
+  "title": "tine remote --json",
+  "description": "The configured remotes after `ls`, `add`, `rm`, `remove` or `rename`; `action` and `name` are absent for a listing.",
+  "type": "object",
+  "required": [
+    "command",
+    "repo",
+    "remotes"
+  ],
+  "properties": {
+    "command": {
+      "const": "remote"
+    },
+    "repo": {
+      "type": "string"
+    },
+    "action": {
+      "enum": [
+        "add",
+        "rm",
+        "remove",
+        "rename"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "remotes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "tenant": {
+            "type": "string"
+          },
+          "token_file": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

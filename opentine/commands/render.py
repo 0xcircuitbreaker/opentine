@@ -88,7 +88,7 @@ def _print_run_tree(run: Run) -> None:
         )
 
 
-def _save_run_receipt(run: Run, save: str | None, force: bool = False) -> Path:
+def _save_run_receipt(run: Run, save: str | None, force: bool = False, quiet: bool = False) -> Path:
     """Write *run*, print the ``Saved:`` receipt, and render its tree.
 
     Every mode of ``tine run`` — a script, ``--harness``, ``--model`` — ends
@@ -108,6 +108,8 @@ def _save_run_receipt(run: Run, save: str | None, force: bool = False) -> Path:
         _require_output_slot(output, force)
     run.save(output)
     _report_cost(run)
+    if quiet:  # 0.99.12: the caller's --json object is the receipt
+        return output
     console.print(f"\n[{BRAND}]Saved:[/] {_terminal(output)}", soft_wrap=True)  # never split a path
     _print_run_tree(run)
     return output

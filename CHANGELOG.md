@@ -40,11 +40,30 @@
   `opentine._usage_error.UsageError` (a `ValueError`) for the same case.
 - `show` on an artifact that will not parse adds reason `corrupt` (or
   `unreadable` for an I/O error) to the exit-1 `error`.
+- Real `--json` objects for the agent-facing leaves (RSI-7, CLI-5). `init`
+  (also `init --auto`), `clone`, `record`, `fork`, `resume`, `reset` and
+  `remote add|rm|remove|rename|ls` wrote their human text inside the fallback
+  `{"command", "exit_code", "output"}` wrapper; each now writes its own object,
+  published as `tine-cli-init-1`, `-clone-1`, `-record-1`, `-fork-1`,
+  `-resume-1`, `-reset-1` and `-remote-1`. Exit statuses are unchanged.
+- `tine record --json` sends the recorded program's stdout to stderr (fd 2),
+  so stdout carries only the JSON object; it used to interleave with it.
+- Since these leaves now have their own `--json`, `output.format = json` (or
+  `OPENTINE_OUTPUT=json`) makes them print JSON, as it does for every other
+  command with its own object; `--text` restores the human output.
+- A parser-walk test requires every leaf command to have its own `--json` or
+  appear in `tests/json_exemptions.py` (47 leaves, servers included); the list
+  and the fallback count may only fall.
 
 ### Compatibility
 
 - New published schema `tine-cli-error-1` (appended to SPEC Part 12); the
-  frozen `tine-cli-envelope-1` is unchanged. No object kind, wire format or
+  frozen `tine-cli-envelope-1` is unchanged.
+- New published schemas `tine-cli-init-1`, `tine-cli-clone-1`,
+  `tine-cli-record-1`, `tine-cli-fork-1`, `tine-cli-resume-1`,
+  `tine-cli-reset-1` and `tine-cli-remote-1`. No existing schema changed. A
+  script that read `output` from `tine init --json` (or the other six) must
+  read the new fields instead. No object kind, wire format or
   `tine verify` code changed.
 - Scripts that compared a missing-run exit status to 1, or read error text
   from stdout, need updating: read `error.code` under `--json`, or stderr.

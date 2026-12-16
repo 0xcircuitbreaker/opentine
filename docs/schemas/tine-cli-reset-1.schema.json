@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-reset-1.schema.json",
+  "title": "tine reset --json",
+  "description": "The ref `tine reset` moved: `old` is the oid it held (null for a new ref), `new` the oid it holds now.",
+  "type": "object",
+  "required": [
+    "command",
+    "repo",
+    "ref",
+    "old",
+    "new"
+  ],
+  "properties": {
+    "command": {
+      "const": "reset"
+    },
+    "repo": {
+      "type": "string"
+    },
+    "ref": {
+      "type": "string"
+    },
+    "old": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "new": {
+      "type": "string"
+    }
+  }
+}

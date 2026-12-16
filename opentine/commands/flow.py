@@ -19,6 +19,7 @@ from opentine.commands.common import (
 )
 from opentine.commands.errors import fail, not_found, run_not_found
 from opentine.commands.flags import HARNESS_CONFIG_FLAGS, _require_output_slot, refuse_unhonoured
+from opentine.commands.json_agent import emit_fork, emit_resume, wants_json
 from opentine.commands.json_flow import drift_payload, emit_diff, identical
 from opentine.commands.render import _print_diff_table, _print_run_tree
 from opentine.core import Run, short_id
@@ -89,6 +90,8 @@ def cmd_fork(args: argparse.Namespace) -> None:
                 forked.save(output)
                 fail(f"Harness failed after fork: {exc}", cause=exc)
     forked.save(output)
+    if wants_json(args):
+        return emit_fork(run, forked, step.id, output, tip if edits else None)
     console.print(
         f"[{BRAND}]# Forked[/] {_terminal(short_id(run.id))} -> "
         f"{_terminal(short_id(forked.id))} from {_terminal(short_id(step.id))}"
@@ -132,14 +135,17 @@ def cmd_resume(args: argparse.Namespace) -> None:
         kind = run.manifest.get("kind", "unknown")
         fail(f"Run is not resumable: manifest kind={repr(kind)}.")
     resumed = Run.resume(path)
+    # Resume rewrites the artifact in place, and a plain save drops any signature
+    # (re-signing is an explicit act). Say so, as ``tine tag`` does.
+    signed = Path(path).is_file() and bool(artifact_signature(read_artifact_json(path)))
+    if wants_json(args):
+        resumed.save(path)
+        return emit_resume(resumed, path, signature_removed=signed)
     console.print(
         f"[{BRAND}]# Loaded resumable run[/] {_terminal(short_id(resumed.id))} "
         f"({len(resumed.steps)} steps)"
     )
     _print_run_tree(resumed)
-    # Resume rewrites the artifact in place, and a plain save drops any signature
-    # (re-signing is an explicit act). Say so, as ``tine tag`` does.
-    signed = Path(path).is_file() and bool(artifact_signature(read_artifact_json(path)))
     resumed.save(path)
     if signed:
         console.print(

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-record-1.schema.json",
+  "title": "tine record --json",
+  "description": "The run `tine record` saved. The exit status is the recorded program's own; its stdout went to stderr.",
+  "type": "object",
+  "required": [
+    "command",
+    "run_id",
+    "path",
+    "exit_code",
+    "status",
+    "steps",
+    "witnessed",
+    "budget_denied"
+  ],
+  "properties": {
+    "command": {
+      "const": "record"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "exit_code": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "witnessed": {
+      "type": "boolean"
+    },
+    "budget_denied": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

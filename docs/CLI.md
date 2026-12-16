@@ -261,6 +261,17 @@ The v3 plumbing verbs (`fsck`, `object`, `migrate-v3`, `fetch`, `push`) always
 print bare JSON; `--json` on them is a no-op. `output.format = json` turns on
 only a command's own JSON, never the wrapper.
 
+Since 0.99.12 the agent-facing leaves `init`, `clone`, `record`, `fork`,
+`resume`, `reset` and `remote add|rm|remove|rename|ls` write their own object
+instead of the wrapper (`tine-cli-<command>-1`, for example
+`{"command": "init", "path": ..., "bare": false, "auto": false}`). Under
+`tine record --json` the recorded program's stdout goes to stderr, so stdout is
+exactly one JSON object; the exit status is still the program's. Because these
+are now a command's own JSON, `output.format = json` turns them on too. The
+leaves still on the wrapper are listed in `tests/json_exemptions.py`; a test
+walks the parser and fails if a new leaf joins them, and the list may only
+shrink.
+
 Errors go to stderr, never to stdout. Under `--json`, stdout carries only JSON:
 a failing command that wrote no JSON of its own emits one error object (a usage
 error included) and writes no error line or usage text to stderr (0.99.12);

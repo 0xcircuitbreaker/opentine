@@ -12,6 +12,8 @@ from __future__ import annotations
 from typing import Any
 
 from opentine.schemas.defs import ASSURANCE, RUN, STEP, doc, open_, opt, strs
+from opentine.schemas.defs_cli_agent import COMMAND_SCHEMAS as _AGENT_COMMANDS
+from opentine.schemas.defs_cli_agent import SCHEMAS as _AGENT
 
 STR: dict[str, Any] = {"type": "string"}
 INT: dict[str, Any] = {"type": "integer", "minimum": 0}
@@ -165,6 +167,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
             "version": STR, "prog": STR,
             "global_flags": {"type": "array", "items": _FLAG},
             "commands": {"type": "array", "items": {"$ref": "#/$defs/command"}}})}),
+    **_AGENT,  # 0.99.12: init, clone, record, fork, resume, reset, remote
 }  # fmt: skip
 
 #: ``command`` value -> schema stem for the outputs with a published schema.
@@ -177,6 +180,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     "repo-search": "tine-search-results-1",
     "repo-show": "tine-repo-show-1",
     "blame": "tine-blame-1",
+    **_AGENT_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]
