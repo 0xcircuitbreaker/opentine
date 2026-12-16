@@ -161,8 +161,10 @@ def dispatch(args: argparse.Namespace, run: Callable[[], None]) -> None:
 
     try:
         with _auto_gc.collecting():
-            guarded_dispatch(lambda: run_with_json(args, run))
-            _report_auto_gc(args, _auto_gc.run_pending())  # CRIT-1: gc.auto after a ref moved
+            try:
+                guarded_dispatch(lambda: run_with_json(args, run))
+            finally:  # CRIT-1: gc.auto after a ref moved, whether or not the command failed
+                _report_auto_gc(args, _auto_gc.run_pending())
     finally:
         _cli_errors.set_json_mode(False)
 

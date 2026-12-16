@@ -771,9 +771,10 @@ take the same flags.
   `OPENTINE_AUTO_PACK_BYTES=N`), each file counted as at least one 4 KiB block.
 - `gc.auto` (0.99.13): once a `tine` command that moved a ref finishes, its
   repository's loose objects are counted, whatever their age; at 6700 or more
-  (`tine config gc.auto N`; `0` turns it off) a plain gc packs them inline. A gc
-  already running is never waited for (`skipped: "locked"`), and a failed
-  housekeeping gc never fails the command. Under `--json` the outcome is one
+  (`tine config gc.auto N`; `0` or less turns it off; a non-integer is
+  refused) a plain gc packs them inline, also when the command then failed.
+  A gc already running is never waited for (`skipped: "locked"`), and a
+  failed housekeeping gc never fails the command. Under `--json` the outcome is one
   `tine-cli-auto-gc-1` object on stderr; stdout keeps the command's document.
 - `tine repo archive create FILE` writes the whole repository (objects, refs,
   shallow boundaries) as one compressed file; `tine repo archive restore FILE DEST`

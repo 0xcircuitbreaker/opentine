@@ -106,3 +106,40 @@ def test_a_plain_version_1_repository_is_never_upgraded(tmp_path, monkeypatch, c
     _, err = _tine(capsys, "branch", "b1", "--json")
     assert json.loads(err.strip().splitlines()[-1])["auto_gc"]["skipped"] == "storage-version"
     assert pack_sizes(plain.path) == {}
+
+
+@pytest.mark.parametrize("value", ["abc", "1.5", ""])
+def test_a_non_integer_gc_auto_is_refused(repo, capsys, value):
+    with pytest.raises(SystemExit) as exited:
+        cli.main(["config", "gc.auto", value, "--json"])
+    assert exited.value.code == 1
+    error = json.loads(capsys.readouterr().out.strip().splitlines()[-1])["error"]
+    assert error["reason"] == "gc-auto"
+    assert "gc.auto" not in json.loads(_tine(capsys, "config", "--json")[0])["config"]
+
+
+def test_a_negative_gc_auto_turns_it_off(repo, capsys):
+    _tine(capsys, "config", "gc.auto", "-1")
+    assert _auto_gc.threshold(repo.path) == 0
+    packs = set(pack_sizes(repo.path))
+    _, err = _tine(capsys, "branch", "b1", "--json")
+    assert set(pack_sizes(repo.path)) == packs and _loose(repo) >= 60
+    assert _auto_gc.SCHEMA not in err
+
+
+def test_a_command_that_moved_a_ref_and_then_failed_still_gcs(repo, monkeypatch, capsys):
+    from opentine.commands import errors, git_refs
+
+    def fails_after_the_ref_moved(*args, **kwargs):
+        errors.fail("the second ref update failed")
+
+    monkeypatch.setattr(git_refs, "say", fails_after_the_ref_moved)
+    packs = set(pack_sizes(repo.path))
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as exited:
+        cli.main(["reset", "heads/b1", "heads/main", "--json"])
+    assert exited.value.code == 1
+    assert set(pack_sizes(repo.path)) - packs, "gc.auto wrote no pack"
+    assert _loose(repo) == 0
+    line = json.loads(capsys.readouterr().err.strip().splitlines()[-1])
+    assert line["schema"] == _auto_gc.SCHEMA and line["auto_gc"]["ran"] is True

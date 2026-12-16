@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- `tine config gc.auto` refuses a value that is not an integer (exit 1,
+  reason `gc-auto`) instead of storing it and quietly using the default, and
+  a negative `gc.auto` now turns auto gc off as it does in git.
+- `gc.auto` also runs after a command that moved a ref and then failed, so a
+  loop of partially failing commands no longer piles up loose objects.
 - Parallel imports onto one ref no longer race (SEC-1). An import now builds
   its run off-ref and publishes the finished run with one compare-and-swap,
   re-reading and backing off on a race. Every concurrent importer succeeds,

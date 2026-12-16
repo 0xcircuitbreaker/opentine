@@ -10,7 +10,7 @@ age. Packing never deletes an object that is not in a pack it has published
 and read back, so a concurrent writer's fresh objects stay readable.
 
 * the threshold is ``tine config gc.auto N`` (``porcelain.json``), default
-  :data:`DEFAULT_LOOSE`; ``gc.auto=0`` turns it off;
+  :data:`DEFAULT_LOOSE`; ``gc.auto`` <= 0 turns it off, and a non-integer is refused;
 * the gc lock is taken without waiting: if another gc holds it, this one is
   reported as ``skipped: "locked"`` and nothing waits;
 * housekeeping never fails the command: any other error is reported as
@@ -22,6 +22,7 @@ and read back, so a concurrent writer's fresh objects stay readable.
 from __future__ import annotations
 
 import contextlib
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -30,6 +31,7 @@ from opentine.repository._gc_tidy import loose_entries
 #: Loose objects that trigger an inline gc (git's ``gc.auto`` default).
 DEFAULT_LOOSE = 6700
 SCHEMA = "tine-cli-auto-gc-1"
+_INTEGER = re.compile(r"[+-]?[0-9]+")
 _state: dict[str, set[str] | None] = {"pending": None}
 
 
@@ -51,16 +53,25 @@ def collecting() -> Iterator[None]:
 
 
 def threshold(base: Path) -> int:
-    """``gc.auto`` for the repository at *base*: 0 is off; unset or malformed is the default."""
+    """``gc.auto`` for the repository at *base*: <= 0 is off; unset or malformed is the default."""
     from opentine import _porcelain_config as porcelain
 
     try:
         value = porcelain.effective(base).get("gc.auto")
     except (OSError, ValueError):
         return DEFAULT_LOOSE
-    if isinstance(value, str) and value.strip().isdigit():
-        return int(value.strip())
+    if isinstance(value, str) and _INTEGER.fullmatch(value.strip()):
+        return max(int(value.strip()), 0)  # like git: gc.auto <= 0 turns it off
     return DEFAULT_LOOSE
+
+
+def check_setting(key: str, value: str) -> str:
+    """*value* for config *key*; a ``gc.auto`` that is not an integer is refused."""
+    if key != "gc.auto" or _INTEGER.fullmatch(value.strip()):
+        return value.strip() if key == "gc.auto" else value
+    from opentine.commands.errors import fail
+
+    fail(f"gc.auto must be an integer (0 or less turns it off), got {value!r}", reason="gc-auto")
 
 
 def loose_count(base: Path, stop: int) -> int:
@@ -119,4 +130,13 @@ def run_pending() -> list[dict]:
     return reports
 
 
-__all__ = ["DEFAULT_LOOSE", "SCHEMA", "collecting", "maybe_gc", "note", "run_pending", "threshold"]
+__all__ = [
+    "DEFAULT_LOOSE",
+    "SCHEMA",
+    "check_setting",
+    "collecting",
+    "maybe_gc",
+    "note",
+    "run_pending",
+    "threshold",
+]

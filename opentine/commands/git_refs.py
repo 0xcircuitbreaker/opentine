@@ -235,7 +235,7 @@ def cmd_config(args: argparse.Namespace, console) -> None:
         console.print(_terminal(config[key]), highlight=False)
         return
     else:
-        config[key] = args.value
+        config[key] = porcelain.check_value(key, args.value)
     porcelain.save(repo.path, settings)
 
 
