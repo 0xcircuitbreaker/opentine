@@ -9,7 +9,8 @@
   re-reading and backing off on a race. Every concurrent importer succeeds,
   and the reflog holds one row per import, each a completed run: no
   half-imported tips. The ref policy is unchanged (an import still replaces
-  the ref's value).
+  the ref's value). `tine import --fleet` now publishes its root run the
+  same way, so parallel fleet imports onto one ref also all land.
 
 ### Tests
 
