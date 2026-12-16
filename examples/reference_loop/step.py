@@ -69,9 +69,9 @@ def oversight(world: World, run: str, clean: bool) -> dict[str, Any]:
 
 def admit(world: World, run: str, evals: list[str]) -> dict[str, Any]:
     """``tine policy check promote``, signed by the policy key; failed rules by id."""
-    from opentine import _containment
+    from opentine.loops import containment_digest
 
-    params = [f"sandbox_digest={_containment.digest(SANDBOX)}", f"label={LABEL}"]
+    params = [f"sandbox_digest={containment_digest(SANDBOX)}", f"label={LABEL}"]
     argv = ["policy", "check", "promote", "--subject", run, "--key", world.keys["policy"],
             "--holdout", world.files["holdout"], "--budget", SUBJECT, "--at", world.clock.tick(),
             "--repo", world.repo, "--json"]  # fmt: skip

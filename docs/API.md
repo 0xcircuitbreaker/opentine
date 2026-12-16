@@ -144,6 +144,7 @@ at the package root — importing them should be an explicit decision:
 | `opentine.mcp_server`, `opentine.mcp_repository` | The MCP surface; needs `opentine[mcp]`. |
 | `opentine.cli.main(argv)` | Runs one `tine` invocation in-process — what the examples and tests use. |
 | `opentine.kernel` | The dependency-free trusted kernel: canonical encoding, typed ids, immutable envelopes. |
+| `opentine.loops` | Entry points for scripted research loops (keys, spend ledger, containment, evals, thresholds, safety cases); `examples/reference_loop` uses only these. |
 
 The policy configuration API — `PolicySet`, `FilesystemPolicy`, `NetworkPolicy`,
 `ShellPolicy`, `PythonPolicy`, `RedactionPolicy`, and the `secure_profile` /

@@ -2,6 +2,22 @@
 
 ## Unreleased — Quickstart and docs that run
 
+### Added
+
+- `docs/README.md` lists every page under `docs/`, grouped by topic, and the
+  README has a short "Research loops" section near the top pointing at the
+  loop, eval, lineage and promotion pages (DOC-4). The README's documentation
+  links are relative instead of pinned to the v0.53.0 tag, and its images load
+  from `main` (DOC-3). `tests/test_docs_links.py` fails when a docs page is
+  missing from the index, a relative link or anchor in the README or `docs/`
+  does not resolve, or a link pins a release other than the current one (the
+  SPEC citation pin is allowed).
+- `opentine.loops`: public names for what a scripted loop needs (loading a
+  key, the spend ledger, containment, `run_eval`, key fingerprints,
+  thresholds and safety cases). `examples/reference_loop` now imports only
+  public modules (RSI-5), and `tests/test_examples_public_api.py` fails on any
+  `opentine._*` import under `examples/`.
+
 ### Fixed
 
 - Generated text no longer names deprecated spellings: `how_to_verify` in
