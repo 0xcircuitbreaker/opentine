@@ -172,7 +172,7 @@ def test_run_script_refuses_every_flag_it_cannot_honour(monkeypatch, tmp_path, c
         _invoke(monkeypatch, tmp_path, "run", str(script), *extra)
 
     assert exc.value.code == 1
-    out = capsys.readouterr().out.replace("\n", " ")
+    out = capsys.readouterr().err.replace("\n", " ")
     assert extra[0] in out and "no effect without --harness" in out
     assert "--save PATH" in out, "the refusal must point at the flag that does work"
     assert not (tmp_path / ".tine_runs").exists()
@@ -220,7 +220,7 @@ def test_harness_run_refuses_a_checkpoint_throttle_with_no_destination(
         )
 
     assert exc.value.code == 1
-    out = capsys.readouterr().out.replace("\n", " ")
+    out = capsys.readouterr().err.replace("\n", " ")
     assert extra[0] in out and "no effect without --autosave" in out
     assert not (tmp_path / "out.tine").exists()
 
@@ -312,7 +312,7 @@ def test_fork_and_replay_refuse_flags_their_mode_ignores(
         _invoke(monkeypatch, tmp_path, command[0], str(source), *command[1:], *extra)
 
     assert exc.value.code == 1
-    out = capsys.readouterr().out.replace("\n", " ")
+    out = capsys.readouterr().err.replace("\n", " ")
     assert extra[0] in out and expected in out
     assert not (tmp_path / "elsewhere.tine").exists()
     assert not (tmp_path / ".tine_runs").exists()

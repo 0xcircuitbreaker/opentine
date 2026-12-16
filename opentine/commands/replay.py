@@ -20,6 +20,7 @@ from opentine.commands.common import (
     _terminal,
     console,
 )
+from opentine.commands.errors import fail, run_not_found
 from opentine.commands.flags import HARNESS_CONFIG_FLAGS, _require_output_slot, refuse_unhonoured
 from opentine.commands.render import _print_diff_table, _print_run_tree
 from opentine.commands.text import announce_recorded_task
@@ -73,8 +74,7 @@ def _harness_replay(args: argparse.Namespace, run: Run, path: Path) -> None:
                 _require_output_slot(output, force)
             if not output.exists():
                 replayed.save(output)
-        console.print(f"[red]Harness replay failed:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Harness replay failed: {exc}", cause=exc)
     if output is None:
         output = _runs_dir() / f"{replayed.id}.tine"
         _require_output_slot(output, force)
@@ -146,8 +146,7 @@ def cmd_replay(args: argparse.Namespace) -> None:
         return
     path = _find_run(args.run_id)
     if not path:
-        console.print(f"[red]Run not found: {_terminal(args.run_id)}[/]")
-        raise SystemExit(1)
+        run_not_found(args.run_id)
     run = Run.load(path)
     try:
         if args.inspect or args.dry_run:
@@ -157,16 +156,12 @@ def cmd_replay(args: argparse.Namespace) -> None:
             _harness_replay(args, run, path)
             return
         if args.mode == "rerun":
-            console.print(
-                "[red]Rerun replay requires an explicit --harness or opentine-native Agent API.[/]"
-            )
-            raise SystemExit(1)
+            fail("Rerun replay requires an explicit --harness or opentine-native Agent API.")
         # One source of truth with --verify, which checks this exact artifact.
         fork_point, expected = expected_slice(run, args.from_step)
         replayed = cache_replay(run, fork_point)
     except (KeyError, ValueError) as exc:
-        console.print(f"[red]{_terminal(exc)}[/]")
-        raise SystemExit(1) from exc
+        fail(f"{exc}", cause=exc)
     output = Path(args.save) if args.save else _runs_dir() / f"{replayed.id}.tine"
     _require_output_slot(output, getattr(args, "force", False))
     replayed.save(output)

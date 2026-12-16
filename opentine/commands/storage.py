@@ -7,8 +7,9 @@ import json
 from pathlib import Path
 
 from opentine.commands.archive import add_archive_parsers, cmd_archive
-from opentine.commands.common import BRAND, _terminal, console
+from opentine.commands.common import BRAND, console
 from opentine.commands.du import DU_COMMANDS, _refuse, _repo
+from opentine.commands.errors import fail
 from opentine.commands.gc_sweep import add_sweep_flags, cmd_sweep
 from opentine.commands.hold import HOLD_COMMANDS
 from opentine.commands.op import OP_COMMANDS
@@ -201,8 +202,7 @@ def cmd_compress(args: argparse.Namespace) -> None:
         try:
             old, new = recompress(path, decompress=args.decompress)
         except (OSError, ValueError) as exc:
-            console.print(f"[red]{_terminal(path)}: {_terminal(exc)}[/]")
-            raise SystemExit(1) from exc
+            fail(f"{path}: {exc}", cause=exc)
         before, after, changed = before + old, after + new, changed + (old != new)
     verb = "Decompressed" if args.decompress else "Compressed"
     console.print(f"[{BRAND}]# {verb}[/] {changed} file(s): {_size(before)} → {_size(after)}")

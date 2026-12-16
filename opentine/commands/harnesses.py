@@ -16,6 +16,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from opentine.commands.common import HARNESS_FACTORIES, console
+from opentine.commands.errors import NOT_FOUND, report
 from opentine.harnesses._harness_catalog import FIDELITY
 
 #: Fidelity of the harnesses with dedicated parsers (not catalogue rows).
@@ -55,8 +56,8 @@ def check_adapters(only: str | None) -> int:
     external, skipped = external_specs()
     specs = {**builtin_specs(), **external}
     if only and only not in specs and only not in skipped:
-        console.print(f"[red]no adapter {escape(only)}[/]")
-        return 1
+        report(f"no adapter {only}", NOT_FOUND, reason="adapter")
+        return NOT_FOUND
     failed = 0
     for name in sorted({*specs, *skipped}):
         if only and name != only:

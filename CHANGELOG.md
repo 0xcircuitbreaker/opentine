@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased — Machine interface contract
+
+### Changed
+
+- Typed `--json` error codes (CLI-6, RSI-6). A run, ref or step that does not
+  exist now exits 3 with `error.code` `not_found` (it exited 1, and 2 for
+  `who` and `agent`), with a `reason` slug (`run`, `ref`, `step`). A missing
+  `.tine` repository is `no_repository` and a policy refusal (for example
+  `tine keygen` with no `--out`/`--stdout`) is `refused`; both keep exit 1.
+  The library raises `RunNotFound`/`RefNotFound` (`KeyError` subclasses) and
+  `NoRepository` (a `FileNotFoundError`), which the CLI maps in one place.
+- Under `--json` a failing command writes its error object to stdout and no
+  error line or usage text to stderr; it used to repeat the message on stderr.
+- Errors never go to stdout (CLI-1). The 115 `console.print("[red]...")` error
+  sites in 39 modules (the audit counted the 94 one-line ones) now go through
+  `errors.fail()`. Verdict detail lines go to stderr too: `verify` FAILED
+  with expected/actual, `intoto` ATTESTATION FAILED, `--require-signature`,
+  replay drift, `redact verify` failed rows, `replay --check-mixed` findings,
+  unverified runs in `who`/`audit`, and `rewind` blocked writes. `tine show nosuch`, `tine keygen` and `tine export
+  nosuch` leave stdout empty. A test fails if a `[red]` print on the stdout
+  console comes back.
+
+### Compatibility
+
+- New published schema `tine-cli-error-1` (appended to SPEC Part 12); the
+  frozen `tine-cli-envelope-1` is unchanged. No object kind, wire format or
+  `tine verify` code changed.
+- Scripts that compared a missing-run exit status to 1, or read error text
+  from stdout, need updating: read `error.code` under `--json`, or stderr.
+
 ## 0.99.11 — Promotion and provenance guardrails (2026-12-15)
 
 ### Security

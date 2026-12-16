@@ -45,12 +45,14 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
+from opentine._not_found import RefNotFound
 from opentine._repo_cli_claim import parse_claim
 from opentine._repo_cli_keys import verification_armed, verification_keys, verification_pins
 from opentine._repo_cli_render import _short_oid
 from opentine._signing_pins import apply_pins, used_key_fingerprint
 from opentine.attest_signing import verify_attestation
 from opentine.commands.common import _terminal
+from opentine.commands.errors import note
 from opentine.commands.json import emit
 from opentine.kernel import parse_oid
 from opentine.repo import Repo
@@ -65,12 +67,12 @@ def _targets(repo: Repo, value: str) -> tuple[str, list[str]]:
     try:
         oid = resolve_target(repo, value)
     except KeyError:
-        raise KeyError(f"cannot resolve {value}: no such ref or object in {repo.path}") from None
+        raise RefNotFound(f"cannot resolve {value}: no such ref or object in {repo.path}") from None
     kind = parse_oid(oid)[0]
     if kind not in {"attestation", "run"}:
         raise ValueError(f"{value} resolves to {oid}, which is neither a run nor an attestation")
     if not repo.has(oid):
-        raise KeyError(f"cannot resolve {value}: no such ref or object in {repo.path}")
+        raise RefNotFound(f"cannot resolve {value}: no such ref or object in {repo.path}")
     if kind == "attestation":
         return oid, [oid]
     return oid, list(repo.attestations_for(oid))
@@ -196,9 +198,9 @@ def cmd_repo_verify(args: argparse.Namespace, console) -> None:
     else:
         _render(console, rows, args.target, scoped)
         if require and not rows:
-            console.print("[red]--require-signature[/]: no attestation targets this run")
+            note("[red]--require-signature[/]: no attestation targets this run")
         if scoped and not ok:
-            console.print("[red]no selected attestation verified[/]")
+            note("[red]no selected attestation verified[/]")
     if (verification_armed(args) or scoped) and not ok:
         raise SystemExit(1)
 

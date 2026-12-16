@@ -71,9 +71,9 @@ def test_cli_verify_success_and_failure(monkeypatch, tmp_path, capsys):
 
     assert exc.value.code == 1
     captured = capsys.readouterr()
-    assert "FAILED" in captured.out
+    assert "FAILED" in captured.err and "FAILED" not in captured.out
     # v2 reports a digest mismatch; v4 (the 0.26 default) the envelope id that broke.
-    out = " ".join(captured.out.split())  # the console wraps long lines at any space
+    out = " ".join(captured.err.split())  # the console wraps long lines at any space
     assert "digest mismatch" in out or "object id mismatch" in out
     assert run.id == "cli_run"
 
@@ -107,7 +107,7 @@ def test_cli_fork_rejects_bad_step_ref(monkeypatch, tmp_path, capsys):
         _invoke(monkeypatch, "fork", str(source_path), "--from-step", "missing")
 
     assert exc.value.code == 1
-    assert "Unknown step ref" in capsys.readouterr().out
+    assert "Unknown step ref" in capsys.readouterr().err
 
 
 def test_cli_fork_refuses_overwrite_without_force(monkeypatch, tmp_path, capsys):
@@ -122,7 +122,7 @@ def test_cli_fork_refuses_overwrite_without_force(monkeypatch, tmp_path, capsys)
         _invoke(monkeypatch, "fork", str(source_path), "--from-step", "0", "--save", str(out_path))
 
     assert exc.value.code == 1
-    assert "Refusing to overwrite" in capsys.readouterr().out
+    assert "Refusing to overwrite" in capsys.readouterr().err
 
 
 def test_cli_replay_refuses_overwrite_without_force(monkeypatch, tmp_path, capsys):
@@ -137,7 +137,7 @@ def test_cli_replay_refuses_overwrite_without_force(monkeypatch, tmp_path, capsy
 
     assert exc.value.code == 1
     assert out_path.read_text(encoding="utf-8") == "already here"
-    assert "Refusing to overwrite" in capsys.readouterr().out
+    assert "Refusing to overwrite" in capsys.readouterr().err
 
     _invoke(monkeypatch, "replay", str(source_path), "--save", str(out_path), "--force")
     assert Run.load(out_path).metadata["replay"]["mode"] == "cache"
@@ -153,7 +153,7 @@ def test_cli_replay_rerun_requires_harness(monkeypatch, tmp_path, capsys):
         _invoke(monkeypatch, "replay", str(source_path), "--mode", "rerun")
 
     assert exc.value.code == 1
-    assert "Rerun replay requires an explicit --harness" in capsys.readouterr().out
+    assert "Rerun replay requires an explicit --harness" in capsys.readouterr().err
 
 
 def test_cli_ls_marks_corrupt_runs(monkeypatch, tmp_path, capsys):

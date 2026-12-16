@@ -342,7 +342,7 @@ def test_the_cli_prints_no_traceback_for_a_mistyped_key_path(workspace):
     )
     assert result.returncode == 1, result.stdout + result.stderr
     assert "Traceback" not in result.stderr, result.stderr
-    assert "Signing failed" in result.stdout
+    assert "Signing failed" in result.stderr and result.stdout == ""
 
 
 # --------------------------------------------------------------------------- #

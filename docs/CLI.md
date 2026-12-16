@@ -261,12 +261,13 @@ The v3 plumbing verbs (`fsck`, `object`, `migrate-v3`, `fetch`, `push`) always
 print bare JSON; `--json` on them is a no-op. `output.format = json` turns on
 only a command's own JSON, never the wrapper.
 
-Errors go to stderr. Under `--json`, stdout carries only JSON: a failing command
-that wrote no JSON of its own emits one error object (a usage error included)
-and anything human it printed moves to stderr:
+Errors go to stderr, never to stdout. Under `--json`, stdout carries only JSON:
+a failing command that wrote no JSON of its own emits one error object (a usage
+error included) and writes no error line or usage text to stderr (0.99.12);
+other human text it printed moves to stderr:
 
 ```
-{"error": {"code": "not_found", "exit_code": 3, "message": "..."}}
+{"error": {"code": "not_found", "exit_code": 3, "message": "...", "reason": "run"}}
 ```
 
 | Exit | `code` | Meaning |
@@ -279,9 +280,20 @@ and anything human it printed moves to stderr:
 | 5 | `budget_exhausted` | a budget or limit stopped the work |
 | 6 | `trust_required` | needs a trust decision, or is unsupported here (`verify --hermetic`) |
 
-Existing exit statuses keep their meaning; commands move to the specific codes
-as they are revised, so a script should treat any non-zero status as failure
-and read `error.code` for the reason.
+Two more `code` values keep exit 1 but say more than `error` (0.99.12):
+`no_repository` (no `.tine` repository where the command needs one) and
+`refused` (a policy or safety refusal, such as `tine keygen` with nowhere safe
+to put the key). An optional `reason` slug narrows a code further: `run`,
+`ref` or `step` on `not_found`. The error object is published as
+`tine-cli-error-1`; its `code` is one of the eight names above.
+
+Since 0.99.12 a run, ref or step that does not exist exits 3 (`not_found`)
+everywhere: `show`, `export`, `tag`, `diff`, `replay`, `fork`, `sign`,
+`migrate`, `who`, `agent` and the repository verbs that resolve a ref
+(`repo-show`, `repo-verify`, `attest`) exited 1 before (`who` and `agent`
+exited 2). Existing exit statuses otherwise keep their meaning; commands move to
+the specific codes as they are revised, so a script should treat any non-zero
+status as failure and read `error.code` for the reason.
 
 New in 0.36: `serve --oidc-issuer URL --oidc-audience AUD` verifies OIDC bearer
 tokens instead of the static token (`--oidc-jwks-uri URL` pins the key set,

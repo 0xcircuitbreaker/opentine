@@ -21,6 +21,7 @@ from opentine._agent_identity import run_identity
 from opentine._agent_keys import agent_pins, local_fingerprints, scoped_allows
 from opentine._artifact_io import artifact_signature, read_artifact_json
 from opentine._signing_pins import used_key_fingerprint
+from opentine.commands.errors import fail
 
 
 def recorded_prompt_signed(path: Path, run: Any) -> bool:
@@ -76,20 +77,17 @@ def _signature_blocks(data: Any) -> list[Any]:
 
 def replay_task(args: argparse.Namespace, run: Any, path: Path) -> str:
     """The prompt to send, or exit 1 when the recorded one is not trusted."""
-    from opentine.commands.common import console
 
     task = args.prompt or run.user_prompt
     if not task:
-        console.print("[red]--prompt is required when replaying a harness run.[/]")
-        raise SystemExit(1)
+        fail("--prompt is required when replaying a harness run.")
     vouched = getattr(args, "trust_recorded_prompt", False)
     if not args.prompt and not vouched and not recorded_prompt_signed(path, run):
-        console.print(
-            "[red]Refusing to send the artifact's recorded prompt to a live agent:[/] it is "
+        fail(
+            "Refusing to send the artifact's recorded prompt to a live agent: it is "
             "not signed by a trusted key of the agent the run claims. Pass --prompt, or "
             "--trust-recorded-prompt once you have read it."
         )
-        raise SystemExit(1)
     return task
 
 

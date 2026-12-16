@@ -16,6 +16,7 @@ import argparse
 import re
 
 from opentine.commands.common import BRAND, _terminal, console
+from opentine.commands.errors import fail
 from opentine.commands.flags import (
     AUTOSAVE_FLAGS,
     HARNESS_CONFIG_FLAGS,
@@ -44,7 +45,7 @@ def _display_safe(exc: BaseException) -> str:
         except ValueError:
             return "<url>"
 
-    return _terminal(redact_value(_URL.sub(endpoint, str(exc))))
+    return redact_value(_URL.sub(endpoint, str(exc)))
 
 
 def cmd_run_model(args: argparse.Namespace) -> None:
@@ -60,8 +61,7 @@ def cmd_run_model(args: argparse.Namespace) -> None:
             args.model, getattr(args, "base_url", None), getattr(args, "api_key_env", None)
         )
     except (UnknownProvider, ValueError) as exc:
-        console.print(f"[red]{_display_safe(exc)}[/]")
-        raise SystemExit(1) from exc
+        fail(_display_safe(exc), cause=exc)
     console.print(f"[{BRAND}]# Running {_terminal(model.name)}...[/]\n")
     agent, stop = Agent(model=model), getattr(args, "stop_runner", None)
     if stop is not None:  # 0.91: check before each model and tool call; watchdog between
@@ -70,13 +70,11 @@ def cmd_run_model(args: argparse.Namespace) -> None:
         run = run_watched(agent, args.prompt, stop)
     except ImportError as exc:
         # The adapter's own guidance, e.g. "pip install opentine[anthropic]".
-        console.print(f"[red]Missing dependency:[/] {_display_safe(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Missing dependency: {_display_safe(exc)}", cause=exc)
     except Exception as exc:
         # A missing key, a refusal, a rate limit: the provider's own rejection,
         # reported as one line rather than as a traceback.
-        console.print(f"[red]Model run failed:[/] {_display_safe(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Model run failed: {_display_safe(exc)}", cause=exc)
     halted = halted_metadata(run, stop)
     # args.force, like args.save, because this mode's tail *is* the script
     # mode's tail: the third `tine run` mode may not be the one that overwrites.
@@ -87,19 +85,17 @@ def cmd_run_model(args: argparse.Namespace) -> None:
 def _refuse_competing_modes(args: argparse.Namespace) -> None:
     """Exit 1 for a command line where --model is not the whole story."""
     if args.script:
-        console.print(
-            f"[red]{_terminal(args.script)} and --model cannot be combined: only one takes "
-            "effect. A script builds its own Run; --model builds one from a bundled adapter.[/]"
+        fail(
+            f"{args.script} and --model cannot be combined: only one takes "
+            "effect. A script builds its own Run; --model builds one from a bundled adapter."
         )
-        raise SystemExit(1)
     refuse_conflict(
         args,
         ("harness", "model"),
         hint="--harness records an agent CLI; --model calls a bundled model adapter.",
     )
     if not args.prompt:
-        console.print("[red]--prompt is required when running --model.[/]")
-        raise SystemExit(1)
+        fail("--prompt is required when running --model.")
     refuse_unhonoured(
         args,
         (*AUTOSAVE_FLAGS, *HARNESS_CONFIG_FLAGS),

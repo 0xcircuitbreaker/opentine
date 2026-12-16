@@ -100,16 +100,16 @@ def test_tofu_names_the_key_and_a_pin_decides_it(workspace, capsys):
     assert code == 0 and "TOFU" not in out
 
     other = "sha256:" + "ab" * 32
-    code, out, _ = _invoke(capsys, "verify", str(path), "--pin", other)
-    assert code == 1 and "mismatch" in out and "not a pinned key" in out
+    code, _, err = _invoke(capsys, "verify", str(path), "--pin", other)
+    assert code == 1 and "mismatch" in err and "not a pinned key" in err
 
 
 def test_a_pin_must_be_the_whole_digest(workspace, capsys):
     private, fingerprint = _keypair(workspace)
     path = _signed_artifact(workspace, private)
     capsys.readouterr()
-    code, out, _ = _invoke(capsys, "verify", str(path), "--pin", fingerprint[:23])
-    assert code == 1 and "not a key fingerprint" in out
+    code, _, err = _invoke(capsys, "verify", str(path), "--pin", fingerprint[:23])
+    assert code == 1 and "not a key fingerprint" in err
 
 
 def test_verify_json_reports_the_key_fingerprint_and_pin_verdict(workspace, capsys):
@@ -151,10 +151,10 @@ def test_pin_never_combines_with_an_hmac_key(workspace, capsys, monkeypatch):
     monkeypatch.setenv("TINE_TEST_KEY", HMAC_KEY)
     path = workspace / "hmac.tine"
     _run().save(path, sign_key=HMAC_KEY.encode(), sign_algorithm="hmac-sha256")
-    code, out, _ = _invoke(
+    code, _, err = _invoke(
         capsys, "verify", str(path), "--key-env", "TINE_TEST_KEY", "--pin", "sha256:" + "0" * 64
     )
-    assert code == 1 and "cannot be combined" in out
+    assert code == 1 and "cannot be combined" in err
 
 
 # --- C-H2: small-order keys ---------------------------------------------------- #
@@ -227,8 +227,8 @@ def test_a_small_order_pubkey_file_is_refused(workspace, capsys):
     (workspace / "evil.pub").write_text(_IDENTITY.hex() + "\n", encoding="utf-8")
     path = workspace / "forged.tine"
     path.write_text(json.dumps(_forged_artifact(workspace)), encoding="utf-8")
-    code, out, _ = _invoke(capsys, "verify", str(path), "--pubkey", "evil.pub")
-    assert code == 1 and "small order" in out
+    code, _, err = _invoke(capsys, "verify", str(path), "--pubkey", "evil.pub")
+    assert code == 1 and "small order" in err
 
 
 # --- C-H4a: the workspace pricing overlay is opt-in ----------------------------- #
@@ -353,8 +353,8 @@ def test_unarmed_verify_says_a_signature_was_not_checked(workspace, capsys):
 
 
 def test_keygen_never_prints_a_private_key_unless_asked(workspace, capsys):
-    code, out, _ = _invoke(capsys, "keygen")
-    assert code == 1 and "seed" not in out and "--stdout" in out
+    code, out, err = _invoke(capsys, "keygen")
+    assert code == 1 and out == "" and "seed" not in err and "--stdout" in err
     code, out, _ = _invoke(capsys, "keygen", "--stdout")
     assert code == 0 and "private (seed hex)" in out
 
@@ -430,12 +430,12 @@ def test_a_public_key_file_is_refused_as_an_hmac_key(workspace, capsys):
     path = workspace / "forged.tine"
     # Forged with the *public* key as the HMAC secret: verified on 0.9.1.
     _run().save(path, sign_key=public_hex.encode(), sign_algorithm="hmac-sha256")
-    code, out, _ = _invoke(capsys, "verify", str(path), "--key-file", "ed.pub")
-    assert code == 1 and "public key" in out
+    code, _, err = _invoke(capsys, "verify", str(path), "--key-file", "ed.pub")
+    assert code == 1 and "public key" in err
 
     pem = (
         "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA" + "A" * 43 + "=\n-----END PUBLIC KEY-----\n"
     )
     (workspace / "release.key").write_text(pem, encoding="utf-8")
-    code, out, _ = _invoke(capsys, "verify", str(path), "--key-file", "release.key")
-    assert code == 1 and "public key" in out
+    code, _, err = _invoke(capsys, "verify", str(path), "--key-file", "release.key")
+    assert code == 1 and "public key" in err

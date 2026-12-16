@@ -192,8 +192,8 @@ def test_keygen_agent_sign_verify_and_audit(home, capsys):
     policy = home.parent / "p.toml"
     policy.write_text('[[rule]]\nid = "no-push"\nprogram = "git"\n')
     assert _exit("audit", "--policy", str(policy), "--require-signed") == 1
-    out = capsys.readouterr().out
-    assert "run-old" in out and "verified" in out
+    captured = capsys.readouterr()
+    assert "run-old" in captured.err and "verified" in captured.out
     (home / "run-old.tine").unlink()
     cli.main(["audit", "--policy", str(policy), "--require-signed"])
 

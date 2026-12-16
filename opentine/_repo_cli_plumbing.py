@@ -15,6 +15,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from opentine._init_auto_cli import cmd_init_auto
+from opentine._not_found import RefNotFound
 from opentine._repo_cli_json import (
     emit_context,
     emit_repo_diff,
@@ -101,7 +102,7 @@ def cmd_repo_show(args: argparse.Namespace, console) -> None:
         # load_run signals "not here" with KeyError(<the id it could not find>), so
         # the bare envelope printed "tine repo-show: heads/nope" and nothing else.
         missing = exc.args[0] if exc.args else args.ref
-        raise KeyError(f"cannot load {missing}: no such ref or object in {args.repo}") from None
+        raise RefNotFound(f"cannot load {missing}: no such ref or object in {args.repo}") from None
     oid = str(getattr(run, "_v3_run_id", "") or "")
     if getattr(args, "json", False):
         emit_repo_show(repo.path, args.ref, run, oid)
@@ -132,8 +133,7 @@ def _resolve_run(repo: Repo, value: str) -> str:
     try:
         return resolve_target(repo, value)
     except KeyError:
-        message = f"cannot resolve {value}: no such ref or object in {repo.path}"
-        raise KeyError(message) from None
+        raise RefNotFound(f"cannot resolve {value}: no such ref or object in {repo.path}") from None
 
 
 def cmd_repo_diff(args: argparse.Namespace, console) -> None:

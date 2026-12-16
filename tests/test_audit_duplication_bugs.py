@@ -120,7 +120,7 @@ def test_run_save_onto_an_existing_file_refuses_instead_of_destroying_it(workspa
         cli.main(["run", "s.py", "--save", "keep.tine"])
 
     assert exit_info.value.code == 1
-    assert "Refusing to overwrite" in capsys.readouterr().out
+    assert "Refusing to overwrite" in capsys.readouterr().err
     assert keep.read_text(encoding="utf-8") == "IRREPLACEABLE"
 
 
@@ -160,7 +160,7 @@ def test_harness_mode_refuses_before_it_starts_the_agent(workspace, capsys):
         cmd_run(args)
 
     assert exit_info.value.code == 1
-    assert "Refusing to overwrite" in capsys.readouterr().out
+    assert "Refusing to overwrite" in capsys.readouterr().err
     assert keep.read_text(encoding="utf-8") == "IRREPLACEABLE"
 
 

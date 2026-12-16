@@ -8,7 +8,6 @@ and tests/test_repo_cli_routing.py proves every parser choice is routed exactly 
 from __future__ import annotations
 
 import argparse
-import sys
 from collections.abc import Callable
 
 import httpx
@@ -33,7 +32,6 @@ from opentine._repo_cli_porcelain import cmd_repo_fork, cmd_repo_resume
 from opentine._repo_cli_verify import cmd_repo_verify
 from opentine._repo_cli_write import cmd_attest, cmd_evaluate, cmd_promote
 from opentine._signing_keys import SignatureError
-from opentine.commands.common import _terminal
 from opentine.commands.git import COMMANDS as GIT_COMMANDS
 
 # Re-exported so ``opentine.repo_cli.clone`` stays the live seam that transport tests
@@ -73,9 +71,10 @@ def cmd_repo(args: argparse.Namespace, console, handler: RepoHandler | None = No
     # migrate-v3 raises it on its fail-closed path — the expected refusal must read
     # as a refusal, not as an interpreter traceback.
     except (KeyError, OSError, ValueError, SignatureError, httpx.HTTPError) as exc:
+        from opentine.commands.errors import fail
+
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
-        print(f"tine {_terminal(args.command)}: {_terminal(message)}", file=sys.stderr)
-        raise SystemExit(1) from None
+        fail(message, prefix=f"tine {args.command}: ", cause=exc)
 
 
 __all__ = ["REPO_COMMANDS", "RepoHandler", "add_repo_parsers", "clone", "cmd_repo"]

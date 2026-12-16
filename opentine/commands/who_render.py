@@ -17,6 +17,7 @@ from rich.table import Table
 from opentine._actions import Action
 from opentine._agent_identity import lookalike
 from opentine.commands.common import BRAND, _terminal, console
+from opentine.commands.errors import note
 from opentine.commands.json import emit
 
 
@@ -51,8 +52,8 @@ def _coverage_note(coverage: dict[str, int] | None) -> None:
         notes.append(f"{coverage['unreadable_runs']} run(s) could not be read")
     if coverage.get("truncated_runs"):
         notes.append(f"{coverage['truncated_runs']} run(s) hit the per-run action cap")
-    for note in notes:
-        console.print(f"[yellow]Note:[/] {note}.")
+    for line in notes:
+        console.print(f"[yellow]Note:[/] {line}.")
 
 
 def render_groups(
@@ -151,7 +152,7 @@ def _signatures(trust: dict[str, Any] | None) -> None:
     console.print(f"Signatures: {_terminal(summary or 'no runs')}.")
     for run_id in trust["unverified"]:
         state = trust["states"][run_id]
-        console.print(f"[red]not verified[/] {_terminal(run_id[:64])}: {_terminal(state)}")
+        note(f"[red]not verified[/] {_terminal(run_id[:64])}: {_terminal(state)}")
 
 
 def print_audit(

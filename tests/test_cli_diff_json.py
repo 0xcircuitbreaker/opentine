@@ -68,7 +68,9 @@ def _invoke(capsys, *argv: str) -> tuple[int, str]:
         cli.main(list(argv))
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    _invoke.err = captured.err  # 0.99.12: errors are on stderr
+    return code, captured.out
 
 
 def _payload(capsys, *argv: str) -> tuple[int, dict]:
@@ -242,10 +244,10 @@ def test_a_difference_is_never_reported_as_two_because_argparse_owns_two(workspa
 
 
 def test_a_missing_run_is_a_human_message_and_never_a_json_object(workspace, capsys):
-    """No comparison happened, so there is no object to emit — exit 1, not 2."""
+    """No comparison happened, so there is no object to emit — exit 3 (not_found), not 2."""
     code, out = _invoke(capsys, "diff", "source.tine", "nope.tine", "--json", "--exit-code")
 
-    assert code == 1
+    assert code == 3
     assert "Run not found" in out
     assert set(json.loads(out)) == {"error"}  # 0.36 error object
 

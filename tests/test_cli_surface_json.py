@@ -49,7 +49,9 @@ def _invoke(capsys, *argv: str) -> tuple[int, str]:
         cli.main(list(argv))
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    _invoke.err = captured.err  # 0.99.12: errors are on stderr
+    return code, captured.out
 
 
 def _payload(capsys, *argv: str) -> tuple[int, dict]:
@@ -340,5 +342,5 @@ def test_the_mutating_path_without_json_is_unchanged(workspace, capsys, edit):
 def test_a_run_tag_cannot_find_is_a_human_message_and_never_json(workspace, capsys):
     code, out = _invoke(capsys, "tag", "nope.tine", "--json")
 
-    assert code == 1
+    assert code == 3  # 0.99.12: not_found
     assert set(json.loads(out)) == {"error"}  # 0.36 error object

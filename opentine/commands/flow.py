@@ -17,6 +17,7 @@ from opentine.commands.common import (
     _terminal,
     console,
 )
+from opentine.commands.errors import fail, not_found, run_not_found
 from opentine.commands.flags import HARNESS_CONFIG_FLAGS, _require_output_slot, refuse_unhonoured
 from opentine.commands.json_flow import drift_payload, emit_diff, identical
 from opentine.commands.render import _print_diff_table, _print_run_tree
@@ -45,23 +46,19 @@ def cmd_fork(args: argparse.Namespace) -> None:
     _refuse_ignored_fork_flags(args)
     path = _find_run(args.run_id)
     if not path:
-        console.print(f"[red]Run not found: {_terminal(args.run_id)}[/]")
-        raise SystemExit(1)
+        run_not_found(args.run_id)
     run = Run.load(path)
     try:
         step_id = _resolve_step_ref(run, args.from_step)
     except (KeyError, ValueError) as exc:
-        console.print(f"[red]{_terminal(exc)}[/]")
-        raise SystemExit(1) from exc
+        fail(f"{exc}", cause=exc)
     step = run.get_step(step_id)
     if step is None:
-        console.print(f"[red]Step not found: {_terminal(step_id)}[/]")
-        raise SystemExit(1)
+        not_found(f"Step not found: {step_id}", "step")
     try:
         edits = parse_edits(args)
     except ValueError as exc:
-        console.print(f"[red]{_terminal(exc)}[/]")
-        raise SystemExit(1) from exc
+        fail(f"{exc}", cause=exc)
     intent = {"harness": args.harness, "prompt": args.prompt}
     if edits:  # additive: an unedited fork keeps the intent (and so the id) it always had
         intent.update(edit_intent(step.id, edits))
@@ -71,8 +68,7 @@ def cmd_fork(args: argparse.Namespace) -> None:
         try:
             tip, context_run = apply_edit(forked, step.id, edits), forked
         except ValueError as exc:
-            console.print(f"[red]{_terminal(exc)}[/]")
-            raise SystemExit(1) from exc
+            fail(f"{exc}", cause=exc)
     output = Path(args.save or (_runs_dir() / f"{forked.id}.tine"))
     _require_output_slot(output, args.force)
     if args.harness:
@@ -91,8 +87,7 @@ def cmd_fork(args: argparse.Namespace) -> None:
                 )
             except Exception as exc:
                 forked.save(output)
-                console.print(f"[red]Harness failed after fork:[/] {_terminal(exc)}")
-                raise SystemExit(1) from exc
+                fail(f"Harness failed after fork: {exc}", cause=exc)
     forked.save(output)
     console.print(
         f"[{BRAND}]# Forked[/] {_terminal(short_id(run.id))} -> "
@@ -114,8 +109,7 @@ def cmd_diff(args: argparse.Namespace) -> None:
     left, right = _find_run(args.run_a), _find_run(args.run_b)
     if not left or not right:
         missing = args.run_a if not left else args.run_b
-        console.print(f"[red]Run not found: {_terminal(missing)}[/]")
-        raise SystemExit(1)
+        run_not_found(missing)
     as_json, gate = getattr(args, "json", False), getattr(args, "exit_code", False)
     left_run, right_run = Run.load(left), Run.load(right)
     comparison = left_run.diff(right_run) if as_json or gate else None
@@ -132,13 +126,11 @@ def cmd_diff(args: argparse.Namespace) -> None:
 def cmd_resume(args: argparse.Namespace) -> None:
     path = _find_run(args.run_id)
     if not path:
-        console.print(f"[red]Run not found: {_terminal(args.run_id)}[/]")
-        raise SystemExit(1)
+        run_not_found(args.run_id)
     run = Run.load(path)
     if not run.manifest.get("resume", False):
         kind = run.manifest.get("kind", "unknown")
-        console.print(f"[red]Run is not resumable: manifest kind={_terminal(repr(kind))}.[/]")
-        raise SystemExit(1)
+        fail(f"Run is not resumable: manifest kind={repr(kind)}.")
     resumed = Run.resume(path)
     console.print(
         f"[{BRAND}]# Loaded resumable run[/] {_terminal(short_id(resumed.id))} "

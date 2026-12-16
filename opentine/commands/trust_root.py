@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 
 from opentine.commands.common import _terminal, console
+from opentine.commands.errors import fail
 
 __all__ = ["add_root_parser", "cmd_trust_root"]
 
@@ -44,8 +45,7 @@ def cmd_trust_root(args: argparse.Namespace) -> None:
                 initial = handle.read(1 << 20)
         summary = update(sigstore_dir(), repo_url=args.repo_url, initial_root=initial)
     except (OSError, TUFError, FetchError) as exc:
-        console.print(f"[red]trust root update failed: {_terminal(exc)}[/]")
-        raise SystemExit(1) from None
+        fail(f"trust root update failed: {exc}")
     if args.json:
         from opentine.commands.json import emit
 

@@ -88,7 +88,9 @@ def _invoke(capsys, *argv: str) -> tuple[int, str]:
         cli.main(list(argv))
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    _invoke.err = captured.err  # 0.99.12: errors are on stderr
+    return code, captured.out
 
 
 def _imported(workspace: Path, capsys, *extra: str, name: str = "imported.tine") -> Run:
@@ -301,8 +303,8 @@ def test_tine_price_refuses_an_unreadable_date(workspace, capsys):
 
     code, printed = _invoke(capsys, "price", str(workspace / "imported.tine"), "--at", "not-a-date")
 
-    assert code == 1
-    assert "Cannot price" in printed
+    assert code == 1 and printed == ""
+    assert "Cannot price" in _invoke.err
 
 
 # --------------------------------------------------------------------------- #

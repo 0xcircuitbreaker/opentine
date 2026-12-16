@@ -14,6 +14,7 @@ import argparse
 from pathlib import Path
 
 from opentine.commands.common import BRAND, _find_run, _terminal, console
+from opentine.commands.errors import fail, run_not_found
 from opentine.commands.flags import refuse_unhonoured
 from opentine.commands.json import emit
 
@@ -37,20 +38,17 @@ def export_entire(args: argparse.Namespace) -> None:
         hint="The checkpoint is a ref in the --output git repository.",
     )
     if not args.output:
-        console.print("[red]--format entire needs --output REPO: the git repository to write.[/]")
-        raise SystemExit(1)
+        fail("--format entire needs --output REPO: the git repository to write.")
     path = _find_run(args.run_id)
     if not path:
-        console.print(f"[red]Run not found: {_terminal(args.run_id)}[/]")
-        raise SystemExit(1)
+        run_not_found(args.run_id)
     repo = Path(args.output)
     try:
         raw = Run.load(path)
         run = run_from_dict(run_to_dict(raw, redact=True), type(raw))
         written = write_checkpoint(repo, run)
     except (OSError, RecursionError, TypeError, ValueError, RuntimeError) as exc:
-        console.print(f"[red]Export failed:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Export failed: {exc}", cause=exc)
     if getattr(args, "json", False):
         emit({"command": "export", "format": "entire", "run_id": run.id, **written})
         return

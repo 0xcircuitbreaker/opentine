@@ -26,7 +26,7 @@ from opentine._agent_keys import key_dir, key_paths, local_fingerprints, trust
 from opentine._signing_pins import key_fingerprint, normalize_pin
 from opentine.commands import who_trust as who_trust
 from opentine.commands.common import _terminal, console
-from opentine.commands.errors import fail
+from opentine.commands.errors import fail, run_not_found
 
 
 def _fail(message: str) -> NoReturn:
@@ -119,7 +119,7 @@ def _show(args: argparse.Namespace) -> None:
     resolver = who_trust.resolver(args)
     run = resolver.run(target) or _load_target(args)
     if run is None:
-        _fail(f"Run not found: {target}")
+        run_not_found(target)
         return
     resolver.adopt(run)
     record, verdict = identity.run_identity(run), resolver.trust(run.id)

@@ -245,7 +245,7 @@ def test_import_refuses_a_flag_it_cannot_honour(workspace, capsys, extra, messag
         cli.main(["import", str(document), "--format", "otel-json", *extra])
 
     assert exit_info.value.code == 1
-    assert message in capsys.readouterr().out.replace("\n", " ")
+    assert message in capsys.readouterr().err.replace("\n", " ")
 
 
 def test_import_refuses_to_overwrite_an_artifact_without_force(workspace, capsys):
@@ -257,7 +257,7 @@ def test_import_refuses_to_overwrite_an_artifact_without_force(workspace, capsys
     with pytest.raises(SystemExit):
         cli.main(["import", str(document), "--format", "otel-json", "--save", str(output)])
 
-    assert "Refusing to overwrite" in capsys.readouterr().out
+    assert "Refusing to overwrite" in capsys.readouterr().err
     assert output.read_text(encoding="utf-8") == "do not clobber me"
 
     cli.main(["import", str(document), "--format", "otel-json", "--save", str(output), "--force"])
@@ -274,7 +274,7 @@ def test_a_recognized_but_empty_source_is_reported_separately(workspace, capsys)
         cli.main(["import", str(empty), "--format", "otel-json", "--save", str(workspace / "x")])
 
     assert exit_info.value.code == 1
-    printed = capsys.readouterr().out.replace("\n", "")
+    printed = capsys.readouterr().err.replace("\n", "")
     assert "No trace events found" in printed and "--format otel-json" in printed
     assert not (workspace / "x").exists()
 
@@ -284,7 +284,7 @@ def test_unreadable_source_is_a_refusal_not_a_traceback(workspace, capsys):
         cli.main(["import", str(workspace / "absent.json"), "--format", "otel-json", "--save", "x"])
 
     assert exit_info.value.code == 1
-    assert "Import failed" in capsys.readouterr().out
+    assert "Import failed" in capsys.readouterr().err
 
 
 def test_a_malformed_jsonl_record_names_its_line(workspace, capsys):
@@ -295,7 +295,7 @@ def test_a_malformed_jsonl_record_names_its_line(workspace, capsys):
         cli.main(["import", str(log), "--format", "langchain", "--save", str(workspace / "x")])
 
     assert exit_info.value.code == 1
-    assert "line 2 is not valid JSON" in capsys.readouterr().out.replace("\n", "")
+    assert "line 2 is not valid JSON" in capsys.readouterr().err.replace("\n", "")
 
 
 # --------------------------------------------------------------------------- #

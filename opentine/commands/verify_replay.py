@@ -56,9 +56,8 @@ from opentine.commands.common import (
     _harness_from_args,
     _resolve_step_ref,
     _run_context,
-    _terminal,
-    console,
 )
+from opentine.commands.errors import fail, run_not_found
 from opentine.commands.flags import _require_output_slot
 from opentine.commands.json_flow import drift_payload, emit_replay_verify
 from opentine.commands.render import print_replay_verify
@@ -169,8 +168,7 @@ def _execute(args: argparse.Namespace, task: str, context: dict, destination: Pa
     try:
         return wrapper.run_sync(task, context=context, save_path=destination)
     except Exception as exc:
-        console.print(f"[red]Harness replay failed:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Harness replay failed: {exc}", cause=exc)
 
 
 def _harness_verdict(run: Run, path: Path, args: argparse.Namespace, room: Path) -> Verdict:
@@ -213,22 +211,17 @@ def verify_replay(args: argparse.Namespace) -> None:
     """Run the check and exit 0 (reproduced) or 1 (drift, or an unloadable source)."""
     path = _find_run(args.run_id)
     if not path:
-        console.print(f"[red]Run not found: {_terminal(args.run_id)}[/]")
-        raise SystemExit(1)
+        run_not_found(args.run_id)
     output = Path(args.save) if args.save else None
     if output is not None:
         _require_output_slot(output, getattr(args, "force", False))
     if args.mode == "rerun" and not args.harness:
-        console.print(
-            "[red]Rerun replay requires an explicit --harness or opentine-native Agent API.[/]"
-        )
-        raise SystemExit(1)
+        fail("Rerun replay requires an explicit --harness or opentine-native Agent API.")
     try:
         run = Run.load(path)
     # No replay exists, so there is no verdict: a human message, never JSON.
     except (OSError, RecursionError, ValueError) as exc:
-        console.print(f"[red]Cannot verify {_terminal(path)}:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Cannot verify {path}: {exc}", cause=exc)
     room = Path(tempfile.mkdtemp(prefix="tine-verify-"))
     try:
         derive = _harness_verdict if args.harness else _cache_verdict
@@ -237,8 +230,7 @@ def verify_replay(args: argparse.Namespace) -> None:
             # The bytes that were verified, not a second serialization of them.
             shutil.copyfile(room / ("rerun-a.tine" if args.harness else "replay.tine"), output)
     except (KeyError, ValueError) as exc:
-        console.print(f"[red]{_terminal(exc)}[/]")
-        raise SystemExit(1) from exc
+        fail(f"{exc}", cause=exc)
     finally:
         # Success, drift, and exception alike: the workspace never outlives the check.
         shutil.rmtree(room, ignore_errors=True)

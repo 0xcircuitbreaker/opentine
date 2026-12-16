@@ -121,7 +121,9 @@ def test_a_harness_replay_names_the_recorded_prompt_before_sending_it(
     error = capsys.readouterr().err
     assert "recorded prompt" in error and "--prompt" in error
     assert "\x1b" not in error and "\x07" not in error
-    assert len(error) < 400  # clipped, not the whole prompt
+    (line,) = [line for line in error.splitlines() if "recorded prompt" in line]
+    assert len(line) < 400  # clipped, not the whole prompt
+    assert "Harness replay failed" in error  # 0.99.12: the failure is on stderr too
 
 
 def test_an_explicit_prompt_is_not_announced(capsys):
@@ -269,14 +271,16 @@ def _export(monkeypatch, capsys, *argv: str) -> tuple[int, str]:
     try:
         cli.main()
     except SystemExit as exc:
-        return int(exc.code or 0), capsys.readouterr().out
+        captured = capsys.readouterr()
+        _export.err = captured.err  # 0.99.12: errors are on stderr
+        return int(exc.code or 0), captured.out
     return 0, capsys.readouterr().out
 
 
 def test_a_malformed_endpoint_is_a_refusal_not_a_traceback(exported, monkeypatch, capsys):
     code, out = _export(monkeypatch, capsys, "--endpoint", "http://[::1]:4318evil/")
-    assert code == 1 and "Traceback" not in out
-    assert "OTLP export failed" in out or "Export failed" in out
+    assert code == 1 and out == "" and "Traceback" not in _export.err
+    assert "OTLP export failed" in _export.err or "Export failed" in _export.err
 
 
 @pytest.mark.parametrize(
@@ -297,7 +301,7 @@ def test_the_push_asks_for_identity_and_never_decodes_a_reply(exported, monkeypa
     )
     seen = _collector(monkeypatch, lambda request: gzip_bomb)
     code, out = _export(monkeypatch, capsys, "--endpoint", "http://127.0.0.1:4318")
-    assert code == 1 and "HTTP 500" in out
+    assert code == 1 and out == "" and "HTTP 500" in _export.err
     assert seen[0].headers["accept-encoding"] == "identity"
 
 
@@ -310,7 +314,7 @@ def test_the_push_has_a_wall_deadline(exported, monkeypatch, capsys):
 
     _collector(monkeypatch, trickle)
     code, out = _export(monkeypatch, capsys, "--endpoint", "http://127.0.0.1:4318")
-    assert code == 1 and "deadline" in out  # the deadline, not the slow 200, decided it
+    assert code == 1 and "deadline" in _export.err  # the deadline, not the slow 200, decided it
 
 
 def test_secrets_an_old_artifact_kept_are_scrubbed_on_export(exported, monkeypatch, capsys):

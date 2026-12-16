@@ -22,14 +22,14 @@ from typing import Any
 from opentine._git_link import GitLinkError, checked_revision, git, resolve_commit
 from opentine.commands.common import BRAND, _terminal, console
 from opentine.commands.deprecated import SignKeyAction
+from opentine.commands.errors import error
 from opentine.commands.json import emit
 
 FORMAT = "git-ai"
 
 
 def _refuse(message: str) -> SystemExit:
-    console.print(f"[red]{_terminal(message)}[/]")
-    return SystemExit(1)
+    return error(message)
 
 
 def _commits(cwd: Path, spec: str | None, default: list[str]) -> list[str]:

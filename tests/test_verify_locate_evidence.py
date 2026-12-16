@@ -61,7 +61,9 @@ def _invoke(capsys, *argv: str) -> tuple[int, str]:
         cli.main(list(argv))
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    _invoke.err = captured.err  # 0.99.12: errors are on stderr
+    return code, captured.out
 
 
 def _locate(capsys, target: str, *extra: str) -> tuple[int, dict]:
@@ -201,7 +203,7 @@ def test_a_claim_naming_no_tool_step_fails(room, capsys):
 
 def test_locate_is_refused_without_offline(room, capsys):
     code, out = _invoke(capsys, "verify", "run.tine", "--locate")
-    assert code == 1 and "--locate" in out and "no effect" in out
+    assert code == 1 and out == "" and "--locate" in _invoke.err and "no effect" in _invoke.err
 
 
 # ------------------------------------------------------------------ dataset

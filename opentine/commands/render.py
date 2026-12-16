@@ -21,6 +21,7 @@ from opentine.commands.common import (
     _terminal,
     console,
 )
+from opentine.commands.errors import note
 from opentine.commands.flags import _require_output_slot
 from opentine.core import Run, short_id
 from opentine.index import IndexEntry, Query, _parse_date
@@ -226,16 +227,16 @@ def print_replay_verify(verdict) -> None:
     state = "verified" if verdict.integrity.ok else f"FAILED: {verdict.integrity.reason}"
     console.print(f"round trip sha256:{_terminal(digest[:12])} {_terminal(state)}")
     if not verdict.identity_ok:
-        console.print(f"[red]identity drift:[/] {_terminal(short_id(verdict.second_id))}")
+        note(f"[red]identity drift:[/] {_terminal(short_id(verdict.second_id))}")
     if verdict.slice_ok is False:
-        console.print("[red]retained slice differs from the expected closure[/]")
+        note("[red]retained slice differs from the expected closure[/]")
     if verdict.structural:
-        console.print(f"[red]structural drift:[/] {_terminal(', '.join(verdict.structural))}")
+        note(f"[red]structural drift:[/] {_terminal(', '.join(verdict.structural))}")
     if verdict.accounting:
-        note = " [dim](ignored)[/]" if verdict.ignore_cost_drift else ""
+        ignored = " [dim](ignored)[/]" if verdict.ignore_cost_drift else ""
         drift = _terminal(", ".join(verdict.accounting))
-        console.print(f"[yellow]accounting drift:[/] {drift}{note}")
+        console.print(f"[yellow]accounting drift:[/] {drift}{ignored}")
     for line in render_lines(verdict.fidelity, short_id):
         console.print(_terminal(line), highlight=False)
     if not verdict.fidelity.meets(verdict.min_fidelity):
-        console.print(f"[red]fidelity below --min-fidelity {verdict.min_fidelity}[/]")
+        note(f"[red]fidelity below --min-fidelity {verdict.min_fidelity}[/]")

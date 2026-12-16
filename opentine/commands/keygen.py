@@ -15,6 +15,7 @@ from pathlib import Path
 
 from opentine._canon import atomic_write_text
 from opentine.commands.common import _terminal, console
+from opentine.commands.errors import REFUSED, fail
 from opentine.commands.flags import refuse_unhonoured
 from opentine.signing import SignatureError, generate_ed25519
 
@@ -22,8 +23,7 @@ HMAC_KEY_BYTES = 32
 
 
 def _refuse(message: str) -> None:
-    console.print(f"[red]{message}[/]")
-    raise SystemExit(1)
+    fail(message, kind=REFUSED)
 
 
 def _refuse_flags(args: argparse.Namespace) -> None:

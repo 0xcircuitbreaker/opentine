@@ -56,11 +56,11 @@ def _run(*args: str) -> None:
     cli.main(list(args))
 
 
-def _refused(capsys, verb: str, *args: str) -> str:
+def _refused(capsys, verb: str, *args: str, code: int = 1) -> str:
     """Assert the verb refuses cleanly: exit 1, one stderr line, no JSON stdout."""
     with pytest.raises(SystemExit) as exited:
         _run(verb, *args)
-    assert exited.value.code == 1
+    assert exited.value.code == code
     captured = capsys.readouterr()
     assert captured.out.strip() == "", "a failed write must not print a JSON object"
     lines = [line for line in captured.err.splitlines() if line.strip()]
@@ -426,7 +426,7 @@ def test_every_verb_refuses_a_ref_that_names_no_run(fresh_repo, capsys, verb):
         "evaluate": ("--evaluator", "j", "--score", "q=1"),
         "promote": ("--name", "prod"),
     }[verb]
-    message = _refused(capsys, verb, "heads/nope", "--repo", str(root), *extra)
+    message = _refused(capsys, verb, "heads/nope", "--repo", str(root), *extra, code=3)
     assert "cannot resolve heads/nope" in message
 
 
@@ -439,7 +439,7 @@ def test_every_verb_refuses_an_oid_no_object_backs(fresh_repo, capsys, verb):
         "evaluate": ("--evaluator", "j", "--score", "q=1"),
         "promote": ("--name", "prod"),
     }[verb]
-    message = _refused(capsys, verb, ghost, "--repo", str(root), *extra)
+    message = _refused(capsys, verb, ghost, "--repo", str(root), *extra, code=3)
     assert "cannot resolve" in message
 
 

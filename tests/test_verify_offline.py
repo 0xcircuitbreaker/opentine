@@ -65,7 +65,9 @@ def _invoke(capsys, *argv: str) -> tuple[int, str]:
         cli.main(list(argv))
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    _invoke.err = captured.err  # 0.99.12: errors are on stderr
+    return code, captured.out
 
 
 def _report(capsys, *argv: str) -> tuple[int, dict]:
@@ -231,13 +233,13 @@ def test_default_verify_output_is_unchanged(room, capsys):
 @pytest.mark.parametrize("flag", [["--strict"], ["--report", "r.json"], ["--action-policy", "p"]])
 def test_offline_only_flags_are_refused_without_offline(room, capsys, flag):
     code, out = _invoke(capsys, "verify", "source.tine", *flag)
-    assert code == 1 and flag[0] in out and "no effect" in out
+    assert code == 1 and out == "" and flag[0] in _invoke.err and "no effect" in _invoke.err
     assert not (room / "r.json").exists()
 
 
 def test_receipt_flags_without_attestation_are_refused_offline(room, capsys):
     code, out = _invoke(capsys, "verify", "source.tine", "--offline", "--rekor-key", "k.pem")
-    assert code == 1 and "--rekor-key" in out and "no effect" in out
+    assert code == 1 and out == "" and "--rekor-key" in _invoke.err and "no effect" in _invoke.err
 
 
 def test_action_policy_is_checked_offline(room, capsys):

@@ -122,7 +122,7 @@ def test_an_unsigned_recorded_prompt_is_refused(home, harness, capsys):
     _run("r", "reviewer").save(path)
     _replay(path)
     assert harness == []
-    assert "--trust-recorded-prompt" in capsys.readouterr().out
+    assert "--trust-recorded-prompt" in capsys.readouterr().err
 
 
 def test_a_prompt_signed_by_an_unpinned_or_unclaimed_key_is_refused(home, harness):
@@ -158,7 +158,7 @@ def test_the_trust_flag_is_refused_where_it_has_no_effect(home, capsys):
     _replay_cached = ["replay", str(path), "--trust-recorded-prompt"]
     with pytest.raises(SystemExit):
         cli.main(_replay_cached)
-    assert "--trust-recorded-prompt" in capsys.readouterr().out
+    assert "--trust-recorded-prompt" in capsys.readouterr().err
 
 
 def test_a_decoy_block_naming_the_pinned_key_cannot_lend_it_to_another_signature(home, harness):

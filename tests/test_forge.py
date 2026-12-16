@@ -350,25 +350,25 @@ def test_a_forge_failure_names_the_status_only(world, capsys, monkeypatch):
     fake = Recorded("github", world["sha"]).install(monkeypatch)
     fake.answers["POST /repos/octo/app/check-runs"] = [403, {"message": f"bad {SECRET}"}]
     code, out, err = _tine(capsys, *_common(world, "github", "123456"), "--repo-slug", "octo/app")
-    assert code != 0 and "HTTP 403" in err and SECRET not in out + err
+    assert code != 0 and "HTTP 403" in out and SECRET not in out + err and err == ""
 
 
 def test_a_missing_token_is_named_not_guessed(world, capsys, monkeypatch):
     monkeypatch.delenv("OPENTINE_GITLAB_TOKEN", raising=False)
     Recorded("gitlab", world["sha"]).install(monkeypatch)
-    code, _, err = _tine(capsys, *_common(world, "gitlab", "4321"))
-    assert code != 0 and "OPENTINE_GITLAB_TOKEN" in err
+    code, out, err = _tine(capsys, *_common(world, "gitlab", "4321"))
+    assert code != 0 and "OPENTINE_GITLAB_TOKEN" in out and err == ""
 
 
 def test_the_project_is_resolved_by_forge_repo_id(world, capsys):
-    code, _, err = _tine(
+    code, out, err = _tine(
         capsys, *_common(world, "github", "999"), "--repo-slug", "o/a", "--dry-run"
     )
-    assert code != 0 and "forge_repo_id 999" in err
-    code, _, err = _tine(
+    assert code != 0 and "forge_repo_id 999" in out and err == ""
+    code, out, err = _tine(
         capsys, *_common(world, "forgejo", "123456"), "--dry-run", "--repo-slug", "o/a"
     )
-    assert code != 0 and "links no forgejo repository" in err
+    assert code != 0 and "links no forgejo repository" in out and err == ""
 
 
 def test_a_bundle_that_does_not_verify_is_never_linked(world, capsys):
@@ -383,8 +383,8 @@ def test_a_link_without_a_bundle_is_refused(world, capsys):
     argv = _common(world, "github", "123456")
     at = argv.index("--bundle")
     del argv[at : at + 2]
-    code, _, err = _tine(capsys, *argv, "--repo-slug", "o/a", "--dry-run")
-    assert code != 0 and "checkable offline" in err
+    code, out, err = _tine(capsys, *argv, "--repo-slug", "o/a", "--dry-run")
+    assert code != 0 and "checkable offline" in out and err == ""
 
 
 def test_entire_writes_the_record_as_a_note_and_prints_the_push(world, capsys):
@@ -409,7 +409,8 @@ def test_entire_writes_the_record_as_a_note_and_prints_the_push(world, capsys):
     assert code == 0 and [s["target"] for s in json.loads(out)["plan"]] == ["checkpoint", "note"]
     argv = [a for a in argv if a not in ("--run", "missing-run", "--dry-run")]
     code, out, err = _tine(capsys, *argv[:-1], "--out", out_file.as_posix(), "--json")
-    assert code != 0 and "run not found: run-a" in err  # the overlay names run-a and run-b
+    assert code != 0 and "run not found: run-a" in out  # the overlay names run-a and run-b
+    assert err == ""
     from opentine import _forge_entire
 
     record = json.loads(

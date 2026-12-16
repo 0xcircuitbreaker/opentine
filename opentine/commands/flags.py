@@ -21,6 +21,8 @@ import argparse
 from collections.abc import Iterable
 from pathlib import Path
 
+from opentine.commands.errors import fail
+
 # dest -> (option string, parser default)
 FLAG_DEFAULTS: dict[str, tuple[str, object]] = {
     "action_policy": ("--action-policy", None),
@@ -151,11 +153,9 @@ def refuse_unhonoured(
     flags = given(args, dests)
     if not flags:
         return
-    from opentine.commands.common import console
 
     verb = "has" if len(flags) == 1 else "have"
-    console.print(f"[red]{', '.join(flags)} {verb} no effect {mode}. {hint}[/]")
-    raise SystemExit(1)
+    fail(f"{', '.join(flags)} {verb} no effect {mode}. {hint}")
 
 
 def _require_output_slot(output: Path, force: bool) -> None:
@@ -168,15 +168,11 @@ def _require_output_slot(output: Path, force: bool) -> None:
     second copy of this check is how ``tine run --save`` came to be the one verb
     that silently destroyed the artifact already at its destination.
     """
-    from opentine.commands.common import _terminal, console
 
     # is_symlink too: exists() follows a link, so a dangling one planted at the
     # destination read as a free slot and the write went wherever it pointed.
     if (output.exists() or output.is_symlink()) and not force:
-        console.print(
-            f"[red]Refusing to overwrite existing file: {_terminal(output)}. Pass --force.[/]"
-        )
-        raise SystemExit(1)
+        fail(f"Refusing to overwrite existing file: {output}. Pass --force.")
 
 
 def refuse_conflict(args: argparse.Namespace, dests: Iterable[str], *, hint: str) -> None:
@@ -190,9 +186,5 @@ def refuse_conflict(args: argparse.Namespace, dests: Iterable[str], *, hint: str
     flags = given(args, dests)
     if len(flags) < 2:
         return
-    from opentine.commands.common import console
 
-    console.print(
-        f"[red]{' and '.join(flags)} cannot be combined: only one takes effect. {hint}[/]"
-    )
-    raise SystemExit(1)
+    fail(f"{' and '.join(flags)} cannot be combined: only one takes effect. {hint}")

@@ -53,7 +53,16 @@ def _json_error(out: str) -> dict:
     lines = [line for line in out.splitlines() if line.strip()]
     assert len(lines) == 1, out
     payload = json.loads(lines[0])
-    assert set(payload["error"]) == {"code", "exit_code", "message"}
+    assert (
+        {"code", "exit_code", "message"}
+        <= set(payload["error"])
+        <= {
+            "code",
+            "exit_code",
+            "message",
+            "reason",
+        }
+    )
     return payload["error"]
 
 
@@ -83,7 +92,7 @@ def test_fail_writes_stderr_and_json_only_under_json(capsys) -> None:
         "exit_code": 5,
         "message": "fleet: budget [2J gone",
     }
-    assert "\x1b" not in out and "budget" in err
+    assert "\x1b" not in out and err == ""  # 0.99.12: JSON only under --json
 
 
 def test_no_module_keeps_its_own_fail_printer() -> None:
@@ -105,17 +114,18 @@ def test_a_refusal_goes_to_stderr_not_stdout(tmp_path, monkeypatch, capsys) -> N
 def test_native_json_command_error_is_json_on_stdout(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.chdir(tmp_path)
     code, out, err = _invoke(capsys, "show", "missing-run", "--json")
-    assert code == 1 and "Run not found" in err
+    assert code == 3 and err == ""  # 0.99.12: not_found, and nothing human on stderr
     assert _json_error(out) == {
-        "code": "error",
-        "exit_code": 1,
+        "code": "not_found",
+        "exit_code": 3,
         "message": "Run not found: missing-run",
+        "reason": "run",
     }
 
 
 def test_usage_error_under_json_is_exit_2_with_json(capsys) -> None:
     code, out, err = _invoke(capsys, "show", "r", "--json", "--no-such-flag")
-    assert code == 2 and "usage:" in err
+    assert code == 2 and err == ""  # 0.99.12: the JSON error replaces the usage text
     error = _json_error(out)
     assert error["code"] == "usage" and "--no-such-flag" in error["message"]
 
@@ -125,7 +135,8 @@ def test_fallback_json_wraps_output_and_error(tmp_path, monkeypatch, capsys) -> 
     code, out, _ = _invoke(capsys, "keygen", "--json")
     payload = json.loads(out)
     assert code == 1 and payload["command"] == "keygen" and payload["exit_code"] == 1
-    assert payload["error"]["code"] == "error" and "--out PATH" in payload["output"]
+    assert payload["error"]["code"] == "refused" and "--out PATH" in payload["error"]["message"]
+    assert payload["output"] == ""  # 0.99.12: the refusal is no longer printed on stdout
     out_file = tmp_path / "k.key"
     code, out, _ = _invoke(capsys, "keygen", "--out", str(out_file), "--json")
     payload = json.loads(out)

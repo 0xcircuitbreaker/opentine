@@ -300,10 +300,10 @@ def _run_cli(*args: str) -> None:
     cli.main(list(args))
 
 
-def _refused(capsys, verb: str, *args: str) -> str:
+def _refused(capsys, verb: str, *args: str, code: int = 1) -> str:
     with pytest.raises(SystemExit) as exited:
         _run_cli(verb, *args)
-    assert exited.value.code == 1
+    assert exited.value.code == code
     captured = capsys.readouterr()
     assert captured.out.strip() == "", "a refusal must not print on stdout"
     lines = [line for line in captured.err.splitlines() if line.strip()]
@@ -434,7 +434,7 @@ def test_require_signature_refuses_a_run_with_no_attestation_at_all(repo_with_ru
             "repo-verify", "heads/main", "--repo", str(repo.path.parent), "--require-signature"
         )
     assert exited.value.code == 1
-    assert "no attestation" in capsys.readouterr().out
+    assert "no attestation" in capsys.readouterr().err
 
 
 def test_repo_verify_takes_one_attestation_oid_too(signed, capsys):
@@ -477,7 +477,7 @@ def test_repo_verify_refuses_a_target_that_is_not_a_run_or_an_attestation(repo_w
     event = repo.get(run).payload()["events"][0]
     message = _refused(capsys, "repo-verify", event, "--repo", str(repo.path.parent))
     assert "neither a run nor an attestation" in message
-    message = _refused(capsys, "repo-verify", "heads/nope", "--repo", str(repo.path.parent))
+    message = _refused(capsys, "repo-verify", "heads/nope", "--repo", str(repo.path.parent), code=3)
     assert "cannot resolve" in message
 
 

@@ -12,6 +12,7 @@ from typing import Any
 
 from opentine._codec_io import atomic_write_bytes
 from opentine.commands.common import _cost_str, _terminal, console
+from opentine.commands.errors import fail
 from opentine.commands.explain import COMMANDS as EXPLAIN_COMMANDS
 from opentine.commands.explain import add_explain_parser
 from opentine.commands.ui import COMMANDS as UI_COMMANDS
@@ -39,8 +40,7 @@ def cmd_view(args: argparse.Namespace) -> None:
     try:
         atomic_write_bytes(target, page.encode("utf-8"))
     except OSError as exc:
-        console.print(f"[red]Cannot write {_terminal(target)}:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Cannot write {target}: {exc}", cause=exc)
     console.print(f"Wrote {_terminal(target)}")
     if args.open:
         import webbrowser

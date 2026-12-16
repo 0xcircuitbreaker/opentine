@@ -116,7 +116,7 @@ def test_ls_with_an_unparseable_date_reports_a_clean_error(monkeypatch, tmp_path
         with pytest.raises(SystemExit) as exit_info:
             _invoke(monkeypatch, "ls", flag, value)
         assert exit_info.value.code == 1
-        out = capsys.readouterr().out
+        out = capsys.readouterr().err
         assert "invalid date" in out
         assert "Traceback" not in out
 

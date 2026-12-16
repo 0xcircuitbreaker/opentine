@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine.commands.common import _terminal, console
-from opentine.commands.errors import USAGE, error
+from opentine.commands.errors import USAGE, error, run_not_found
 
 SCHEMA = "tine-cli-keyless/1"
 
@@ -97,7 +97,7 @@ def _sign(args: argparse.Namespace) -> None:
                     prefix="sign: ")  # fmt: skip
     path = _find_run(args.run_id)
     if not path:
-        raise error(f"Run not found: {args.run_id}", prefix="sign: ")
+        run_not_found(args.run_id, prefix="sign: ")
     output = Path(args.output) if args.output else Path(f"{path}.sigstore.json")
     if output.exists() and not args.overwrite:
         raise error(f"{output} already exists; pass --overwrite", prefix="sign: ")

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from opentine.commands.common import BRAND, _find_run, _runs_dir, _terminal, console
+from opentine.commands.errors import note, run_not_found
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 
 _MIXED = ("serve_recorded", "live", "inject", "fault_seed", "seed_manifest")
@@ -132,7 +133,7 @@ def _check(args: argparse.Namespace) -> None:
     from opentine.commands.json import emit
     from opentine.core import Run
 
-    path = _find_run(args.run_id) or _fail(f"Run not found: {args.run_id}")
+    path = _find_run(args.run_id) or run_not_found(args.run_id)
     run = Run.load(path)
     record = record_of(run) or {}
     ref = args.check_mixed or str(record.get("source_run") or "")
@@ -150,7 +151,7 @@ def _check(args: argparse.Namespace) -> None:
               "ok": not problems, "problems": problems})  # fmt: skip
     else:
         for line in problems:
-            console.print(f"[red]x[/] {_terminal(line)}", highlight=False)
+            note(f"[red]x[/] {_terminal(line)}")
         verdict = "checks" if not problems else f"has {len(problems)} finding(s)"
         console.print(f"[{BRAND}]# Mixed run[/] {_terminal(run.id[:12])} {verdict}")
     if problems:
@@ -175,7 +176,7 @@ def cmd_replay_mixed(args: argparse.Namespace) -> None:
     live = args.live or ""
     if not (args.serve_recorded and live.startswith("code:") and len(live) > 5):
         _fail("a mixed replay needs --serve-recorded BOUNDARIES and --live code:PATH")
-    path = _find_run(args.run_id) or _fail(f"Run not found: {args.run_id}")
+    path = _find_run(args.run_id) or run_not_found(args.run_id)
     try:
         serve = parse_serve(args.serve_recorded)
         inject = _inject(args)
