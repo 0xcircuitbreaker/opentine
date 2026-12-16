@@ -409,13 +409,17 @@ gateway may route paid hosted APIs.
 tine init .
 tine repo migrate --to-v3 result.tine --repo . --ref heads/main
 tine repo storage fsck --repo .
-tine repo-log heads/main --repo .
-tine repo-fork heads/main --from-event event:sha256:... --ref experiments/alt --repo .
-tine repo-resume heads/main --ref experiments/live --repo .
+tine repo log heads/main --repo .
+tine repo fork heads/main --from-event event:sha256:... --ref experiments/alt --repo .
+tine repo resume heads/main --ref experiments/live --repo .
 tine trust promote experiments/alt --name released --repo .
 tine repo object run:sha256:... --repo . --resolve-blobs
 tine repo pack --repo . --output run.pack
 ```
+
+`tine repo migrate --to-v3` takes a `.tine` file in any format OpenTine writes
+(v2, v4 or the default v5). `tine record --repo . -- CMD` stores the recorded
+run in the repository directly, under `--ref` (default `heads/main`).
 
 Every v3 MCP tool has a CLI verb and vice versa, and the map is a CI gate. The
 two surfaces differ in exactly four documented places, all of them trust

@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased — Quickstart and docs that run
+
+### Fixed
+
+- `tine repo migrate --to-v3` accepts the v4 and v5 `.tine` files that
+  `Run.save` and `tine run`/`record`/`import --save` write (DOC-1, RSI-4). It
+  used to refuse them with "load it with Run.load and put_run it", which broke
+  the documented quickstart. The source's integrity digest is checked, and its
+  signature when a key flag is given, exactly as for a v2 source; then the run
+  is stored with `put_run`. Its errors now name the verb as typed,
+  `tine repo migrate --to-v3:`, not `tine migrate-v3:`.
+- `tine record --repo PATH` stores the recorded run in that repository under
+  `--ref` (new; default `heads/main`), as well as in `.tine_runs` as before
+  (RSI-4). The repository is opened before the program starts, so a missing
+  one is refused without running it. `--ref` without `--repo` is a usage
+  error.
+- docs/GETTING_STARTED.md: an offline path to `first.tine`, an offline way to
+  get an indexed run for `tine log --legacy`, `tine key generate` before the
+  in-toto export, section 7 run from the directory that holds `first.tine`,
+  canonical `tine repo log/show/fork/diff/search` spellings, and a search term
+  that matches the example run. README's V3 repository block uses the
+  canonical spellings.
+
+### Added
+
+- `tests/test_docs_examples.py::test_getting_started_runs_offline` runs every
+  command in docs/GETTING_STARTED.md in order in a temporary directory, with
+  no network, and asserts each exit status (DOC-9). Commands that need a
+  provider key or a collector are listed in the test with the reason.
+
 ## 0.99.13 — Concurrency and storage for long-running loops (2026-12-16)
 
 ### Added

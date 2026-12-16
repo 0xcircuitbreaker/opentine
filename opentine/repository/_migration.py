@@ -15,6 +15,49 @@ if TYPE_CHECKING:
     from opentine.repository.store import Repo
 
 
+#: The formats ``Run.save`` writes today: v5 by default, v4 under ``--for-legacy``.
+#: The reader hands a v5 file over as the v4 document it spells (SPEC Part 10).
+_BUNDLE_KINDS = frozenset({"tine-artifact/4", "tine-artifact/5"})
+
+
+def _checked(data: dict[str, Any], label: str, *, strict: bool, keys: dict[str, Any]) -> Any:
+    """The source's integrity and signature results; under *strict*, both must hold."""
+    from opentine.graph import Run
+
+    integrity = Run.verify_integrity(data)
+    signature = Run.verify_signature(data, **keys)
+    if strict:
+        from opentine.signing import SignatureError
+
+        if not integrity.ok:
+            raise SignatureError(
+                f"refusing to migrate a tampered {label} artifact: {integrity.reason}"
+            )
+        requested = keys["hmac_key"] is not None or keys["public_key"] is not None
+        if (requested or keys["trust_embedded"]) and signature.state not in (
+            "verified",
+            "verified-tofu",
+        ):
+            raise SignatureError(
+                f"refusing to migrate: signature not verified (state={signature.state})"
+            )
+    return integrity, signature
+
+
+def _migrate_bundle(
+    repo: Repo, data: dict[str, Any], *, ref: str | None, strict: bool,
+    keys: dict[str, Any],
+) -> RunObjectResult:  # fmt: skip
+    """A format v4/v5 run: checked like a v2 source, then loaded and stored by put_run."""
+    from opentine._graph_serde import load_run_data
+    from opentine.graph import Run
+    from opentine.repository.runs import put_run
+
+    _checked(data, "v4/v5", strict=strict, keys=keys)
+    # Run.load on the bytes already checked: the file is not read a second time.
+    return put_run(repo, load_run_data(data, Run), ref=ref)
+
+
 def migrate_v2(
     repo: Repo,
     path: str | Path,
@@ -25,34 +68,19 @@ def migrate_v2(
     trust_embedded: bool = False,
     strict: bool = True,
 ) -> RunObjectResult:
-    from opentine.graph import Run, _run_from_dict
+    from opentine.graph import _run_from_dict
     from opentine.repository.runs import _put_run, read_artifact_bytes
 
+    keys = {"hmac_key": hmac_key, "public_key": public_key, "trust_embedded": trust_embedded}
     raw = read_artifact_bytes(path)
     data = parse_artifact_json(raw)
     if not isinstance(data, dict):
         raise ValueError("v3 repository migration requires a .tine object")
-    if data.get("kind") == "tine-artifact/4":
-        raise ValueError("this is a format v4 artifact; load it with Run.load and put_run it")
+    if data.get("kind") in _BUNDLE_KINDS:
+        return _migrate_bundle(repo, data, ref=ref, strict=strict, keys=keys)
     if type(data.get("format_version")) is not int or data["format_version"] != 2:
         raise ValueError("v3 repository migration requires a .tine v2 source")
-    integrity = Run.verify_integrity(data)
-    signature = Run.verify_signature(
-        data,
-        hmac_key=hmac_key,
-        public_key=public_key,
-        trust_embedded=trust_embedded,
-    )
-    if strict:
-        from opentine.signing import SignatureError
-
-        if not integrity.ok:
-            raise SignatureError(f"refusing to migrate a tampered v2 artifact: {integrity.reason}")
-        verification_requested = hmac_key is not None or public_key is not None or trust_embedded
-        if verification_requested and signature.state not in ("verified", "verified-tofu"):
-            raise SignatureError(
-                f"refusing to migrate: signature not verified (state={signature.state})"
-            )
+    integrity, signature = _checked(data, "v2", strict=strict, keys=keys)
     verification = {
         "integrity": asdict(integrity),
         "signature": asdict(signature),

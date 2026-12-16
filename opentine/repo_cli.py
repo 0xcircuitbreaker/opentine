@@ -63,6 +63,9 @@ REPO_COMMANDS: dict[str, RepoHandler] = {
     **GIT_COMMANDS,
 }
 
+# Verbs reached only through a switch: their errors name the spelling users type.
+_SHOWN = {"migrate-v3": "repo migrate --to-v3"}
+
 
 def cmd_repo(args: argparse.Namespace, console, handler: RepoHandler | None = None) -> None:
     try:
@@ -74,7 +77,8 @@ def cmd_repo(args: argparse.Namespace, console, handler: RepoHandler | None = No
         from opentine.commands.errors import fail
 
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
-        fail(message, prefix=f"tine {args.command}: ", cause=exc)
+        shown = _SHOWN.get(args.command, args.command)
+        fail(message, prefix=f"tine {shown}: ", cause=exc)
 
 
 __all__ = ["REPO_COMMANDS", "RepoHandler", "add_repo_parsers", "clone", "cmd_repo"]

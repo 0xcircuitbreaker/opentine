@@ -55,7 +55,14 @@ def add_record_parser(sub: Any) -> None:
     record.add_argument(
         "--budget-key", metavar="KEY", help="Ed25519 key that signs reservations, spend and denials"
     )
-    record.add_argument("--repo", metavar="PATH", help="Repository holding the budget ledger")
+    record.add_argument(
+        "--repo",
+        metavar="PATH",
+        help="Also store the run in this v3 repository (it holds the budget ledger too)",
+    )
+    record.add_argument(
+        "--ref", metavar="REF", help="Ref the --repo run advances (default heads/main)"
+    )
     add_stop_args(record)  # 0.91: read only when the repository has a stop policy
     add_json(record, "the saved run (tine-cli-record-1); the program's stdout goes to stderr")
     record.add_argument("cmd", nargs=argparse.REMAINDER, help="The command to run, after --")
@@ -99,8 +106,11 @@ def cmd_record(args: argparse.Namespace) -> None:
         command = command[1:]
     if not command:
         fail("Name the command to record: tine record -- CMD [ARGS...]")
+    if args.ref is not None and not args.repo:
+        fail("--ref has no effect without --repo.", USAGE)
     if args.save:
         _require_output_slot(Path(args.save), args.force)
+    target = open_repo(args.repo) if args.repo else None  # refused before the child runs
     try:
         overrides = _record_proxy.parse_upstreams(list(getattr(args, "upstream", None) or []))
     except ValueError as exc:
@@ -133,6 +143,8 @@ def cmd_record(args: argparse.Namespace) -> None:
                       f"`tine budget ledger {budget['subject']}`[/]")  # fmt: skip
     output = _save_run_receipt(run, args.save, force=True, quiet=as_json)
     witnessed = witness_save(run, output)
+    if target is not None:
+        store_in_repo(run, target, args.ref or "heads/main", quiet=as_json)
     if as_json:
         emit_record(run, output, code, witnessed=witnessed, denied=denied)
     elif not witnessed:
@@ -141,6 +153,25 @@ def cmd_record(args: argparse.Namespace) -> None:
         )
     exit_if_halted(halted)
     raise SystemExit(code)
+
+
+def open_repo(path: str) -> Any:
+    from opentine.repo import Repo
+
+    try:
+        return Repo.open(path)
+    except (OSError, ValueError) as exc:
+        fail(f"{exc}", prefix="tine record: ", cause=exc)
+
+
+def store_in_repo(run: Run, repo: Any, ref: str, *, quiet: bool) -> None:
+    """``--repo``: the recorded run also goes into the repository, under *ref*."""
+    try:
+        oid = repo.put_run(run, ref=ref).run_id
+    except (KeyError, OSError, ValueError) as exc:
+        fail(f"Cannot store the run: {exc}", prefix="tine record: ", cause=exc)
+    if not quiet:
+        console.print(f"Repo: {_terminal(str(repo.path))} ref={_terminal(ref)} run={oid}")
 
 
 def stop_gate(stop: Any, gate: Any) -> Any:

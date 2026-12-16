@@ -26,8 +26,13 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
+import os
 import re
 import shlex
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -120,3 +125,107 @@ def test_doc_example_parses(where, line):
     except SystemExit as exc:
         if exc.code not in (0, None):  # --help / --version exit 0
             pytest.fail(f"{where}: `tine {' '.join(argv)}` does not parse:\n{err.getvalue()}")
+
+
+# ---------------------------------------------------------------------------
+# 0.99.14 (DOC-9): docs/GETTING_STARTED.md is executed, not only parsed.
+#
+# Every ```bash line runs in order, offline, in tmp_path, and its exit status is
+# asserted. ``cd``, ``mkdir``, ``cp`` and ``python examples/...`` are carried out
+# by the test so it runs the same on Windows. A line that needs a provider key,
+# a network or a value only known after a real run is skipped with its reason.
+
+GUIDE = ROOT / "docs" / "GETTING_STARTED.md"
+CLI = [sys.executable, "-c", "from opentine.cli import main; main()"]
+
+_SKIPPED: dict[str, str] = {
+    "pip install opentine": "installs from the network",
+    'pip install "opentine[anthropic]"': "installs from the network",
+    "export ANTHROPIC_API_KEY=sk-ant-...": "provider key",
+    'tine run --model anthropic --prompt "Explain what a content-addressed object is"':
+        "calls a provider",
+    'tine run --model openai:gpt-6.1-sol --prompt "Explain the current branch" --save first.tine':
+        "calls a provider",
+    "tine export first.tine --endpoint http://127.0.0.1:4318 --service-name my-agent":
+        "needs a collector",
+    "tine export first.tine --endpoint https://collector.example/v1/traces": "needs the network",
+    "tine trust promote <run-oid> --name production --expected-old <current-oid> --repo .":
+        "synopsis of an update",
+}  # fmt: skip
+GUIDE_SKIPS = {shlex.join(shlex.split(line)): why for line, why in _SKIPPED.items()}
+
+#: Lines whose documented exit status is not 0.
+GUIDE_EXIT: dict[str, int] = {
+    "tine diff first.tine retry.tine --exit-code": 1,
+    "tine repo diff heads/main experiments/terse --repo . --exit-code": 1,
+}  # each a shlex.join form
+
+
+def _guide_lines() -> list[str]:
+    lines, fenced, pending = [], False, ""
+    for raw in GUIDE.read_text(encoding="utf-8").splitlines():
+        if raw.lstrip().startswith("```"):
+            fenced = raw.strip() == "```bash" if not fenced else False
+            continue
+        if not fenced:
+            continue
+        line = pending + raw.strip()
+        if line.endswith("\\"):
+            pending = line[:-1].rstrip() + " "
+            continue
+        pending = ""
+        words = shlex.split(line, comments=True)
+        if words:
+            lines.append(shlex.join(words))
+    return lines
+
+
+def _fill(words: list[str], cwd: Path, seen: dict[str, str]) -> list[str]:
+    out = []
+    for word in words:
+        if word == "event:sha256:...":
+            word = seen["event"]
+        elif "<run-id>" in word:
+            (indexed,) = (cwd / ".tine_runs").glob("*.tine")
+            word = word.replace("<run-id>", indexed.stem)
+        elif word == "python":
+            word = sys.executable
+        out.append(word)
+    return out
+
+
+def test_getting_started_runs_offline(tmp_path):
+    env = {**os.environ, "TMPDIR": str(tmp_path), "TEMP": str(tmp_path), "TMP": str(tmp_path)}
+    env["OPENTINE_KEY_PASSPHRASE"] = "docs-test"
+    for name in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OTEL_EXPORTER_OTLP_ENDPOINT"):
+        env.pop(name, None)
+    cwd, seen, used = tmp_path, {}, set()
+    for line in _guide_lines():
+        if line in GUIDE_SKIPS:
+            used.add(line)
+            continue
+        for part in line.split(" '&&' "):
+            words = shlex.split(part)
+            if words[0] == "mkdir":
+                (cwd / words[1]).mkdir()
+            elif words[0] == "cd":
+                cwd = (cwd / words[1]).resolve()
+            elif words[0] == "cp":
+                shutil.copyfile(cwd / words[1], cwd / words[2])
+            else:
+                if words[0] == "python":
+                    argv = [sys.executable, str(ROOT / words[1]), *words[2:]]
+                else:
+                    assert words[0] == "tine", f"{GUIDE.name}: no way to run `{part}`"
+                    argv = CLI + _fill(words[1:], cwd, seen)
+                done = subprocess.run(argv, cwd=cwd, env=env, capture_output=True, text=True,
+                                      encoding="utf-8", stdin=subprocess.DEVNULL)  # fmt: skip
+                expected = GUIDE_EXIT.get(part, 0)
+                assert done.returncode == expected, (
+                    f"{GUIDE.name}: `{part}` exited {done.returncode}, expected {expected}\n"
+                    f"{done.stdout[-2000:]}\n{done.stderr[-2000:]}"
+                )
+                if words[1:3] == ["repo", "log"] and "--json" in words:
+                    entries = json.loads(done.stdout)["entries"]
+                    seen["event"] = next(e["oid"] for e in entries if e["kind"] == "tool")
+    assert used == set(GUIDE_SKIPS), "a skip no longer matches a line of the guide"
