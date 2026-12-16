@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Concurrency and storage for long-running loops
+## 0.99.13 — Concurrency and storage for long-running loops (2026-12-16)
 
 ### Added
 
