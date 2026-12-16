@@ -9,7 +9,10 @@ bytes), which HEC cannot see into and the writer sends as plain zstd. Usage::
 
 Prints one JSON object: bytes of TINEPACK5 (wire and slim), each TINEPACK6
 candidate and the one kept, and encode/decode throughput in MB/s of canonical
-object bytes (best of ``--repeat``). Results: ``docs/bench/0.81-tinepack6.md``.
+object bytes (best of ``--repeat``), and which section the kept pack used
+(``tinepack6_kept``: ``hec``, ``split`` or ``plain``, with ``fallback`` set
+when the objects were over the 64 MiB HEC section cap and so went plain).
+``--only text`` skips the mixed corpus. Results: ``docs/bench/0.81-tinepack6.md``.
 """
 
 from __future__ import annotations
@@ -68,6 +71,8 @@ def measure(objects: list[tuple[str, bytes]], repeat: int) -> dict:
         "tinepack5_slim": len(slim),
         "tinepack6": len(v6),
         "tinepack6_candidates": {name: len(data) for name, data in sorted(found.items())},
+        # which section HEC coded, and whether the 64 MiB cap sent it all plain (D1)
+        "tinepack6_kept": _pack6_build.describe(v6),
         "v5_over_v6": round(len(v5) / len(v6), 2),
         "encode_mb_s": {"tinepack5": round(mb / v5_s, 1), "tinepack6": round(mb / v6_s, 1)},
         "decode_mb_s": {"tinepack5": round(mb / read5, 1), "tinepack6": round(mb / read6, 1)},
@@ -79,6 +84,7 @@ def main() -> int:
     parser.add_argument("--runs", type=int, default=40)
     parser.add_argument("--steps", type=int, default=30)
     parser.add_argument("--repeat", type=int, default=3)
+    parser.add_argument("--only", choices=("text",), default=None)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         text = corpus(Path(tmp) / "repo", args.runs, args.steps)
@@ -89,8 +95,9 @@ def main() -> int:
         "runs": args.runs,
         "steps": args.steps,
         "text": measure(text, args.repeat),
-        "mixed": measure(mixed, args.repeat),
     }
+    if args.only is None:
+        result["mixed"] = measure(mixed, args.repeat)
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0
 

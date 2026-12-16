@@ -695,7 +695,7 @@ Write refs and their objects to one file
 | `file` |  |
 | `refs ...` | Refs to bundle (heads/NAME, tags/NAME, ...) |
 | `--all` | Every local ref except remotes/* |
-| `--pack-format {TINEPACK3,TINEPACK5,TINEPACK6}` | TINEPACK5 is far smaller but needs opentine 0.37+ to read; TINEPACK6 (HEC, opt-in) needs opentine 0.81+ and is refused by the TS verifier (default: TINEPACK3) |
+| `--pack-format {TINEPACK3,TINEPACK5,TINEPACK6}` | TINEPACK5 is far smaller but needs opentine 0.37+ to read; TINEPACK6 (HEC, opt-in) needs opentine 0.81+ or the 0.99.15+ TS verifier; the JSON report's pack.section says whether HEC or plain zstd coded it (default: TINEPACK3) |
 | `--transparency` | Embed op-log and push receipts for the refs (needs opentine 0.44+ to read) |
 | `--redacted-public` | Bundle one run's redacted copy, linked to it by a signed record |
 | `--key-file PATH` | --redacted-public: sign (HMAC key) |

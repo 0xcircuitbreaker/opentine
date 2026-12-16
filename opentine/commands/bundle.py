@@ -50,6 +50,10 @@ def cmd_bundle(args: argparse.Namespace, console) -> None:
         _atomic_bytes(Path(args.file), data)
         checked = _bundle.verify(data)
         report = {"bundle": checked.digest, "bytes": len(data), "refs": checked.refs}
+        if checked.pack.startswith(b"TINEPACK6\0"):  # 0.99.15: which section HEC coded
+            from opentine.repository._pack6_build import describe
+
+            report["pack"] = describe(checked.pack)
         if args.redacted_public:  # per-object publication redaction counts
             report["redaction"] = _bundle_share.redaction_summary(counts)
         _print(report)
@@ -85,7 +89,8 @@ def add_bundle_parsers(sub: argparse._SubParsersAction) -> None:
         choices=("TINEPACK3", "TINEPACK5", "TINEPACK6"),
         default="TINEPACK3",
         help="TINEPACK5 is far smaller but needs opentine 0.37+ to read; TINEPACK6 "
-        "(HEC, opt-in) needs opentine 0.81+ and is refused by the TS verifier "
+        "(HEC, opt-in) needs opentine 0.81+ or the 0.99.15+ TS verifier; the JSON "
+        "report's pack.section says whether HEC or plain zstd coded it "
         "(default: TINEPACK3)",
     )
     create.add_argument(

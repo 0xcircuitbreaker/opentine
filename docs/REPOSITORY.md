@@ -890,8 +890,11 @@ Since 0.15, runs can be shared with no opentine server.
   The pack is `TINEPACK3`, which every release reads. With `--pack-format TINEPACK5`
   (0.37+) it is TINEPACK5 with run deltas and slim events. That pack is much
   smaller, but only 0.37 and newer can read it. `--pack-format TINEPACK6`
-  (0.81+, opt-in) writes a TINEPACK6, smaller still on text runs; only 0.81+
-  Python readers open it, and the TS and browser verifiers refuse it.
+  (0.81+, opt-in) writes a TINEPACK6, smaller still on text runs; 0.81+
+  Python readers and the 0.99.15+ TS and browser verifiers open it. The JSON
+  report's `pack` says which section coded the objects (`section`: `hec`,
+  `split` or `plain`) and sets `fallback` when they exceeded the 64 MiB HEC
+  section cap and went plain zstd, where HEC's ratio does not apply.
 - `tine share bundle verify FILE` checks it without a repository: size caps, both
   digests, canonical manifest, every ref name through `normalize_ref` (no `..`,
   absolute, upper-case, control characters or `remotes/*`), every ref target
