@@ -17,6 +17,8 @@ from opentine._repo_cli_verify import _row
 from opentine._repo_cli_write import _attest, _run_oid
 from opentine.commands.common import _terminal
 from opentine.commands.json import emit
+from opentine.commands.json_agent import remote_payload, reset_payload, say
+from opentine.commands.json_agent import wants_json as _json
 from opentine.commands.remote_login import cmd_remote_login
 from opentine.repo import Repo
 from opentine.repository._protected_refs import refuse_protected
@@ -24,10 +26,6 @@ from opentine.repository._reflog import read_reflog
 from opentine.repository._refs import normalize_ref
 
 PROTECTED_BRANCHES = frozenset({"heads/main"})
-
-
-def _json(args: argparse.Namespace) -> bool:
-    return bool(getattr(args, "json", False))
 
 
 # -- remote ---------------------------------------------------------------------
@@ -67,7 +65,8 @@ def cmd_remote(args: argparse.Namespace, console) -> None:
             console.print(f"{_terminal(name)}\t{_terminal(entry['url'])}", highlight=False)
         return
     porcelain.save(repo.path, settings)
-    console.print(f"remote {action}: {_terminal(args.name)}")
+    text = f"remote {action}: {_terminal(args.name)}"
+    say(args, console, text, remote_payload(repo, action, args.name, remotes))
 
 
 # -- branch -----------------------------------------------------------------------
@@ -204,7 +203,8 @@ def cmd_reset(args: argparse.Namespace, console) -> None:
     target = _run_oid(repo, args.target)
     expected = args.expect if args.expect is not None else repo.read_ref(ref)
     repo.update_ref(ref, target, expected_old=expected, actor="reset")
-    console.print(f"{_terminal(ref)} -> {_short_oid(target)}")
+    text = f"{_terminal(ref)} -> {_short_oid(target)}"
+    say(args, console, text, reset_payload(repo, ref, expected, target))
 
 
 def cmd_config(args: argparse.Namespace, console) -> None:

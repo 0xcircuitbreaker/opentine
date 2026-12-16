@@ -16,6 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from opentine.commands.common import BRAND, _terminal, console
+from opentine.commands.errors import fail
 
 
 def add_plugin_parser(subparsers: argparse._SubParsersAction) -> None:
@@ -53,8 +54,7 @@ def cmd_plugin(args: argparse.Namespace) -> None:
     try:
         written = write(Path(args.target), repo, force=args.force)
     except (OSError, ValueError) as exc:
-        console.print(f"[red]plugin export refused:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"plugin export refused: {exc}", cause=exc)
     console.print(f"[{BRAND}]# Wrote[/] {len(written)} file(s) to {_terminal(args.target)}")
     console.print(f"Try it: claude --plugin-dir {_terminal(Path(args.target).resolve())}")
     if _old_hook_installed():

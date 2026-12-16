@@ -18,8 +18,10 @@ from typing import Any
 from opentine._assurance import proxy_marker, witness_save
 from opentine._assurance_cli import add_proxy_parser, cmd_proxy
 from opentine._v4_values import mark_lenient
-from opentine.commands.common import console
+from opentine.commands.common import _terminal, console
+from opentine.commands.errors import USAGE, fail, note
 from opentine.commands.flags import _require_output_slot
+from opentine.commands.json_agent import add_json, child_stdio, emit_record, wants_json
 from opentine.commands.key import add_key_parser, cmd_key
 from opentine.commands.mcp_proxy import add_mcp_proxy_parser
 from opentine.commands.mcp_proxy import cmd_mcp_proxy as _cmd_mcp_proxy
@@ -55,6 +57,7 @@ def add_record_parser(sub: Any) -> None:
     )
     record.add_argument("--repo", metavar="PATH", help="Repository holding the budget ledger")
     add_stop_args(record)  # 0.91: read only when the repository has a stop policy
+    add_json(record, "the saved run (tine-cli-record-1); the program's stdout goes to stderr")
     record.add_argument("cmd", nargs=argparse.REMAINDER, help="The command to run, after --")
     add_mcp_proxy_parser(sub)
     add_proxy_parser(sub)
@@ -95,15 +98,13 @@ def cmd_record(args: argparse.Namespace) -> None:
     if command[:1] == ["--"]:
         command = command[1:]
     if not command:
-        console.print("[red]Name the command to record: tine record -- CMD [ARGS...][/]")
-        raise SystemExit(1)
+        fail("Name the command to record: tine record -- CMD [ARGS...]")
     if args.save:
         _require_output_slot(Path(args.save), args.force)
     try:
         overrides = _record_proxy.parse_upstreams(list(getattr(args, "upstream", None) or []))
     except ValueError as exc:
-        console.print(f"[red]{exc}[/]")
-        raise SystemExit(2) from None
+        fail(f"{exc}", USAGE)
     records: list[dict[str, Any]] = []
     stop = stop_for_run(args, args.repo)
     gate, budget = _budget_gate(args)
@@ -111,23 +112,30 @@ def cmd_record(args: argparse.Namespace) -> None:
     try:
         env = _record_proxy.child_env(dict(os.environ), server.port, server.bases)
         try:
+            stdio = child_stdio(args)  # 0.99.12: under --json the child's stdout is fd 2
             if stop is None:
-                code = subprocess.call(command, env=env)
+                code = subprocess.call(command, env=env, **stdio)
             else:  # 0.91: one killable tree, watched while it runs
-                code = stop.supervised.run(command, env, interval_s=stop.policy["watchdog_s"])
+                interval = stop.policy["watchdog_s"]
+                code = stop.supervised.run(command, env, interval_s=interval, **stdio)
         except OSError as exc:
-            console.print(f"[red]Cannot run {redact_text(command[0])}:[/] {exc.strerror or exc}")
+            shown = _terminal(redact_text(command[0]))
+            note(f"[red]Cannot run {shown}:[/] {_terminal(exc.strerror or exc)}")
             code = 127
     finally:
         server.shutdown()
         server.server_close()
     run = build_run(command, records, code, budget)
     halted = halted_metadata(run, stop, run.metadata["record"])
-    if gate is not None and gate.denied:
+    denied, as_json = (gate.denied if gate is not None else 0), wants_json(args)
+    if denied and not as_json:
         console.print(f"[yellow]budget: refused {gate.denied} model call(s); see "
                       f"`tine budget ledger {budget['subject']}`[/]")  # fmt: skip
-    output = _save_run_receipt(run, args.save, force=True)
-    if not witness_save(run, output):
+    output = _save_run_receipt(run, args.save, force=True, quiet=as_json)
+    witnessed = witness_save(run, output)
+    if as_json:
+        emit_record(run, output, code, witnessed=witnessed, denied=denied)
+    elif not witnessed:
         console.print(
             "[yellow]Unwitnessed (assurance T0): run `tine trust proxy keygen` to sign.[/]"
         )
@@ -157,15 +165,13 @@ def _budget_gate(args: argparse.Namespace) -> tuple[Any, dict[str, Any] | None]:
     from opentine.repo import Repo
 
     if not args.budget_key:
-        console.print("[red]--budget needs --budget-key: reservations and denials are signed[/]")
-        raise SystemExit(2)
+        fail("--budget needs --budget-key: reservations and denials are signed", USAGE)
     try:
         check_subject(subject)
         repo = Repo.open(args.repo or ".")
         key = ed25519_private(args.budget_key)
     except Exception as exc:  # noqa: BLE001 - a repo, key or subject error stops before the child
-        console.print(f"[red]budget: {exc}[/]")
-        raise SystemExit(2) from None
+        fail(f"budget: {exc}", USAGE)
     run = "record:" + uuid.uuid4().hex
     return RecordBudget(repo, subject, key, run=run), {"subject": subject, "run": run}
 

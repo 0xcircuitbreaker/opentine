@@ -178,7 +178,7 @@ def test_repo_diff_never_exits_2_on_an_engine_refusal(tmp_path, capsys):
     with pytest.raises(SystemExit) as exited:
         _invoke("repo-diff", "heads/main", "heads/main", "--repo", str(tmp_path / "repo"))
 
-    assert exited.value.code == 1
+    assert exited.value.code == 3  # not_found, still never 2
     assert capsys.readouterr().err.startswith("tine repo-diff: ")
 
 
@@ -372,7 +372,9 @@ def test_engine_refusals_surface_through_the_existing_envelope(tmp_path, capsys,
     with pytest.raises(SystemExit) as exited:
         _invoke(*argv, "--repo", str(tmp_path / "repo"))
 
-    assert exited.value.code == 1
+    # 0.99.12: not_found (3), and usage (2) for a ref name that can never be valid
+    expected = {"no such ref or object": 3, "invalid ref name": 2}.get(message, 1)
+    assert exited.value.code == expected
     err = capsys.readouterr().err
     assert err.startswith(f"tine {argv[0]}: ") and message in err
     assert "Traceback" not in err and err.count("\n") == 1

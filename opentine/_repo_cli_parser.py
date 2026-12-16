@@ -6,6 +6,7 @@ import argparse
 
 from opentine._init_auto_cli import add_init_parser
 from opentine._repo_cli_keys import add_key_args
+from opentine.commands.json_agent import add_json
 from opentine.commands.push_preview import add_push_parser
 from opentine.commands.search_index import add_index_arguments
 
@@ -119,6 +120,7 @@ def add_repo_parsers(subparsers: argparse._SubParsersAction) -> None:
     clone_parser.add_argument("path")
     clone_parser.add_argument("--ref", default="heads/main")
     clone_parser.add_argument("--depth", type=int)
+    add_json(clone_parser, "the clone's path (tine-cli-clone-1)")
 
 
 def _add_write_parsers(subparsers: argparse._SubParsersAction) -> None:

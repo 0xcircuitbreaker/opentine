@@ -1,5 +1,86 @@
 # Changelog
 
+## 0.99.12 — Machine interface contract (2026-12-16)
+
+### Changed
+
+- `tine init --auto --json` that wires an agent hook writes one JSON object
+  to stdout; the per-agent `enabled` line used to precede it. The `path` in
+  the `init`, `clone`, `record`, `fork` and `resume` objects is always
+  absolute (`record` gave a cwd-relative path, `init --auto` the raw argument).
+- Typed `--json` error codes (CLI-6, RSI-6). A run, ref or step that does not
+  exist now exits 3 with `error.code` `not_found` (it exited 1, and 2 for
+  `who` and `agent`), with a `reason` slug (`run`, `ref`, `step`). A missing
+  `.tine` repository is `no_repository` and a policy refusal (for example
+  `tine keygen` with no `--out`/`--stdout`) is `refused`; both keep exit 1.
+  The library raises `RunNotFound`/`RefNotFound` (`KeyError` subclasses) and
+  `NoRepository` (a `FileNotFoundError`), which the CLI maps in one place.
+- Under `--json` a failing command writes its error object to stdout and no
+  error line or usage text to stderr; it used to repeat the message on stderr.
+- Errors never go to stdout (CLI-1). The 115 `console.print("[red]...")` error
+  sites in 39 modules (the audit counted the 94 one-line ones) now go through
+  `errors.fail()`. Verdict detail lines go to stderr too: `verify` FAILED
+  with expected/actual, `intoto` ATTESTATION FAILED, `--require-signature`,
+  replay drift, `redact verify` failed rows, `replay --check-mixed` findings,
+  unverified runs in `who`/`audit`, and `rewind` blocked writes. `tine show nosuch`, `tine keygen` and `tine export
+  nosuch` leave stdout empty. A test fails if a `[red]` print on the stdout
+  console comes back.
+- A missing ref reached through `repo log` or `log` is `not_found` (exit 3,
+  reason `ref`) like `repo show`; it was a bare `error` (exit 1) whose message
+  was only the ref name. `ops.resolve_target` raises `RefNotFound`.
+- `short_id` (the function and `Step.short_id`) strips a v3 `type:sha256:`
+  prefix and keeps twelve hex digest characters (SEC-5, RSI-12). It returned
+  the first twelve characters, so every v3 run read `run:sha256:X`. The
+  `short_id` field of `tine import --json` and other .tine objects built from
+  a v3 run now carries the digest prefix. Bare hex ids are unchanged; the v3
+  `repo show` objects still omit `short_id`.
+- The `tine view` HTML title and step labels, the evidence report title and
+  `replay --check-mixed` findings shorten ids with `short_id` too; on a v3 id
+  they printed `run:sha256:` or `step:sha25` with no digest.
+- `tine log` in a fresh repository (unborn `heads/main`) prints an empty log
+  and exits 0 instead of failing with `tine log: heads/main`.
+- An invalid ref name (`tine repo show nosuch`, `tine tag x nosuch`,
+  `repo-fork --ref ../x`) is `usage` (exit 2, reason `ref`); it was `error`
+  (exit 1). The library still raises a plain `ValueError` (the conformance
+  vectors name that class); the CLI recognises it.
+- A refused flag combination is `usage` (exit 2), as docs/CLI.md already said
+  and as argparse misuse already was; it exited 1. This covers every "has no
+  effect ..." and "cannot be combined" refusal (`run`, `replay`, `fork`,
+  `export`, `import`, `sign`, `verify`, `migrate`, `keygen`, `intoto`,
+  `attest`, trust policies, `--json` with `--text`) and `run --json` without
+  `--parallel`. `keygen` flag conflicts are `usage` rather than `refused`; a
+  keygen with nowhere safe to put the key stays `refused`. Library code raises
+  `opentine._usage_error.UsageError` (a `ValueError`) for the same case.
+- `show` on an artifact that will not parse adds reason `corrupt` (or
+  `unreadable` for an I/O error) to the exit-1 `error`.
+- Real `--json` objects for the agent-facing leaves (RSI-7, CLI-5). `init`
+  (also `init --auto`), `clone`, `record`, `fork`, `resume`, `reset` and
+  `remote add|rm|remove|rename|ls` wrote their human text inside the fallback
+  `{"command", "exit_code", "output"}` wrapper; each now writes its own object,
+  published as `tine-cli-init-1`, `-clone-1`, `-record-1`, `-fork-1`,
+  `-resume-1`, `-reset-1` and `-remote-1`. Exit statuses are unchanged.
+- `tine record --json` sends the recorded program's stdout to stderr (fd 2),
+  so stdout carries only the JSON object; it used to interleave with it.
+- Since these leaves now have their own `--json`, `output.format = json` (or
+  `OPENTINE_OUTPUT=json`) makes them print JSON, as it does for every other
+  command with its own object; `--text` restores the human output.
+- A parser-walk test requires every leaf command to have its own `--json` or
+  appear in `tests/json_exemptions.py` (47 leaves, servers included); the list
+  and the fallback count may only fall.
+
+### Compatibility
+
+- New published schema `tine-cli-error-1` (appended to SPEC Part 12); the
+  frozen `tine-cli-envelope-1` is unchanged.
+- New published schemas `tine-cli-init-1`, `tine-cli-clone-1`,
+  `tine-cli-record-1`, `tine-cli-fork-1`, `tine-cli-resume-1`,
+  `tine-cli-reset-1` and `tine-cli-remote-1`. No existing schema changed. A
+  script that read `output` from `tine init --json` (or the other six) must
+  read the new fields instead. No object kind, wire format or
+  `tine verify` code changed.
+- Scripts that compared a missing-run exit status to 1, or read error text
+  from stdout, need updating: read `error.code` under `--json`, or stderr.
+
 ## 0.99.11 — Promotion and provenance guardrails (2026-12-15)
 
 ### Security

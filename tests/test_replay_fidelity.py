@@ -42,7 +42,9 @@ def _invoke(monkeypatch, capsys, *argv: str) -> tuple[int, str]:
         cli.main()
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    _invoke.err = captured.err  # 0.99.12: errors are on stderr
+    return code, captured.out
 
 
 def _flat(text: str) -> str:
@@ -80,7 +82,7 @@ def test_redacted_step_is_unavailable_and_min_fidelity_gates(workspace, monkeypa
         monkeypatch, capsys, "replay", "source.tine", "--verify", "--min-fidelity", "exact"
     )
     assert code == 1
-    assert "fidelity below --min-fidelity exact" in _flat(out)
+    assert "fidelity below --min-fidelity exact" in _flat(_invoke.err)
     code, _ = _invoke(
         monkeypatch, capsys, "replay", "source.tine", "--verify", "--min-fidelity", "unavailable"
     )
@@ -101,7 +103,7 @@ def test_text_outputs_carry_per_step_labels_and_summary(workspace, monkeypatch, 
 def test_min_fidelity_without_verify_is_refused(workspace, monkeypatch, capsys):
     _run(workspace / "source.tine")
     code, out = _invoke(monkeypatch, capsys, "replay", "source.tine", "--min-fidelity", "exact")
-    assert code == 1 and "--min-fidelity" in out
+    assert code == 2 and out == "" and "--min-fidelity" in _invoke.err
 
 
 def test_classifiers_see_missing_changed_and_rerun_divergence(tmp_path):

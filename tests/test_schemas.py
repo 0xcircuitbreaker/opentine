@@ -605,6 +605,19 @@ DRIVEN = (
     (("hub", "verdicts", "--repo", "repo", "--json"), "tine-cli-hub-verdicts-1"),  # 0.99.10
     (("hub", "export", "--format", "eee", "--repo", "repo", "--json"), "tine-cli-hub-verdicts-1"),
     (("feed", "export", "--format", "eee", "--repo", "repo", "--json"), "tine-cli-feed-hub-1"),
+    (("init", "fresh", "--json"), "tine-cli-init-1"),  # 0.99.12: off the fallback wrapper
+    (("clone", "https://tine.example/r", "cloned", "--json"), "tine-cli-clone-1"),
+    (
+        ("record", "--save", "rec.tine", "--json", "--", sys.executable, "-c", "pass"),
+        "tine-cli-record-1",
+    ),  # fmt: skip
+    (("fork", "run.tine", "--from-step", "0", "--save", "fork.tine", "--json"), "tine-cli-fork-1"),
+    (("resume", "resumable.tine", "--json"), "tine-cli-resume-1"),
+    (("reset", "heads/copy", "heads/main", "--repo", "repo", "--json"), "tine-cli-reset-1"),
+    (
+        ("remote", "--repo", "repo", "add", "o", "https://tine.example/r", "--json"),
+        "tine-cli-remote-1",
+    ),  # fmt: skip
 )
 
 
@@ -701,6 +714,15 @@ def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, exp
         from tests.feed_helpers import published
 
         published(room / "repo", room / "feed.json")
+    if argv[0] == "clone":  # 0.99.12: no network; the clone's own tests cover the wire
+        from opentine import repo_cli
+        from opentine.repo import Repo as _Repo
+
+        monkeypatch.setattr(repo_cli, "clone", lambda remote, path, **_: _Repo.init(path))
+    if argv[0] == "resume":  # 0.99.12: a run whose manifest allows resuming
+        resumable = Run.load(room / "run.tine")
+        resumable.manifest.update({"kind": "opentine-native", "resume": True})
+        resumable.save(room / "resumable.tine")
     _code, out = _tine(monkeypatch, capsys, *argv)
     if expected is None:  # a usage error prints no JSON object at all
         assert not out.strip().startswith("{") or "error" in json.loads(out)

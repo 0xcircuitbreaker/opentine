@@ -13,7 +13,8 @@ from itertools import islice
 from pathlib import Path
 from typing import Any
 
-from opentine.commands.common import MAX_CLI_SCAN_RUNS, _find_run, _runs_dir, _terminal, console
+from opentine.commands.common import MAX_CLI_SCAN_RUNS, _find_run, _runs_dir, console
+from opentine.commands.errors import USAGE, fail, run_not_found
 
 
 def add_ui_parser(sub: Any) -> None:
@@ -28,8 +29,7 @@ def _paths(run_id: str | None) -> list[Path]:
     if run_id:
         path = _find_run(run_id)
         if not path:
-            console.print(f"[red]Run not found: {_terminal(run_id)}[/]")
-            raise SystemExit(1)
+            run_not_found(run_id)
         return [path]
     root = _runs_dir()
     return sorted(islice(root.glob("*.tine"), MAX_CLI_SCAN_RUNS)) if root.is_dir() else []
@@ -39,8 +39,7 @@ def cmd_ui(args: argparse.Namespace) -> None:
     from opentine._ui_server import Catalog, make_server
 
     if not 0 <= args.port <= 65535:
-        console.print(f"[red]--port must be 0..65535, got {args.port}[/]")
-        raise SystemExit(2)
+        fail(f"--port must be 0..65535, got {args.port}", USAGE)
     repo = None
     if getattr(args, "repo", None):
         from opentine.repo import Repo
@@ -48,16 +47,14 @@ def cmd_ui(args: argparse.Namespace) -> None:
         try:
             Repo.open(args.repo)  # refuse a missing repository before listening
         except (OSError, ValueError) as exc:
-            console.print(f"[red]Cannot open repository:[/] {_terminal(exc)}")
-            raise SystemExit(1) from exc
+            fail(f"Cannot open repository: {exc}", cause=exc)
         repo = Path(args.repo)
     catalog = Catalog(_paths(args.run_id), repo=repo)
     catalog.runs()  # read every artifact once, before the first page asks
     try:
         server = make_server(catalog, args.port)
     except OSError as exc:
-        console.print(f"[red]Cannot listen on 127.0.0.1:{args.port}:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Cannot listen on 127.0.0.1:{args.port}: {exc}", cause=exc)
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     console.print(f"tine ui serving {url} (read-only; Ctrl-C to stop)")
     if args.open:

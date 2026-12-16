@@ -47,6 +47,7 @@ from opentine._export_write import unsafe_destination, write_private
 from opentine._graph_serde import run_from_dict, run_to_dict
 from opentine._vendor_io import VENDOR_FORMATS, export_document
 from opentine.commands.common import BRAND, _find_run, _terminal, console
+from opentine.commands.errors import USAGE, fail, run_not_found
 from opentine.commands.export_entire import REPO_FORMATS, export_entire
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 from opentine.commands.intoto import add_intoto_export_args, export_intoto
@@ -105,19 +106,14 @@ def _endpoint(args: argparse.Namespace) -> str | None:
     if not endpoint and args.format == "otlp":
         endpoint = os.environ.get(ENDPOINT_ENV, "").strip()
         if not endpoint:
-            console.print(
-                "[red]--format otlp needs a collector: pass --endpoint URL "
-                f"or set {ENDPOINT_ENV}.[/]"
-            )
-            raise SystemExit(1)
+            fail(f"--format otlp needs a collector: pass --endpoint URL or set {ENDPOINT_ENV}.")
     return endpoint or None
 
 
 def _refuse_unusable_flags(args: argparse.Namespace, endpoint: str | None) -> None:
     """Refuse a flag this destination cannot honour instead of dropping it."""
     if getattr(args, "compress", None) and not args.output:
-        console.print("[red]--compress has no effect without --output.[/]")
-        raise SystemExit(1)
+        fail("--compress has no effect without --output.", USAGE)
     if endpoint is not None:
         refuse_unhonoured(
             args,
@@ -172,21 +168,19 @@ def _push(document: dict[str, Any], endpoint: str, allow_insecure: bool) -> None
     try:
         require_secure_remote(url, allow_insecure)
     except ValueError as exc:
-        console.print(
-            f"[red]Refusing to push run content in cleartext to {_shown(url)}: "
-            "a run carries prompts and completions. Use https, or --allow-insecure.[/]"
+        fail(
+            f"Refusing to push run content in cleartext to {_shown(url)}: "
+            "a run carries prompts and completions. Use https, or --allow-insecure.",
+            cause=exc,
         )
-        raise SystemExit(1) from exc
     try:
         status, detail = post(url, serialize(document, indent=None).encode("utf-8"))
     except (httpx.HTTPError, httpx.InvalidURL) as exc:  # InvalidURL is no HTTPError
         reason = _terminal(redact_value(str(exc)))  # httpx quotes the URL, query and all
-        console.print(f"[red]OTLP export failed:[/] {_shown(url)} is unreachable: {reason}")
-        raise SystemExit(1) from exc
+        fail(f"OTLP export failed: {_shown(url)} is unreachable: {reason}", cause=exc)
     if not 200 <= status < 300:
         suffix = f": {_terminal(detail)}" if detail else ""
-        console.print(f"[red]OTLP export rejected:[/] {_shown(url)} returned HTTP {status}{suffix}")
-        raise SystemExit(1)
+        fail(f"OTLP export rejected: {_shown(url)} returned HTTP {status}{suffix}")
     console.print(
         f"[{BRAND}]# Exported[/] {len(_spans(document))} span(s) [{BRAND}]to[/] "
         f"{_shown(url)} [{BRAND}]HTTP[/] {status}"
@@ -204,12 +198,10 @@ def cmd_export(args: argparse.Namespace) -> None:
     if output is not None:
         _require_output_slot(output, args.force)
         if reason := unsafe_destination(output):
-            console.print(f"[red]Refusing to export: {reason}: {_terminal(output)}[/]")
-            raise SystemExit(1)
+            fail(f"Refusing to export: {reason}: {output}")
     path = _find_run(args.run_id)
     if not path:
-        console.print(f"[red]Run not found: {_terminal(args.run_id)}[/]")
-        raise SystemExit(1)
+        run_not_found(args.run_id)
     try:
         # Scrubbed again on the way out (a pre-0.9.1 .tine keeps secrets in prose
         # and under unknown field names) by the writer's own redaction, field names
@@ -245,5 +237,4 @@ def cmd_export(args: argparse.Namespace) -> None:
     # KernelError subclasses ValueError, so a refusing artifact reads as a
     # refusal here rather than as an interpreter traceback.
     except (OSError, RecursionError, TypeError, ValueError) as exc:
-        console.print(f"[red]Export failed:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Export failed: {exc}", cause=exc)

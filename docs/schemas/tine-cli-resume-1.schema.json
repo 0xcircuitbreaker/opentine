@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-resume-1.schema.json",
+  "title": "tine resume --json",
+  "description": "The resumed run, rewritten in place; `signature_removed` says the save dropped a signature (re-run `tine sign`).",
+  "type": "object",
+  "required": [
+    "command",
+    "run_id",
+    "path",
+    "steps",
+    "signature_removed"
+  ],
+  "properties": {
+    "command": {
+      "const": "resume"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "signature_removed": {
+      "type": "boolean"
+    }
+  }
+}

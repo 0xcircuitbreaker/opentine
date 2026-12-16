@@ -180,7 +180,7 @@ def test_require_sct_without_ct_key_is_usage_error(ws, capsys) -> None:
     _export(fulcio)
     capsys.readouterr()
     assert _cli("verify", "run.tine", "--attestation", "a.sigstore.json", "--require-sct") == 1
-    assert "--require-sct needs --ct-key" in capsys.readouterr().out
+    assert "--require-sct needs --ct-key" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("mode", ["valid", "none", "tamper"])

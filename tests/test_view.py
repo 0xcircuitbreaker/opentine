@@ -94,5 +94,5 @@ def test_default_output_name(saved, tmp_path, capsys):
 def test_unknown_run_is_refused(saved, tmp_path):
     with pytest.raises(SystemExit) as exc:
         main(["view", "no_such_run_zz", "-o", str(tmp_path / "v.html")])
-    assert exc.value.code == 1
+    assert exc.value.code == 3  # 0.99.12: not_found
     assert not (tmp_path / "v.html").exists()

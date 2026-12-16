@@ -487,10 +487,10 @@ Forking a repository an older release wrote is a release gate exactly as
 appending to one is: both verbs run against a copy of every committed golden
 repository from 0.3.0 onward, and the copy must `fsck` clean afterwards.
 
-`short_id` is deliberately absent from every v3 object. It is a twelve-character
-prefix, and a v3 oid's first twelve characters are the constant `run:sha256:` or
-`event:sha25`, so the field would be identical for every object in the
-repository. Human output shortens an oid as `type:<12 hex digits>` instead,
+`short_id` is deliberately absent from every v3 object. Before 0.99.12 it was a
+twelve-character prefix, and a v3 oid's first twelve characters are the constant
+`run:sha256:` or `event:sha25`; `opentine.short_id` now keeps twelve digest
+characters instead, but the v3 objects keep their frozen shape. Human output shortens an oid as `type:<12 hex digits>` instead,
 dropping the hash-name segment rather than the digest.
 
 `entries` carries no payload in either verb, exactly like the human line. Event

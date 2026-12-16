@@ -8,6 +8,7 @@ import sys
 from typing import Any
 
 from opentine.commands.common import BRAND, _terminal, console
+from opentine.commands.errors import fail
 
 FLEET_HELP = "Claude Code: one child run per subagent, forked at its spawning step (needs --repo)"
 
@@ -28,15 +29,11 @@ def add_extra_args(parser: argparse.ArgumentParser) -> None:
 
 def check_fleet(args: argparse.Namespace) -> None:
     if getattr(args, "sign_key", None) and args.format != "git-ai":
-        console.print(
-            "[red]--sign-key signs imported Git AI notes: use it with --format git-ai.[/]"
-        )
-        raise SystemExit(1)
+        fail("--sign-key signs imported Git AI notes: use it with --format git-ai.")
     if not getattr(args, "fleet", False):
         return
     if not args.repo or args.save:
-        console.print("[red]--fleet records into a repository: pass --repo PATH and no --save.[/]")
-        raise SystemExit(1)
+        fail("--fleet records into a repository: pass --repo PATH and no --save.")
 
 
 def import_fleet(args, repo, events, ref: str, capture, source_format: str) -> None:

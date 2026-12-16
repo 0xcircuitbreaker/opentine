@@ -17,6 +17,7 @@ from rich.table import Table
 from opentine.billing import BUNDLED_CATALOG, PricingCatalog, install_catalog, load_catalogs
 from opentine.billing.catalog import MAX_CATALOG_BYTES, CatalogError, user_catalog_path
 from opentine.commands.common import _terminal
+from opentine.commands.errors import fail
 from opentine.commands.json_pricing import emit_check, emit_list, emit_show, emit_update
 
 
@@ -159,5 +160,4 @@ def cmd_pricing(args: argparse.Namespace, console: Console) -> None:
     try:
         commands[args.pricing_command](args, console)
     except (CatalogError, OSError, httpx.HTTPError, ValueError) as exc:
-        console.print(f"[red]Pricing error:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Pricing error: {exc}", cause=exc)

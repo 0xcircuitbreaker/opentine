@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
+from opentine._not_found import RefNotFound
 from opentine._repo_cli_claim import parse_claim, parse_scores
 from opentine._repo_cli_keys import signing_key
 from opentine._repo_cli_render import _short_oid
@@ -64,11 +65,11 @@ def _run_oid(repo: Repo, value: str) -> str:
     try:
         oid = resolve_target(repo, value)
     except KeyError:
-        raise KeyError(f"cannot resolve {value}: no such ref or object in {repo.path}") from None
+        raise RefNotFound(f"cannot resolve {value}: no such ref or object in {repo.path}") from None
     if parse_oid(oid)[0] != "run":
         raise ValueError(f"{value} resolves to {oid}, which is not a run object")
     if not repo.has(oid):
-        raise KeyError(f"cannot resolve {value}: no such ref or object in {repo.path}")
+        raise RefNotFound(f"cannot resolve {value}: no such ref or object in {repo.path}")
     return oid
 
 

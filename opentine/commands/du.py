@@ -6,6 +6,7 @@ import argparse
 import json
 
 from opentine.commands.common import BRAND, _terminal, console
+from opentine.commands.errors import fail
 
 
 def _size(count: int) -> str:
@@ -54,8 +55,7 @@ def _repo(path: str):
 
 
 def _refuse(exc: Exception) -> None:
-    console.print(f"[red]{_terminal(exc)}[/]")
-    raise SystemExit(1) from exc
+    fail(f"{exc}", cause=exc)
 
 
 def cmd_du(args: argparse.Namespace) -> None:

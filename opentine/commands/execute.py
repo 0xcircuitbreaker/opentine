@@ -21,6 +21,7 @@ from opentine.commands.common import (
     console,
 )
 from opentine.commands.cost_export import handle_cost_export
+from opentine.commands.errors import fail, note, run_not_found
 from opentine.commands.flags import (
     AUTOSAVE_FLAGS,
     HARNESS_CONFIG_FLAGS,
@@ -55,8 +56,7 @@ def cmd_run(args: argparse.Namespace) -> None:
         cmd_run_harness(args)
         return
     if not args.script:
-        console.print("[red]Provide a Python script, or --harness/--model with --prompt.[/]")
-        raise SystemExit(1)
+        fail("Provide a Python script, or --harness/--model with --prompt.")
     refuse_unhonoured(
         args,
         (*AUTOSAVE_FLAGS, "prompt", *HARNESS_CONFIG_FLAGS),
@@ -68,8 +68,7 @@ def cmd_run(args: argparse.Namespace) -> None:
     )
     script = Path(args.script)
     if not script.exists():
-        console.print(f"[red]File not found: {_terminal(script)}[/]")
-        raise SystemExit(1)
+        fail(f"File not found: {script}")
     console.print(f"[{BRAND}]# Running {_terminal(script.name)}...[/]\n")
     spec = importlib.util.spec_from_file_location("__tine_script__", str(script))
     if spec is None or spec.loader is None:
@@ -82,16 +81,14 @@ def cmd_run(args: argparse.Namespace) -> None:
         None,
     )
     if run is None:
-        console.print("[red]No Run object found in script.[/]")
-        raise SystemExit(1)
+        fail("No Run object found in script.")
     _save_run_receipt(run, args.save, args.force)
 
 
 def cmd_run_harness(args: argparse.Namespace) -> None:
     task = args.prompt or args.script
     if not task:
-        console.print("[red]--prompt is required when running a harness.[/]")
-        raise SystemExit(1)
+        fail("--prompt is required when running a harness.")
     autosave_path = getattr(args, "autosave", None)
     if not autosave_path:
         # Autosaver.enabled is False without a path, so a throttle on its own
@@ -133,10 +130,9 @@ def cmd_run_harness(args: argparse.Namespace) -> None:
             try:
                 run.save(output, lenient=True)
             except (OSError, ValueError) as save_exc:
-                console.print(f"[red]Could not save the run:[/] {_terminal(save_exc)}")
+                note(f"[red]Could not save the run:[/] {_terminal(save_exc)}")
             _print_run_tree(run)
-        console.print(f"[red]Harness failed:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Harness failed: {exc}", cause=exc)
     # force, because the slot was claimed above: the file now at --save is the
     # checkpoint this run just wrote, and refusing to finish writing it would
     # leave the user a half-written artifact instead of a receipt.
@@ -147,16 +143,15 @@ def _loaded_run(run_id: str) -> tuple[Path, Run]:
     """Resolve a run reference to its artifact, or refuse with the one message."""
     path = _find_run(run_id)
     if not path:
-        console.print(f"[red]Run not found: {_terminal(run_id)}[/]")
-        raise SystemExit(1)
+        run_not_found(run_id)
     try:
         return path, Run.load(path)
     # KernelError is a ValueError. A refusing artifact is a typed refusal here,
     # never a traceback: the exception text is artifact-derived, and Python's
     # default hook printed it raw (escape sequences and all) onto the terminal.
     except (OSError, RecursionError, ValueError) as exc:
-        console.print(f"[red]Cannot load run {_terminal(path)}:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        reason = "unreadable" if isinstance(exc, OSError) else "corrupt"
+        fail(f"Cannot load run {path}: {exc}", cause=exc, reason=reason)
 
 
 def cmd_show(args: argparse.Namespace) -> None:
@@ -200,11 +195,9 @@ def cmd_cost(args: argparse.Namespace) -> None:
         console.print(f"[{BRAND_DIM}]Budget:[/] {_budget_str(run.budget())}")
     state = run.metadata.get("budget_state")
     if isinstance(state, dict) and state.get("breached"):
-        console.print(
-            f"[red]Over budget:[/] {_terminal(state.get('dimension'))} "
-            f"{_terminal(state.get('incurred'))} > {_terminal(state.get('limit'))}"
+        fail(
+            f"Over budget: {state.get('dimension')} {state.get('incurred')} > {state.get('limit')}"
         )
-        raise SystemExit(1)
 
 
 def cmd_price(args: argparse.Namespace) -> None:
@@ -220,8 +213,7 @@ def cmd_price(args: argparse.Namespace) -> None:
     try:
         pricing = price_run(run, effective_at=getattr(args, "at", None))
     except ValueError as exc:
-        console.print(f"[red]Cannot price:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Cannot price: {exc}", cause=exc)
     if getattr(args, "json", False):
         emit_price(run, pricing)
         return

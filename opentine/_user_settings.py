@@ -89,10 +89,10 @@ def output_format() -> str | None:
     return load().get("output.format")
 
 
-def _fail(message: str) -> NoReturn:
+def _fail(message: str, code: int = 1) -> NoReturn:
     from opentine.commands.errors import fail
 
-    fail(message, prefix="tine: ")
+    fail(message, code, prefix="tine: ")
 
 
 def apply_output_format(args: argparse.Namespace, argv: list[str]) -> None:
@@ -101,7 +101,7 @@ def apply_output_format(args: argparse.Namespace, argv: list[str]) -> None:
         return
     head = argv[: argv.index("--")] if "--" in argv else argv
     if "--text" in head and "--json" in head:
-        _fail("--json cannot be combined with --text")
+        _fail("--json cannot be combined with --text", 2)
     if args.json or "--text" in head:
         return
     try:

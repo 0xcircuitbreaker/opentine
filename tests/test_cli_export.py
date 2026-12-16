@@ -132,7 +132,9 @@ def _invoke(monkeypatch, capsys, *argv: str) -> tuple[int, str]:
         cli.main()
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    _invoke.err = captured.err  # 0.99.12: errors are on stderr
+    return code, captured.out
 
 
 def _collector(monkeypatch, handler) -> list[httpx.Request]:
@@ -320,7 +322,7 @@ def test_output_refuses_to_overwrite_without_force(workspace, monkeypatch, capsy
 
     code, out = _invoke(monkeypatch, capsys, "export", "source.tine", "--output", "spans.json")
 
-    assert code == 1 and "Refusing to overwrite" in out
+    assert code == 1 and out == "" and "Refusing to overwrite" in _invoke.err
     assert (workspace / "spans.json").read_text(encoding="utf-8") == "keep me"
 
     code, _ = _invoke(
@@ -385,8 +387,8 @@ def test_the_otel_environment_variable_supplies_the_endpoint(workspace, monkeypa
 def test_otlp_without_any_endpoint_is_a_usage_refusal(workspace, monkeypatch, capsys):
     code, out = _invoke(monkeypatch, capsys, "export", "source.tine", "--format", "otlp")
 
-    assert code == 1
-    assert "--endpoint" in out and ENDPOINT_ENV in out
+    assert code == 1 and out == ""
+    assert "--endpoint" in _invoke.err and ENDPOINT_ENV in _invoke.err
 
 
 def test_a_loopback_collector_needs_no_insecure_opt_in(workspace, monkeypatch, capsys):
@@ -408,7 +410,7 @@ def test_cleartext_to_a_remote_collector_is_refused_until_opted_in(workspace, mo
     )
 
     assert code == 1 and seen == [], "nothing may leave before the transport check passes"
-    assert "cleartext" in out and "--allow-insecure" in out
+    assert "cleartext" in _invoke.err and "--allow-insecure" in _invoke.err and out == ""
 
     code, out = _invoke(
         monkeypatch,
@@ -438,9 +440,10 @@ def test_a_connection_error_exits_non_zero_and_names_the_endpoint(workspace, mon
         monkeypatch, capsys, "export", "source.tine", "--endpoint", "https://down.test:4318"
     )
 
-    assert code == 1
-    assert "unreachable" in out and f"https://down.test:4318{TRACES_PATH}" in out
-    assert "connection refused" in out
+    assert code == 1 and out == ""
+    err = _invoke.err
+    assert "unreachable" in err and f"https://down.test:4318{TRACES_PATH}" in err
+    assert "connection refused" in err
 
 
 @pytest.mark.parametrize("status", [400, 401, 429, 500, 503])
@@ -453,9 +456,9 @@ def test_a_non_2xx_reply_exits_non_zero_with_the_status_and_the_reason(
         monkeypatch, capsys, "export", "source.tine", "--endpoint", "https://collector.test"
     )
 
-    assert code == 1
-    assert str(status) in out and "collector said no" in out
-    assert "rejected" in out
+    assert code == 1 and out == ""
+    assert str(status) in _invoke.err and "collector said no" in _invoke.err
+    assert "rejected" in _invoke.err
 
 
 def test_a_refusal_body_cannot_flood_or_style_the_terminal(workspace, monkeypatch, capsys):
@@ -493,14 +496,14 @@ def test_a_flag_the_destination_cannot_honour_is_refused_out_loud(
 
     code, out = _invoke(monkeypatch, capsys, "export", "source.tine", *extra)
 
-    assert code == 1, out
-    assert flag in out and "no effect" in out
+    assert code == 2 and out == "", out
+    assert flag in _invoke.err and "no effect" in _invoke.err
 
 
 def test_a_missing_run_is_a_refusal_not_an_empty_document(workspace, monkeypatch, capsys):
     code, out = _invoke(monkeypatch, capsys, "export", "nope.tine")
 
-    assert code == 1 and "Run not found" in out
+    assert code == 3 and out == "" and "Run not found" in _invoke.err
 
 
 def test_an_unreadable_artifact_is_a_refusal_not_a_traceback(workspace, monkeypatch, capsys):
@@ -508,7 +511,7 @@ def test_an_unreadable_artifact_is_a_refusal_not_a_traceback(workspace, monkeypa
 
     code, out = _invoke(monkeypatch, capsys, "export", "broken.tine")
 
-    assert code == 1 and "Export failed" in out
+    assert code == 1 and out == "" and "Export failed" in _invoke.err
 
 
 def test_export_is_routed_and_leaves_the_artifact_untouched(workspace, monkeypatch, capsys):

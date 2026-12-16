@@ -91,7 +91,7 @@ def assurance_for(args: argparse.Namespace, path: Any, *, show: bool = False) ->
     try:
         found = assess(path, args)
     except (OSError, SignatureError, ValueError) as exc:
-        fail(f"cannot assess assurance: {exc}", 1)
+        fail(f"cannot assess assurance: {exc}", cause=exc)
     if show:
         from opentine.commands.common import console
 

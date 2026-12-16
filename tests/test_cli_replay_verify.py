@@ -90,7 +90,9 @@ def _invoke(monkeypatch, capsys, *argv: str) -> tuple[int, str]:
         cli.main()
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    _invoke.err = captured.err  # 0.99.12: errors are on stderr
+    return code, captured.out
 
 
 def _payload(monkeypatch, capsys, *argv: str) -> tuple[int, dict]:
@@ -376,7 +378,7 @@ def test_a_source_that_does_not_load_exits_one_with_human_text_not_json(
 def test_a_missing_source_exits_one_with_human_text_not_json(workspace, monkeypatch, capsys):
     code, out = _invoke(monkeypatch, capsys, "replay", "nowhere.tine", "--verify", "--json")
 
-    assert code == 1
+    assert code == 3  # 0.99.12: not_found
     assert "Run not found" in out
     assert set(json.loads(out)) == {"error"}  # 0.36 error object
 
@@ -395,8 +397,8 @@ def test_rerun_verify_without_a_harness_refuses_instead_of_pretending(
 ):
     code, out = _invoke(monkeypatch, capsys, "replay", "source.tine", "--verify", "--mode", "rerun")
 
-    assert code == 1
-    assert "Rerun replay requires an explicit --harness" in out
+    assert code == 1 and out == ""
+    assert "Rerun replay requires an explicit --harness" in _invoke.err
 
 
 @pytest.mark.parametrize(
@@ -431,7 +433,7 @@ def test_exit_code_matrix(workspace, monkeypatch, capsys, mutate, extra, expecte
         ("source.tine", None, 0),
         ("source.tine", _structural_drift, 1),
         ("broken.tine", None, 1),
-        ("nowhere.tine", None, 1),
+        ("nowhere.tine", None, 3),  # 0.99.12: not_found
     ],
     ids=["reproduced", "drift", "unloadable", "missing"],
 )
@@ -466,8 +468,8 @@ def test_save_writes_the_verified_bytes_and_still_refuses_to_overwrite(
 
     assert first == 0
     assert Run.load(output).metadata["replay"]["source_run"] == "verify_source"
-    assert (second, "Refusing to overwrite existing file" in out) == (1, True)
-    assert "Pass --force" in out
+    assert (second, "Refusing to overwrite existing file" in _invoke.err) == (1, True)
+    assert "Pass --force" in _invoke.err and out == ""
 
 
 def test_the_overwrite_refusal_happens_before_any_work(workspace, monkeypatch, capsys):
@@ -516,8 +518,10 @@ def test_replay_refuses_verification_flags_its_mode_ignores(
 ):
     code, out = _invoke(monkeypatch, capsys, "replay", "source.tine", *argv)
 
-    assert code == 1
-    assert expected in re.sub(r"\s+", " ", out)
+    assert code == 2
+    # Under --json the refusal is the JSON error object; otherwise it is on stderr.
+    text = json.loads(out)["error"]["message"] if out else _invoke.err
+    assert expected in re.sub(r"\s+", " ", text)
     assert (
         not (workspace / ".tine_runs").exists() or list((workspace / ".tine_runs").glob("*")) == []
     )

@@ -6,6 +6,7 @@ import argparse
 
 from opentine._artifact_io import artifact_signature, read_artifact_json
 from opentine.commands.common import BRAND, _find_run, _index_update, _runs_dir, _terminal, console
+from opentine.commands.errors import fail, run_not_found
 from opentine.commands.flags import refuse_unhonoured
 from opentine.commands.json import emit_entries
 from opentine.commands.json_surface import emit_tags
@@ -29,12 +30,12 @@ def _index(rebuild: bool = False) -> RunIndex:
         # (artifact count, aggregate source bytes, serialized size), and naming
         # the count cap unconditionally sent users to archive files when the real
         # cause was a single oversized run.
-        console.print(
-            f"[red]Cannot index runs:[/] {_terminal(exc)}. "
-            f"Move the offending .tine files out of {_terminal(_runs_dir())} "
-            f"(the artifact-count cap is {MAX_INDEX_RUNS})."
+        fail(
+            f"Cannot index runs: {exc}. "
+            f"Move the offending .tine files out of {_runs_dir()} "
+            f"(the artifact-count cap is {MAX_INDEX_RUNS}).",
+            cause=exc,
         )
-        raise SystemExit(1) from exc
 
 
 def cmd_ls(args: argparse.Namespace) -> None:
@@ -49,8 +50,7 @@ def cmd_ls(args: argparse.Namespace) -> None:
     try:
         query = _query_from_ls_args(args)
     except QueryError as exc:
-        console.print(f"[red]Bad filter:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Bad filter: {exc}", cause=exc)
     filtering = _has_filters(query)
     readable = [
         entry
@@ -75,8 +75,7 @@ def cmd_search(args: argparse.Namespace) -> None:
     try:
         results = _index().search(query)
     except QueryError as exc:
-        console.print(f"[red]Bad query:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Bad query: {exc}", cause=exc)
     if getattr(args, "json", False):
         emit_entries("search", results, query=query)
         return
@@ -110,8 +109,7 @@ def cmd_tag(args: argparse.Namespace) -> None:
         )
     path = _find_run(args.run_id)
     if not path:
-        console.print(f"[red]Run not found: {_terminal(args.run_id)}[/]")
-        raise SystemExit(1)
+        run_not_found(args.run_id)
     run = Run.load(path)
     if listing:
         if getattr(args, "json", False):

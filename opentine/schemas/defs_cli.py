@@ -12,11 +12,16 @@ from __future__ import annotations
 from typing import Any
 
 from opentine.schemas.defs import ASSURANCE, RUN, STEP, doc, open_, opt, strs
+from opentine.schemas.defs_cli_agent import COMMAND_SCHEMAS as _AGENT_COMMANDS
+from opentine.schemas.defs_cli_agent import SCHEMAS as _AGENT
 
 STR: dict[str, Any] = {"type": "string"}
 INT: dict[str, Any] = {"type": "integer", "minimum": 0}
 NUM: dict[str, Any] = {"type": "number"}
 BOOL: dict[str, Any] = {"type": "boolean"}
+#: Every ``error.code`` (``opentine.commands.errors.KINDS``), pinned by a test.
+ERROR_CODES = ("error", "usage", "not_found", "verification_failed", "budget_exhausted",
+               "trust_required", "no_repository", "refused")  # fmt: skip
 
 ERROR = open_(["error"], {"error": open_(["code", "exit_code", "message"], {
     "code": STR, "exit_code": {"type": "integer"}, "message": STR})})  # fmt: skip
@@ -49,6 +54,16 @@ SCHEMAS: dict[str, dict[str, Any]] = {
          "type": "object", "anyOf": [
             open_(["command"], {"command": {"type": "string", "minLength": 1}}),
             {"$ref": "#/$defs/error"}]}),
+    "tine-cli-error-1": doc("tine-cli-error-1", "tine --json error object",
+        "The typed error object a failing `tine ... --json` writes (0.99.12). `code` is the "
+        "exit status's name, or for exit 1 a narrower `no_repository` or `refused`; "
+        "`reason` optionally narrows it further (`run`, `ref`, `step`). It also validates "
+        "against the `error` branch of tine-cli-envelope-1.",
+        open_(["error"], {"error": open_(["code", "exit_code", "message"], {
+            "code": {"enum": sorted(ERROR_CODES)},
+            "exit_code": {"type": "integer", "minimum": 1},
+            "message": STR,
+            "reason": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"}})})),
     "tine-cli-show-1": doc("tine-cli-show-1", "tine show --json", "One run and its steps.",
         open_(["command", "path", "run", "steps"], {
             "command": {"const": "show"}, "path": STR,
@@ -152,6 +167,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
             "version": STR, "prog": STR,
             "global_flags": {"type": "array", "items": _FLAG},
             "commands": {"type": "array", "items": {"$ref": "#/$defs/command"}}})}),
+    **_AGENT,  # 0.99.12: init, clone, record, fork, resume, reset, remote
 }  # fmt: skip
 
 #: ``command`` value -> schema stem for the outputs with a published schema.
@@ -164,6 +180,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     "repo-search": "tine-search-results-1",
     "repo-show": "tine-repo-show-1",
     "blame": "tine-blame-1",
+    **_AGENT_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]

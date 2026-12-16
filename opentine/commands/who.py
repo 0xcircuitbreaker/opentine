@@ -28,7 +28,7 @@ from opentine.commands import who_trust as who_trust
 from opentine.commands.actions_sign import require_signed, sign_or_verify
 from opentine.commands.agent import cmd_agent
 from opentine.commands.common import _find_run, _runs_dir
-from opentine.commands.errors import fail
+from opentine.commands.errors import fail, run_not_found
 from opentine.commands.who_parser import _FILTERS, add_actions_parsers
 from opentine.commands.who_render import emit_or_print, print_audit, render_actions, render_groups
 
@@ -154,7 +154,7 @@ def _load_run(args: argparse.Namespace) -> Any:
         return Repo.open(args.repo).load_run(args.run_id)
     path = _find_run(args.run_id)
     if path is None:
-        _fail(f"Run not found: {args.run_id}")
+        run_not_found(args.run_id)
     return Run.load(path)
 
 

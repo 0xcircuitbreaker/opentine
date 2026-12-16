@@ -28,6 +28,7 @@ from typing import Any
 from opentine._canon_json import compact_sorted_ascii_str
 from opentine._canon_redact import _redact
 from opentine._evidence_export import timeline_rows
+from opentine._graph_types import short_id
 from opentine._view_html import _scrub
 
 SCHEMA = "tine-evidence-report/1"
@@ -136,7 +137,7 @@ def render_html(doc: dict[str, Any]) -> str:
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f"<title>tine evidence {_e(doc['run_id'][:12])}</title><style>{_CSS}</style></head>"
+        f"<title>tine evidence {_e(short_id(doc['run_id']))}</title><style>{_CSS}</style></head>"
         f"<body><main><h1>Evidence report</h1><table>{summary}</table>"
         f"<h2>Offline verification</h2><table><tr><th>Check</th><th>Outcome</th>"
         f"<th>Detail</th></tr>{checks}</table>"

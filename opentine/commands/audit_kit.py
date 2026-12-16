@@ -19,7 +19,7 @@ from typing import Any
 from rich.markup import escape
 
 from opentine.commands.common import _find_run, _terminal, console
-from opentine.commands.errors import NOT_FOUND, USAGE, fail
+from opentine.commands.errors import NOT_FOUND, USAGE, fail, run_not_found
 
 
 def add_audit_kit_parser(sub: Any) -> None:
@@ -83,7 +83,7 @@ def _sources(args: argparse.Namespace, room: Path) -> tuple[list[Path], dict[str
     for name in args.targets:
         path = _find_run(name)
         if path is None:
-            fail(f"Run not found: {name}", NOT_FOUND)
+            run_not_found(name)
         if any(p.name == Path(path).name for p in files):
             fail(f"two runs share the file name {Path(path).name}; build them separately")
         files.append(Path(path))

@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from opentine._not_found import NoRepository
 from opentine.kernel import KernelError
 from opentine.repository._config import validate_config
 from opentine.repository._paths import ensure_layout, linklike
@@ -50,7 +51,7 @@ def find_repository(path: str | Path = ".") -> Path:
             except OSError:
                 pass
             return tine
-    raise FileNotFoundError(f"no .tine repository from {path}")
+    raise NoRepository(f"no .tine repository from {path}")
 
 
 def _is_bare_repo(path: Path) -> bool:

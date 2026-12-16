@@ -56,6 +56,7 @@ from opentine._import_billing import distrust_source_billing, mark_unpriced
 from opentine._import_write import record
 from opentine._pricing_pass import price_events
 from opentine.commands.common import BRAND, _terminal, console
+from opentine.commands.errors import USAGE, error, fail
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 from opentine.commands.import_entire_all import import_entire_all
 from opentine.commands.import_fleet import add_extra_args, check_fleet, import_fleet
@@ -127,19 +128,15 @@ def _refuse_unusable_flags(args: argparse.Namespace) -> None:
     """Refuse a flag this invocation cannot honour instead of dropping it."""
     check_fleet(args)
     if not args.save and not args.repo:
-        console.print(
-            "[red]Nothing to write: pass --save PATH for a portable .tine artifact, "
-            "--repo PATH to record into a v3 repository, or both.[/]"
+        fail(
+            "Nothing to write: pass --save PATH for a portable .tine artifact, "
+            "--repo PATH to record into a v3 repository, or both."
         )
-        raise SystemExit(1)
     if not args.repo and args.ref is not None:
         # Spelled out rather than routed through refuse_unhonoured: --ref carries a
         # different parser default on every other subcommand that declares it, and
         # FLAG_DEFAULTS holds one default per dest for the whole CLI.
-        console.print(
-            "[red]--ref has no effect without --repo. A --save artifact is a file, not a ref.[/]"
-        )
-        raise SystemExit(1)
+        fail("--ref has no effect without --repo. A --save artifact is a file, not a ref.", USAGE)
     if not args.save:
         refuse_unhonoured(
             args,
@@ -163,8 +160,7 @@ def _refused(exc: Exception) -> SystemExit:
     KernelError subclasses ValueError, so every repository, importer, and JSON
     failure reads as a refusal rather than an interpreter traceback.
     """
-    console.print(f"[red]Import failed:[/] {_terminal(exc)}")
-    return SystemExit(1)
+    return error(f"Import failed: {exc}")
 
 
 def cmd_import(args: argparse.Namespace) -> None:
@@ -172,10 +168,7 @@ def cmd_import(args: argparse.Namespace) -> None:
         print_sessions(args.format)
         return
     if args.source is None:
-        console.print(
-            "[red]Pass a SOURCE to import, or --from-default-location to list sessions.[/]"
-        )
-        raise SystemExit(1)
+        fail("Pass a SOURCE to import, or --from-default-location to list sessions.")
     if args.from_default_location and not Path(args.source).exists():
         try:
             args.source = str(resolve(args.source, args.format).path)
@@ -197,11 +190,7 @@ def cmd_import(args: argparse.Namespace) -> None:
     if not events:
         # Distinct from a read failure: the source was read fine and held nothing
         # this importer recognizes, which almost always means the wrong --format.
-        console.print(
-            f"[red]No trace events found in {_terminal(args.source)} "
-            f"as --format {_terminal(source_format)}.[/]"
-        )
-        raise SystemExit(1)
+        fail(f"No trace events found in {args.source} as --format {source_format}.")
     if source_format in TRANSCRIPT_FORMATS or args.adapter:
         capture = capture_marker(source_format)
     events = distrust_source_billing(events)  # an import never claims a free call

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-init-1.schema.json",
+  "title": "tine init --json",
+  "description": "The repository `tine init` created or reopened; with `--auto`, the setup steps and their overall status (`fail` exits 1).",
+  "type": "object",
+  "required": [
+    "command",
+    "path",
+    "bare",
+    "auto"
+  ],
+  "properties": {
+    "command": {
+      "const": "init"
+    },
+    "path": {
+      "type": "string"
+    },
+    "bare": {
+      "type": "boolean"
+    },
+    "auto": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "step",
+          "status"
+        ],
+        "properties": {
+          "step": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

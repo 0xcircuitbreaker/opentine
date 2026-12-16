@@ -5,8 +5,8 @@ past them reached Python's default hook, which prints ``str(exc)`` raw. Loader
 messages quote artifact content, so an untrusted ``.tine`` could put escape
 sequences on the terminal -- a clipboard write (OSC 52), a title change, a
 screen clear -- through eleven verbs. Every invocation now ends here: one
-sanitized ``tine: <message>`` line on stderr and exit 1 (plus the JSON error
-object on stdout under ``--json``, 0.36). ``OPENTINE_DEBUG=1``
+sanitized ``tine: <message>`` line on stderr and exit 1 (under ``--json``, only
+the JSON error object on stdout; a typed not-found exits 3, 0.99.12). ``OPENTINE_DEBUG=1``
 re-raises, for the traceback.
 
 It also installs the CLI's notices for the pricing layers the library skips: an
@@ -60,7 +60,6 @@ def guarded_dispatch(run: Callable[[], None]) -> None:
         run()
     except SystemExit as exc:  # `raise SystemExit("why")`: its JSON form under --json
         if isinstance(exc.code, str) and _cli_errors.json_mode():
-            print(f"tine: {plain_text(exc.code)}", file=sys.stderr)
             print(json.dumps(_cli_errors.error_payload(exc.code), sort_keys=True))
             raise SystemExit(1) from exc
         raise
@@ -68,10 +67,13 @@ def guarded_dispatch(run: Callable[[], None]) -> None:
         if os.environ.get(DEBUG_ENV):
             raise
         message = plain_text(exc) or type(exc).__name__
-        print(f"tine: {message}", file=sys.stderr)
-        if _cli_errors.json_mode():
-            print(json.dumps(_cli_errors.error_payload(message), sort_keys=True))
-        raise SystemExit(1) from exc
+        code, kind, reason = _cli_errors.classify(exc)
+        if _cli_errors.json_mode():  # 0.99.12: under --json the error is JSON only
+            payload = _cli_errors.error_payload(message, code, kind=kind, reason=reason)
+            print(json.dumps(payload, sort_keys=True))
+        else:
+            print(f"tine: {message}", file=sys.stderr)
+        raise SystemExit(code) from exc
     finally:
         catalog.workspace_overlay_hook = previous
         catalog.stale_catalog_hook = stale

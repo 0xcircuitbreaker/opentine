@@ -114,7 +114,7 @@ def test_no_token_and_conflicting_key_refused(ws) -> None:
     root, _, _ = ws
     assert _export() == 1
     (root / "k.key").write_text("00" * 32)
-    assert _export("--identity-token", TOKEN, "--ed25519-key-file", "k.key") == 1
+    assert _export("--identity-token", TOKEN, "--ed25519-key-file", "k.key") == 2
     assert not (root / "a.sigstore.json").exists()
 
 
@@ -163,7 +163,7 @@ def test_keyless_needs_receipt_key_and_flags(ws, capsys) -> None:
     code, payload = _verify(capsys)
     assert code == 1 and payload["receipt"]["status"] == "absent"
     assert _cli("verify", "run.tine", "--attestation", "a.sigstore.json", "--trust-embedded-key",
-                "--rekor-key", "rekor.pub") == 1  # fmt: skip
+                "--rekor-key", "rekor.pub") == 2  # fmt: skip
 
 
 def test_fulcio_error_never_echoes_token(ws, monkeypatch, capsys) -> None:

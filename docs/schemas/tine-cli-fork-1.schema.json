@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-fork-1.schema.json",
+  "title": "tine fork --json",
+  "description": "The forked run, where it was saved and the step it forked from; `edited_step` is the rewritten step under `--edit`.",
+  "type": "object",
+  "required": [
+    "command",
+    "run_id",
+    "forked_from",
+    "from_step",
+    "path",
+    "steps",
+    "edited_step"
+  ],
+  "properties": {
+    "command": {
+      "const": "fork"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "forked_from": {
+      "type": "string"
+    },
+    "from_step": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "edited_step": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

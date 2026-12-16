@@ -22,13 +22,13 @@ from pathlib import Path
 from typing import Any
 
 from opentine.commands.common import BRAND, _terminal, console
+from opentine.commands.errors import error, fail
 
 ALL_HELP = "Entire: import every checkpoint session, one run each (needs --repo)"
 
 
 def _refuse(message: str) -> SystemExit:
-    console.print(f"[red]{message}[/]")
-    return SystemExit(1)
+    return error(message)
 
 
 def _check(args: argparse.Namespace) -> None:
@@ -86,8 +86,7 @@ def import_entire_all(args: argparse.Namespace) -> bool:
     try:
         rows = _import(args)
     except (OSError, RecursionError, ValueError) as exc:
-        console.print(f"[red]Import failed:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Import failed: {exc}", cause=exc)
     if getattr(args, "json", False):
         out = {"command": "import", "format": "entire", "all": True, "runs": rows}
         sys.stdout.write(json.dumps(out, sort_keys=True) + "\n")

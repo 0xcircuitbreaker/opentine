@@ -287,7 +287,7 @@ def test_cli_update(repo, tmp_path, capsys, monkeypatch) -> None:
     (tmp_path / "root.json").write_bytes(repo.root_bytes)
     with pytest.raises(SystemExit) as exc:
         cli.main(["trust", "root", "update", "--repo-url", URL])
-    assert exc.value.code == 1 and "--root" in capsys.readouterr().out
+    assert exc.value.code == 1 and "--root" in capsys.readouterr().err
     cli.main(["trust", "root", "update", "--repo-url", URL, "--root", "root.json", "--json"])
     payload = json.loads(capsys.readouterr().out)
     assert payload["command"] == "trust root update" and payload["root"] == 1

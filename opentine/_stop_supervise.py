@@ -129,9 +129,9 @@ class Supervised:
         if self.reason is not None:
             self.forwarded_after += 1
 
-    def run(self, argv: list[str], env: dict[str, str], *, interval_s: float) -> int:
+    def run(self, argv: list[str], env: dict[str, str], *, interval_s: float, **popen: Any) -> int:
         """Launch, watch and wait; the child's exit code."""
-        process = self.launch(argv, env)
+        process = self.launch(argv, env, **popen)
         watchdog = Watchdog(self.guard, self.halt, interval_s).start()
         try:
             code = process.wait()

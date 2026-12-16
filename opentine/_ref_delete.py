@@ -13,6 +13,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from opentine._canon import _fsync_dir
+from opentine._not_found import RefNotFound
 from opentine.repository import _winretry
 from opentine.repository._packed_refs import drop_packed, packed_lock
 from opentine.repository._paths import internal_path
@@ -38,7 +39,7 @@ def delete_ref(base: Path, name: str, expected_old: str, *, actor: str = "local"
     try:
         old = read_ref_oid(Path(base), normalized)
         if old is None:
-            raise KeyError(f"no such ref: {normalized}")
+            raise RefNotFound(f"no such ref: {normalized}")
         if old != expected_old:
             raise RefCasMismatch(f"concurrent ref update: expected {expected_old!r}, found {old!r}")
         entry = reflog_entry(normalized, old, None, actor)

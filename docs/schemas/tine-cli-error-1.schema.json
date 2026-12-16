@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-error-1.schema.json",
+  "title": "tine --json error object",
+  "description": "The typed error object a failing `tine ... --json` writes (0.99.12). `code` is the exit status's name, or for exit 1 a narrower `no_repository` or `refused`; `reason` optionally narrows it further (`run`, `ref`, `step`). It also validates against the `error` branch of tine-cli-envelope-1.",
+  "type": "object",
+  "required": [
+    "error"
+  ],
+  "properties": {
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "exit_code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "budget_exhausted",
+            "error",
+            "no_repository",
+            "not_found",
+            "refused",
+            "trust_required",
+            "usage",
+            "verification_failed"
+          ]
+        },
+        "exit_code": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "message": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        }
+      }
+    }
+  }
+}

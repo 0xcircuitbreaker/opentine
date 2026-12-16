@@ -194,3 +194,29 @@ def test_init_auto_prints_a_recipe_for_each_framework_the_project_depends_on(tmp
     bare.mkdir()
     steps = _init_auto.run(str(bare), dry_run=True, agents=[])["steps"]
     assert not [r for r in steps if r["step"].startswith("framework:")]
+
+
+def test_init_auto_json_wiring_a_hook_is_one_json_document_on_stdout(home, tmp_path, capsys):
+    (home / ".copilot").mkdir()  # makes copilot detectable, so a hook is really enabled
+    root = tmp_path / "work"
+    capsys.readouterr()
+    cli.main(["init", "--auto", str(root), "--json"])
+    body = json.loads(capsys.readouterr().out)  # one document: no human rows before it
+    assert any(s.get("agent") == "copilot" and s["status"] == "enabled" for s in body["steps"])
+    assert Path(body["path"]).is_absolute()
+
+
+def test_agent_facing_json_paths_are_absolute(home, tmp_path, capsys, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    capsys.readouterr()
+    cli.main(["init", "rel", "--json"])
+    body = json.loads(capsys.readouterr().out)
+    assert Path(body["path"]).is_absolute()
+    from opentine.commands.json_agent import emit_record
+
+    class _Run:
+        id, status, steps = "r", "completed", []
+
+    emit_record(_Run(), Path(".tine_runs") / "r.tine", 0, witnessed=False, denied=0)
+    body = json.loads(capsys.readouterr().out)
+    assert Path(body["path"]) == tmp_path / ".tine_runs" / "r.tine"

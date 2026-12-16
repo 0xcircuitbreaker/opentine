@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from opentine._canon import FORMAT_VERSION
-from opentine.commands.errors import fail
+from opentine.commands.errors import fail, run_not_found
 from opentine.commands.flags import refuse_conflict, refuse_unhonoured
 
 V4 = 4
@@ -151,7 +151,7 @@ def cmd_migrate_v4(args: argparse.Namespace) -> None:
     else:
         path = _find_run(args.run_id)
         if not path:
-            _fail(f"Run not found: {_terminal(args.run_id)}")
+            run_not_found(args.run_id)
         loaded = _from_file(args, Path(path))
         if loaded is None:
             return

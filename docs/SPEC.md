@@ -4710,7 +4710,12 @@ object with a non-empty `command` naming its shape, the fallback wrapper
 `{"error": {"code", "exit_code", "message"}}`. The five v3 plumbing verbs
 (`fsck`, `object`, `migrate-v3`, `fetch`, `push`) print bare JSON and are
 outside the envelope. Where a schema is published for a `command`, the
-object also validates against it. `tine help --json` writes `tine-help/1`,
+object also validates against it. Since 0.99.12 an `error` object also
+validates against `tine-cli-error-1`: `code` is one of `error`, `usage`,
+`not_found`, `verification_failed`, `budget_exhausted`, `trust_required`,
+`no_repository` or `refused`, and an optional `reason` slug narrows it. Since
+0.99.12 `init`, `clone`, `record`, `fork`, `resume`, `reset` and `remote` write
+their own objects (`tine-cli-<command>-1`) rather than the wrapper. `tine help --json` writes `tine-help/1`,
 the command and flag tree.
 
 <a id="s-12.4"></a>
@@ -4782,6 +4787,7 @@ Versions are the opentine release that changed this document.
 
 | Spec version | Change |
 |---|---|
+| 0.99.12 | 12.3, the typed error object: Part 12 adds `tine-cli-error-1` (a closed `code` enum and an optional `reason` slug). `tine-cli-envelope-1` is unchanged, and no object kind, wire format or `tine verify` code was added. |
 | 0.53.0 | 8.2, reason-code parity: every refusal of the pinned conformance set names its reason code in the Python reference (attached at the conformance adapter, never to a programming error), the pyz and the TS verifier, checked by `scripts/check_parity.py --reasons`; `shape.not-utf8` (a JSON body holding a NUL byte) is documented. No object kind, wire format, vector family or schema was added. |
 | 0.52.0 | 8.27, the admin surface (`caps.session`, `caps.tenancy`; OpenAPI tag `admin`): sessions, passkey (WebAuthn) login with user verification required, tenants, members, invitations, settings, retention (stored only) and holds, one `{"error","code"}` error shape; 8.28, scoped API tokens, the CI OIDC exchange and published fair-use limits (`caps.scoped_tokens`, `caps.oidc_exchange`, `caps.limits`; self-hosted servers are unlimited unless the operator opts in; no quota ever deletes); 8.15, a caller who cannot read a tenant gets the uniform `404` on every tenant route, and `tine tenant import --remote` is all or nothing (`caps.tenant_import`); 4.19, gated merge approvals are issued into a queue as tickets with a nonce and an expiry (local queue state, not a signed field); Part 12 adds `tine-cli-serve-token-1` and `tine-cli-gc-1`, and `tine-cli-merge-queue-1` gains optional fields. All unsigned HTTP shapes or CLI output; no object kind, wire format or existing byte format changed. |
 | 0.51.0 | 2.8, a formatted zstd dictionary is required (a raw-content one is refused, so the Python and TS readers agree); 8.26, browser trust bundles: an owner-signed C2SP signed note over a trust policy's portable fields, an `opentine-witness-network/1` registry, log keys and admission policies, refused on rollback, applied as `tine verify --pin` (a profile, not a kind); Part 12 adds `tine-cli-trust-bundle-1`. The freeze ruling on predicates inside frozen envelopes is recorded in FREEZE.md (no predicate granted). No existing byte format changed. |

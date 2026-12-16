@@ -30,6 +30,7 @@ from datetime import UTC, datetime
 from rich.table import Table
 
 from opentine.commands.common import BRAND, BRAND_DIM, _cost_str, _runs_dir, _terminal, console
+from opentine.commands.errors import fail
 from opentine.commands.json_flow import STATS_SCOPE_NOTE, emit_stats
 from opentine.commands.listing import _index
 from opentine.commands.render import _query_from_ls_args
@@ -219,8 +220,7 @@ def cmd_stats(args: argparse.Namespace) -> None:
     try:
         query = _query_from_ls_args(args)
     except QueryError as exc:
-        console.print(f"[red]Bad filter:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Bad filter: {exc}", cause=exc)
     entries = list(index.entries.values())
     # match_entry never matches an unreadable row, so these are counted apart
     # rather than quietly dropped: "12 runs" with three corrupt files nearby is
@@ -228,8 +228,7 @@ def cmd_stats(args: argparse.Namespace) -> None:
     unreadable = sum(1 for entry in entries if entry.unreadable)
     matched = [entry for entry in entries if not entry.unreadable and match_entry(entry, query)]
     if len(matched) > MAX_INDEX_RUNS:
-        console.print(f"[red]Cannot aggregate:[/] more than {MAX_INDEX_RUNS} runs matched.")
-        raise SystemExit(1)
+        fail(f"Cannot aggregate: more than {MAX_INDEX_RUNS} runs matched.")
     deep: _DeepTotals | None = None
     failed: int | None = None
     if getattr(args, "deep", False):

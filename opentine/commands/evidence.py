@@ -25,7 +25,7 @@ from typing import Any, NoReturn
 
 from opentine.commands.common import _find_run, _terminal, console
 from opentine.commands.custody import add_custody_parser, cmd_custody
-from opentine.commands.errors import NOT_FOUND, TRUST_REQUIRED, fail
+from opentine.commands.errors import TRUST_REQUIRED, fail, run_not_found
 from opentine.commands.hygiene import COMMANDS as HYGIENE_COMMANDS
 from opentine.commands.hygiene import add_hygiene_parsers
 from opentine.commands.report_check import add_report_check_parser, cmd_verify_report
@@ -102,7 +102,7 @@ def cmd_evidence(args: argparse.Namespace) -> None:
     for name in args.runs:
         path = _find_run(name)
         if path is None:
-            _fail(f"Run not found: {name}")
+            run_not_found(name)
         if any(p.name == Path(path).name for p in sources):
             _fail(f"two runs share the file name {Path(path).name}; export them separately")
         sources.append(Path(path))
@@ -136,10 +136,7 @@ def cmd_evidence(args: argparse.Namespace) -> None:
     signed = " (custody signed)" if result["signed"] else ""
     console.print(f"Exported {result['runs']} run(s) to {_terminal(out)}{signed}")
     if not result["ok"]:
-        console.print(
-            "[red]at least one run FAILED offline verification; see verify-report.json[/]"
-        )
-        raise SystemExit(1)
+        fail("at least one run FAILED offline verification; see verify-report.json")
 
 
 def _report(args: argparse.Namespace) -> None:
@@ -149,7 +146,7 @@ def _report(args: argparse.Namespace) -> None:
 
     path = _find_run(args.run)
     if path is None:
-        fail(f"Run not found: {args.run}", NOT_FOUND)
+        run_not_found(args.run)
     path = Path(path)
     doc = evidence(
         path, _read(path)[0], build_report(_verify_args(args), path, str(path)).as_json()

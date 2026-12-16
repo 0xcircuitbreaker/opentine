@@ -15,6 +15,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from opentine._init_auto_cli import cmd_init_auto
+from opentine._not_found import RefNotFound
 from opentine._repo_cli_json import (
     emit_context,
     emit_repo_diff,
@@ -35,6 +36,7 @@ from opentine.commands.git_sync import (
     push_hook,
     resolve_remote,
 )
+from opentine.commands.json_agent import clone_payload, init_payload, say
 from opentine.commands.search_index import remote_search, run_search
 from opentine.repo import Repo
 
@@ -44,17 +46,16 @@ from opentine.repository.ops import resolve_target
 from opentine.repository.store import _atomic_bytes
 
 
-#: A bearer token file is one line; anything larger is not a token.
 def cmd_init(args: argparse.Namespace, console) -> None:
     if getattr(args, "auto", False):
         return cmd_init_auto(args, console)
     repo = Repo.init(args.path, bare=args.bare)
-    console.print(f"Initialized OpenTine repository in {_terminal(repo.path)}")
+    say(args, console, f"Initialized OpenTine repository in {_terminal(repo.path)}",
+        init_payload(repo.path, bare=args.bare))  # fmt: skip
 
 
 def cmd_clone(args: argparse.Namespace, console) -> None:
-    # ``clone`` is resolved through opentine.repo_cli at call time so the long-standing
-    # patch site (tests monkeypatch opentine.repo_cli.clone) keeps biting after the split.
+    # Resolved via opentine.repo_cli at call time: tests monkeypatch repo_cli.clone.
     from opentine import repo_cli
 
     repo = repo_cli.clone(
@@ -66,7 +67,7 @@ def cmd_clone(args: argparse.Namespace, console) -> None:
         depth=args.depth,
         allow_insecure=args.allow_insecure,
     )
-    console.print(f"Cloned into {_terminal(repo.path)}")
+    say(args, console, f"Cloned into {_terminal(repo.path)}", clone_payload(args, repo.path))
 
 
 def cmd_fsck(args: argparse.Namespace, console) -> None:
@@ -101,7 +102,7 @@ def cmd_repo_show(args: argparse.Namespace, console) -> None:
         # load_run signals "not here" with KeyError(<the id it could not find>), so
         # the bare envelope printed "tine repo-show: heads/nope" and nothing else.
         missing = exc.args[0] if exc.args else args.ref
-        raise KeyError(f"cannot load {missing}: no such ref or object in {args.repo}") from None
+        raise RefNotFound(f"cannot load {missing}: no such ref or object in {args.repo}") from None
     oid = str(getattr(run, "_v3_run_id", "") or "")
     if getattr(args, "json", False):
         emit_repo_show(repo.path, args.ref, run, oid)
@@ -132,8 +133,7 @@ def _resolve_run(repo: Repo, value: str) -> str:
     try:
         return resolve_target(repo, value)
     except KeyError:
-        message = f"cannot resolve {value}: no such ref or object in {repo.path}"
-        raise KeyError(message) from None
+        raise RefNotFound(f"cannot resolve {value}: no such ref or object in {repo.path}") from None
 
 
 def cmd_repo_diff(args: argparse.Namespace, console) -> None:

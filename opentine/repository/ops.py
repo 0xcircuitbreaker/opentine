@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from opentine._not_found import RefNotFound
 from opentine.kernel import parse_oid, validate_links
 from opentine.repository._access import get_object as _get
 from opentine.repository._associations import evaluations as _evaluations
@@ -43,7 +44,7 @@ def resolve_target(repo: Repo, value: str) -> str:
     Public because every *write* verb must call it before the engine: ``attest``
     hands ``target_id`` to ``repo.put``, which requires an existing object, and
     ``promote`` hands its argument to ``update_ref``, which rejects a ref string.
-    Signals "not here" with ``KeyError(<the name as given>)``.
+    Signals "not here" with ``RefNotFound`` (a ``KeyError``) naming it.
     """
     try:
         parse_oid(value)
@@ -51,7 +52,7 @@ def resolve_target(repo: Repo, value: str) -> str:
     except ValueError:
         resolved = repo.read_ref(value)
         if not resolved:
-            raise KeyError(value)
+            raise RefNotFound(f"no such ref or object: {value}")
         return resolved
 
 

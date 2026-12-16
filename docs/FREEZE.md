@@ -100,6 +100,17 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.99.12: machine interface contract
+
+No object kind, wire format, vector family or `tine verify` code is added or
+changed, and `tine-cli-envelope-1` is unchanged. The typed `--json` error object
+is published under a new id, `tine-cli-error-1`; its `code` values
+(`no_repository` and `refused` are new, both exit 1) and `reason` slugs are
+CLI exit statuses and command-level codes, outside the freeze.
+The structured `--json` objects of `init`, `clone`, `record`, `fork`,
+`resume`, `reset` and `remote` are new ids (`tine-cli-init-1` and so on), so no
+published schema was mutated.
+
 ## 0.99.11: promotion and provenance guardrails
 
 No object kind, wire format, vector family, schema or `tine verify` code is

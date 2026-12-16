@@ -25,7 +25,7 @@ from opentine._rewind import (
 )
 from opentine._rewind_write import control_reason, write_confined
 from opentine.commands.common import _find_run, _resolve_step_ref, _terminal, console
-from opentine.commands.errors import fail
+from opentine.commands.errors import fail, note
 from opentine.commands.who_render import emit_or_print
 
 
@@ -199,7 +199,7 @@ def _human(payload: dict[str, Any], apply: bool, blocked: bool) -> None:
     if not any(payload[status] for status in labels):
         console.print("Nothing to rewind.")
     if apply and blocked:
-        console.print("[red]Nothing written: files changed since the run.[/]")
+        note("[red]Nothing written: files changed since the run.[/]")
     elif not apply and payload["restore"]:
         console.print("Dry run; pass --apply to write.")
 

@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine.commands.common import _terminal, console
-from opentine.commands.errors import USAGE, error
+from opentine.commands.errors import USAGE, error, run_not_found
 
 SCHEMA = "tine-cli-keyless/1"
 
@@ -93,11 +93,11 @@ def _sign(args: argparse.Namespace) -> None:
              if getattr(args, f, None)]  # fmt: skip
     if stray or args.algorithm != "hmac-sha256":
         bad = ", ".join(f"--{f.replace('_', '-')}" for f in stray) or "--algorithm"
-        raise error(f"{bad} has no effect with --keyless: the key is ephemeral", 1,
+        raise error(f"{bad} has no effect with --keyless: the key is ephemeral", USAGE,
                     prefix="sign: ")  # fmt: skip
     path = _find_run(args.run_id)
     if not path:
-        raise error(f"Run not found: {args.run_id}", prefix="sign: ")
+        run_not_found(args.run_id, prefix="sign: ")
     output = Path(args.output) if args.output else Path(f"{path}.sigstore.json")
     if output.exists() and not args.overwrite:
         raise error(f"{output} already exists; pass --overwrite", prefix="sign: ")
@@ -174,7 +174,7 @@ def cmd_sign_any(args: argparse.Namespace) -> None:
     stray = [f for f in ("rekor", "fulcio_url", "output", "json") if getattr(args, f, None)]
     if stray:
         bad = ", ".join(f"--{f.replace('_', '-')}" for f in stray)
-        raise error(f"{bad} has no effect without --keyless", 1, prefix="sign: ")
+        raise error(f"{bad} has no effect without --keyless", USAGE, prefix="sign: ")
     from opentine.commands.security import cmd_sign
 
     cmd_sign(args)

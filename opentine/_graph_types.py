@@ -92,7 +92,7 @@ class Step:
 
     @property
     def short_id(self) -> str:
-        return self.id[:12]
+        return short_id(self.id)
 
 
 @dataclass
@@ -190,7 +190,8 @@ def step_id(
 
 
 def short_id(value: str) -> str:
-    return value[:12]
+    """Twelve digest characters; a v3 ``type:sha256:<hex>`` id drops its prefix."""
+    return value.rsplit(":", 1)[-1][:12] if ":sha256:" in value else value[:12]
 
 
 def _normalize_tag(tag: str) -> str:

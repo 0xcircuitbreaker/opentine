@@ -19,6 +19,7 @@ from typing import Any
 from opentine._rekor_v2 import is_v2
 from opentine._rekor_v2_body import check_v2_entry
 from opentine._trusted_root import TrustedRoot
+from opentine.commands.errors import USAGE, fail
 from opentine.sigstore_bundle import ReceiptResult, check_entry
 
 __all__ = ["load_root", "refuse_root_conflicts", "root_receipt", "root_scts", "trusted_root_path"]
@@ -135,18 +136,16 @@ def refuse_root_conflicts(args) -> None:
     ``--trusted-root`` never combines with ``--rekor-key``/``--fulcio-root``/``--ct-key``:
     a union would let a stray file widen a root's ``validFor``-scoped trust unseen.
     """
-    from opentine.commands.common import console
 
     if getattr(args, "trusted_root", None):
         loose = [d for d in ("rekor_key", "fulcio_root", "ct_key") if getattr(args, d, None)]
         if loose:
             flags = ", ".join(f"--{d.replace('_', '-')}" for d in loose)
-            console.print(
-                f"[red]--trusted-root and {flags} cannot be combined: the trusted root "
-                "already names those keys. Pass one or the other.[/]"
+            fail(
+                f"--trusted-root and {flags} cannot be combined: the trusted root "
+                "already names those keys. Pass one or the other.",
+                USAGE,
             )
-            raise SystemExit(1)
     if getattr(args, "require_sct", False) and not getattr(args, "ct_key", None):
         if not trusted_root_path(args):
-            console.print("[red]--require-sct needs --ct-key FILE: the CT log key to check[/]")
-            raise SystemExit(1)
+            fail("--require-sct needs --ct-key FILE: the CT log key to check")

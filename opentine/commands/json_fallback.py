@@ -119,7 +119,8 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
         return
     fallback = getattr(args, FALLBACK_DEST, False)
     out, err, code, exited = io.StringIO(), _Tee(sys.stderr), 0, False
-    _cli_errors.last_error.update(message=None, extra=None)
+    _cli_errors.last_error.update(message=None, extra=None, kind=None, reason=None)
+    quiet = _cli_errors.set_quiet(True)  # 0.99.12: the error is JSON on stdout only
     try:
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             run()
@@ -127,24 +128,26 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
         code, exited = _exit_code(exc), True
         if code and isinstance(exc.code, str):
             _cli_errors.last_error["message"] = exc.code
-            print(f"tine: {exc.code}", file=sys.stderr)
     except Exception:
         sys.stderr.write(out.getvalue())
         _cli_errors.set_json_mode(True)  # guarded_dispatch reports it as JSON
         raise
+    finally:
+        _cli_errors.set_quiet(quiet)
     text = out.getvalue()
     message = _cli_errors.last_error["message"] or _last_line(err.getvalue(), text)
+    typed = {k: _cli_errors.last_error.get(k) for k in ("kind", "reason")}
     if fallback:
         payload: dict = {"command": _name(args), "exit_code": code, "output": text}
         if code:
-            payload.update(_cli_errors.error_payload(message, code))
+            payload.update(_cli_errors.error_payload(message, code, **typed))
         sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
     elif not code or _is_json(text):
         sys.stdout.write(text)
     else:
         sys.stderr.write(text)
         extra = _cli_errors.last_error.get("extra") or {}
-        payload = {**extra, **_cli_errors.error_payload(message, code)}
+        payload = {**extra, **_cli_errors.error_payload(message, code, **typed)}
         sys.stdout.write(json.dumps(payload, sort_keys=True))
         sys.stdout.write("\n")
     if code or exited:  # a handler's own `raise SystemExit(0)` stays an exit
@@ -170,11 +173,12 @@ def parse_reporting_usage(argv: list[str], parse: Callable) -> tuple:
         with contextlib.redirect_stderr(captured):
             return parse(argv)
     except SystemExit as exc:
-        if exc.code == _cli_errors.USAGE:
+        if exc.code == _cli_errors.USAGE:  # 0.99.12: the JSON error replaces the usage text
             lines = [line for line in captured.getvalue().splitlines() if line.strip()]
             message = lines[-1] if lines else "usage error"
             payload = _cli_errors.error_payload(message, _cli_errors.USAGE)
             sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
+            captured = io.StringIO()
         raise
     finally:
         sys.stderr.write(captured.getvalue())

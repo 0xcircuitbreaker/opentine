@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine.commands.common import console
-from opentine.commands.errors import NOT_FOUND, VERIFICATION_FAILED, fail
+from opentine.commands.errors import NOT_FOUND, VERIFICATION_FAILED, fail, note
 from opentine.commands.json import emit
 
 
@@ -154,7 +154,7 @@ def _verify(args: argparse.Namespace) -> None:
                 mark = "clean" if row["clean"] else f"{row['findings']} finding(s)"
                 console.print(f"[green]{row['state']}[/]  {row['run']}  {mark}")
             else:
-                console.print(f"[red]failed[/]  {row['run'] or '-'}  {row['reason']}")
+                note(f"[red]failed[/]  {row['run'] or '-'}  {row['reason']}")
     if not ok:
         raise SystemExit(VERIFICATION_FAILED)
 

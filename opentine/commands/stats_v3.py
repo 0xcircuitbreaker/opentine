@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine.commands.common import BRAND, BRAND_DIM, _cost_str, _terminal, console
+from opentine.commands.errors import fail
 from opentine.commands.json import emit
 
 STATS_REPO_SCOPE = "v3-repository"
@@ -126,8 +127,7 @@ def _groups(runs: list[dict[str, Any]], group_by: str, limit: int) -> list[dict[
 
 
 def _refuse(message: str) -> None:
-    console.print(f"[red]{_terminal(message)}[/]")
-    raise SystemExit(1)
+    fail(f"{message}")
 
 
 def cmd_stats_repo(args: argparse.Namespace) -> None:

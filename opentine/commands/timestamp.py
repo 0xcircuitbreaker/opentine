@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from opentine.commands.common import _find_run, _terminal, console
-from opentine.commands.errors import fail
+from opentine.commands.errors import fail, run_not_found
 
 MAX_TOKEN = 256 * 1024
 
@@ -61,7 +61,7 @@ def _bound(run_id: str) -> tuple[Path, str]:
 
     path = _find_run(run_id)
     if path is None or not Path(path).is_file():
-        _fail(f"Run not found: {run_id}")
+        run_not_found(run_id)
     result = Run.verify_integrity(path)
     bound = bound_string(result)
     if bound is None:

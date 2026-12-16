@@ -12,6 +12,7 @@ from opentine._repo_cli_keys import verification_armed
 from opentine._signing_pins import apply_pins, normalize_pins, used_key_fingerprint
 from opentine._trust_policy import apply as apply_trust_policy
 from opentine.commands.common import BRAND, _find_run, _terminal, console
+from opentine.commands.errors import USAGE, fail, note, run_not_found
 from opentine.commands.flags import KEY_MATERIAL_FLAGS, refuse_conflict, refuse_unhonoured
 from opentine.commands.intoto import cmd_verify_attestation
 from opentine.commands.keygen import cmd_keygen
@@ -61,8 +62,7 @@ def cmd_verify(args: argparse.Namespace) -> None:
         if as_json:
             emit_verify(args.run_id, result, None, policy=getattr(args, "policy_used", None))
             raise SystemExit(1)
-        console.print(f"[red]FAILED[/] {_terminal(args.run_id)}: {_terminal(result.reason)}")
-        raise SystemExit(1)
+        fail(f"FAILED {args.run_id}: {result.reason}")
     result = Run.verify_integrity(path)
     if as_json:
         # One object covering both checks, so a script never has to parse prose.
@@ -79,11 +79,11 @@ def cmd_verify(args: argparse.Namespace) -> None:
             raise SystemExit(1)
         return enforce_floor(args, tier)
     if not result.ok:
-        console.print(f"[red]FAILED[/] {_terminal(path)}: {_terminal(result.reason)}")
+        note(f"[red]FAILED[/] {_terminal(path)}: {_terminal(result.reason)}")
         if result.expected:
-            console.print(f"[dim]expected:[/] {_terminal(result.expected)}")
+            note(f"[dim]expected:[/] {_terminal(result.expected)}")
         if result.actual:
-            console.print(f"[dim]actual:[/] {_terminal(result.actual)}")
+            note(f"[dim]actual:[/] {_terminal(result.actual)}")
         raise SystemExit(1)
     digest = result.actual or result.expected or ""
     draft = " [yellow](draft / autosave checkpoint)[/]" if result.draft else ""
@@ -115,8 +115,7 @@ def signature_result(args: argparse.Namespace, path: Path, source: object = None
     public_path = getattr(args, "pubkey", None)
     if getattr(args, "pin", None) and (key_env or key_file):
         flag = "--key-env" if key_env else "--key-file"
-        console.print(f"[red]--pin and {flag} cannot be combined:[/] a pin names an Ed25519 key.")
-        raise SystemExit(1)
+        fail(f"--pin and {flag} cannot be combined: a pin names an Ed25519 key.", USAGE)
     try:
         pins = normalize_pins(getattr(args, "pin", None))
         secret = hmac_key(key_env, key_file) if key_env or key_file else None
@@ -125,8 +124,7 @@ def signature_result(args: argparse.Namespace, path: Path, source: object = None
     # a directory, or unreadable came out as an interpreter traceback, which is the
     # single most likely way to mistype one of these options.
     except (OSError, SignatureError) as exc:
-        console.print(f"[red]SIGNATURE FAILED[/] cannot read the key: {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"SIGNATURE FAILED cannot read the key: {exc}", cause=exc)
     trust_embedded = getattr(args, "trust_embedded_key", False) or bool(pins and not public)
     source = read_once(path) if source is None else source  # one read: verdict + pinned key
     result = Run.verify_signature(
@@ -141,11 +139,7 @@ def _verify_signature_if_requested(args: argparse.Namespace, path: Path) -> None
         return
     signature, fingerprint = signature_result(args, path)
     if not signature.ok:
-        console.print(
-            f"[red]SIGNATURE FAILED[/] state={_terminal(signature.state)}: "
-            f"{_terminal(signature.reason)}"
-        )
-        raise SystemExit(1)
+        fail(f"SIGNATURE FAILED state={signature.state}: {signature.reason}")
     window = refuse_out_of_window(fingerprint, signature.signed_at, args)
     tofu = (
         " [yellow](TOFU — self-asserted key, not verified)[/]" if "tofu" in signature.state else ""
@@ -193,12 +187,10 @@ def cmd_sign(args: argparse.Namespace) -> None:
     _refuse_ignored_sign_flags(args)
     path = _find_run(args.run_id)
     if not path:
-        console.print(f"[red]Run not found: {_terminal(args.run_id)}[/]")
-        raise SystemExit(1)
+        run_not_found(args.run_id)
     integrity = Run.verify_integrity(path)
     if not integrity.ok and not args.force:
-        console.print(f"[red]Refusing to sign: {_terminal(integrity.reason)}. Pass --force.[/]")
-        raise SystemExit(1)
+        fail(f"Refusing to sign: {integrity.reason}. Pass --force.")
     try:
         if args.algorithm == "ed25519":
             if not args.ed25519_key_file:
@@ -226,8 +218,7 @@ def cmd_sign(args: argparse.Namespace) -> None:
     # --force waved past the integrity refusal, both reach here, and both used to end
     # in a traceback.  `tine migrate` already reports the same failures as messages.
     except (OSError, RecursionError, SignatureError, ValueError) as exc:
-        console.print(f"[red]Signing failed:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Signing failed: {exc}", cause=exc)
     console.print(
         f"[{BRAND}]# Signed[/] {_terminal(short_id(run.id))} "
         f"alg={_terminal(args.algorithm)} key_id={_terminal(args.key_id or '-')}"

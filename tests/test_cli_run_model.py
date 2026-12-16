@@ -283,7 +283,7 @@ def test_an_unknown_provider_names_itself_and_lists_the_valid_ones(monkeypatch, 
         _invoke(monkeypatch, tmp_path, "run", "--model", "nope", "--prompt", PROMPT)
 
     assert exc.value.code == 1
-    out = capsys.readouterr().out.replace("\n", " ")
+    out = capsys.readouterr().err.replace("\n", " ")
     assert "Unknown provider" in out and "nope" in out
     for provider in ("anthropic", "openai", "google", "ollama", "kimi", "openrouter", "vllm"):
         assert provider in out, out
@@ -300,7 +300,7 @@ def test_a_missing_sdk_extra_is_reported_as_the_adapters_pip_hint(monkeypatch, t
         _invoke(monkeypatch, tmp_path, "run", "--model", "anthropic", "--prompt", PROMPT)
 
     assert exc.value.code == 1
-    out = capsys.readouterr().out.replace("\n", " ")
+    out = capsys.readouterr().err.replace("\n", " ")
     assert "pip install opentine[anthropic]" in out
     assert "Traceback" not in out
 
@@ -317,7 +317,7 @@ def test_a_provider_rejection_is_one_line_not_a_stack_trace(monkeypatch, tmp_pat
         _invoke(monkeypatch, tmp_path, "run", "--model", "kimi", "--prompt", PROMPT)
 
     assert exc.value.code == 1
-    out = capsys.readouterr().out.replace("\n", " ")
+    out = capsys.readouterr().err.replace("\n", " ")
     assert "api_key client option must be set" in out
     assert "Traceback" not in out
 
@@ -337,8 +337,8 @@ def test_a_script_and_model_together_are_refused(monkeypatch, tmp_path, capsys):
             monkeypatch, tmp_path, "run", str(script), "--model", "anthropic", "--prompt", PROMPT
         )
 
-    assert exc.value.code == 1
-    out = capsys.readouterr().out.replace("\n", " ")
+    assert exc.value.code == 2
+    out = capsys.readouterr().err.replace("\n", " ")
     assert "--model" in out and "cannot be combined" in out
     assert not (tmp_path / ".tine_runs").exists()
 
@@ -360,8 +360,8 @@ def test_a_harness_and_model_together_are_refused(monkeypatch, tmp_path, capsys)
             PROMPT,
         )
 
-    assert exc.value.code == 1
-    out = capsys.readouterr().out.replace("\n", " ")
+    assert exc.value.code == 2
+    out = capsys.readouterr().err.replace("\n", " ")
     assert "--harness and --model cannot be combined" in out
     assert not (tmp_path / ".tine_runs").exists()
 
@@ -373,7 +373,7 @@ def test_model_without_a_prompt_is_refused(monkeypatch, tmp_path, capsys):
         _invoke(monkeypatch, tmp_path, "run", "--model", "anthropic")
 
     assert exc.value.code == 1
-    assert "--prompt is required" in capsys.readouterr().out
+    assert "--prompt is required" in capsys.readouterr().err
     assert not (tmp_path / ".tine_runs").exists()
 
 
@@ -395,8 +395,8 @@ def test_model_mode_refuses_every_flag_it_cannot_honour(monkeypatch, tmp_path, c
     with pytest.raises(SystemExit) as exc:
         _invoke(monkeypatch, tmp_path, "run", "--model", "anthropic", "--prompt", PROMPT, *extra)
 
-    assert exc.value.code == 1
-    out = capsys.readouterr().out.replace("\n", " ")
+    assert exc.value.code == 2
+    out = capsys.readouterr().err.replace("\n", " ")
     assert extra[0] in out and "no effect with --model" in out
     assert not (tmp_path / ".tine_runs").exists()
 

@@ -20,7 +20,7 @@ from typing import NoReturn
 
 from opentine._signing_keys import SignatureError, ed25519_private_from_file
 from opentine.commands.common import BRAND, _find_run, _terminal, console
-from opentine.commands.errors import fail
+from opentine.commands.errors import fail, note, run_not_found
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 from opentine.commands.sigstore import (
     EXPORT_DESTS,
@@ -63,7 +63,7 @@ def _fail(message: str, code: int = 1) -> NoReturn:
 def _signing_key(args: argparse.Namespace):
     key_file, agent = getattr(args, "ed25519_key_file", None), getattr(args, "agent", None)
     if key_file and agent:
-        _fail("--ed25519-key-file and --agent cannot be combined: one envelope, one key.")
+        _fail("--ed25519-key-file and --agent cannot be combined: one envelope, one key.", 2)
     if agent:
         from opentine._agent_keys import key_paths
 
@@ -111,7 +111,7 @@ def cmd_export_intoto(args: argparse.Namespace) -> None:
             _fail(f"Refusing to export: {reason}: {output}")
     path = _find_run(args.run_id)
     if not path:
-        _fail(f"Run not found: {args.run_id}")
+        run_not_found(args.run_id)
     try:
         if args.keyless:
             refuse_unhonoured(
@@ -197,7 +197,7 @@ def _report(args, attestation, path, result, subject_error, receipt) -> None:
         reason = subject_error if result.ok else f"{result.status}: {result.reason}"
         if result.ok and subject_error is None:
             reason = f"receipt {receipt.status}: {receipt.reason}"
-        console.print(f"[red]ATTESTATION FAILED[/] {_terminal(attestation)}: {_terminal(reason)}")
+        note(f"[red]ATTESTATION FAILED[/] {_terminal(attestation)}: {_terminal(reason)}")
     if not ok:
         raise SystemExit(1)
 

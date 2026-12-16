@@ -49,7 +49,9 @@ def _invoke(capsys, *argv: str) -> tuple[int, str]:
         cli.main(list(argv))
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    _invoke.err = captured.err  # 0.99.12: errors are on stderr
+    return code, captured.out
 
 
 def _payload(capsys, *argv: str) -> tuple[int, dict]:
@@ -145,7 +147,7 @@ def test_a_save_only_import_reports_the_artifact_and_no_repository(workspace, ca
     assert payload["source"] == "spans.json"
     assert payload["events_imported"] == 3
     assert payload["run"]["id"] == saved.id
-    assert payload["run"]["short_id"] == saved.id[:12]
+    assert payload["run"]["short_id"] == saved.id.rsplit(":", 1)[-1][:12]
     assert payload["run"]["step_count"] == len(saved.steps) == 3
     assert payload["saved_to"] == "saved.tine"
     # The scratch repository a --save-only import builds is not the user's, and
@@ -245,7 +247,7 @@ def test_an_import_that_never_completed_is_a_human_message_and_never_json(worksp
 
     code, out = _invoke(capsys, *argv)
 
-    assert code == 1
+    assert code == (2 if "--ref" in argv else 1)  # a refused flag combination is usage
     if "--json" in argv:  # 0.36: the shared error object, never a run's JSON
         assert set(json.loads(out)) == {"error"}
     else:
@@ -318,7 +320,7 @@ def test_the_mutating_path_refuses_json_instead_of_dropping_it(workspace, capsys
 
     code, out = _invoke(capsys, "tag", "run.tine", *edit, "--json")
 
-    assert code == 1
+    assert code == 2
     assert "--json has no effect" in out.replace("\n", " ").replace("  ", " ")
     assert set(json.loads(out)) == {"error"}  # 0.36 error object
     # Refused before the edit: the artifact still carries exactly what it did.
@@ -340,5 +342,5 @@ def test_the_mutating_path_without_json_is_unchanged(workspace, capsys, edit):
 def test_a_run_tag_cannot_find_is_a_human_message_and_never_json(workspace, capsys):
     code, out = _invoke(capsys, "tag", "nope.tine", "--json")
 
-    assert code == 1
+    assert code == 3  # 0.99.12: not_found
     assert set(json.loads(out)) == {"error"}  # 0.36 error object

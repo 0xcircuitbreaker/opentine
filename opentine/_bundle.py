@@ -25,7 +25,7 @@ import stat
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from opentine import _bundle_extra, _bundle_sigs
+from opentine import _bundle_extra, _bundle_sigs, _not_found
 from opentine._bundle_extra import NAME as _NAME
 from opentine._bundle_extra import namespace, tracking_ref
 from opentine.commands.git_sync import is_ancestor
@@ -74,7 +74,7 @@ def create(
         for name in refs:
             normalized = normalize_ref(name if "/" in name else f"heads/{name}")
             if normalized not in local:
-                raise KeyError(f"no such ref: {name}")
+                raise _not_found.RefNotFound(f"no such ref: {name}")
             chosen[normalized] = local[normalized]
     else:
         chosen = {k: v for k, v in local.items() if not k.startswith("remotes/")}

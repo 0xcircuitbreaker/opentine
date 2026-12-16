@@ -44,11 +44,11 @@ def _run(*args: str) -> None:
     cli.main(list(args))
 
 
-def _refused(capsys, verb: str, *args: str) -> str:
+def _refused(capsys, verb: str, *args: str, code: int = 1) -> str:
     """Exit 1, exactly one stderr line, no JSON on stdout, no traceback."""
     with pytest.raises(SystemExit) as exited:
         _run(verb, *args)
-    assert exited.value.code == 1
+    assert exited.value.code == code
     captured = capsys.readouterr()
     assert captured.out.strip() == "", "a failed write must not print a JSON object"
     lines = [line for line in captured.err.splitlines() if line.strip()]
@@ -275,7 +275,7 @@ def test_both_verbs_refuse_a_ref_that_names_no_run(fresh_repo, capsys, verb):
     root, _, event = fresh_repo
     extra = ("--from-event", event) if verb == "repo-fork" else ()
     message = _refused(
-        capsys, verb, "heads/nope", "--repo", str(root), "--ref", "experiments/x", *extra
+        capsys, verb, "heads/nope", "--repo", str(root), "--ref", "experiments/x", *extra, code=3
     )
     assert "cannot resolve heads/nope" in message
 
@@ -295,7 +295,7 @@ def test_both_verbs_refuse_a_malformed_ref_before_writing_anything(fresh_repo, c
     extra = ("--from-event", event) if verb == "repo-fork" else ()
     before = set(Repo.open(root).iter_oids())
     message = _refused(
-        capsys, verb, "heads/main", "--repo", str(root), "--ref", "../escape", *extra
+        capsys, verb, "heads/main", "--repo", str(root), "--ref", "../escape", *extra, code=2
     )
     assert "invalid ref name" in message
     # ``Repo.fork`` normalizes the ref only *after* storing the new run, so a

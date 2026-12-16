@@ -180,7 +180,9 @@ def _invoke(monkeypatch, capsys, *argv: str) -> tuple[int, str]:
         code = 0
     except SystemExit as exc:
         code = int(exc.code or 0)
-    return code, capsys.readouterr().out
+    captured = capsys.readouterr()
+    _invoke.err = captured.err  # 0.99.12: errors are on stderr
+    return code, captured.out
 
 
 @pytest.fixture
@@ -214,13 +216,13 @@ def test_exports_are_owner_only_even_when_forced_over_a_readable_file(
 def test_export_refuses_a_fifo_destination_even_with_force(monkeypatch, capsys, export_workspace):
     os.mkfifo(export_workspace / "pipe")
     code, out = _invoke(monkeypatch, capsys, "export", "source.tine", "--output", "pipe", "--force")
-    assert code == 1 and "not a regular file" in out
+    assert code == 1 and out == "" and "not a regular file" in _invoke.err
 
 
 def test_export_refuses_a_directory_destination(monkeypatch, capsys, export_workspace):
     (export_workspace / "dir").mkdir()
     code, out = _invoke(monkeypatch, capsys, "export", "source.tine", "--output", "dir", "--force")
-    assert code == 1 and "not a regular file" in out
+    assert code == 1 and out == "" and "not a regular file" in _invoke.err
 
 
 # -- R6: Windows path spellings (pure normalisers; run on every platform) ------

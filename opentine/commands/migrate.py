@@ -10,6 +10,7 @@ from opentine._artifact_io import read_artifact_json
 from opentine._canon import FORMAT_VERSION, _integrity_digest
 from opentine._format_v4 import ARTIFACT_V4_KIND, is_v4_artifact, v4_requested, write_format
 from opentine.commands.common import BRAND, _find_run, _terminal, console
+from opentine.commands.errors import fail, run_not_found
 from opentine.commands.flags import refuse_conflict, refuse_unhonoured
 from opentine.commands.migrate_v4 import V4, cmd_migrate_v4, refuse_v4_only
 from opentine.core import Run
@@ -45,13 +46,11 @@ def cmd_migrate(args: argparse.Namespace) -> None:
     _refuse_ignored_migrate_flags(args)
     path = _find_run(args.run_id)
     if not path:
-        console.print(f"[red]Run not found: {_terminal(args.run_id)}[/]")
-        raise SystemExit(1)
+        run_not_found(args.run_id)
     try:
         raw = read_artifact_json(path)
     except (OSError, json.JSONDecodeError, UnicodeDecodeError, RecursionError, ValueError) as exc:
-        console.print(f"[red]Cannot read {_terminal(path)}: {_terminal(exc)}[/]")
-        raise SystemExit(1) from exc
+        fail(f"Cannot read {path}: {exc}", cause=exc)
     if is_v4_artifact(raw):
         console.print(
             f"{_terminal(path)} is already format v4 ({ARTIFACT_V4_KIND}); nothing to migrate. "
@@ -62,27 +61,21 @@ def cmd_migrate(args: argparse.Namespace) -> None:
     source_version = "0 (legacy 0.1.0)" if legacy else raw.get("format_version", "missing")
     target = args.to if args.to is not None else FORMAT_VERSION
     if target != FORMAT_VERSION:
-        console.print(f"[red]This build migrates to format v{FORMAT_VERSION} or v4.[/]")
-        raise SystemExit(1)
+        fail(f"This build migrates to format v{FORMAT_VERSION} or v4.")
     if not legacy:
         source_result = Run.verify_integrity(path)
         if not source_result.ok and not args.force:
-            console.print(
-                f"[red]Refusing to migrate: {_terminal(source_result.reason)}. Pass --force.[/]"
-            )
-            raise SystemExit(1)
+            fail(f"Refusing to migrate: {source_result.reason}. Pass --force.")
     try:
         run = Run.load(path)
     except ValueError as exc:
-        console.print(f"[red]Migration failed:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Migration failed: {exc}", cause=exc)
     if source_version == run.format_version:
         console.print(f"[dim]{_terminal(path.name)} is already at format v{run.format_version}.[/]")
         # --in-place is satisfied (the source already is at this version), but a
         # --save destination is not: exiting 0 would tell a script that path exists.
         if args.save:
-            console.print(f"[red]Nothing to migrate; {_terminal(args.save)} was not written.[/]")
-            raise SystemExit(1)
+            fail(f"Nothing to migrate; {args.save} was not written.")
         return
     preview = run.to_dict(redact=True)
     preview["metadata"]["integrity"] = {
@@ -103,10 +96,7 @@ def cmd_migrate(args: argparse.Namespace) -> None:
         return
     output = path if args.in_place else Path(args.save)
     if not args.in_place and output.exists() and not args.force:
-        console.print(
-            f"[red]Refusing to overwrite existing file: {_terminal(output)}. Pass --force.[/]"
-        )
-        raise SystemExit(1)
+        fail(f"Refusing to overwrite existing file: {output}. Pass --force.")
     with write_format(FORMAT_VERSION):  # --to 2 is the deprecated legacy writer
         run.save(output)
     badge = "[green]OK[/]" if Run.verify_integrity(output).ok else "[red]FAILED[/]"

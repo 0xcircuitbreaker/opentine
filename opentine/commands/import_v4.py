@@ -13,6 +13,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine.commands.errors import fail
+
 _MARKS = (b'"tine-artifact/4"', b'"tine-artifact/5"')  # v5 is read as its v4 form
 
 
@@ -49,16 +51,14 @@ def import_v4_file(args: argparse.Namespace) -> bool:
     extra = [flag for flag, on in (("--save", args.save), ("--price", args.price)) if on]
     extra += [flag for flag in ("--fleet", "--adapter") if getattr(args, flag[2:], None)]
     if not args.repo or extra:
-        console.print(
-            "[red]A format v4 file is already a portable run: import it with --repo PATH "
-            f"only{' (not ' + ', '.join(extra) + ')' if extra else ''}.[/]"
+        fail(
+            "A format v4 file is already a portable run: import it with --repo PATH "
+            f"only{' (not ' + ', '.join(extra) + ')' if extra else ''}."
         )
-        raise SystemExit(1)
     try:
         result = install_v4(Repo.open(args.repo), data, ref=args.ref or "heads/main")
     except (KeyError, OSError, RecursionError, ValueError) as exc:
-        console.print(f"[red]Import failed:[/] {_terminal(exc)}")
-        raise SystemExit(1) from exc
+        fail(f"Import failed: {exc}", cause=exc)
     if getattr(args, "json", False):
         print(json.dumps(result, indent=2, sort_keys=True))
         return True
