@@ -243,6 +243,15 @@ JSON
 tine pricing show anthropic claude-opus-5
 ```
 
+For OpenAI `gpt-6.3-astra`, `docs/pricing-overlay-gpt-6.3-astra.json` is a
+one-card overlay in the same shape as the `gpt-6-astra` card: the 272K
+long-context threshold and the Batch modifier. Copy it to the same path
+(`${XDG_CONFIG_HOME:-$HOME/.config}/opentine/pricing.json`; merge its card into
+an overlay you already have, and recompute `catalog_id` if you edit it). It has
+no `fast` modifier: OpenAI lists Fast mode as supported for the model but
+publishes no Fast price on its model page, so Fast requests stay `unknown`
+rather than priced at a guessed multiplier.
+
 A workspace overlay at `.tine/pricing.json` takes the same content and outranks
 the user one — but only when you opt in. It comes from the current directory, so
 a cloned checkout can ship one, and an unsigned overlay could price any model at
@@ -416,6 +425,21 @@ Per MTok unless noted:
 - MiniMax `MiniMax-M4`: $0.80 / $3.10 / $0.05 cache read.
 - Anthropic Haiku 5.5 is tiered by prompt size (up to 100K: $0.10 in, $0.50
   out; above: $0.50 / $2.50); a re-signed card must model that tier.
+
+### Held pending a re-signed catalog (2026-12-16)
+
+Confirmed against
+<https://developers.openai.com/api/docs/models/gpt-6.3-astra.md> on 2026-12-16;
+not carded, so it reports cost `unknown` until a signed release or a local
+overlay (`docs/pricing-overlay-gpt-6.3-astra.json`) supplies its rates. Per MTok:
+
+- OpenAI `gpt-6.3-astra`: $8 input / $0.40 cached / $40 output, cache write
+  $10; requests with more than 272K input tokens $16 / $0.80 / $60 (no
+  long-context cache-write rate is published). Batch 50%. Fast mode supported
+  (no price published); Ultrafast not supported. 1,050,000 context (922,000 max
+  input), 128,000 max output; knowledge cutoff 2026-05-18; text, image and audio
+  in, text out; Chat Completions, Responses and Batch. Reasoning effort `low`,
+  `medium`, `high`, `xhigh`, `max` (pass `reasoning_effort=` to `OpenAI(...)`).
 
 The direct GLM adapter prices the Z.AI global endpoint; a China-region key uses
 provider identity `glm-cn` and remains visibly unpriced unless a regional local

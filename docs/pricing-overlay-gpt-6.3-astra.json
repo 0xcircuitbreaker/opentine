@@ -1,0 +1,47 @@
+{
+  "cards": [
+    {
+      "context_thresholds": [
+        {
+          "id": "over-272k",
+          "input_tokens": 272000,
+          "multipliers": {
+            "cache_read": "2",
+            "input": "2",
+            "output": "1.5",
+            "reasoning": "1.5"
+          }
+        }
+      ],
+      "effective_from": "2026-12-16",
+      "id": "openai:gpt-6.3-astra:2026-12-16",
+      "metadata": {
+        "context_window": "1050000",
+        "max_input_tokens": "922000",
+        "max_output_tokens": "128000",
+        "note": "Unsigned overlay. Requests with more than 272K input tokens bill at $16 input, $0.80 cached, $60 output for the full request. The long-context cache-write rate is not published, so cache writes keep the $10 rate above 272K. Fast mode is supported but its price is not on the model page, so no fast modifier is carded and Fast requests report cost unknown. Ultrafast is not supported. effective_from is the date the rates were checked, not a release date."
+      },
+      "model": "gpt-6.3-astra",
+      "provider": "openai",
+      "rates": {
+        "cache_read": "0.40",
+        "cache_write_1h": "10",
+        "cache_write_5m": "10",
+        "input": "8",
+        "output": "40",
+        "reasoning": "40"
+      },
+      "service_modifiers": {
+        "batch": "0.5"
+      },
+      "source_urls": [
+        "https://developers.openai.com/api/docs/models/gpt-6.3-astra.md"
+      ],
+      "verified_at": "2026-12-16"
+    }
+  ],
+  "catalog_id": "sha256:5c839c89e82633907cc4726c88d931802572a27652ae072ea863be8a5af10a1a",
+  "generated_at": "2026-12-16T00:00:00Z",
+  "schema": "opentine-pricing/1",
+  "verified_at": "2026-12-16"
+}

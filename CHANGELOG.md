@@ -14,6 +14,17 @@
   blocking (a FIFO with no reader is skipped instead of hanging under the ref
   lock), an inline `gc.auto` is one `gc` event with `auto: true`, and the
   final losing `retry` round carries `gave_up: true`.
+- OpenAI `gpt-6.3-astra`. It routes as a reasoning model (no `temperature`)
+  on every OpenAI path. `OpenAI(..., reasoning_effort=...)` sends
+  `reasoning.effort` on Responses and `reasoning_effort` on Chat Completions,
+  accepting `none`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`, and
+  refuses any other value with `ValueError`; nothing is sent when it is unset.
+  Pricing is held pending a re-signed catalog, so the bundled catalog still
+  reports it `unknown`; `docs/pricing-overlay-gpt-6.3-astra.json` is an
+  unsigned overlay with its rates ($8 / $0.40 cached / $40, cache write $10;
+  $16 / $0.80 / $60 above 272K input; Batch 0.5x) to copy to
+  `~/.config/opentine/pricing.json`. It carries no Fast modifier because no
+  Fast price is published. docs/PRICING.md lists it under the held models.
 
 ### Fixed
 

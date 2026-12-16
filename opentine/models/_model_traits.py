@@ -38,6 +38,10 @@ _OPENAI_SAMPLING = ("gpt-4", "gpt-3.5", "chatgpt-", "ft:gpt-4", "ft:gpt-3.5", "d
 _OPENAI_REASONING = ("gpt-5", "gpt-6", "o1", "o3", "o4")
 #: Any later GPT generation (``gpt-7``, ``gpt-10``) is assumed to be one too.
 _OPENAI_LATER = re.compile(r"gpt-(?:[5-9]|[1-9]\d+)(?:\D|$)")
+#: Reasoning effort values the OpenAI adapter passes through. ``xhigh`` and
+#: ``max`` are listed for gpt-6.3-astra; the server rejects a level a given
+#: model does not offer, so this only catches values no OpenAI model takes.
+OPENAI_REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
 
 def claude_rules(model: str) -> tuple[bool, bool, bool]:
