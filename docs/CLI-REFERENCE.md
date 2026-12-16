@@ -5571,8 +5571,8 @@ Deposit a run bundle (and crates) on Zenodo
 | `--upstream NAME=URL` | Forward a dialect (openai, anthropic, gemini, azure, ...) to URL |
 | `--budget SUBJECT` | Enforce this subject's budget and model allowlist on every call |
 | `--budget-key KEY` | Ed25519 key that signs reservations, spend and denials |
-| `--repo PATH` | Also store the run in this v3 repository (it holds the budget ledger too) |
-| `--ref REF` | Ref the --repo run advances (default heads/main) |
+| `--repo PATH` | The v3 repository holding the budget ledger and stop policy (default .) |
+| `--ref REF` | Also store the run in --repo and point REF at it (no ref moves without it) |
 | `--stop-run ID` | Run id continue proofs name (stop policy) |
 | `--stop-key KEY` | Runner key for the stop-compliance record |
 | `--json` | Emit the saved run (tine-cli-record-1); the program's stdout goes to stderr as one JSON object |

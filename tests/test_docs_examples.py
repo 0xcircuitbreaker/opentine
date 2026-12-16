@@ -160,6 +160,13 @@ GUIDE_EXIT: dict[str, int] = {
     "tine repo diff heads/main experiments/terse --repo . --exit-code": 1,
 }  # each a shlex.join form
 
+#: Listings that exit 0 with no hits: the documented line must find the run.
+GUIDE_FINDS: dict[str, str] = {
+    'tine log --search "tag:prod status:completed"': r"completed\s.*\sprod\s",
+    'tine repo search "CI workflow" --repo .': r"\b[1-9][0-9]* run\(s\) matching",
+}
+GUIDE_FINDS = {shlex.join(shlex.split(line)): want for line, want in GUIDE_FINDS.items()}
+
 
 def _guide_lines() -> list[str]:
     lines, fenced, pending = [], False, ""
@@ -199,7 +206,7 @@ def test_getting_started_runs_offline(tmp_path):
     env["OPENTINE_KEY_PASSPHRASE"] = "docs-test"
     for name in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OTEL_EXPORTER_OTLP_ENDPOINT"):
         env.pop(name, None)
-    cwd, seen, used = tmp_path, {}, set()
+    cwd, seen, used, found = tmp_path, {}, set(), set()
     for line in _guide_lines():
         if line in GUIDE_SKIPS:
             used.add(line)
@@ -225,7 +232,13 @@ def test_getting_started_runs_offline(tmp_path):
                     f"{GUIDE.name}: `{part}` exited {done.returncode}, expected {expected}\n"
                     f"{done.stdout[-2000:]}\n{done.stderr[-2000:]}"
                 )
+                if part in GUIDE_FINDS:
+                    found.add(part)
+                    assert re.search(GUIDE_FINDS[part], done.stdout), (
+                        f"{GUIDE.name}: `{part}` found nothing\n{done.stdout[-2000:]}"
+                    )
                 if words[1:3] == ["repo", "log"] and "--json" in words:
                     entries = json.loads(done.stdout)["entries"]
                     seen["event"] = next(e["oid"] for e in entries if e["kind"] == "tool")
     assert used == set(GUIDE_SKIPS), "a skip no longer matches a line of the guide"
+    assert found == set(GUIDE_FINDS), "a listing check no longer matches a line of the guide"

@@ -78,3 +78,31 @@ def test_record_refuses_a_missing_repo_before_running_the_program(tmp_path, monk
               f"open({str(marker)!r}, 'w').close()"])  # fmt: skip
     assert exc.value.code == 1
     assert not marker.exists()
+
+
+def test_record_with_repo_and_no_ref_moves_no_ref(tmp_path, monkeypatch):
+    """`--repo` alone names the ledger's repository; it must not replace heads/main."""
+    repo = Repo.init(tmp_path / "repo")
+    head = repo.put_run(Run(user_prompt="migrated"), ref="heads/main").run_id
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as exc:
+        main(["record", "--repo", str(repo.path.parent), "--", sys.executable, "-c",
+              "import sys; sys.exit(3)"])  # fmt: skip
+    assert exc.value.code == 3
+    assert repo.list_refs() == {"heads/main": head}
+    assert repo.load_run("heads/main").user_prompt == "migrated"
+
+
+def test_record_json_names_the_repository_run(tmp_path, monkeypatch, capsys):
+    repo = Repo.init(tmp_path / "repo")
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit):
+        main(["record", "--repo", str(repo.path.parent), "--ref", "heads/rec", "--json", "--",
+              sys.executable, "-c", "pass"])  # fmt: skip
+    body = json.loads(capsys.readouterr().out)
+    assert body["repo"] == {"path": str(repo.path), "ref": "heads/rec",
+                            "run": repo.read_ref("heads/rec")}  # fmt: skip
+    capsys.readouterr()
+    with pytest.raises(SystemExit):
+        main(["record", "--save", "x.tine", "--json", "--", sys.executable, "-c", "pass"])
+    assert "repo" not in json.loads(capsys.readouterr().out)

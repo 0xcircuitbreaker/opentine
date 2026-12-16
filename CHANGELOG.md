@@ -11,24 +11,35 @@
   signature when a key flag is given, exactly as for a v2 source; then the run
   is stored with `put_run`. Its errors now name the verb as typed,
   `tine repo migrate --to-v3:`, not `tine migrate-v3:`.
-- `tine record --repo PATH` stores the recorded run in that repository under
-  `--ref` (new; default `heads/main`), as well as in `.tine_runs` as before
-  (RSI-4). The repository is opened before the program starts, so a missing
-  one is refused without running it. `--ref` without `--repo` is a usage
-  error.
+- `tine record --repo PATH --ref REF` stores the recorded run in that
+  repository and points REF at it, as well as saving it in `.tine_runs` as
+  before (RSI-4). No ref moves without `--ref`: `--repo` alone still only
+  names where the budget ledger and stop policy live, so the documented
+  `tine record --budget ... --repo .` command leaves `heads/main` alone. The
+  repository is opened before the program starts, so a missing one is refused
+  without running it. `--ref` without `--repo` is a usage error. With `--ref`,
+  `--json` adds an optional `repo` member (`path`, `ref`, `run`: the
+  repository run oid) under the existing open `tine-cli-record-1` schema.
 - docs/GETTING_STARTED.md: an offline path to `first.tine`, an offline way to
   get an indexed run for `tine log --legacy`, `tine key generate` before the
   in-toto export, section 7 run from the directory that holds `first.tine`,
   canonical `tine repo log/show/fork/diff/search` spellings, and a search term
   that matches the example run. README's V3 repository block uses the
   canonical spellings.
+- docs/GETTING_STARTED.md: `tine log --search "tag:prod model:gpt"` matched
+  nothing, since the offline example run makes no model call; it is now
+  `tag:prod status:completed`.
+- `tine repo search` (and `repo-search`) titles its table `repo search: N
+  run(s)`, the canonical spelling. The `--json` `command` value is unchanged.
 
 ### Added
 
 - `tests/test_docs_examples.py::test_getting_started_runs_offline` runs every
   command in docs/GETTING_STARTED.md in order in a temporary directory, with
   no network, and asserts each exit status (DOC-9). Commands that need a
-  provider key or a collector are listed in the test with the reason.
+  provider key or a collector are listed in the test with the reason. The
+  two listings that exit 0 with no hits (`tine log --search`, `tine repo
+  search`) must also show the example run.
 
 ## 0.99.13 — Concurrency and storage for long-running loops (2026-12-16)
 

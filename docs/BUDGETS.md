@@ -159,7 +159,9 @@ tine record --budget agent:bot --budget-key runner.key --repo . -- python agent.
 With `--budget`, the `tine record` proxy checks every model call against the
 subject's ledger before forwarding it. It uses the same policy, ledger, lock
 and decision as the hook and MCP gates. Without `--budget`, the proxy behaves
-as before.
+as before. Here `--repo` only names the repository that holds the
+ledger; the recorded run is stored in it, and a ref moved, only when `--ref
+REF` is also given.
 
 The policy's optional `model_path` section (`--allow-model`,
 `--model-alias`, `--judge-tokens`, `--judge-money-usd`, `--max-output-tokens`)

@@ -141,7 +141,7 @@ indexed run, which is enough to try these verbs offline:
 tine record -- python -c "print('hello')"
 tine log --legacy --limit 5
 tine repo tag .tine_runs/<run-id>.tine --add prod
-tine log --search "tag:prod model:gpt"
+tine log --search "tag:prod status:completed"
 tine stats --group-by model
 ```
 
@@ -204,8 +204,8 @@ when you pass a key flag. A v2 source is also kept byte-exact as a legacy blob
 with its original integrity/signature result.
 
 To record straight into the repository instead of migrating a file afterwards,
-give `tine record` the repository; the run is also saved under `.tine_runs` as
-before:
+give `tine record` the repository and the ref to point at the run (`--repo`
+alone moves no ref); the run is also saved under `.tine_runs` as before:
 
 ```bash
 tine record --repo . --ref heads/recorded -- python -c "print('hello')"
