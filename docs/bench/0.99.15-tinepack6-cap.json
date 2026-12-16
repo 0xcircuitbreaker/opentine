@@ -5,27 +5,27 @@
   "steps": 70,
   "text": {
     "decode_mb_s": {
-      "tinepack5": 49.2,
-      "tinepack6": 51.0
+      "tinepack5": 50.7,
+      "tinepack6": 50.9
     },
     "encode_mb_s": {
-      "tinepack5": 162.0,
-      "tinepack6": 178.7
+      "tinepack5": 174.1,
+      "tinepack6": 174.9
     },
     "objects": 7337,
-    "raw_bytes": 68967871,
-    "tinepack5": 297613,
-    "tinepack5_slim": 277592,
-    "tinepack6": 295510,
+    "raw_bytes": 68968015,
+    "tinepack5": 297924,
+    "tinepack5_slim": 277543,
+    "tinepack6": 295723,
     "tinepack6_candidates": {
-      "plain": 295510
+      "plain": 295723
     },
     "tinepack6_kept": {
-      "fallback": "objects exceed the 64 MiB HEC section cap: all-HEC was not tried, 68967871 bytes went plain (zstd only)",
+      "fallback": "objects exceed the 64 MiB HEC section cap: all-HEC was not tried, 68968015 bytes went plain (zstd only)",
       "format": "TINEPACK6",
-      "hec_bytes": 0,
+      "hec_object_bytes": 0,
       "hec_objects": 0,
-      "plain_bytes": 68967871,
+      "plain_object_bytes": 68968015,
       "section": "plain"
     },
     "v5_over_v6": 1.01

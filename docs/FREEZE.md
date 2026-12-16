@@ -110,7 +110,11 @@ carrying one of the fourteen frozen HEC reason codes. The SPEC text of the
 reader already did it; no pack valid or refused before reads differently.
 `tests/vectors/tinepack6/frames.json` adds whole-pack vectors to the existing
 family. `tine bundle create --pack-format TINEPACK6` adds a `pack` key to its
-JSON report, which has no published schema.
+JSON report, which has no published schema. The TS verifier now refuses zstd
+frames libzstd refuses (a wrong content checksum, more output than declared)
+in every zstd path, with the codes it already used (`codec.corrupt`,
+`pack.invalid-compression`, `pack.hec.backend`); no frame a writer produces
+reads differently.
 
 ## 0.99.12: machine interface contract
 

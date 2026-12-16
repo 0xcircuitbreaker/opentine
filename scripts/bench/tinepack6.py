@@ -1,7 +1,7 @@
 """Wire size and speed of TINEPACK6 (HEC) against TINEPACK5 on generated corpora.
 
 Two corpora, both built by the repository's own writers: ``text`` is the
-TINEPACK5 bench corpus (``tinepack5.corpus``: many similar recorded runs with
+TINEPACK5 bench corpus (``tinepack5.corpus``: many similar synthetic runs with
 growing histories); ``mixed`` adds random binary blobs (a quarter of the raw
 bytes), which HEC cannot see into and the writer sends as plain zstd. Usage::
 
@@ -10,8 +10,9 @@ bytes), which HEC cannot see into and the writer sends as plain zstd. Usage::
 Prints one JSON object: bytes of TINEPACK5 (wire and slim), each TINEPACK6
 candidate and the one kept, and encode/decode throughput in MB/s of canonical
 object bytes (best of ``--repeat``), and which section the kept pack used
-(``tinepack6_kept``: ``hec``, ``split`` or ``plain``, with ``fallback`` set
-when the objects were over the 64 MiB HEC section cap and so went plain).
+(``tinepack6_kept``: ``hec``, ``split`` or ``plain``, the stored bytes of the
+objects in each section, and ``fallback`` set when the objects were over the
+64 MiB HEC section cap and so went plain).
 ``--only text`` skips the mixed corpus. Results: ``docs/bench/0.81-tinepack6.md``.
 """
 
