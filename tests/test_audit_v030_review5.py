@@ -148,7 +148,9 @@ async def test_web_fetch_caps_stuck_resolver_threads(monkeypatch):
         nonlocal calls
         with guard:
             calls += 1
-        release.wait(timeout=1)
+        # Hold the slot until the test ends: a short wait frees slots on a slow
+        # runner before the ninth fetch arrives, so the cap would not be tested.
+        release.wait(timeout=60)
         return [(2, 1, 6, "", ("93.184.216.34", 443))]
 
     monkeypatch.setattr("opentine.tools.web.socket.getaddrinfo", stuck)
