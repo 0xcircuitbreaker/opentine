@@ -214,16 +214,19 @@ def install_verified(
     read_limit: int | None = None,
 ) -> bool:
     """Write verified bytes once, rejecting corrupt same-name local state."""
-    try:
-        # Windows: a concurrent writer of the same object may be replacing it.
-        fd = _winretry.open_fd(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
-    except FileNotFoundError:
-        atomic_bytes(path, data)
-        return True
-    except OSError as exc:
-        raise KernelError(f"existing {label} cannot be safely read") from exc
-    try:
+    for _attempt in range(8):  # a same-object writer may be replacing it right now
+        try:
+            fd = _winretry.open_fd(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        except FileNotFoundError:
+            atomic_bytes(path, data)
+            return True
+        except OSError as exc:
+            raise KernelError(f"existing {label} cannot be safely read") from exc
         info = os.fstat(fd)
+        if info.st_nlink or _attempt == 7:
+            break
+        os.close(fd)  # replaced (unlinked) under us: read the copy now at ``path``
+    try:
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             raise KernelError(f"existing {label} is not a private regular file")
         limit = read_limit or len(data)
@@ -231,10 +234,7 @@ def install_verified(
             raise KernelError(f"existing {label} does not match verified incoming bytes")
         with os.fdopen(fd, "rb") as handle:
             fd = -1
-            # Size the read from fstat: asking for ``limit`` (256 MiB for an
-            # object) per call made every already-stored write allocate it,
-            # which on Windows cost seconds per recorded event. The +1 still
-            # catches a file that grew after the fstat.
+            # Read fstat's size (not ``limit``: 256 MiB); +1 catches growth.
             existing = handle.read(min(limit, info.st_size) + 1)
     finally:
         if fd >= 0:
