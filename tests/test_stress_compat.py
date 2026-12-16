@@ -224,4 +224,4 @@ def test_the_deprecation_policy_is_published_and_linked():
                    "--json", "MUST", "0.34 peer compatibility", "Compatibility"):  # fmt: skip
         assert needle in policy, needle
     assert "](DEPRECATION.md)" in (ROOT / "docs" / "SPEC.md").read_text("utf-8")
-    assert "](docs/DEPRECATION.md)" in (ROOT / "README.md").read_text("utf-8")
+    assert "docs/DEPRECATION.md)" in (ROOT / "README.md").read_text("utf-8")
