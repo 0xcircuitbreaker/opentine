@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — HEC in TypeScript, honest numbers
+## 0.99.15 — HEC in TypeScript, honest numbers (2026-12-16)
 
 ### Added
 

@@ -53,7 +53,7 @@ export interface BundleReport {
   bundle: string | null;
   pack: string | null;
   objects: number;
-  /** `streamed` (TINEPACK3, constant memory per object) or `in-memory` (TINEPACK5/4, or a refusal's exact reason). */
+  /** `streamed` (TINEPACK3, constant memory per object) or `in-memory` (TINEPACK6/5/4, or a refusal's exact reason). */
   pack_reader: "streamed" | "in-memory" | null;
   refs: Record<string, string>;
   signatures: number;
