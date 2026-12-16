@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Machine interface contract
+## 0.99.12 — Machine interface contract (2026-12-16)
 
 ### Changed
 
