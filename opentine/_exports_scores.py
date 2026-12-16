@@ -1,6 +1,6 @@
 """Score exports that link each score to its verifiable eval (0.99; docs/EXPORTS.md).
 
-``tine exports hf-eval-results`` and ``tine exports eee`` write the scores of
+``tine export hf-eval-results`` and ``tine export eee`` write the scores of
 recorded evals as a results document for a model, one result per eval folder.
 Each score is the pass rate of the folder's verdicts (passed items / items) and
 comes with a link to what proves it: the eval id, the ``sha256`` of its
@@ -31,7 +31,7 @@ from opentine._export_dsse import ExportError
 FORMATS = ("hf-eval-results", "eee")
 METRIC = "pass_rate"
 _PLACES = Decimal("0.000001")
-HOW = "tine eval verify EVAL_DIR && tine exports {fmt} --verify FILE --eval EVAL_DIR"
+HOW = "tine eval verify EVAL_DIR && tine export {fmt} --verify FILE --eval EVAL_DIR"
 
 
 def _ratio(num: Decimal, den: int) -> Decimal:

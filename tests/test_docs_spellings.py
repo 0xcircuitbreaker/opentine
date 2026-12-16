@@ -65,7 +65,25 @@ def test_check_mode_reports_a_stale_table(tmp_path: Path, monkeypatch) -> None:
 
 def _deprecated() -> re.Pattern[str]:
     words = sorted((" ".join(r.old) for r in table() if r.deprecated), key=len, reverse=True)
-    return re.compile(r"\btine (" + "|".join(map(re.escape, words)) + r")(?![\w-])")
+    # `tine`, `opentine` or `python -m opentine`, then any global flags, then the verb.
+    prog = r"(?:\btine|\bopentine|python3? -m opentine)"
+    flags = r"(?: --?[\w-]+(?:=\S+)?)*"
+    return re.compile(prog + flags + r" (" + "|".join(map(re.escape, words)) + r")(?![\w-])")
+
+
+def _lines(text: str) -> list[tuple[int, str]]:
+    """Lines of *text*, a command continued with a trailing backslash joined into one."""
+    out: list[tuple[int, str]] = []
+    pending: tuple[int, str] | None = None
+    for number, line in enumerate(text.splitlines(), 1):
+        if pending is not None:
+            number, line = pending[0], pending[1] + " " + line.strip()
+        pending = (number, line[:-1].rstrip()) if line.endswith("\\") else None
+        if pending is None:
+            out.append((number, line))
+    if pending is not None:
+        out.append(pending)
+    return out
 
 
 def _docs() -> list[Path]:
@@ -77,8 +95,47 @@ def test_docs_do_not_teach_deprecated_spellings() -> None:
     pattern, found = _deprecated(), []
     for path in _docs():
         name = path.relative_to(ROOT).as_posix()
-        for number, line in enumerate(path.read_text("utf-8").splitlines(), 1):
+        for number, line in _lines(path.read_text("utf-8")):
             if name in TABLES and line.startswith("|"):
                 continue
             found += [f"{name}:{number}: {m.group(0)}" for m in pattern.finditer(line)]
     assert not found, "deprecated spellings in docs (see docs/CLI.md):\n" + "\n".join(found)
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["    tine --json exports slsa RUN", "    opentine exports slsa RUN",
+     "    python -m opentine --fips exports slsa RUN", "    tine \\\n      exports slsa RUN"],
+)  # fmt: skip
+def test_the_lint_sees_flags_other_programs_and_continuations(line: str) -> None:
+    hits = [m for _, text in _lines(line) for m in _deprecated().finditer(text)]
+    assert hits, line
+
+
+def test_generated_instructions_use_canonical_spellings() -> None:
+    from opentine._audit_kit_ae import ae_readme, reproduce_sh
+    from opentine._audit_kit_page import report_markdown
+    from opentine._exports_scores import HOW
+
+    summary = {
+        "runs": [],
+        "checks": [],
+        "tine_version": "0",
+        "ok": True,
+        "source": {"kind": "k", "name": "n", "sha256": "0"},
+    }
+    texts = [HOW.format(fmt=f) for f in ("hf-eval-results", "eee")]
+    texts += [reproduce_sh(summary), ae_readme(summary), report_markdown(summary)]
+    found = [
+        m.group(0) for t in texts for _, line in _lines(t) for m in _deprecated().finditer(line)
+    ]
+    assert not found, found
+
+
+def test_a_positional_alias_prints_its_canonical_path_in_usage(capsys) -> None:
+    from opentine.cli import main
+
+    for argv in (["plugins", "export", "--help"], ["plugin", "export", "--help"]):
+        with pytest.raises(SystemExit):
+            main(argv)
+        assert "usage: tine plugins " in capsys.readouterr().out

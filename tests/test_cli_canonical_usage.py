@@ -21,8 +21,9 @@ DEPRECATED = re.compile(r"\btine (" + "|".join(map(re.escape, _OLD)) + r")(?![\w
 
 # One parser behind two canonical paths: ``plugins export`` is rewritten to the
 # ``plugin`` verb, whose ``export`` is a positional choice, not a subparser, so its
-# usage names the other canonical path to that parser (neither is deprecated).
-SHARED = {("plugins", "export"): "repo integrate plugin"}
+# usage reads ``tine plugins ... {export} DIR``, the path the deprecation notice for
+# ``tine plugin export`` names. ``tine repo integrate plugin`` keeps its own path.
+SHARED = {("plugins", "export"): "plugins"}
 
 
 def _usage(argv: list[str], capsys) -> str:

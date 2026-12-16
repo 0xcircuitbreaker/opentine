@@ -57,4 +57,30 @@ def canonicalise(root: argparse.ArgumentParser) -> argparse.ArgumentParser:
     return root
 
 
-__all__ = ["canonicalise", "command_words"]
+def name_choice(root: argparse.ArgumentParser, argv: list[str]) -> None:
+    """Name a positional-choice alias's parser by the spelling typed in *argv*.
+
+    ``plugin export`` and ``plugins export`` reach the ``plugin`` parser, whose
+    ``export`` is a positional choice, not a subparser, so ``canonicalise`` cannot
+    rename it. When either is typed, usage says ``tine plugins``, the spelling the
+    deprecation notice names; ``tine repo integrate plugin`` keeps its own path.
+    """
+    words = tuple(word for word in argv if not word.startswith("-"))
+    for row in table():
+        new = command_words(row.new)
+        if _find(root, row.old) is not None or len(row.old) < 2 or new[-1:] != row.old[-1:]:
+            continue
+        parent = _find(root, row.old[:-1])
+        typed = words[: len(row.old)] in (row.old, new)
+        if parent is not None and typed and _is_choice(parent, row.old[-1]):
+            parent.prog = " ".join((root.prog, *new[:-1]))
+
+
+def _is_choice(parser: argparse.ArgumentParser, word: str) -> bool:
+    return any(
+        not a.option_strings and a.choices and not isinstance(a.choices, dict) and word in a.choices
+        for a in parser._actions
+    )
+
+
+__all__ = ["canonicalise", "command_words", "name_choice"]

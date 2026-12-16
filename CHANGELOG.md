@@ -4,6 +4,16 @@
 
 ### Fixed
 
+- Generated text no longer names deprecated spellings: `how_to_verify` in
+  `tine export hf-eval-results|eee` documents now says `tine export FMT
+  --verify`, and an audit kit's `ae/reproduce.sh`, `ae/README.md` and report
+  say `tine safety audit-kit verify|build`. The old spellings still work until 1.0.
+- `tine plugins export --help` and `tine plugin export --help` print
+  `usage: tine plugins ...`, the spelling the deprecation notice names, instead
+  of `tine repo integrate plugin`.
+- The docs spelling lint also catches deprecated verbs after global flags
+  (`tine --json exports`), spelled as `opentine` or `python -m opentine`, and
+  split across a trailing-backslash line continuation.
 - `tine repo migrate --to-v3` accepts the v4 and v5 `.tine` files that
   `Run.save` and `tine run`/`record`/`import --save` write (DOC-1, RSI-4). It
   used to refuse them with "load it with Run.load and put_run it", which broke

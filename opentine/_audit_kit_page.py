@@ -161,8 +161,8 @@ def report_markdown(summary: dict[str, Any]) -> str:
         f"`{summary['source']['name']}` (sha256 `{summary['source']['sha256']}`).",
         "",
         f"**Verdict at build time: {verdict}.** Re-run every check offline with "
-        "`tine audit-kit verify .`, or without opentine: `python -I -S tine-verify.pyz evidence` "
-        "and open `verify.html`.",
+        "`tine safety audit-kit verify .`, or without opentine: "
+        "`python -I -S tine-verify.pyz evidence` and open `verify.html`.",
         "",
         "## Runs",
         "",
