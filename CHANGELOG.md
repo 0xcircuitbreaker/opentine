@@ -28,6 +28,12 @@
 - A missing ref reached through `repo log` or `log` is `not_found` (exit 3,
   reason `ref`) like `repo show`; it was a bare `error` (exit 1) whose message
   was only the ref name. `ops.resolve_target` raises `RefNotFound`.
+- `short_id` (the function and `Step.short_id`) strips a v3 `type:sha256:`
+  prefix and keeps twelve hex digest characters (SEC-5, RSI-12). It returned
+  the first twelve characters, so every v3 run read `run:sha256:X`. The
+  `short_id` field of `tine import --json` and other .tine objects built from
+  a v3 run now carries the digest prefix. Bare hex ids are unchanged; the v3
+  `repo show` objects still omit `short_id`.
 - `tine log` in a fresh repository (unborn `heads/main`) prints an empty log
   and exits 0 instead of failing with `tine log: heads/main`.
 - An invalid ref name (`tine repo show nosuch`, `tine tag x nosuch`,

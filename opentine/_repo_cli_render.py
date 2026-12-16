@@ -22,10 +22,8 @@ _DIGEST_CHARS = 12
 def _short_oid(oid: Any) -> str:
     """Render ``type:sha256:<64 hex>`` as ``type:<12 hex>``, terminal-safe.
 
-    ``Run.short_id``/``opentine.core.short_id`` slice the first twelve characters
-    of an id. On a v3 oid that yields ``"run:sha256:"`` — identical for every
-    object in the repository — so the v3 side needs its own shortener that drops
-    the constant hash-name segment instead of the digest.
+    ``opentine.core.short_id`` keeps only the twelve digest characters; the v3
+    side keeps the type too, dropping the constant hash-name segment instead.
     """
     text = str(oid)
     parts = text.split(":")

@@ -147,7 +147,7 @@ def test_a_save_only_import_reports_the_artifact_and_no_repository(workspace, ca
     assert payload["source"] == "spans.json"
     assert payload["events_imported"] == 3
     assert payload["run"]["id"] == saved.id
-    assert payload["run"]["short_id"] == saved.id[:12]
+    assert payload["run"]["short_id"] == saved.id.rsplit(":", 1)[-1][:12]
     assert payload["run"]["step_count"] == len(saved.steps) == 3
     assert payload["saved_to"] == "saved.tine"
     # The scratch repository a --save-only import builds is not the user's, and
