@@ -63,6 +63,22 @@ def declared(pack: bytes, grammar_name: bytes, limits: Limits) -> tuple[int, int
     return n_obj, total_out
 
 
+def stored_bytes(pack: bytes, grammar_name: bytes, limits: Limits) -> tuple[int, int]:
+    """``(objects, their stored size)``: each object's type line, newline and body.
+
+    The size a writer caps (a pack's objects as stored rows); only the head and
+    the type stream are inflated.
+    """
+    frames, streams, total_out, n_obj = _head(pack, grammar_name, limits)
+    head = Reader(streams["head"], "head")
+    head.uv(), head.uv(), head.uv()
+    lines = []
+    while not head.done():
+        lines.append(len(head.take(head.uv())) + 1)
+    types = Reader(_inflate(*frames[1], limits), "type")
+    return n_obj, total_out + sum(lines[types.uv()] for _ in range(n_obj))
+
+
 def _head(pack: bytes, grammar_name: bytes, limits: Limits):
     r = Reader(pack, "container")
     if r.take(4) != MAGIC:

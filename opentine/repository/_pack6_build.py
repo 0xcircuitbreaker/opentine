@@ -69,20 +69,22 @@ def candidates(
 
 
 def describe(pack: bytes) -> dict:
-    """Which section of a v6 pack holds what, from its header and HEC1 head alone.
+    """Which section of a v6 pack holds what, from its header and HEC1 head and type stream.
 
     ``section`` is the candidate the writer kept (``hec``, ``split`` or ``plain``);
+    ``hec_object_bytes`` and ``plain_object_bytes`` are the stored size of the
+    objects in each section (type line, newline and body: what the writer caps);
     ``fallback`` says when the objects were over the HEC section cap
     (``SERVE_MAX_OUTPUT``), so all-HEC was never tried and HEC's ratio does not apply.
     """
     payload = pack[len(MAGIC6) + 32 :]
     header, offset = _pack6._header(payload)
     hec = payload[offset : offset + header["hec_bytes"]]
-    n_obj, hec_bytes = _container.declared(hec, GRAMMAR.encode(), _hec.DEFAULT_LIMITS)
+    n_obj, hec_rows = _container.stored_bytes(hec, GRAMMAR.encode(), _hec.DEFAULT_LIMITS)
     plain = sum(raw for _, raw in header["plain_blocks"][1:])
     section = "split" if plain and n_obj else "plain" if plain else "hec"
     fallback = None
-    if hec_bytes + plain > SERVE_MAX_OUTPUT:
+    if hec_rows + plain > SERVE_MAX_OUTPUT:  # the writer's test (candidates)
         fallback = (
             f"objects exceed the {SERVE_MAX_OUTPUT >> 20} MiB HEC section cap: all-HEC was "
             f"not tried, {plain} bytes went plain (zstd only)"
@@ -90,9 +92,9 @@ def describe(pack: bytes) -> dict:
     return {
         "fallback": fallback,
         "format": V6,
-        "hec_bytes": hec_bytes,
+        "hec_object_bytes": hec_rows,
         "hec_objects": n_obj,
-        "plain_bytes": plain,
+        "plain_object_bytes": plain,
         "section": section,
     }
 

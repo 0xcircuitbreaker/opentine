@@ -42,9 +42,9 @@ def test_a_text_pack_is_all_hec_with_no_fallback(tmp_path):
     assert got == {
         "fallback": None,
         "format": "TINEPACK6",
-        "hec_bytes": total - sum(raw.index(b"\n") + 1 for _, raw in objects),
+        "hec_object_bytes": total,  # stored size: type line, newline and body
         "hec_objects": len(objects),
-        "plain_bytes": 0,
+        "plain_object_bytes": 0,
         "section": "hec",
     }
 
@@ -60,8 +60,37 @@ def test_binary_blobs_ride_plain_in_a_split_pack(tmp_path):
     got = _pack6_build.describe(pack)
     plain = [raw for _, raw in objects if _pack6_build.opaque(raw)]
     assert got["section"] == "split" and got["fallback"] is None
-    assert got["plain_bytes"] == sum(map(len, plain))
+    assert got["plain_object_bytes"] == sum(map(len, plain))
     assert got["hec_objects"] == len(objects) - len(plain)
+    assert got["hec_object_bytes"] + got["plain_object_bytes"] == sum(len(r) for _, r in objects)
+
+
+def _split_objects(tmp_path):
+    repo = _repo(tmp_path, runs=2)
+    rng = random.Random(15)
+    for _ in range(3):
+        repo.put("blob", bytes(rng.randrange(256) for _ in range(20_000)), redact=False)
+    return _objects(repo)
+
+
+def test_a_split_pack_over_the_cap_says_all_hec_was_not_tried(tmp_path, monkeypatch):
+    """The cap is on stored rows (type line + body): a split pack just over it is a fallback."""
+    objects = _split_objects(tmp_path)
+    total = sum(len(raw) for _, raw in objects)
+    monkeypatch.setattr(_pack6_build, "SERVE_MAX_OUTPUT", total - 1)
+    found = _pack6_build.candidates(objects, [])
+    assert set(found) == {"plain", "split"}  # all-HEC was never tried
+    got = _pack6_build.describe(found["split"])
+    assert got["section"] == "split" and "HEC section cap" in got["fallback"]
+    assert got["hec_object_bytes"] + got["plain_object_bytes"] == total
+
+
+def test_a_split_pack_at_the_cap_is_no_fallback(tmp_path, monkeypatch):
+    objects = _split_objects(tmp_path)
+    monkeypatch.setattr(_pack6_build, "SERVE_MAX_OUTPUT", sum(len(raw) for _, raw in objects))
+    found = _pack6_build.candidates(objects, [])
+    assert set(found) == {"hec", "plain", "split"}
+    assert _pack6_build.describe(found["split"])["fallback"] is None
 
 
 def test_over_the_hec_cap_the_pack_is_plain_and_says_so(tmp_path, monkeypatch):
@@ -72,7 +101,7 @@ def test_over_the_hec_cap_the_pack_is_plain_and_says_so(tmp_path, monkeypatch):
     assert set(found) == {"plain"}  # all-HEC was never tried
     got = _pack6_build.describe(_pack6_build.build(objects, []))
     assert got["section"] == "plain" and got["hec_objects"] == 0
-    assert got["plain_bytes"] == total and "HEC section cap" in got["fallback"]
+    assert got["plain_object_bytes"] == total and "HEC section cap" in got["fallback"]
     assert inspect_pack(_pack6_build.build(objects, []))[1] == sorted(objects)
 
 
