@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import hashlib
 import itertools
 import os
 import socket
@@ -141,15 +142,21 @@ def _same(path: Path, identity: tuple[int, int]) -> bool:
     return (info.st_dev, info.st_ino) == identity
 
 
+def _private(path: Path, tag: str) -> Path:
+    """A fixed-length private name beside *path* (SEC-4), whatever the ref's length:
+    "+" never occurs in a ref name and it ends in ".lock", so it is neither a ref
+    nor another ref's lock; the digest of (*path*'s name, *tag*) keeps it unique."""
+    digest = hashlib.sha256(f"{path.name}\0{tag}".encode()).hexdigest()[:40]
+    return path.with_name(f"+{digest}..lock")
+
+
 def _break(path: Path, identity: tuple[int, int]) -> None:
     """Remove the dead lock ``identity`` without ever deleting a live one a racing
     breaker just created: confirm it is still the file judged dead, move it
     aside, re-check what was moved, and put anything else back. If it cannot be
     put back, keep it aside and fail rather than delete a possibly-live lock."""
-    # "<lock>.stale-N-M..lock" ends in ".lock" (never a ref) and would be the
-    # guard lock only of a ref ending in "." (never legal), so it collides with
-    # nothing in a refs directory.
-    aside = path.with_name(f"{path.name}.stale-{os.getpid()}-{time.monotonic_ns()}..lock")
+    # The aside name (see _private) collides with nothing in a refs directory.
+    aside = _private(path, f"stale-{os.getpid()}-{time.monotonic_ns()}")
     if not _same(path, identity):
         return  # replaced since it was judged: acquire re-judges it
     try:
@@ -182,7 +189,7 @@ def _publish(path: Path, mode: int) -> int:
     # Unique per call: a coarse clock (Windows ticks every ~16 ms) would give two
     # threads the same name, and one would delete the other's stamp file.
     owner = f"{os.getpid()}-{threading.get_ident()}-{next(_SEQ)}"
-    tmp = path.with_name(f"{path.name}.new-{owner}..lock")
+    tmp = _private(path, f"new-{owner}")
     linked = False
     try:
         # A file object closes its own fd, so nothing here calls os.close.

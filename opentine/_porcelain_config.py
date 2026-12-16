@@ -103,6 +103,12 @@ def check_key(key: Any) -> str:
     return key
 
 
+def check_value(key: str, value: str) -> str:
+    from opentine.repository._auto_gc import check_setting
+
+    return check_setting(key, value)
+
+
 def check_url(url: Any) -> str:
     parts = urlsplit(url) if isinstance(url, str) else None
     if parts is None or parts.scheme not in ("http", "https") or not parts.hostname:

@@ -15,6 +15,8 @@ from typing import Any
 from opentine import _agent_identity as identity
 from opentine._file_originals import KEY, hoist_events
 from opentine.repository._annotations import write_run_annotation
+from opentine.repository._protected_refs import refuse_protected
+from opentine.trace._run_state import publish_run
 from opentine.trace.recorder import Recorder
 from opentine.trace.schema import TraceEvent
 
@@ -75,9 +77,13 @@ def record(
 ) -> str:
     """Record *events* on *ref* and annotate the run; its final id."""
     events, originals = hoist_events(events)  # file originals: run metadata, not steps
-    recorder = Recorder.start(repo, ref=ref, capture=False)
+    refuse_protected(ref)  # before any object is written
+    # Built off-ref, then published in one rebasing CAS: parallel importers on
+    # one ref all succeed and the reflog never shows a half-imported run (SEC-1).
+    recorder = Recorder.start(repo, ref=None, capture=False)
     recorder.import_events(events, trusted_billing=True)  # distrusted + priced by the caller
     run_id = recorder.finalize()
+    publish_run(repo, ref, run_id)
     # A transcript is the agent's own, agent-writable account of itself.
     annotate(
         repo,

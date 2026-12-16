@@ -29,6 +29,7 @@ from typing import Any
 
 from opentine import _agent_identity as identity
 from opentine._import_write import annotate, import_identity, record
+from opentine.trace._run_state import publish_run
 from opentine.trace._span_state import span_key
 from opentine.trace.recorder import Recorder
 from opentine.trace.schema import TraceEvent
@@ -93,9 +94,12 @@ def record_fleet(
     main, groups = split(events)
     if not main:
         raise ValueError("the session has no events of its own to root a fleet")
-    recorder = Recorder.start(repo, ref=ref, capture=False)
+    # Built off-ref and published whole in one rebasing CAS, as record() does:
+    # parallel fleet imports onto one ref all land, with no partial tips (SEC-1).
+    recorder = Recorder.start(repo, ref=None, capture=False)
     recorder.import_events(main, trusted_billing=True)
     root = recorder.finalize()
+    publish_run(repo, ref, root)
     root_identity = import_identity(source_format, main)
     runs: dict[str, tuple[str, dict, dict[str, Any] | None]] = {
         "": (root, dict(recorder.span_map), root_identity)

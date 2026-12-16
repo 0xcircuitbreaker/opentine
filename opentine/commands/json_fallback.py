@@ -157,11 +157,28 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
 def dispatch(args: argparse.Namespace, run: Callable[[], None]) -> None:
     """``guarded_dispatch`` with this invocation's ``--json`` error contract."""
     from opentine.commands.guard import guarded_dispatch
+    from opentine.repository import _auto_gc
 
     try:
-        guarded_dispatch(lambda: run_with_json(args, run))
+        with _auto_gc.collecting():
+            try:
+                guarded_dispatch(lambda: run_with_json(args, run))
+            finally:  # CRIT-1: gc.auto after a ref moved, whether or not the command failed
+                _report_auto_gc(args, _auto_gc.run_pending())
     finally:
         _cli_errors.set_json_mode(False)
+
+
+def _report_auto_gc(args: argparse.Namespace, reports: list[dict]) -> None:
+    """One ``tine-cli-auto-gc-1`` line per repository on stderr under ``--json``."""
+    from opentine.repository._auto_gc import SCHEMA
+
+    for report in reports:
+        if getattr(args, "json", False):
+            sys.stderr.write(json.dumps({"auto_gc": report, "schema": SCHEMA}, sort_keys=True))
+            sys.stderr.write("\n")
+        elif report["ran"]:
+            _cli_errors.note(f"[dim]auto gc: packed {report['packed']} loose object(s)[/]")
 
 
 def parse_reporting_usage(argv: list[str], parse: Callable) -> tuple:

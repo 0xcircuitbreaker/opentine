@@ -1,5 +1,79 @@
 # Changelog
 
+## 0.99.13 — Concurrency and storage for long-running loops (2026-12-16)
+
+### Added
+
+- Minimal storage tracing (CRIT-4). opentine's loggers share an `opentine`
+  hierarchy with a `NullHandler`. `OPENTINE_TRACE=1` (stderr) or
+  `OPENTINE_TRACE=<path>` writes one JSON line per ref compare-and-swap
+  (`cas`), lock wait (`lock_wait`), rebasing retry (`retry`) and gc (`gc`);
+  docs/REPOSITORY.md lists the fields. Tracing never fails or stalls a ref
+  update: a missing stderr (pythonw, a service) or an unwritable sink is
+  ignored, a file sink must be an absolute path and is opened without
+  blocking (a FIFO with no reader is skipped instead of hanging under the ref
+  lock), an inline `gc.auto` is one `gc` event with `auto: true`, and the
+  final losing `retry` round carries `gave_up: true`.
+- OpenAI `gpt-6.3-astra`. It routes as a reasoning model (no `temperature`)
+  on every OpenAI path. `OpenAI(..., reasoning_effort=...)` sends
+  `reasoning.effort` on Responses and `reasoning_effort` on Chat Completions,
+  accepting `none`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`, and
+  refuses any other value with `ValueError`; nothing is sent when it is unset.
+  Pricing is held pending a re-signed catalog, so the bundled catalog still
+  reports it `unknown`; `docs/pricing-overlay-gpt-6.3-astra.json` is an
+  unsigned overlay with its rates ($8 / $0.40 cached / $40, cache write $10;
+  $16 / $0.80 / $60 above 272K input; Batch 0.5x) to copy to
+  `~/.config/opentine/pricing.json`. It carries no Fast modifier because no
+  Fast price is published. docs/PRICING.md lists it under the held models.
+
+### Fixed
+
+- On Windows, two writers storing the same object no longer fail with
+  "existing object cannot be safely read": opening an object that another
+  process is replacing is retried briefly, and a persistent denial still fails.
+- On macOS and Linux, a writer that opens an existing object just as another
+  writer renames an identical copy over it re-reads the new copy instead of
+  refusing the object as "not a private regular file".
+- `OpenAI(reasoning_effort=...)` now checks the level against the model:
+  `gpt-6.3-astra` accepts only `low`, `medium`, `high`, `xhigh` and `max`, and
+  known non-reasoning families (`gpt-4o`, `gpt-4`, `gpt-3.5` and kin) refuse the
+  option on any endpoint instead of failing at the API.
+- `tine config gc.auto` refuses a value that is not an integer (exit 1,
+  reason `gc-auto`) instead of storing it and quietly using the default, and
+  a negative `gc.auto` now turns auto gc off as it does in git.
+- `gc.auto` also runs after a command that moved a ref and then failed, so a
+  loop of partially failing commands no longer piles up loose objects.
+- Parallel imports onto one ref no longer race (SEC-1). An import now builds
+  its run off-ref and publishes the finished run with one compare-and-swap,
+  re-reading and backing off on a race. Every concurrent importer succeeds,
+  and the reflog holds one row per import, each a completed run: no
+  half-imported tips. The ref policy is unchanged (an import still replaces
+  the ref's value). `tine import --fleet` now publishes its root run the
+  same way, so parallel fleet imports onto one ref also all land.
+- Loose objects no longer pile up without bound (CRIT-1). Auto-pack only
+  packed objects older than a minute, so a loop writing runs every few
+  seconds, or a caller storing objects through `Repo.put`, could leave tens
+  of thousands of loose files. A new `gc.auto` setting (`tine config gc.auto
+  N`, default 6700, `0` turns it off) counts the loose objects once a command
+  that moved a ref finishes and, at the threshold, runs a plain gc inline. It
+  never waits for a gc that holds the lock, and never fails the command.
+  Under `--json` the outcome is one `tine-cli-auto-gc-1` object on stderr;
+  the command's stdout document is unchanged. A version-1 (uncompressed)
+  repository is never packed this way, as with auto-pack.
+- Ref components between about 215 and 240 bytes are writable again (SEC-4).
+  `normalize_ref` accepted them, but the lock's temporary name added about
+  40 bytes, so `tine branch` or an unbundle failed with a raw
+  `[Errno 36] File name too long`. Lock stamps now use a fixed-length
+  private name, so the 240-byte limit is unchanged. A filesystem with a
+  shorter name limit now gives a coded refusal (`refused`, reason
+  `ref-name-too-long`) instead of a raw `OSError`.
+
+### Tests
+
+- Ref mutation edge cases (T2, T3, T8): a transaction naming one ref twice,
+  a delete compare-and-swap with a stale or absent expected oid, and a
+  duplicate or unsorted packed-refs line.
+
 ## 0.99.12 — Machine interface contract (2026-12-16)
 
 ### Changed

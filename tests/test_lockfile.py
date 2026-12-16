@@ -105,7 +105,7 @@ def test_a_failed_link_back_keeps_the_moved_lock_and_fails(tmp_path: Path, dead_
     monkeypatch.setattr(_lockfile, "_same", lambda path, ident: True)
     with pytest.raises(FileExistsError, match="could not be restored"):
         _lockfile._break(lock, identity)
-    aside = [p for p in tmp_path.iterdir() if "stale" in p.name]
+    aside = [p for p in tmp_path.iterdir() if p.name.startswith("+")]  # _lockfile._private
     assert len(aside) == 1 and aside[0].read_bytes() == _live()
 
 

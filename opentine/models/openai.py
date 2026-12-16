@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from opentine.billing import PricingCatalog
 from opentine.models._chat import ChatCompletions
 from opentine.models._client import closing_client
+from opentine.models._model_traits import openai_effort_error
 from opentine.models._responses import ResponsesTransport, omits_temperature
 from opentine.models._sdk_headers import openai_first_party, openai_headers
 
@@ -22,6 +23,18 @@ _REGIONAL = re.compile(r"(?:us|eu|au|ca|jp|in|sg|kr|gb|ae)\.api\.openai\.com")
 def regional_host(base_url: str | None) -> bool:
     host = (urlsplit(base_url).hostname or "") if base_url else ""
     return bool(_REGIONAL.fullmatch(host.lower()))
+
+
+class _EffortResponses(ResponsesTransport):
+    """Responses transport that carries ``reasoning.effort`` when one is set."""
+
+    reasoning_effort: str | None = None
+
+    def kwargs(self, messages, tools, system, temperature) -> dict[str, Any]:
+        kwargs = super().kwargs(messages, tools, system, temperature)
+        if self.reasoning_effort is not None:
+            kwargs["reasoning"] = {"effort": self.reasoning_effort}
+        return kwargs
 
 
 class OpenAI(ChatCompletions):
@@ -42,7 +55,13 @@ class OpenAI(ChatCompletions):
         omit_temperature: bool = False,
         unmetered: bool = False,
         responses: bool | None = None,
+        reasoning_effort: str | None = None,
     ):
+        if reasoning_effort is not None:
+            problem = openai_effort_error(model, reasoning_effort)
+            if problem is not None:
+                raise ValueError(problem)
+        self._reasoning_effort = reasoning_effort
         resolved_base = base_url or os.environ.get("OPENAI_BASE_URL")
         regional = regional_host(resolved_base)
         compatible = bool(resolved_base) and not regional
@@ -74,7 +93,7 @@ class OpenAI(ChatCompletions):
         # LM Studio, Ollama…), recorded under its own provider.
         native = resolved_provider == "openai" and not compatible
         self._native_responses = native if responses is None else responses
-        self._responses = ResponsesTransport(
+        self._responses = _EffortResponses(
             model=model,
             catalog=catalog,
             rate_override=self._rate_override,
@@ -83,6 +102,13 @@ class OpenAI(ChatCompletions):
             provider=resolved_provider,
             regional=regional,
         )
+        self._responses.reasoning_effort = reasoning_effort
+
+    def _kwargs(self, messages, tools, system, temperature) -> dict[str, Any]:
+        kwargs = super()._kwargs(messages, tools, system, temperature)
+        if self._reasoning_effort is not None:
+            kwargs["reasoning_effort"] = self._reasoning_effort
+        return kwargs
 
     def _billing_tier(self, messages: list[dict[str, Any]], reported: str | None) -> str | None:
         # Chat Completions on a data-residency host carries the same uplift.

@@ -13,7 +13,7 @@ from opentine.repository._packed_refs import read_packed
 from opentine.repository._paths import durable_directory, internal_files, internal_path
 from opentine.repository._ref_retry import RefCasMismatch, RefLockContended
 from opentine.repository._reflog import append_reflog, reflog_entry
-from opentine.repository._refs import normalize_ref
+from opentine.repository._refs import normalize_ref, refuses_long_names
 from opentine.repository._winshare import open_read_fd
 
 MAX_REF_BYTES = 256
@@ -84,6 +84,7 @@ def read_loose_oid(base: Path, normalized: str) -> str | None:
     return oid
 
 
+@refuses_long_names
 def commit_ref(
     base: Path,
     normalized: str,
@@ -99,6 +100,10 @@ def commit_ref(
     The reflog is history, not authority (SPEC 2.6): a live recorder logs its
     session's first and final positions, not one row per appended event.
     """
+    from opentine._trace import event as trace
+    from opentine.repository._auto_gc import note
+
+    note(base)  # gc.auto runs once the command ends (CRIT-1)
     ref_path = internal_path(base, "refs", *Path(normalized).parts)
     durable_directory(ref_path.parent)
     lock_path = ref_path.with_name(ref_path.name + ".lock")
@@ -118,6 +123,7 @@ def commit_ref(
         # A crashed multi-ref transaction is rolled forward first (_ref_txn).
         locked_after_recovery(base, [lock_path])
     except ValueError as exc:
+        trace("cas", ref=normalized, outcome="contended")
         raise RefLockContended(
             f"ref {normalized!r} is locked by a concurrent writer ({lock_path}); if no "
             "opentine process is writing this repository, delete that file"
@@ -128,6 +134,7 @@ def commit_ref(
     try:
         old = read_ref_oid(base, normalized)
         if check_expected and old != expected_old:
+            trace("cas", ref=normalized, outcome="mismatch")
             raise RefCasMismatch(f"concurrent ref update: expected {expected_old!r}, found {old!r}")
         entry = reflog_entry(normalized, old, new_oid, actor)
         # Only a holder of the guard lock writes the staging file, so one that is
@@ -146,6 +153,7 @@ def commit_ref(
         _fsync_dir(ref_path.parent)
         if log:
             append_reflog(base, normalized, entry)
+        trace("cas", ref=normalized, outcome="ok")
     finally:
         for descriptor in (guard_fd, write_fd):
             if descriptor >= 0:

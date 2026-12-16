@@ -769,6 +769,13 @@ take the same flags.
   `"auto_pack": {"objects": N}` / `OPENTINE_AUTO_PACK=N`) **or** by the disk
   space they occupy (16 MiB, or `"auto_pack": {"bytes": N}` /
   `OPENTINE_AUTO_PACK_BYTES=N`), each file counted as at least one 4 KiB block.
+- `gc.auto` (0.99.13): once a `tine` command that moved a ref finishes, its
+  repository's loose objects are counted, whatever their age; at 6700 or more
+  (`tine config gc.auto N`; `0` or less turns it off; a non-integer is
+  refused) a plain gc packs them inline, also when the command then failed.
+  A gc already running is never waited for (`skipped: "locked"`), and a
+  failed housekeeping gc never fails the command. Under `--json` the outcome is one
+  `tine-cli-auto-gc-1` object on stderr; stdout keeps the command's document.
 - `tine repo archive create FILE` writes the whole repository (objects, refs,
   shallow boundaries) as one compressed file; `tine repo archive restore FILE DEST`
   verifies the pack digest and every object id and sets refs through the
@@ -776,6 +783,27 @@ take the same flags.
 
 Push, fetch and clone are unchanged: transfer packs carry canonical bytes, so
 compressed and plain repositories exchange objects freely.
+
+## Tracing storage contention
+
+Every opentine logger is under the `opentine` logging hierarchy, which has a
+`NullHandler`, so nothing is printed unless the application configures
+logging. Trace events go to `opentine.trace` at DEBUG. Set `OPENTINE_TRACE`
+to also write them as JSON lines: `OPENTINE_TRACE=1` writes to stderr, any
+other value (except `0`) is an absolute file path that is appended to (a
+relative path is ignored, since concurrent processes would each resolve it
+against their own working directory; the file is opened without blocking, so
+a FIFO with no reader is skipped). Every line has
+`event`, `pid` and `ts` (Unix seconds); the event kinds are:
+
+| `event` | Emitted when | Fields |
+|---|---|---|
+| `cas` | a ref compare-and-swap ends | `ref`, `outcome`: `ok`, `mismatch` or `contended` |
+| `lock_wait` | a contended ref or transaction lock is waited for | `attempt`, `delay` (s); `gave_up: true` when the budget runs out |
+| `retry` | a rebasing ref update (an import, the fleet root) loses a round | `ref`, `attempt`, `reason`: `mismatch` or `contended`; `gave_up: true` on the round after which it stopped |
+| `gc` | a gc finishes, or `gc.auto` runs or skips | `auto`; `packed` for a gc, `repo`, `ran`, `packed` and `skipped` for `gc.auto` (one event per inline gc) |
+
+A trace sink that cannot be written is ignored; tracing never fails a command.
 
 ## Packs and synchronization
 

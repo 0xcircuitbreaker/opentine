@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from opentine import _codec
+from opentine._trace import event as trace
 from opentine.kernel import KernelError
 from opentine.repository import _winretry
 from opentine.repository._autopack import merge_candidates, pack_sizes
@@ -123,9 +124,8 @@ def gc_lock(root: Path) -> Iterator[None]:
 
     Two concurrent packers could each delete loose objects the other has not
     yet packed and published. The lock is a file created exclusively that
-    records pid/host/time; a lock left by a crashed gc is taken over only once
-    its process is provably gone on this host (POSIX and Windows alike, never by
-    age), and ``OPENTINE_GC_BREAK_LOCK=1`` overrides it explicitly.
+    records pid/host/time; a crashed gc's lock is taken over once its process is
+    provably gone on this host (never by age); ``OPENTINE_GC_BREAK_LOCK=1`` overrides.
     """
     path = internal_path(root, "gc.lock")
     if os.environ.get("OPENTINE_GC_BREAK_LOCK") == "1":
@@ -185,6 +185,7 @@ def gc(
         result = _gc_locked(*args, (min_age, own), merge_packs, 1 if downgrade else None)
         if downgrade:  # descriptor last: until then 0.12 must keep refusing
             set_storage_version(repo, STORAGE_VERSION, chosen)
+        trace("gc", auto=False, packed=result.packed)
         return replace(result, refs_packed=housekeep(repo), reaped_temp=reap_temp(repo.path))
 
 
