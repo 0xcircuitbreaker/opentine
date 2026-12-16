@@ -88,8 +88,7 @@ def _write(path: Path, text: str) -> str:
 def make_keys(world: World) -> None:
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-    from opentine._signing_pins import key_fingerprint
-    from opentine.repository._tlog_note import vkey_for
+    from opentine.loops import key_fingerprint, vkey_for
 
     for name in NAMES:
         key = Ed25519PrivateKey.generate()

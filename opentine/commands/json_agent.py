@@ -66,10 +66,15 @@ def clone_payload(args: argparse.Namespace, path: Any) -> dict[str, Any]:
     return {"command": "clone", "path": _abs(path), "remote": args.remote, "ref": args.ref}
 
 
-def emit_record(run: Any, output: Any, code: int, *, witnessed: bool, denied: int) -> None:
-    emit({"command": "record", "run_id": run.id, "path": _abs(output), "exit_code": code,
-          "status": str(getattr(run.status, "value", run.status)), "steps": len(run.steps),
-          "witnessed": witnessed, "budget_denied": denied})  # fmt: skip
+def emit_record(
+    run: Any, output: Any, code: int, *, witnessed: bool, denied: int, repo: Any = None
+) -> None:
+    body = {"command": "record", "run_id": run.id, "path": _abs(output), "exit_code": code,
+            "status": str(getattr(run.status, "value", run.status)), "steps": len(run.steps),
+            "witnessed": witnessed, "budget_denied": denied}  # fmt: skip
+    if repo is not None:  # --ref: the repository run oid, for fork/diff/promote
+        body["repo"] = repo
+    emit(body)
 
 
 def emit_fork(run: Any, forked: Any, step_id: str, output: Any, edited: str | None) -> None:

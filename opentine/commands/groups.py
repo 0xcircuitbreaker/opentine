@@ -122,7 +122,7 @@ def _drop(path: tuple[str, ...], rest: list[str]) -> list[str]:
     return [a for a in head if a not in flags] + rest[len(head) :]
 
 
-def notice(argv: list[str]) -> None:
+def notice(argv: list[str], parser=None) -> None:
     """The opt-in stderr notice for a deprecated spelling (``aliases.table``).
 
     A row is matched by its whole argv prefix, so ``tine plugin export`` warns
@@ -130,7 +130,10 @@ def notice(argv: list[str]) -> None:
     in the table (a test hook) warns on its first word.
     """
     from opentine.commands.aliases import deprecated_row, table
+    from opentine.commands.canonical_prog import name_choice
 
+    if parser is not None:  # usage then names the spelling this notice names
+        name_choice(parser, argv)
     if not argv or os.environ.get("OPENTINE_NO_DEPRECATION"):
         return
     if row := deprecated_row(argv):

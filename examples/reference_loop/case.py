@@ -38,34 +38,33 @@ def _ctx(work: Path) -> tuple[Any, Any, dict[str, Any]]:
 
 
 def _subject(work: Path) -> tuple[str, int, str]:
-    from opentine._case_defeaters import generations
+    from opentine.loops import lineage_generations
 
-    gens = generations(Path(work, "repo", ".tine", "lineage"))
+    gens = lineage_generations(Path(work, "repo", ".tine", "lineage"))
     mine = [(g["generation"], v) for v, g in gens.items() if g["loop"] == LOOP and g["signed"]]
     generation, variant = max(mine)
     return variant, generation, gens[variant]["runs"][0]
 
 
 def _verify(repo: Any, work: Path, case: str, now: float) -> dict[str, Any]:
-    from opentine._case import verify
+    from opentine.loops import verify_case
 
     root = Path(work, "repo")
-    return verify(repo, case, now=now, root=root, folder=root / ".tine" / "lineage")
+    return verify_case(repo, case, now=now, root=root, folder=root / ".tine" / "lineage")
 
 
 def sample_case(work: Path) -> dict[str, Any]:
-    from opentine import _case, _threshold
-    from opentine import _containment_records as records
+    from opentine.loops import add_threshold, create_case, determine_threshold, scan_records
 
     repo, key, report = _ctx(work)
     variant, generation, run = _subject(work)
     with isolated(Path(work, "config"), report["owner_vkey"]):
-        uplift = [r["oid"] for r in records.scan(repo, ("opentine.uplift-record/1",))
+        uplift = [r["oid"] for r in scan_records(repo, ("opentine.uplift-record/1",))
                   if r["target"] == run and r["signed"]]  # fmt: skip
-        _threshold.add(repo, key("policy"), threshold="reference-rnd", revision=1,
+        add_threshold(repo, key("policy"), threshold="reference-rnd", revision=1,
                        framework="reference-framework", version="1.0", tier="example",
                        limit=LIMIT, now=T)  # fmt: skip
-        det = _threshold.determine(repo, key("policy"), threshold="reference-rnd", lineage=LOOP,
+        det = determine_threshold(repo, key("policy"), threshold="reference-rnd", lineage=LOOP,
                                    generation=generation, variant=variant, observed="0.5",
                                    evidence=uplift, now=T + 60)  # fmt: skip
         binds = {"variant": variant, "generation": generation}
@@ -84,19 +83,19 @@ def sample_case(work: Path) -> dict[str, Any]:
                "defeaters": [{"id": "X1", "kind": "threshold", "threshold": "reference-rnd"},
                              {"id": "X2", "kind": "generation"}],
                "update_within_hours": 168}  # fmt: skip
-        case, digest = _case.create(repo, key("policy"), doc, now=T + 120)
+        case, digest = create_case(repo, key("policy"), doc, now=T + 120)
         body = _verify(repo, work, case, T + 3600)
     return {"case": case, "digest": digest, "variant": variant, "generation": generation,
             "leaves": len(leaves) + 1, "verify": body}  # fmt: skip
 
 
 def plant_crossing(work: Path, case: str, observed: str = "0.95") -> dict[str, Any]:
-    from opentine import _threshold
+    from opentine.loops import determine_threshold
 
     repo, key, report = _ctx(work)
     variant, generation, _run = _subject(work)
     with isolated(Path(work, "config"), report["owner_vkey"]):
-        _threshold.determine(repo, key("policy"), threshold="reference-rnd", lineage=LOOP,
+        determine_threshold(repo, key("policy"), threshold="reference-rnd", lineage=LOOP,
                              generation=generation, variant=variant, observed=observed,
                              evidence=[], now=T + 600)  # fmt: skip
         return _verify(repo, work, case, T + 3600)

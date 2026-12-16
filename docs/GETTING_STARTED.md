@@ -87,9 +87,19 @@ printed. `--model` is exclusive with a script argument and with `--harness`:
 three run modes competing for one run would silently drop two of them.
 
 **No key handy?** Every later section works on any `.tine` file. Produce one
-without a provider by importing a trace you already have — see
-[CAPTURE.md](CAPTURE.md) — or by running `python examples/otel_interop.py ./work`,
-which writes `./work/imported.tine` for you to substitute for `first.tine` below.
+without a provider by importing a trace you already have (see
+[CAPTURE.md](CAPTURE.md)), or run the bundled example, which imports a small
+OpenTelemetry trace and writes `./work/imported.tine`:
+
+```bash
+python examples/otel_interop.py ./work
+cp work/imported.tine first.tine
+```
+
+`tests/test_docs_examples.py` runs the commands on this page in that order,
+offline, starting from this file. Commands that need a provider key, a network
+collector or a signing key are listed in that test with the reason they are
+skipped.
 
 For anything with tools, a budget, or more than one prompt, write the agent in
 Python instead:
@@ -121,13 +131,17 @@ nothing. That is how a run imported from somebody else's trace gets a price.
 closed the moment any of `--key-env`, `--key-file`, `--pubkey`,
 `--require-signature`, or `--trust-embedded-key` is present.
 
-Runs are indexed **only while they live in `.tine_runs`** — the directory a
-`tine run` without `--save` writes to. For those, four more verbs work:
+Runs are indexed **only while they live in `.tine_runs`**, the directory that
+`tine run` and `tine record` write to without `--save`. `first.tine` is not in
+it, so `tine log --legacy` does not list it. `tine record` runs any program and
+records the model calls it makes; a program that makes none still gives an
+indexed run, which is enough to try these verbs offline:
 
 ```bash
+tine record -- python -c "print('hello')"
 tine log --legacy --limit 5
-tine tag .tine_runs/<run-id>.tine --add prod
-tine log --search "tag:prod model:gpt"
+tine repo tag .tine_runs/<run-id>.tine --add prod
+tine log --search "tag:prod status:completed"
 tine stats --group-by model
 ```
 
@@ -182,39 +196,49 @@ tine repo migrate --to-v3 ../first.tine --repo . --ref heads/main
 tine repo storage fsck --repo .
 ```
 
-`tine repo migrate --to-v3` prints the new run oid and an old→new event map. It keeps the
-original artifact byte-exact as a legacy blob and records its original
-integrity/signature result; a source that fails verification is refused unless
-`--allow-unverified` is explicit.
+`tine repo migrate --to-v3` reads every `.tine` format OpenTine writes (v2, v4,
+and the default v5) and prints the new run oid and an old→new event map. A
+source whose integrity digest does not match is refused unless
+`--allow-unverified` is given, and so is one whose signature does not verify
+when you pass a key flag. A v2 source is also kept byte-exact as a legacy blob
+with its original integrity/signature result.
+
+To record straight into the repository instead of migrating a file afterwards,
+give `tine record` the repository and the ref to point at the run (`--repo`
+alone moves no ref); the run is also saved under `.tine_runs` as before:
+
+```bash
+tine record --repo . --ref heads/recorded -- python -c "print('hello')"
+```
 
 Read what landed:
 
 ```bash
-tine repo-log heads/main --repo .
-tine repo-show heads/main --repo .
-tine repo-log heads/main --repo . --json    # event oids, for the next section
+tine repo log heads/main --repo .
+tine repo show heads/main --repo .
+tine repo log heads/main --repo . --json    # event oids, for the next section
 ```
 
 ## 6. Branch, judge, and promote inside the repository
 
-Pick an event oid out of `tine repo-log --json` and branch from it. `--ref` is
+Pick an event oid out of `tine repo log --json` and branch from it. `--ref` is
 required and has no default — the ref you write to is always your decision:
 
 ```bash
-tine repo-fork heads/main \
+tine repo fork heads/main \
     --from-event event:sha256:... \
     --ref experiments/terse \
     --prompt "Answer in one sentence" \
     --repo .
 ```
 
-Compare the two runs semantically. `tine repo-diff` reports the shared
+Compare the two runs semantically. `tine repo diff` reports the shared
 ancestors, the events only one side has, and which fields changed — it never
 line-merges transcripts:
 
 ```bash
-tine repo-diff heads/main experiments/terse --repo .
-tine repo-diff heads/main experiments/terse --repo . --exit-code
+tine repo diff heads/main experiments/terse --repo .
+tine repo diff heads/main experiments/terse --repo . --exit-code
 ```
 
 Attach immutable judgements, then move a release gate:
@@ -241,7 +265,7 @@ the CLI prints `unsigned` rather than implying otherwise.
 Search and re-verify at any point:
 
 ```bash
-tine repo-search "one sentence" --repo .
+tine repo search "CI workflow" --repo .
 tine repo context event:sha256:... --repo .   # only an event's causal ancestors
 tine repo storage fsck --repo .          # recompute every id, ref, and link
 ```
@@ -252,9 +276,12 @@ the output of each verb.
 ## 7. Export it to your observability stack
 
 `tine export` renders a run as OpenTelemetry GenAI spans — the exact shape
-`tine import --format otel-json` reads back, so the two round-trip:
+`tine import --format otel-json` reads back, so the two round-trip. This
+section works from the directory that holds `first.tine`, one level above
+`agent-history`:
 
 ```bash
+cd ..
 tine export first.tine                      # OTLP/JSON document on stdout
 tine export first.tine --output spans.json
 ```
@@ -275,7 +302,11 @@ anything but 2xx.
 Sign content-free provenance for a run, an in-toto Statement in a DSSE
 envelope, and check it later against the run:
 
+`tine key generate` asks for a passphrase for the private key, or reads it from
+`OPENTINE_KEY_PASSPHRASE`:
+
 ```bash
+tine key generate --out signing.key --pub signing.key.pub
 tine export first.tine --format intoto --ed25519-key-file signing.key --output first.intoto.jsonl
 tine verify first.tine --attestation first.intoto.jsonl --pubkey signing.key.pub
 ```
@@ -287,7 +318,7 @@ not the name `localhost` — or `--allow-insecure` says otherwise.
 Going the other way is one command as well:
 
 ```bash
-tine import spans.json --format otel-json --repo . --ref heads/main
+tine import spans.json --format otel-json --repo agent-history --ref heads/main
 ```
 
 [CAPTURE.md](CAPTURE.md) covers every ingestion on-ramp, including the ones that

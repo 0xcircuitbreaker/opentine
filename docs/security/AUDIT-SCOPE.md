@@ -29,7 +29,7 @@ this folder, criterion 1 is **not met**.
    all formats), OTLP/HTTP and OTLP/gRPC ingest, the MCP server and MCP
    proxy, hook payloads, plugins (`opentine-plugin-allow-1`), redaction and
    the pre-push gate, purge and tombstones, signing and key storage (encrypted key files,
-   PKCS#11, KMS, SSH, PQ), and `tine tenant export|import`.
+   PKCS#11, KMS, SSH, PQ), and `tine share tenant export|import`.
 2. **The verifiers**: the Python verifier (`tine verify --offline`), the
    standalone `tine-verify.pyz` (`opentine/_pyz/`, built by
    `opentine/_pyz_build.py`), the TypeScript verifier (`ts/verifier/`) and the

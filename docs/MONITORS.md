@@ -101,7 +101,7 @@ A verdict is an Ed25519-signed attestation on a small control run. It is
 `verified` only when its signer is in the `monitor` role of the owner-pinned key
 roles (a trust bundle, docs/SELF-IMPROVING-LOOPS.md); otherwise `unverified:
 WHY`. The `monitor` role is guarded: the optimizer key may not hold it
-(`fail:key-separation.shared` from `tine keys lint`).
+(`fail:key-separation.shared` from `tine key lint`).
 
 **What is recorded.** Every verdict that is not `allow`, and every enforced
 one, is signed and kept by a hold whose target starts `monitor-verdict:`.

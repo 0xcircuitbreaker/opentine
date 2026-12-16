@@ -1,5 +1,103 @@
 # Changelog
 
+## 0.99.14 — Quickstart and docs that run (2026-12-16)
+
+### Added
+
+- `docs/README.md` lists every page under `docs/`, grouped by topic, and the
+  README has a short "Research loops" section near the top pointing at the
+  loop, eval, lineage and promotion pages (DOC-4). The README's documentation
+  links and images point at `main` instead of the v0.53.0 tag (DOC-3). The
+  README links stay absolute because it is the PyPI long description, where
+  relative links do not resolve, and the stale `status-0.53.0` badge is gone.
+  `tests/test_docs_links.py` fails when a docs page is missing from the index,
+  a README link is relative, a link or anchor in the README or `docs/` does
+  not resolve, a link pins a release other than the current one (the SPEC
+  citation pin is allowed), or the README states another release in a badge
+  or as "OpenTine X.Y.Z".
+- `opentine.loops`: public names for what a scripted loop needs (loading a
+  key, the spend ledger, containment, `run_eval`, key fingerprints,
+  thresholds and safety cases). `examples/reference_loop` now imports only
+  public modules (RSI-5), and `tests/test_examples_public_api.py` fails on any
+  `opentine._*` import under `examples/`, including a literal
+  `importlib.import_module(...)` or `__import__(...)` call.
+
+### Fixed
+
+- Generated text no longer names deprecated spellings: `how_to_verify` in
+  `tine export hf-eval-results|eee` documents now says `tine export FMT
+  --verify`, and an audit kit's `ae/reproduce.sh`, `ae/README.md` and report
+  say `tine safety audit-kit verify|build`. The old spellings still work until 1.0.
+- `tine plugins export --help` and `tine plugin export --help` print
+  `usage: tine plugins ...`, the spelling the deprecation notice names, instead
+  of `tine repo integrate plugin`.
+- The docs spelling lint also catches deprecated verbs after global flags
+  (`tine --json exports`), spelled as `opentine` or `python -m opentine`, and
+  split across a trailing-backslash line continuation.
+- `tine repo migrate --to-v3` accepts the v4 and v5 `.tine` files that
+  `Run.save` and `tine run`/`record`/`import --save` write (DOC-1, RSI-4). It
+  used to refuse them with "load it with Run.load and put_run it", which broke
+  the documented quickstart. The source's integrity digest is checked, and its
+  signature when a key flag is given, exactly as for a v2 source; then the run
+  is stored with `put_run`. Its errors now name the verb as typed,
+  `tine repo migrate --to-v3:`, not `tine migrate-v3:`.
+- `tine record --repo PATH --ref REF` stores the recorded run in that
+  repository and points REF at it, as well as saving it in `.tine_runs` as
+  before (RSI-4). No ref moves without `--ref`: `--repo` alone still only
+  names where the budget ledger and stop policy live, so the documented
+  `tine record --budget ... --repo .` command leaves `heads/main` alone. The
+  repository is opened before the program starts, so a missing one is refused
+  without running it. `--ref` without `--repo` is a usage error. With `--ref`,
+  `--json` adds an optional `repo` member (`path`, `ref`, `run`: the
+  repository run oid) under the existing open `tine-cli-record-1` schema.
+- docs/GETTING_STARTED.md: an offline path to `first.tine`, an offline way to
+  get an indexed run for `tine log --legacy`, `tine key generate` before the
+  in-toto export, section 7 run from the directory that holds `first.tine`,
+  canonical `tine repo log/show/fork/diff/search` spellings, and a search term
+  that matches the example run. README's V3 repository block uses the
+  canonical spellings.
+- docs/GETTING_STARTED.md: `tine log --search "tag:prod model:gpt"` matched
+  nothing, since the offline example run makes no model call; it is now
+  `tag:prod status:completed`.
+- `tine repo search` (and `repo-search`) titles its table `repo search: N
+  run(s)`, the canonical spelling. The `--json` `command` value is unchanged.
+- `--help` and usage errors name a command's canonical spelling, whichever
+  spelling was typed (DOC-2, CLI-2). `tine repo storage fsck --help` printed
+  `usage: tine fsck`, `tine export slsa` printed `usage: tine exports slsa`,
+  `tine export html` printed `usage: tine view`, and `tine fork RUN --onto M`
+  failed as `tine rebase: ...`; they now print `tine repo storage fsck`,
+  `tine export slsa`, `tine export html` and `tine fork: ...`. The `rebase`
+  parser lists `--onto` before `--onto-model`, so its usage line shows the
+  canonical flag. Every spelling still parses as before, and `--json` output is
+  unchanged. docs/CLI-REFERENCE.md headings follow the same names.
+- docs/CLI.md's spellings table is generated from the alias table in code
+  (DOC-7). The hand-written table listed `tine archive` twice and mapped
+  `tine evaluate` to `tine trust evaluate`, itself deprecated. Each row now
+  gives the canonical spelling, the other spelling, the release it appeared in
+  and whether it is deprecated, permanent or a plain alias.
+- Docs use canonical spellings outside the deprecation tables (DOC-8):
+  `tine export` for `tine exports`, `tine pricing reprice` for `tine price`,
+  `tine key lint` for `tine keys lint`, `tine share tenant` for `tine tenant`,
+  and the `trust`, `repo`, `study`, `safety` and `hub` spellings in SPEC.md,
+  FREEZE.md and the guides. Two `--help` strings that named `tine price` and
+  `tine tenant export` are updated the same way.
+
+### Added
+
+- `tests/test_docs_examples.py::test_getting_started_runs_offline` runs every
+  command in docs/GETTING_STARTED.md in order in a temporary directory, with
+  no network, and asserts each exit status (DOC-9). Commands that need a
+  provider key or a collector are listed in the test with the reason. The
+  two listings that exit 0 with no hits (`tine log --search`, `tine repo
+  search`) must also show the example run.
+- `scripts/gen_cli_spellings.py [--check]` writes the docs/CLI.md spellings
+  table from `opentine.commands.aliases.table()`.
+  `tests/test_docs_spellings.py` fails when the table is stale or when
+  README.md or a file under docs/ spells a command the deprecated way outside
+  the deprecation tables (CHANGELOG, ROADMAP and design notes are history and
+  are not checked). `tests/test_cli_canonical_usage.py` runs `--help` on every
+  canonical spelling and checks the usage line names it and no deprecated one.
+
 ## 0.99.13 — Concurrency and storage for long-running loops (2026-12-16)
 
 ### Added

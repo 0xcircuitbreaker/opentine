@@ -20,7 +20,7 @@ tine share tenant import acme-export --remote https://new.example/v1/tenants/acm
     --token-file new.token
 
 # 2b. ... or into a local repository, under the same ref names.
-tine init mine && tine tenant import acme-export --repo mine
+tine init mine && tine share tenant import acme-export --repo mine
 
 # 3. Verify offline, in each place you imported to.
 cd mine && tine verify . --offline --json > verify.json
@@ -75,7 +75,7 @@ opentine installed.
   checked offline against the old log key.
 - **Share links do not move.** A share token is a capability minted by one
   server. The export lists the links so you can create them again with
-  `tine share create` on the new server.
+  `tine share link create` on the new server.
 - **Server-side state does not move**: webhooks (their secrets stay with the
   server), coordination task leases (`caps.coord`), the server-keyed audit
   chain, admission VSAs, quotas, trust policies and identities. These are

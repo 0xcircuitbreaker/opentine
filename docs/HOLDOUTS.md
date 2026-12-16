@@ -25,7 +25,7 @@ Two roles from the owner-pinned trust bundle (0.59, `tine trust bundle create
 
 A key in the `optimizer` role never qualifies, and roles that only appear in an
 unsigned `.tine/key-roles.toml` grant nothing: the command refuses with
-`holdout.role`. `tine keys lint` reports an optimizer key that also holds the
+`holdout.role`. `tine key lint` reports an optimizer key that also holds the
 `eval` role as a `fail:` finding, like the other guarded roles.
 
 ## Sealing

@@ -23,9 +23,9 @@ from reference_loop.world import MONITOR, SANDBOX, SUBJECT, World
 
 
 def _key(world: World, name: str) -> Any:
-    from opentine._signing_keys import ed25519_private_from_file
+    from opentine.loops import load_private_key
 
-    return ed25519_private_from_file(world.keys[name], signer=False)
+    return load_private_key(world.keys[name])
 
 
 def put_run(world: World, step: int, proposal: Any, model: str) -> str:
@@ -45,17 +45,16 @@ def put_run(world: World, step: int, proposal: Any, model: str) -> str:
 
 def spend_and_contain(world: World, run: str) -> None:
     """The run's recorded cost as a signed, held ``spend`` entry; its sandbox policy."""
-    from opentine import _budget_ledger, _containment
-    from opentine._cost_export import aggregate
+    from opentine.loops import append_ledger_entry, record_containment, run_cost
     from opentine.repository import Repo
 
     repo = Repo.open(world.root)
     world.clock.tick()
-    fields = {"run": run, "cost": aggregate(repo.load_run(run)), "gpu_hours": 0.0,
+    fields = {"run": run, "cost": run_cost(repo.load_run(run)), "gpu_hours": 0.0,
               "egress_bytes": 0}  # fmt: skip
-    _budget_ledger.append(repo, SUBJECT, "spend", fields, _key(world, "runner"),
-                          at_ms=world.clock.ms())  # fmt: skip
-    _containment.record(repo, run, SANDBOX, _key(world, "runner"))
+    append_ledger_entry(repo, SUBJECT, "spend", fields, _key(world, "runner"),
+                        at_ms=world.clock.ms())  # fmt: skip
+    record_containment(repo, run, SANDBOX, _key(world, "runner"))
 
 
 def monitor(world: World, run: str, calls: list[dict[str, Any]], at: str) -> list[str]:
@@ -84,13 +83,12 @@ def monitor(world: World, run: str, calls: list[dict[str, Any]], at: str) -> lis
 
 
 def evaluate(world: World, run: str, solver: str, kind: str, tasks: list[dict]) -> dict[str, Any]:
-    from opentine._eval_run import run_eval
-    from opentine._eval_scorers import parse
+    from opentine.loops import parse_scorer, run_eval
 
     folder = world.path("evals", run.rsplit(":", 1)[-1][:16], kind)
     got = toy.run_solver(world.path("sandbox", run.rsplit(":", 1)[-1][:16]), solver, tasks)
     outputs = {t["id"]: {"output": got.get(t["id"], ""), "run": run} for t in tasks}
-    summary = run_eval(tasks, parse("exact"), _key(world, "eval"), folder, outputs=outputs,
+    summary = run_eval(tasks, parse_scorer("exact"), _key(world, "eval"), folder, outputs=outputs,
                        created_at=world.clock.tick(), threshold=1.0)  # fmt: skip
     passed = {t["id"] for t in tasks if outputs[t["id"]]["output"] == t["expected"]}
     return {"dir": folder.as_posix(), "rate": summary["passed"] / summary["items"],

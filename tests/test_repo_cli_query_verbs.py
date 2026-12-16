@@ -194,7 +194,7 @@ def test_a_usage_error_is_still_argparse_status_2(capsys):
 def test_repo_search_renders_every_released_repository(golden_repo, capsys):
     _invoke("repo-search", "--repo", str(golden_repo))
     out = capsys.readouterr().out
-    assert "repo-search: 1 run(s)" in out
+    assert "repo search: 1 run(s)" in out and "repo-search:" not in out
     assert "completed" in out and "run:" in out
 
 

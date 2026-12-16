@@ -23,7 +23,7 @@ def add_tenant_parsers(sub: argparse._SubParsersAction) -> None:
     out = actions.add_parser("export", help="Write a tenant's runs, refs and Reviews to a folder")
     out.add_argument("--out", required=True, metavar="DIR", help="Folder to write (created)")
     into = actions.add_parser("import", help="Install an export locally or on another remote")
-    into.add_argument("source", metavar="DIR", help="A `tine tenant export` folder")
+    into.add_argument("source", metavar="DIR", help="A `tine share tenant export` folder")
     for parser in (out, into):
         add_remote_args(parser)
         parser.add_argument("--repo", default=".", help="Local repository (and its remotes)")

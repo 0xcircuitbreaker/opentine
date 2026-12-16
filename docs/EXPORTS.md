@@ -1,7 +1,7 @@
 # Standard exports
 
 OpenTine records stay in OpenTine formats. For tools that read the in-toto and
-SLSA ecosystem, `tine exports` (since 0.95) writes signed statements in those
+SLSA ecosystem, `tine export` (since 0.95) writes signed statements in those
 formats from what the repository already records. They are **exports**: other
 tools read them, `tine verify` never does, and they add no object kind, wire
 format or `tine verify` code (docs/FREEZE.md). Every refusal below is a
@@ -18,15 +18,15 @@ they differ). An envelope with no signature is `export.unsigned`, more than one
 signature or a non-statement payload `export.malformed`, and a signature that
 does not verify `export.bad-signature`.
 
-`tine export slsa|test-result|svr|upstream ...` is a spelling of `tine exports
+`tine export slsa|test-result|svr|upstream ...` is a spelling of `tine export
 ...` (a file named `slsa` in the working directory keeps its old meaning).
 
 ## SLSA provenance v1
 
 ```
-tine exports slsa run.tine --key runner.key --eval evals/main --harness-manifest scaffold.json
-tine exports slsa sha256:<variant> --key runner.key --output variant.intoto.jsonl
-tine exports slsa sha256:<variant> --verify variant.intoto.jsonl
+tine export slsa run.tine --key runner.key --eval evals/main --harness-manifest scaffold.json
+tine export slsa sha256:<variant> --key runner.key --output variant.intoto.jsonl
+tine export slsa sha256:<variant> --verify variant.intoto.jsonl
 ```
 
 The predicate is `https://slsa.dev/provenance/v1`.
@@ -67,8 +67,8 @@ artifact that fails integrity is `slsa.subject-invalid`.
 A grader, harness or scorer built elsewhere may ship SLSA provenance.
 
 ```
-tine exports upstream --role grader --subject grader.py --provenance grader.intoto.json --policy upstream-policy.json --key scorer.key
-tine exports upstream --list
+tine export upstream --role grader --subject grader.py --provenance grader.intoto.json --policy upstream-policy.json --key scorer.key
+tine export upstream --list
 ```
 
 The provenance is a DSSE envelope, or a Sigstore bundle whose `dsseEnvelope`
@@ -103,7 +103,7 @@ does not verify turns it on): any finding then refuses and nothing is recorded.
 Otherwise a finding is printed as `advisory:CODE`, never blocks (owner decision
 D12) and the pin is recorded with `status: "unverified"`.
 
-`tine exports slsa --upstream-pin ID` lists a pin as a resolved dependency only
+`tine export slsa --upstream-pin ID` lists a pin as a resolved dependency only
 when it is signed by its signer, `verified`, and its signer holds a pinned
 `runner`, `scorer` or `policy` role and is not an `optimizer` key
 (`slsa.upstream-unverified` otherwise).
@@ -111,8 +111,8 @@ when it is signed by its signer, `verified`, and its signer holds a pinned
 ## in-toto test-result
 
 ```
-tine exports test-result evals/main --key scorer.key --output main.test-result.jsonl
-tine exports test-result evals/main --verify main.test-result.jsonl
+tine export test-result evals/main --key scorer.key --output main.test-result.jsonl
+tine export test-result evals/main --verify main.test-result.jsonl
 ```
 
 The predicate is `https://in-toto.io/attestation/test-result/v0.1`, from one
@@ -132,7 +132,7 @@ eval is `test-result.no-eval`.
 ## Simple verification result (SVR)
 
 ```
-tine exports svr promotions/prod/decision.json --eval evals/main --key policy.key
+tine export svr promotions/prod/decision.json --eval evals/main --key policy.key
 ```
 
 The predicate is `https://in-toto.io/attestation/svr/v0.1`, about the candidate
@@ -258,9 +258,9 @@ validate against the official schemas pinned in `tests/data/aibom`
 ## Score exports linked to verifiable evals
 
 ```
-tine exports hf-eval-results --model NAME --eval DIR [--eval DIR]... [--claim EVAL=SCORE]... [--output FILE] --repo PATH
-tine exports eee --model NAME --eval DIR [--eval DIR]... [--claim EVAL=SCORE]... [--output FILE] --repo PATH
-tine exports hf-eval-results|eee --verify FILE --eval DIR... --repo PATH
+tine export hf-eval-results --model NAME --eval DIR [--eval DIR]... [--claim EVAL=SCORE]... [--output FILE] --repo PATH
+tine export eee --model NAME --eval DIR [--eval DIR]... [--claim EVAL=SCORE]... [--output FILE] --repo PATH
+tine export hf-eval-results|eee --verify FILE --eval DIR... --repo PATH
 ```
 
 Since 0.99, these two commands write a results document for one model, with

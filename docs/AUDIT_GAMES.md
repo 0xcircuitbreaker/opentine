@@ -150,7 +150,7 @@ reveal, they are the latest findings, and the reveal does not name them.
 
 `.tine/key-roles.toml` takes an `auditor` role. Like every power-granting
 role, it counts only when it comes from the owner-signed trust bundle
-(docs/LINEAGE.md, docs/INTEGRITY.md). It is guarded: `tine keys lint` reports
+(docs/LINEAGE.md, docs/INTEGRITY.md). It is guarded: `tine key lint` reports
 `fail:key-separation.shared` when an optimizer key also holds an auditor key.
 
 ## Inspect logs

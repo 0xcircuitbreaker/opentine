@@ -362,10 +362,10 @@ Dollars come afterwards, from a separate signed catalog:
 | Command | Question it answers |
 |---|---|
 | `tine cost <run>` | what did this run record as its cost when it happened? |
-| `tine price <run> [--at DATE]` | what does that record cost against the catalog (effective on `DATE`)? |
+| `tine pricing reprice <run> [--at DATE]` | what does that record cost against the catalog (effective on `DATE`)? |
 | `tine import <trace> --price` | price a trace from somewhere else as it arrives |
 
-`tine price` writes nothing and needs no adapter: it re-derives cost from the
+`tine pricing reprice` writes nothing and needs no adapter: it re-derives cost from the
 record, so a run imported from someone else's trace — which never had a cost —
 can be priced, and a step no card covers is reported `unknown` rather than as
 free. A provider OpenTine has never heard of still produces a complete,

@@ -202,7 +202,7 @@ DEFERRED_SCHEMAS: dict[str, str] = {}
 #: Backticked SPEC heading words that are not kinds (capabilities, commands, fields).
 NOT_KIND_NAMES = (
     "caps.project", "caps.social_export", "caps.reviews", "caps.coord", "recall",
-    "tine witness serve", "tine-experts/1", "/1", "upgraded_from",
+    "tine witness serve", "tine trust witness serve", "tine-experts/1", "/1", "upgraded_from",
 )  # fmt: skip
 
 #: CONFORM families the pyz checks only as whole files, not case by case. Emptied

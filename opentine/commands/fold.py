@@ -65,7 +65,9 @@ def add_fold_args(sub: argparse._SubParsersAction) -> None:
     show = sub.choices["show"]
     show.add_argument("--cost", action="store_true", help="Recorded cost (what `tine cost` does)")
     show.add_argument(
-        "--price", action="store_true", help="Re-price from the catalog (what `tine price` does)"
+        "--price",
+        action="store_true",
+        help="Re-price from the catalog (what `tine pricing reprice` does)",
     )
     show.add_argument("--at", metavar="DATE", help="With --price: the catalog effective on DATE")
 

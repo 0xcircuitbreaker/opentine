@@ -17,7 +17,7 @@ so a loop cannot delete a policy or a finding.
 A record counts as signed only when its Ed25519 signature verifies and its
 `signer` field names the key that signed (`used_key_fingerprint`). Roles come
 only from the owner-pinned trust bundle (docs/INTEGRITY.md); the new `runner`
-role is guarded like the others, so `tine keys lint` fails when an optimizer
+role is guarded like the others, so `tine key lint` fails when an optimizer
 key also holds it, and a record signed by an optimizer key is never
 `verified`.
 

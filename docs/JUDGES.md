@@ -127,7 +127,7 @@ their rubrics are the same.
 | `opentine.label/1` | pinned `reviewer` key | `item_sha256`, `label`, `reviewer` (the signer), `rubric_sha256` |
 | `opentine.label-reveal/1` | pinned `policy` key | `judge` (the `jp1+sha256:` pin), `outputs_sha256` |
 
-Keys come only from the owner-pinned trust bundle (`tine keys lint`,
+Keys come only from the owner-pinned trust bundle (`tine key lint`,
 `.tine/key-roles.toml`). The new `reviewer` role is for people who sign labels.
 An assignment never names the key that signs it (`labels.self-assign`), so a key
 holding both `policy` and `reviewer` cannot hand itself items.

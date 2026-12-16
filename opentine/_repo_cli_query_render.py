@@ -116,7 +116,7 @@ def render_diff(console: Any, left_id: str, right_id: str, diff: Any) -> None:
 
 def render_search(console: Any, query: str, results: list[Any]) -> None:
     """One row per matching run; ``Match`` is a prefix of the blob text that matched."""
-    title = f"repo-search: {len(results)} run(s)"
+    title = f"repo search: {len(results)} run(s)"
     if query:
         title += f' matching "{_terminal(query[:48])}"'
     table = Table(title=f"[{BRAND}]{title}[/]", border_style=BRAND_DIM)

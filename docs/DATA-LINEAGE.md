@@ -116,7 +116,7 @@ decision D12). The rule is the trust bundle's `data` section:
 A pinned owner whose bundle is missing or does not verify, or a section that
 does not parse, turns every flag on. `issue_disjoint` (0.94) gates the
 disjoint-eval check of `tine promote` (docs/ISSUES.md); `upstream_provenance`
-(0.95) makes `tine exports upstream` refuse a pin whose upstream provenance does
+(0.95) makes `tine export upstream` refuse a pin whose upstream provenance does
 not check (docs/EXPORTS.md).
 
 ## Contradiction probes

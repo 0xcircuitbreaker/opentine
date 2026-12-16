@@ -38,7 +38,7 @@ tine hub export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] --r
 ```
 
 `hub verdicts`, `hub delist-verdict` and `hub export` work on the federated verdicts of
-the feeds this node subscribed to (docs/FEED.md); they were `tine feed hub|report|export`,
+the feeds this node subscribed to (docs/FEED.md); they were `tine hub verdicts|report|export`,
 which keep working as deprecated aliases and keep their `tine-cli-feed-hub/1` output.
 `hub verdicts --json` (`tine-cli-hub-verdicts/1`) also lists, under `refused`, each
 listed feed whose cached verdicts a recheck no longer confirms (`hub.feed-recheck`).
