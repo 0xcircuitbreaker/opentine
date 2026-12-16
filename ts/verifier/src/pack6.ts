@@ -61,17 +61,23 @@ function sizesOf(raw: Uint8Array): number[] {
 
 function plainObjects(frames: [Uint8Array, number][], budget: number): Uint8Array[] {
   if (!frames.length) return [];
+  let sizes: number[] = [];
   let inflated: Uint8Array[];
   try {
-    inflated = decompressChunks(frames);
+    // the size list (block 0) is checked before the body is inflated, as `_pack6._plain` does
+    inflated = decompressChunks(frames, (first) => {
+      sizes = sizesOf(first);
+      if (sizes.length > MAX_PACK_OBJECTS) fail("pack exceeds maximum object count", "pack.too-many-objects");
+      const total = sizes.reduce((sum, n) => sum + n, 0);
+      if (total !== frames.slice(1).reduce((sum, [, raw]) => sum + raw, 0) || total > budget) {
+        fail("pack body does not match its manifest", "pack.truncated-or-trailing");
+      }
+    });
   } catch (exc) {
-    return fail(`invalid compressed pack: ${(exc as Error).message}`, "pack.invalid-compression");
-  }
-  const sizes = sizesOf(inflated[0]);
-  if (sizes.length > MAX_PACK_OBJECTS) fail("pack exceeds maximum object count", "pack.too-many-objects");
-  const total = sizes.reduce((sum, n) => sum + n, 0);
-  if (total !== frames.slice(1).reduce((sum, [, raw]) => sum + raw, 0) || total > budget) {
-    fail("pack body does not match its manifest", "pack.truncated-or-trailing");
+    if (exc instanceof TineError && exc.code.startsWith("codec.")) {
+      fail(`invalid compressed pack: ${exc.message}`, "pack.invalid-compression");
+    }
+    throw exc;
   }
   const body = Buffer.concat(inflated.slice(1));
   let cursor = 0;

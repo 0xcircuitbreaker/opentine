@@ -41,6 +41,13 @@ function unitHole(code: number, arg: Reader, unit: Reader, units: Uint8Array[], 
   return piece;
 }
 
+/** a - b for varints read with `uvx` (b <= a). */
+function minus(a: number | bigint, b: number | bigint): number | bigint {
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  const d = BigInt(a) - BigInt(b);
+  return d <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(d) : d;
+}
+
 export interface Decoded {
   objects: Obj[];
   aux: Uint8Array;
@@ -75,18 +82,18 @@ export function decode(pack: Uint8Array, want: Want, l: Limits): Decoded {
     const typ = types[ti];
     const nh = rNh.uv();
     if (nh > l.maxHolesPerObject) throw new HecError("limit", "holes per object");
-    let litLeft = rLl.uv();
+    let litLeft = rLl.uvx(); // compared with gaps exactly, as Python compares them
     const parts: Uint8Array[] = [];
     let size = 0;
     let selfAt = -1;
     const mine: number[] = [];
     for (let h = 0; h < nh; h++) {
-      const gap = rGap.uv();
+      const gap = rGap.uvx();
       if (gap > litLeft) throw new HecError("bad-ref", "gap exceeds literal length");
       if (gap) {
-        litLeft -= gap;
-        parts.push(lit.take(gap));
-        size += gap;
+        litLeft = minus(litLeft, gap);
+        parts.push(lit.take(Number(gap)));
+        size += Number(gap);
       }
       const code = rCode.byte();
       let piece: Uint8Array;
@@ -126,8 +133,8 @@ export function decode(pack: Uint8Array, want: Want, l: Limits): Decoded {
       over(size);
     }
     if (litLeft) {
-      parts.push(lit.take(litLeft));
-      size += litLeft;
+      parts.push(lit.take(Number(litLeft)));
+      size += Number(litLeft);
       over(size);
     }
     if (selfAt >= 0) {

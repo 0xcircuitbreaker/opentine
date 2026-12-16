@@ -329,22 +329,29 @@ function inspectV5(data: Uint8Array, maxBody: number): InspectedPack {
     cursor += frame;
   }
   let inflated: Uint8Array[];
+  let entries: number[][] = [];
+  let shallow = null as JValue;
   try {
-    inflated = decompressChunks(frames);
+    // the manifest (block 0) is checked before the body is inflated, as `_pack5` does
+    inflated = decompressChunks(frames, (first) => {
+      [entries, shallow] = v5Manifest(first);
+      if (entries.length > MAX_PACK_OBJECTS || (Array.isArray(shallow) && shallow.length > MAX_PACK_OBJECTS)) {
+        fail("pack exceeds maximum object count", "pack.too-many-objects");
+      }
+      if (entries.reduce((sum, [, , size]) => sum + size, 0) > maxBody) {
+        fail("pack exceeds maximum decompressed size", "pack.oversized");
+      }
+      if (entries.reduce((sum, [, stored]) => sum + stored, 0) !== bodyBytes) {
+        fail("pack body does not match its manifest", "pack.truncated-or-trailing");
+      }
+    });
   } catch (exc) {
-    fail(`invalid compressed pack: ${(exc as Error).message}`, "pack.invalid-compression");
+    if (exc instanceof TineError && exc.code.startsWith("codec.")) {
+      fail(`invalid compressed pack: ${exc.message}`, "pack.invalid-compression");
+    }
+    throw exc;
   }
-  const [entries, shallow] = v5Manifest(inflated![0]);
-  if (entries.length > MAX_PACK_OBJECTS || (Array.isArray(shallow) && shallow.length > MAX_PACK_OBJECTS)) {
-    fail("pack exceeds maximum object count", "pack.too-many-objects");
-  }
-  if (entries.reduce((sum, [, , size]) => sum + size, 0) > maxBody) {
-    fail("pack exceeds maximum decompressed size", "pack.oversized");
-  }
-  if (entries.reduce((sum, [, stored]) => sum + stored, 0) !== bodyBytes) {
-    fail("pack body does not match its manifest", "pack.truncated-or-trailing");
-  }
-  const body = Buffer.concat(inflated!.slice(1));
+  const body = Buffer.concat(inflated.slice(1));
   const objects: [string, Uint8Array][] = [];
   let base: Uint8Array | null = null;
   let depth = 0;

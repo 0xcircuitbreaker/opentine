@@ -3,10 +3,21 @@
  * The block decoder of fzstd 0.1.1 (https://github.com/101arrowz/fzstd, the
  * version `package.json` pins for codec 2), vendored so `../zstddict.ts` can
  * seed a frame's state from a zstd dictionary (RFC 8878 section 5), which
- * fzstd's public API does not offer. Lines 1-591 of `esm/index.mjs`, unchanged
- * except: the `Decompress`/`decompress` wrappers are left out, the internals
- * `zstddict.ts` needs are exported at the end, and one bounds check is added
- * (marked OPENTINE): a match may not reach before the start of the dictionary.
+ * fzstd's public API does not offer, and so `../zstd.ts` can decode a frame
+ * strictly. Lines 1-591 of `esm/index.mjs`, unchanged except: the
+ * `Decompress`/`decompress` wrappers are left out, the internals the callers
+ * need are exported at the end, and the checks marked OPENTINE are added.
+ * fzstd trusts its input; with them a frame is refused whenever it breaks
+ * RFC 8878 or libzstd refuses it: a match before the start of the window or
+ * dictionary, offset 0, an offset past the caller's window (`st.ow`),
+ * literals or output past their block (fzstd silently truncated a block that
+ * decoded to more than its buffer), a block or literals section larger than
+ * Block_Maximum_Size, table headers or streams that run past their section,
+ * a symbol above its table's maximum, Huffman weights libzstd's
+ * `HUF_readStats` refuses, fewer than 6 literals in 4-stream mode, bytes after
+ * an empty sequences section, and a sequences bitstream that is not consumed
+ * exactly. Offsets of up to 31 extra bits are read whole (fzstd dropped the
+ * bits above 25).
  *
  * MIT License, Copyright (c) 2020 Arjun Barrett. Permission is hereby granted,
  * free of charge, to any person obtaining a copy of this software and
@@ -95,6 +106,14 @@ var rb = function (d, b, n) {
         o |= d[b++] << (i << 3);
     return o;
 };
+// OPENTINE: *n* (<= 31) bits at bit position *p*, all of them (fzstd's 4-byte read dropped bits above 25)
+var rbo = function (d, p, n) {
+    var c = p >> 3, s = p & 7;
+    var v = (d[c] | (d[c + 1] << 8) | (d[c + 2] << 16) | (d[c + 3] << 24)) >>> s;
+    if (n + s > 32)
+        v |= d[c + 4] << (32 - s);
+    return v & ((1 << n) - 1);
+};
 var b4 = function (d, b) { return (d[b] | (d[b + 1] << 8) | (d[b + 2] << 16) | (d[b + 3] << 24)) >>> 0; };
 // read Zstandard frame header
 var rzfh = function (dat, w) {
@@ -126,19 +145,21 @@ var rzfh = function (dat, w) {
         }
         if (ws > 2145386496)
             err(1);
-        var buf = new u8((w == 1 ? (fss || ws) : w ? 0 : ws) + 12);
+        // OPENTINE: === (w == 1 turned a caller's output buffer into a string to compare it)
+        var buf = new u8((w === 1 ? (fss || ws) : w ? 0 : ws) + 12);
         buf[0] = 1, buf[4] = 4, buf[8] = 8;
         return {
             b: bt + fsb,
             y: 0,
             l: 0,
             d: di,
-            w: (w && w != 1) ? w : buf.subarray(12),
+            w: (w && w !== 1) ? w : buf.subarray(12),
             e: ws,
             o: new i32(buf.buffer, 0, 3),
             u: fss,
             c: cc,
-            m: Math.min(131072, ws)
+            m: Math.min(131072, ws),
+            ow: Infinity // OPENTINE: the largest offset the caller allows (its window)
         };
     }
     else if (((n3 >> 4) | (dat[3] << 20)) == 0x184D2A5) {
@@ -155,7 +176,7 @@ var msb = function (val) {
     return bits - 1;
 };
 // read finite state entropy
-var rfse = function (dat, bt, mal) {
+var rfse = function (dat, bt, mal, mxs, lim) {
     // table pos
     var tpos = (bt << 3) + 4;
     // accuracy log
@@ -213,6 +234,9 @@ var rfse = function (dat, bt, mal) {
     }
     if (sym > 255 || probs)
         err(0);
+    // OPENTINE: no symbol above the table's maximum (mxs), and the header ends inside its section (lim; the built-in tables give none)
+    if (sym > (mxs == null ? 255 : mxs) || ((tpos + 7) >> 3) > (lim == null ? Infinity : lim))
+        err(0);
     var sympos = 0;
     // sym step (coprime with sz - formula from zstd source)
     var sstep = (sz >> 1) + (sz >> 3) + 3;
@@ -250,7 +274,9 @@ var rfse = function (dat, bt, mal) {
         }];
 };
 // read huffman
-var rhu = function (dat, bt) {
+var rhu = function (dat, bt, lim) {
+    if (lim == null)
+        lim = dat.length; // OPENTINE: the Huffman header ends inside the literals section
     //  index  weight count
     var i = 0, wc = -1;
     //    buffer             header byte
@@ -264,7 +290,12 @@ var rhu = function (dat, bt) {
     // NOTE: at this point bt is 1 less than expected
     if (hb < 128) {
         // end byte, fse decode table
-        var _a = rfse(dat, bt + 1, 6), ebt = _a[0], fdt = _a[1];
+        // OPENTINE: the weights' FSE header and at least one byte of its bitstream lie inside the header
+        if (bt + 1 + hb > lim)
+            err(0);
+        var _a = rfse(dat, bt + 1, 6, 255, bt + 1 + hb), ebt = _a[0], fdt = _a[1];
+        if (ebt >= bt + 1 + hb)
+            err(0);
         bt += hb;
         var epos = ebt << 3;
         // last byte
@@ -294,11 +325,16 @@ var rhu = function (dat, bt) {
             btr2 = fdt.n[st2];
             st2 = fdt.t[st2];
         }
+        // OPENTINE: both initial states must fit the stream (FSE_decompress_usingDTable_generic)
+        if (wc < 1)
+            err(0);
         if (++wc > 255)
             err(0);
     }
     else {
         wc = hb - 127;
+        if (bt + 1 + ((wc + 1) >> 1) > lim)
+            err(0); // OPENTINE
         for (; i < wc; i += 2) {
             var byte = dat[++bt];
             hw[i] = byte >> 4;
@@ -325,6 +361,12 @@ var rhu = function (dat, bt) {
     if (rem & (rem - 1))
         err(0);
     hw[wc++] = msb(rem) + 1;
+    // OPENTINE: HUF_readStats: a nonzero total and an even count, at least 2, of weight-1 symbols
+    var w1 = 0;
+    for (i = 0; i < wc; ++i)
+        w1 += hw[i] == 1 ? 1 : 0;
+    if (!wes || w1 < 2 || (w1 & 1))
+        err(0);
     for (i = 0; i < wc; ++i) {
         var wt = hw[i];
         ++rc[hw[i] = wt && (mb + 1 - wt)];
@@ -407,6 +449,9 @@ var dhu = function (dat, out, hu) {
 // decode huffman stream 4x
 // TODO: use workers to parallelize
 var dhu4 = function (dat, out, hu) {
+    // OPENTINE: a jump table and four non-empty streams; libzstd needs 6 literals for 4 streams
+    if (out.length < 6 || dat.length < 10 || 6 + (dat[0] | (dat[1] << 8)) + (dat[2] | (dat[3] << 8)) + (dat[4] | (dat[5] << 8)) >= dat.length)
+        err(0);
     var bt = 6;
     var ss = out.length, sz1 = (ss + 3) >> 2, sz2 = sz1 << 1, sz3 = sz1 + sz2;
     dhu(dat.subarray(bt, bt += dat[0] | (dat[1] << 8)), out.subarray(0, sz1), hu);
@@ -424,11 +469,16 @@ var rzb = function (dat, st, out) {
     var sz = (b0 >> 3) | (dat[bt + 1] << 5) | (dat[bt + 2] << 13);
     // end byte for block
     var ebt = (bt += 3) + sz;
+    // OPENTINE: no block (stored, RLE or compressed) larger than Block_Maximum_Size
+    if (sz > st.m)
+        err(0);
     if (btype == 1) {
         if (bt >= dat.length)
             return;
         st.b = bt + 1;
         if (out) {
+            if (st.y + sz > out.length)
+                err(0); // OPENTINE: no output past the caller's buffer
             fill(out, dat[bt], st.y, st.y += sz);
             return out;
         }
@@ -439,6 +489,8 @@ var rzb = function (dat, st, out) {
     if (btype == 0) {
         st.b = ebt;
         if (out) {
+            if (st.y + sz > out.length)
+                err(0); // OPENTINE: no output past the caller's buffer
             out.set(dat.subarray(bt, ebt), st.y);
             st.y += sz;
             return out;
@@ -466,8 +518,13 @@ var rzb = function (dat, st, out) {
                 lss |= (dat[++bt] << 4) | ((dat[++bt] & 63) << 12), lcs = (dat[bt] >> 6) | (dat[++bt] << 2) | (dat[++bt] << 10);
         }
         ++bt;
+        // OPENTINE: the literals section lies inside the block and fits the block's output
+        if (lss > st.m || bt + (lbt == 0 ? lss : lbt == 1 ? 1 : lcs) > ebt)
+            err(0);
         // add literals to end - can never overlap with backreferences because unused literals always appended
         var buf = out ? out.subarray(st.y, st.y + st.m) : new u8(st.m);
+        if (lss > buf.length)
+            err(0); // OPENTINE
         // starting point for literals
         var spl = buf.length - lss;
         if (lbt == 0)
@@ -478,22 +535,31 @@ var rzb = function (dat, st, out) {
             // huffman table
             var hu = st.h;
             if (lbt == 2) {
-                var hud = rhu(dat, bt);
+                var hud = rhu(dat, bt, bt + lcs);
                 // subtract description length
                 lcs += bt - (bt = hud[0]);
+                if (lcs <= 0)
+                    err(0); // OPENTINE: streams follow the Huffman header
                 st.h = hu = hud[1];
             }
             else if (!hu)
                 err(0);
             (s4 ? dhu4 : dhu)(dat.subarray(bt, bt += lcs), buf.subarray(spl), hu);
         }
+        // OPENTINE: the sequences section lies inside the block, and an empty one ends it
+        if (bt >= ebt)
+            err(0);
         // num sequences
         var ns = dat[bt++];
+        if (!ns && bt != ebt)
+            err(0);
         if (ns) {
             if (ns == 255)
                 ns = (dat[bt++] | (dat[bt++] << 8)) + 0x7F00;
             else if (ns > 127)
                 ns = ((ns - 128) << 8) | dat[bt++];
+            if (bt >= ebt)
+                err(0); // OPENTINE
             // symbol compression modes
             var scm = dat[bt++];
             if (scm & 3)
@@ -502,6 +568,9 @@ var rzb = function (dat, st, out) {
             for (var i = 2; i > -1; --i) {
                 var md = (scm >> ((i << 1) + 2)) & 3;
                 if (md == 1) {
+                    // OPENTINE: the RLE symbol is inside the block and at most the table's maximum
+                    if (bt >= ebt || dat[bt] > [52, 31, 35][i])
+                        err(0);
                     // rle buf
                     var rbuf = new u8([0, 0, dat[bt++]]);
                     dts[i] = {
@@ -513,7 +582,7 @@ var rzb = function (dat, st, out) {
                 }
                 else if (md == 2) {
                     // accuracy log 8 for offsets, 9 for others
-                    _a = rfse(dat, bt, 9 - (i & 1)), bt = _a[0], dts[i] = _a[1];
+                    _a = rfse(dat, bt, 9 - (i & 1), [52, 31, 35][i], ebt), bt = _a[0], dts[i] = _a[1]; // OPENTINE: limits
                 }
                 else if (md == 3) {
                     if (!st.t)
@@ -522,10 +591,12 @@ var rzb = function (dat, st, out) {
                 }
             }
             var _b = st.t = dts, mlt = _b[0], oct = _b[1], llt = _b[2];
+            if (bt >= ebt)
+                err(0); // OPENTINE: a bitstream follows the tables
             var lb = dat[ebt - 1];
             if (!lb)
                 err(0);
-            var spos = (ebt << 3) - 8 + msb(lb) - llt.b, cbt = spos >> 3, oubt = 0;
+            var spos = (ebt << 3) - 8 + msb(lb) - llt.b, cbt = spos >> 3, oubt = 0, ow = st.ow;
             var lst = ((dat[cbt] | (dat[cbt + 1] << 8)) >> (spos & 7)) & ((1 << llt.b) - 1);
             cbt = (spos -= oct.b) >> 3;
             var ost = ((dat[cbt] | (dat[cbt + 1] << 8)) >> (spos & 7)) & ((1 << oct.b) - 1);
@@ -538,13 +609,14 @@ var rzb = function (dat, st, out) {
                 var mbtr = mlt.n[mst];
                 var ofc = oct.s[ost];
                 var obtr = oct.n[ost];
-                cbt = (spos -= ofc) >> 3;
-                var ofp = 1 << ofc;
-                var off = ofp + (((dat[cbt] | (dat[cbt + 1] << 8) | (dat[cbt + 2] << 16) | (dat[cbt + 3] << 24)) >>> (spos & 7)) & (ofp - 1));
+                var off = (ofc < 31 ? 1 << ofc : 2147483648) + rbo(dat, spos -= ofc, ofc); // OPENTINE: every offset bit
                 cbt = (spos -= mlb[mlc]) >> 3;
                 var ml = mlbl[mlc] + (((dat[cbt] | (dat[cbt + 1] << 8) | (dat[cbt + 2] << 16)) >> (spos & 7)) & ((1 << mlb[mlc]) - 1));
                 cbt = (spos -= llb[llc]) >> 3;
                 var ll = llbl[llc] + (((dat[cbt] | (dat[cbt + 1] << 8) | (dat[cbt + 2] << 16)) >> (spos & 7)) & ((1 << llb[llc]) - 1));
+                // OPENTINE: the last sequence updates no state, and the bitstream ends exactly with it
+                if (ns == 1 && spos != bt << 3)
+                    err(0);
                 cbt = (spos -= lbtr) >> 3;
                 lst = llt.t[lst] + (((dat[cbt] | (dat[cbt + 1] << 8)) >> (spos & 7)) & ((1 << lbtr) - 1));
                 cbt = (spos -= mbtr) >> 3;
@@ -568,10 +640,15 @@ var rzb = function (dat, st, out) {
                     else
                         off = st.o[0];
                 }
+                // OPENTINE: offset 0 and offsets past the window are refused; literals and output stay in the block
+                if (!(off > 0) || off > ow || spl + ll > buf.length)
+                    err(0);
                 for (var i = 0; i < ll; ++i) {
                     buf[oubt + i] = buf[spl + i];
                 }
                 oubt += ll, spl += ll;
+                if (oubt + ml > spl)
+                    err(0);
                 var stin = oubt - off;
                 if (stin < 0) {
                     var len = -stin;

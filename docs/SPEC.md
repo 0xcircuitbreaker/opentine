@@ -1244,8 +1244,11 @@ if they follow it step by step):
   `repr`) are charged to the work meter, and the field renders as the 64
   lowercase hex of their sha256.
 
-Varints are below 2^63, so a decoder that holds them as IEEE doubles may do
-so: any value past 2^53 is over every budget it is compared with, and a tenth
+Varints are below 2^63. A decoder may hold them as IEEE doubles where a
+varint is compared with a budget, a count or a length (a value past 2^53 is
+over all of them), but must compare two varints exactly: a gap is checked
+against the literal length left, and `gap = 2^53 + 1` with `litlen = 2^53` is
+`bad-ref`, not the `truncated` that two equal doubles would give. A tenth
 varint byte is `bad-varint` whatever it holds. The object id is
 `type ":sha256:" hex(sha256(type NUL schema NUL body))`.
 
@@ -1263,7 +1266,9 @@ Check order: the first failing step decides the reason code.
    (`budget`).
 4. Every other stream is inflated, capped at its `raw_len`: a zstd frame must
    be exactly the given bytes, declare `raw_len` as its content size, ask for a
-   window of at most 2^27 and no dictionary (`backend`).
+   window of at most 2^27 and no dictionary, decode to exactly `raw_len` bytes
+   (never more, cut short) and match its content checksum when it has one
+   (`backend`).
 5. One forward pass, no recursion: a non-empty `aux` (`trailing`); descriptors
    (`grammar`, duplicate or unused `header`); every reference points strictly
    backwards and every hole emits at least one byte (`bad-ref`); unknown or
@@ -1288,6 +1293,16 @@ The TS verifier (0.99.15+) reads and verifies TINEPACK6 with the same checks,
 limits and reason codes (a HEC1 refusal is `pack.hec.<code>`), and answers
 every vector in `tests/vectors/tinepack6` (`manifest.json` for HEC1,
 `frames.json` for whole packs) as the Python reader does.
+
+**zstd frames that break the format.** A reader MUST refuse every zstd frame
+libzstd refuses (a wrong content checksum, more output than declared, a
+corrupt block), in the TINEPACK6 plain section and TINEPACK5 as well as in
+HEC1 streams (`backend`). It MAY refuse a frame that breaks RFC 8878 even
+where libzstd decodes it: libzstd's fast Huffman loop does not check that each
+of a literals block's four streams ends exactly, and it runs only on some
+CPUs, so the Python reader accepts such a frame on one machine and refuses it
+on another. The TS verifier always refuses it (`backend`); writers never
+produce one. Any other frame the two readers answer differently is a bug.
 
 Not yet: thin packs against a receiver's held objects (`HECS`), a Rust
 decoder, HEC local packs from `tine gc`, an archival tier, and TINEPACK6 as a

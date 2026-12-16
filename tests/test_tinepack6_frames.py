@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -38,7 +39,8 @@ def test_the_vectors_cover_valid_packs_and_hec_refusals():
     assert len({v["name"] for v in vectors}) == len(vectors)
     assert sum(v["expect"]["ok"] for v in vectors) >= 5
     codes = {v["expect"]["hec"] for v in vectors if not v["expect"]["ok"]} - {None}
-    assert len(codes) >= 8 and codes <= set(REASON_CODES)
+    # every reason code a frame can reach (want-mismatch needs a want-set; a frame has none)
+    assert codes == set(REASON_CODES) - {"want-mismatch"}
 
 
 @pytest.mark.skipif(not _pack6.available(), reason="TINEPACK6 needs zstd")
@@ -53,10 +55,27 @@ def test_every_frame_vector_is_the_python_answer():
 
 
 def test_the_ts_verifier_reads_tinepack6_and_runs_both_vector_sets():
-    scripts = json.loads((TS / "package.json").read_text("utf-8"))["scripts"]["test"]
-    assert "dist/test/pack6.test.js" in scripts and "dist/test/hec.test.js" in scripts
+    """The TS tests that check these vectors run, and cover every vector.
+
+    Node is not needed here: this pins what ``npm test`` runs (every test file,
+    so none is silently left out), that the TS tests read these files, and that
+    every refusal without a HEC reason code has the TS verifier's frozen code
+    listed in ``pack6.test.ts`` (which fails on a missing or wrong one).
+    """
+    script = json.loads((TS / "package.json").read_text("utf-8"))["scripts"]["test"]
+    ran = set(re.findall(r"dist/test/([\w.]+)\.test\.js", script))
+    assert ran == {p.name[: -len(".test.ts")] for p in (TS / "test").glob("*.test.ts")}
+    assert "pack6" in ran and "hec" in ran
     pack_ts = (TS / "src" / "pack.ts").read_text("utf-8")
     assert "unsupported pack format TINEPACK6" not in pack_ts
     assert "return inspectV6(data, maxBody)" in pack_ts
-    for name in ("pack6.test.ts", "hec.test.ts"):
-        assert "tinepack6" in (TS / "test" / name).read_text("utf-8")
+    pack6_test = (TS / "test" / "pack6.test.ts").read_text("utf-8")
+    assert '"tinepack6", "frames.json"' in pack6_test
+    assert '"manifest.json"' in (TS / "test" / "hec.test.ts").read_text("utf-8")
+    table = pack6_test[pack6_test.index("const CODES") :]
+    table = table[: table.index("};")]
+    listed = set(re.findall(r'^\s*"?([\w-]+)"?: "pack\.[\w.-]+",$', table, re.M))
+    refused = {
+        v["name"] for v in DOC["vectors"] if not v["expect"]["ok"] and not v["expect"]["hec"]
+    }
+    assert listed == refused

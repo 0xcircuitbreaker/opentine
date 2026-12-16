@@ -18,6 +18,7 @@ import { readLocalPack } from "../src/localpack.js";
 import { inspectPack } from "../src/pack.js";
 import { verifyBytes } from "../src/verify.js";
 import { scanFrame, zstdDecompress } from "../src/zstd.js";
+import { xxh64 } from "../src/xxh64.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = JSON.parse(readFileSync(join(HERE, "..", "..", "test", "fixtures", "zstd-packs.json"), "utf8")) as {
@@ -77,3 +78,27 @@ test("a storage-v3 local pack with BLOB_DELTA objects in zstd blocks reads back"
   const { tidx_hex, tpk_hex, pack_id, objects } = FIXTURE.localpack;
   assert.deepEqual(readLocalPack(hex(tidx_hex), hex(tpk_hex)), { pack_id, objects });
 });
+
+test("XXH64 gives the published values", () => {
+  const hexOf = (data: Uint8Array) => xxh64(data).map((half) => half.toString(16).padStart(8, "0")).join("");
+  assert.equal(hexOf(new Uint8Array(0)), "ef46db3751d8e999");
+  assert.equal(hexOf(Buffer.from("abc")), "44bc2cf5ad770999");
+});
+
+test("a TINEPACK5 frame with a wrong content checksum is refused", () => {
+  // the long-mode frame ends with its content checksum: flip it and re-seal the pack
+  const data = hex(FIXTURE.packs["v5-full"].hex);
+  data[data.length - 1] ^= 0xff;
+  const payload = data.subarray(10 + 32);
+  data.set(createHash("sha256").update(payload).digest(), 10);
+  assert.throws(() => inspectPack(data), refused("pack.invalid-compression"));
+});
+
+test("a zstd frame that decodes to more than it declares is refused, not truncated", () => {
+  // one raw block of 4 bytes in a single-segment frame that declares 3
+  const frame = Uint8Array.from([0x28, 0xb5, 0x2f, 0xfd, 0x20, 3, 0x21, 0x00, 0x00, 1, 2, 3, 4]);
+  assert.throws(() => zstdDecompress(frame, 3), refused("codec.corrupt"));
+  const rle = Uint8Array.from([0x28, 0xb5, 0x2f, 0xfd, 0x20, 3, 0x23, 0x00, 0x00, 7]);
+  assert.throws(() => zstdDecompress(rle, 3), refused("codec.corrupt"));
+});
+

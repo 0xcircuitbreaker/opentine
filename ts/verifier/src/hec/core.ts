@@ -87,9 +87,11 @@ export function uv(n: number): Uint8Array {
 
 /**
  * Bounds-checked cursor over one stream. Varints are read as numbers: a value
- * past 2**53 loses precision, but every such value is already over any budget
- * it is compared with, and the 2**63 bound is decided by length alone (nine
- * bytes hold 63 bits; a tenth byte is too large or too long).
+ * past 2**53 loses precision, which is safe wherever it is compared with a
+ * budget, a count or a length (it is over all of them), and the 2**63 bound
+ * is decided by length alone (nine bytes hold 63 bits; a tenth byte is too
+ * large or too long). Where one varint is compared with another (a gap with
+ * the literal length left) both are read with `uvx`, exactly.
  */
 export class Reader {
   p = 0;
@@ -122,6 +124,16 @@ export class Reader {
       }
       if (count >= 10) throw new HecError("bad-varint", "too long in " + this.name);
     }
+  }
+
+  /** `uv()` exactly: a bigint when the value is past 2**53. */
+  uvx(): number | bigint {
+    const start = this.p;
+    const v = this.uv();
+    if (v <= Number.MAX_SAFE_INTEGER) return v;
+    let big = 0n;
+    for (let i = this.p - 1; i >= start; i--) big = (big << 7n) | BigInt(this.b[i] & 0x7f);
+    return big;
   }
 
   take(k: number): Uint8Array {

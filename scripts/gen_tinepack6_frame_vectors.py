@@ -5,7 +5,11 @@ Each vector is a whole ``TINEPACK6`` pack and the Python reader's answer to it
 shallow list, or the refusal's message and HEC reason code. The TS verifier
 (``ts/verifier/test/pack6.test.ts``) must answer every vector the same way;
 ``tests/test_tinepack6_frames.py`` checks the file still is Python's answer.
-The HEC1 engine's own vectors are ``manifest.json`` beside it::
+A refusal whose detail is the zstd library's wording (``invalid compressed
+pack: ...``, HEC ``backend``) is recorded without that detail, which varies by
+library version. Crafted HEC1 sections and broken zstd frames come from
+``_tinepack6_crafted.py``. The HEC1 engine's own vectors are ``manifest.json``
+beside it::
 
     uv run python scripts/gen_tinepack6_frame_vectors.py
 """
@@ -21,6 +25,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import _tinepack6_crafted as crafted  # noqa: E402
 
 from opentine import _bundle, _codec, _codec_long  # noqa: E402
 from opentine.kernel import canonical_json, object_id  # noqa: E402
@@ -38,7 +45,10 @@ def answer(pack: bytes) -> dict:
     try:
         pack_id, objects, shallow = inspect_pack(pack)
     except Exception as exc:  # noqa: BLE001 -- the refusal is the answer
-        return {"hec": getattr(exc, "code", None), "message": str(exc), "ok": False}
+        code, message = getattr(exc, "code", None), str(exc)
+        if code == "backend" or message.startswith("invalid compressed pack: "):
+            message = message.split(": ", 1)[0]  # the rest is the zstd library's wording
+        return {"hec": code, "message": message, "ok": False}
     rows = [[oid, hashlib.sha256(raw).hexdigest()] for oid, raw in objects]
     return {"objects": rows, "ok": True, "pack_id": pack_id, "shallow": shallow}
 
@@ -86,7 +96,8 @@ def _hec_rejects() -> list[tuple[str, bytes]]:
     out, seen = [], set()
     for vector in manifest["vectors"]:
         code = vector["expect"].get("code")
-        if code is None or code in seen or code == "want-mismatch":
+        # want-mismatch needs a want-set; the manifest's budget refusals fit a frame's budget
+        if code is None or code in seen or code in ("want-mismatch", "budget"):
             continue
         seen.add(code)
         out.append((f"hec-{code}", (HEC / vector["pack"]).read_bytes()))
@@ -135,6 +146,17 @@ def build(source: bytes) -> list[dict]:
     }
     for name, section in _hec_rejects():
         bad[name] = frame(section, [], [])
+    for name, section in crafted.hec_sections(budget_over=1 << 30).items():
+        bad[name] = frame(section, [], [])
+    _, hec_valid, _ = _parts(packs["valid-hec"])
+    bad["hec-zstd-checksum"] = frame(crafted.bad_checksum(hec_valid), [], [])
+    bad["hec-zstd-overlong"] = frame(crafted.overlong(hec_valid), [], [])
+    plain_header, plain_hec, plain_frames = _parts(packs["valid-plain"])
+    last = plain_frames[-1]  # its last byte is the frame's content checksum
+    bad["plain-zstd-checksum"] = assemble(
+        plain_header, plain_hec, [*plain_frames[:-1], last[:-1] + bytes([last[-1] ^ 0xFF])]
+    )
+    bad["plain-sizes-before-body"] = _sizes_before_body(header, hec, binary[1])
     out = [{"name": n, "pack_hex": p.hex(), "expect": answer(p)} for n, p in packs.items()]
     out += [{"name": n, "pack_hex": p.hex(), "expect": answer(p)} for n, p in bad.items()]
     return out
@@ -147,6 +169,16 @@ def _plain_pack(
     frames = _codec_long.compress_blocks(blocks)
     plain_blocks = [[len(f), len(b)] for f, b in zip(frames, blocks)]
     return assemble({**header, "plain_blocks": plain_blocks}, hec, frames)
+
+
+def _sizes_before_body(header: dict, hec: bytes, raw: bytes) -> bytes:
+    """A wrong size list (block 0) and a corrupt body block: the size list is refused first."""
+    blocks = [canonical_json({"objects": [len(raw) + 1]}), raw]
+    frames = _codec_long.compress_blocks(blocks)
+    body = bytearray(frames[1])
+    body[3] ^= 0xFF
+    plain_blocks = [[len(f), len(b)] for f, b in zip(frames, blocks)]
+    return assemble({**header, "plain_blocks": plain_blocks}, hec, [frames[0], bytes(body)])
 
 
 def main() -> int:

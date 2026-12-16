@@ -87,21 +87,27 @@ Runtime dependencies are pinned exactly in `package.json` and the lockfile;
 | `@noble/post-quantum` | 0.5.4 | MIT | ML-DSA-65 (FIPS 204) verification; audited, by Paul Miller. Node has no FIPS 204 primitive. |
 | `@noble/curves` | 2.0.1 | MIT | transitive (of `@noble/post-quantum`) |
 | `@noble/hashes` | 2.0.1 | MIT | transitive: SHAKE/SHA-3 for ML-DSA |
-| `fzstd` | 0.1.1 | MIT | zstd decoding (codec 2 bodies, `TINEPACK4` zstd, the `TINEPACK5` long-mode frame, `TINEPACK6` plain blocks and HEC1 streams); pure JS, decode only. |
+| `fzstd` | 0.1.1 | MIT | zstd decoding (codec 2 bodies, `TINEPACK4` zstd, the `TINEPACK5` long-mode frame, `TINEPACK6` plain blocks and HEC1 streams), through its block decoder vendored in `src/vendor/fzstd-blocks.ts`; pure JS, decode only. |
 | `pako` | 2.1.0 | MIT AND Zlib | (0.51) incremental zlib inflate for streamed bundle packs, and the browser build's synchronous `inflateSync`; pure JS, no dependencies. |
 
 Everything else (SHA-256, HMAC, Ed25519, the RFC 9162 Merkle proofs, zlib outside bundles) is Node's built-in OpenSSL.
-Before `fzstd` sees a frame, `src/zstd.ts` walks its structure and refuses a
-second frame, a dictionary, a window above 2**27 or a short or trailing frame,
-and output is bounded by the declared size. `fzstd` does not check the
-optional frame checksum; every object read is checked against its id anyway.
+Before a block is decoded, `src/zstd.ts` walks the frame's structure and
+refuses a second frame, a dictionary, a window above 2**27 or a short or
+trailing frame. fzstd trusts its input, so its vendored block decoder carries
+the checks libzstd makes (each marked OPENTINE: literals and output inside
+their block, offsets inside the window, table and stream bounds, a sequences
+bitstream consumed exactly), output goes into a buffer of exactly the declared
+size (a frame that decodes to more is refused, never cut short), and the
+optional content checksum is verified (`src/xxh64.ts`). It is stricter than
+libzstd in one place: a literals stream that does not end exactly is always
+refused (SPEC "TINEPACK6").
 
 Codec 3 (0.51; zstd with a trained dictionary, only in local storage-v3 pack
 blocks) is read when the caller can look a dictionary up by its SHA-256, as
 `localpack.read` can (`args.dicts_b64`). `fzstd` has no dictionary support, so
 `src/vendor/fzstd-blocks.ts` vendors its block decoder from the same pinned
-0.1.1 release (MIT, lines 1-591 unchanged apart from exports and one added
-bounds check, so a review is a short diff against upstream) and
+0.1.1 release (MIT, lines 1-591 unchanged apart from exports and the added
+checks, so a review is a short diff against upstream) and
 `src/zstddict.ts` seeds a frame's Huffman and FSE tables, repeat offsets and
 history from the dictionary (RFC 8878 section 5). A pure-TS port was chosen
 over a WebAssembly build of libzstd: no new dependency, no binary to audit,

@@ -17,7 +17,7 @@
 import { createHash } from "node:crypto";
 import { TineError } from "./errors.js";
 import { rfse, rhu, rzb, rzfh } from "./vendor/fzstd-blocks.js";
-import { scanFrame } from "./zstd.js";
+import { checkContentChecksum, scanFrame } from "./zstd.js";
 
 export const ID_BYTES = 32;
 /** The largest dictionary a reader loads (`_codec_dict.MAX_DICT_BYTES`). */
@@ -58,10 +58,10 @@ export function parseDictionary(bytes: Uint8Array): Dictionary {
       pos = result[0] as number;
       return result[1];
     };
-    const huffman = step(rhu(bytes, pos));
-    const of = step(rfse(bytes, pos, 8));
-    const ml = step(rfse(bytes, pos, 9));
-    const ll = step(rfse(bytes, pos, 9));
+    const huffman = step(rhu(bytes, pos, bytes.length));
+    const of = step(rfse(bytes, pos, 8, 255, bytes.length));
+    const ml = step(rfse(bytes, pos, 9, 255, bytes.length));
+    const ll = step(rfse(bytes, pos, 9, 255, bytes.length));
     if (pos + 12 > bytes.length) bad("zstd dictionary is truncated");
     const content = bytes.subarray(pos + 12);
     const repeats = [u32(bytes, pos), u32(bytes, pos + 4), u32(bytes, pos + 8)] as [number, number, number];
@@ -94,6 +94,7 @@ export function zstdDecompressWithDictionary(frame: Uint8Array, size: number, di
     }
     if (st.y !== prefix + size) bad("compressed body does not match its declared length");
     if (st.b + st.c * 4 !== frame.length) bad("compressed body has trailing or missing data");
+    if (st.c) checkContentChecksum(frame, st.b, out.subarray(prefix, prefix + size));
   } catch (exc) {
     if (exc instanceof TineError) throw exc;
     bad(`compressed body is corrupt: ${(exc as Error).message}`);
