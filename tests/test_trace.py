@@ -15,7 +15,12 @@ import pytest
 from opentine import Repo
 from opentine._trace import KINDS
 from opentine.repository._gc import gc
-from opentine.repository._ref_retry import RefCasMismatch, RefLockContended, retry_contended
+from opentine.repository._ref_retry import (
+    RefCasMismatch,
+    RefLockContended,
+    retry_contended,
+    update_ref_rebase,
+)
 
 
 def _events(path) -> list[dict]:
@@ -78,3 +83,76 @@ def test_importing_opentine_gives_its_logger_hierarchy_a_null_handler():
         "assert any(isinstance(h, logging.NullHandler) for h in hs), hs\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_a_missing_stderr_never_fails_the_traced_operation(monkeypatch):
+    from opentine import _trace
+
+    monkeypatch.setenv("OPENTINE_TRACE", "1")
+    monkeypatch.setattr(sys, "stderr", None)
+    _trace.event("cas", ref="x", outcome="ok")
+
+
+def test_a_relative_sink_is_ignored(tmp_path, monkeypatch):
+    from opentine import _trace
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("OPENTINE_TRACE", "trace.jsonl")
+    _trace.event("cas", ref="x", outcome="ok")
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "mkfifo"), reason="needs FIFOs")
+def test_a_fifo_sink_without_a_reader_is_skipped_not_waited_on(tmp_path, monkeypatch):
+    import os
+
+    fifo = tmp_path / "fifo"
+    os.mkfifo(fifo)
+    monkeypatch.setenv("OPENTINE_TRACE", str(fifo))
+    import builtins
+
+    def blocking_open(*args, **kwargs):
+        raise AssertionError("a blocking open() waits forever for a FIFO reader")
+
+    monkeypatch.setattr(builtins, "open", blocking_open)
+    opened = []
+    real = os.open
+    monkeypatch.setattr(os, "open", lambda p, f, *a: opened.append(f) or real(p, f, *a))
+    from opentine import _trace
+
+    _trace.event("cas", ref="x", outcome="ok")  # a blocking open would never return
+    assert opened and opened[0] & os.O_NONBLOCK
+
+
+def test_the_last_losing_retry_round_says_it_gave_up(tmp_path, monkeypatch):
+    sink = tmp_path / "trace.jsonl"
+    monkeypatch.setenv("OPENTINE_TRACE", str(sink))
+    repo = Repo.init(tmp_path / "repo")
+    repo.update_ref("tags/t", repo.put("blob", b"one"), expected_old=None)
+
+    def rebase(current):
+        repo.update_ref("tags/t", repo.put("blob", f"{current}!".encode()), expected_old=current)
+        return repo.put("blob", b"mine")
+
+    with pytest.raises(RefCasMismatch):
+        update_ref_rebase(repo, "tags/t", rebase, attempts=2)
+    retries = [e for e in _events(sink) if e["event"] == "retry"]
+    assert [(e["attempt"], e.get("gave_up", False)) for e in retries] == [(1, False), (2, True)]
+
+
+def test_an_inline_gc_auto_is_one_gc_event_marked_auto(tmp_path, monkeypatch):
+    from opentine.repository import _auto_gc
+
+    sink = tmp_path / "trace.jsonl"
+    monkeypatch.setenv("OPENTINE_TRACE", str(sink))
+    monkeypatch.setenv("OPENTINE_AUTO_PACK", "0")
+    repo = Repo.init(tmp_path / "repo", compression="zlib")
+    for i in range(3):
+        repo.put("blob", f"loose {i}".encode())
+    monkeypatch.setattr(_auto_gc, "threshold", lambda base: 2)
+    with _auto_gc.collecting():
+        _auto_gc.note(repo.path)
+        (report,) = _auto_gc.run_pending()
+    assert report["ran"] is True, report
+    gcs = [e for e in _events(sink) if e["event"] == "gc"]
+    assert len(gcs) == 1 and gcs[0]["auto"] is True and gcs[0]["packed"] == report["packed"]

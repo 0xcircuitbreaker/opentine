@@ -27,6 +27,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from opentine._trace import event as trace
+from opentine._trace import muted
 from opentine.repository._gc_tidy import loose_entries
 
 #: Loose objects that trigger an inline gc (git's ``gc.auto`` default).
@@ -108,7 +109,8 @@ def maybe_gc(base: Path) -> dict | None:
         from opentine.repository._gc import gc
 
         adopt_current_format(repo)
-        result = gc(repo, keep_transfer_packs=True, **level_kwargs(repo))
+        with muted("gc"):  # run_pending reports this gc once, as auto: true
+            result = gc(repo, keep_transfer_packs=True, **level_kwargs(repo))
     except ValueError as exc:  # gc_lock never waits: a busy gc is a skip, not a failure
         locked = "another tine gc is running" in str(exc)
         return {**report, "skipped": "locked" if locked else "failed"}
@@ -128,7 +130,11 @@ def run_pending() -> list[dict]:
     pending = _state["pending"] or set()
     reports = [found for base in sorted(pending) if (found := maybe_gc(Path(base)))]
     for found in reports:
-        trace("gc", auto=True, **{k: found[k] for k in ("repo", "ran", "skipped") if k in found})
+        trace(
+            "gc",
+            auto=True,
+            **{k: found[k] for k in ("repo", "ran", "packed", "skipped") if k in found},
+        )
     pending.clear()
     return reports
 

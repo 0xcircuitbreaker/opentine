@@ -98,9 +98,16 @@ def update_ref_rebase(
             # failure: under many writers on a slow filesystem it outlasts one
             # LOCK_WAIT_SECONDS budget. Retry within this function's budget too.
             reason = "contended" if isinstance(exc, RefLockContended) else "mismatch"
-            trace("retry", ref=name, attempt=tries, reason=reason)
             delay = next(delays, None)
-            if delay is None or (attempts is not None and tries >= attempts):
+            gave_up = delay is None or (attempts is not None and tries >= attempts)
+            trace(
+                "retry",
+                ref=name,
+                attempt=tries,
+                reason=reason,
+                **({"gave_up": True} if gave_up else {}),
+            )
+            if gave_up:
                 if isinstance(exc, RefLockContended):
                     raise
                 raise RefCasMismatch(

@@ -8,7 +8,12 @@
   hierarchy with a `NullHandler`. `OPENTINE_TRACE=1` (stderr) or
   `OPENTINE_TRACE=<path>` writes one JSON line per ref compare-and-swap
   (`cas`), lock wait (`lock_wait`), rebasing retry (`retry`) and gc (`gc`);
-  docs/REPOSITORY.md lists the fields.
+  docs/REPOSITORY.md lists the fields. Tracing never fails or stalls a ref
+  update: a missing stderr (pythonw, a service) or an unwritable sink is
+  ignored, a file sink must be an absolute path and is opened without
+  blocking (a FIFO with no reader is skipped instead of hanging under the ref
+  lock), an inline `gc.auto` is one `gc` event with `auto: true`, and the
+  final losing `retry` round carries `gave_up: true`.
 
 ### Fixed
 
