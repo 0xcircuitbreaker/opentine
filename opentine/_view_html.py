@@ -20,6 +20,7 @@ import json
 from html import escape
 from typing import Any
 
+from opentine._graph_types import short_id
 from opentine._ui_model import _tool as _tool_name
 from opentine.redaction import redact_text
 
@@ -118,7 +119,7 @@ def _step(index: int, step: Any) -> str:
     )
     error = ' <span class="err">error</span>' if step.error else ""
     return (
-        f'<li id="step-{index}"><div class="meta">#{index} <code>{_e(step.id[:12])}</code>'
+        f'<li id="step-{index}"><div class="meta">#{index} <code>{_e(short_id(step.id))}</code>'
         f"{error}</div><div>{' · '.join(parts)}</div>{body}</li>"
     )
 
@@ -161,7 +162,7 @@ def render_run(run: Any, *, cost: str) -> str:
         f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<meta name="color-scheme" content="light dark">'
-        f"<title>tine run {_e(run.id[:12])}</title><style>{_CSS}</style></head>"
+        f"<title>tine run {_e(short_id(run.id))}</title><style>{_CSS}</style></head>"
         f"<body><main><h1>Run <code>{_e(run.id)}</code></h1><dl>{header}</dl>{prompts}"
         f"<h2>Steps</h2><ol>{steps or '<li>No steps.</li>'}</ol>"
         '<p class="meta">Written by tine view.</p></main></body></html>\n'

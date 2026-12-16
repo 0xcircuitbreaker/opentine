@@ -15,7 +15,7 @@ non-zero exit, never a JSON object.
     ``ref``            str — the ref or run oid as the caller spelled it
     ``run_object_id``  str — the v3 ``run:sha256:…`` oid ``ref`` resolved to
     ``run``            object — as ``tine show --json`` but without
-                       ``short_id``, which is meaningless on a v3 oid: ``id``,
+                       ``short_id``, which the frozen v3 shape omits: ``id``,
                        ``status``, ``model``, ``created_at``, ``total_cost``,
                        ``step_count``, ``tags``, ``user_prompt``,
                        ``system_prompt``
@@ -218,9 +218,8 @@ def emit_repo_search(
 def _v3_step(step: Any) -> dict[str, Any]:
     """The .tine step object with ``short_id`` dropped.
 
-    ``short_id`` is a twelve-character prefix, which on the ``run:sha256:…`` ids
-    a v3 event carries is the constant ``"event:sha25"`` — a field that is the
-    same for every step is worse than absent, so the v3 schema omits it.
+    The frozen v3 ``repo show`` schema has no ``short_id``, so it is dropped to
+    keep that shape; ``id`` already carries the full oid.
     """
     payload = _step(step)
     payload.pop("short_id", None)

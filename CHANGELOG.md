@@ -34,6 +34,9 @@
   `short_id` field of `tine import --json` and other .tine objects built from
   a v3 run now carries the digest prefix. Bare hex ids are unchanged; the v3
   `repo show` objects still omit `short_id`.
+- The `tine view` HTML title and step labels, the evidence report title and
+  `replay --check-mixed` findings shorten ids with `short_id` too; on a v3 id
+  they printed `run:sha256:` or `step:sha25` with no digest.
 - `tine log` in a fresh repository (unborn `heads/main`) prints an empty log
   and exits 0 instead of failing with `tine log: heads/main`.
 - An invalid ref name (`tine repo show nosuch`, `tine tag x nosuch`,

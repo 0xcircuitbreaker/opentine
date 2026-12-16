@@ -22,6 +22,7 @@ import base64
 from typing import Any
 
 from opentine import _mixed_faults as faults
+from opentine._graph_types import short_id
 from opentine._mixed_match import request_key, step_boundary
 from opentine._mixed_replay import CONVENTION, FAULT, LIVE, SERVED
 
@@ -101,7 +102,7 @@ def _inject_problems(record: dict[str, Any], tools: list[str], seen: list[dict])
 
 def _served_problems(step: Any, claim: Any, serve: set[str], record: dict, source: Any,
                      used: set[str]) -> list[str]:  # fmt: skip
-    label = step.id[:12]
+    label = short_id(step.id)
     if not (isinstance(claim, dict) and set(claim) == {"source_run", "source_step", "request"}):
         return [f"{label}: malformed served claim"]
     boundary = step_boundary(step)
@@ -113,11 +114,11 @@ def _served_problems(step: Any, claim: Any, serve: set[str], record: dict, sourc
     if origin is None or origin.id != claim["source_step"]:
         return [f"{label}: served claim names no step of the source"]
     if origin.id in used:
-        return [f"{label}: source step {origin.id[:12]} is served twice"]
+        return [f"{label}: source step {short_id(origin.id)} is served twice"]
     used.add(origin.id)
     key = request_key(boundary, step.inputs)
     if step_boundary(origin) != boundary or request_key(boundary, origin.inputs) != key:
-        return [f"{label}: request does not match source step {origin.id[:12]}"]
+        return [f"{label}: request does not match source step {short_id(origin.id)}"]
     if claim["request"] != key:
         return [f"{label}: served claim's request key is wrong"]
     fault = step.tool_info.get(FAULT)
@@ -125,7 +126,7 @@ def _served_problems(step: Any, claim: Any, serve: set[str], record: dict, sourc
     if isinstance(fault, dict) and fault.get("kind") in ("partial", "schema-drift"):
         expected = faults.alter(fault["kind"], origin.outputs)
     if step.outputs != expected:
-        return [f"{label}: response is not source step {origin.id[:12]}'s"]
+        return [f"{label}: response is not source step {short_id(origin.id)}'s"]
     return []
 
 
@@ -144,6 +145,7 @@ def check(run: Any, source: Any) -> list[str]:
     position = {step.id: i for i, step in enumerate(source.steps)}
     last: dict[str, int] = {}
     for step in run.steps:
+        label = short_id(step.id)
         boundary = step_boundary(step)
         info = step.tool_info if isinstance(step.tool_info, dict) else {}
         if boundary and boundary.startswith("tool:"):
@@ -160,12 +162,12 @@ def check(run: Any, source: Any) -> list[str]:
             if not found:  # one request key is served in recorded order
                 at = position[claim["source_step"]]
                 if at < last.get(claim["request"], -1):
-                    out.append(f"{step.id[:12]}: served out of recorded order")
+                    out.append(f"{label}: served out of recorded order")
                 last[claim["request"]] = at
         elif boundary == "model":  # no live model in this release: every model step is served
-            out.append(f"{step.id[:12]}: a model step with no served claim (none runs live)")
+            out.append(f"{label}: a model step with no served claim (none runs live)")
         elif boundary in serve and not (step.error and info.get(FAULT)):
-            out.append(f"{step.id[:12]}: {boundary} is served but the step has no served claim")
+            out.append(f"{label}: {boundary} is served but the step has no served claim")
     if record["served"] != served:
         out.append("the mixed record's served count does not match its steps")
     return out + _inject_problems(record, tools, seen)
