@@ -1,6 +1,7 @@
 """opentine — local-first provenance for agent runs."""
 
 import opentine._fips_shim  # noqa: F401  (before anything imports httpx)
+import opentine._trace  # noqa: F401  (the opentine logger hierarchy and its NullHandler)
 from opentine._version import __version__
 from opentine.core import (
     FORMAT_VERSION,

@@ -20,6 +20,8 @@ import time
 from collections.abc import Callable, Iterator
 from typing import TypeVar
 
+from opentine._trace import event as trace
+
 LOCK_WAIT_SECONDS = 10.0
 REBASE_WAIT_SECONDS = 30.0
 _FIRST_DELAY = 0.001
@@ -50,13 +52,17 @@ def backoff(budget: float) -> Iterator[float]:
 def retry_contended(attempt: Callable[[], T], budget: float | None = None) -> T:
     """Run *attempt*, retrying while it raises :class:`RefLockContended`."""
     delays = backoff(LOCK_WAIT_SECONDS if budget is None else budget)
+    waits = 0
     while True:
         try:
             return attempt()
         except RefLockContended:
             delay = next(delays, None)
+            waits += 1
             if delay is None:
+                trace("lock_wait", attempt=waits, delay=0.0, gave_up=True)
                 raise
+            trace("lock_wait", attempt=waits, delay=delay)
             time.sleep(delay)
 
 
@@ -91,6 +97,8 @@ def update_ref_rebase(
             # A lock still held after update_ref's own wait is contention, not
             # failure: under many writers on a slow filesystem it outlasts one
             # LOCK_WAIT_SECONDS budget. Retry within this function's budget too.
+            reason = "contended" if isinstance(exc, RefLockContended) else "mismatch"
+            trace("retry", ref=name, attempt=tries, reason=reason)
             delay = next(delays, None)
             if delay is None or (attempts is not None and tries >= attempts):
                 if isinstance(exc, RefLockContended):

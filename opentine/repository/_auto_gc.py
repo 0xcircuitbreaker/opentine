@@ -26,6 +26,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
+from opentine._trace import event as trace
 from opentine.repository._gc_tidy import loose_entries
 
 #: Loose objects that trigger an inline gc (git's ``gc.auto`` default).
@@ -126,6 +127,8 @@ def run_pending() -> list[dict]:
     """Run :func:`maybe_gc` for every repository noted so far; the reports that ran or skipped."""
     pending = _state["pending"] or set()
     reports = [found for base in sorted(pending) if (found := maybe_gc(Path(base)))]
+    for found in reports:
+        trace("gc", auto=True, **{k: found[k] for k in ("repo", "ran", "skipped") if k in found})
     pending.clear()
     return reports
 

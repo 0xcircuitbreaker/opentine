@@ -2,6 +2,14 @@
 
 ## Unreleased — Concurrency and storage for long-running loops
 
+### Added
+
+- Minimal storage tracing (CRIT-4). opentine's loggers share an `opentine`
+  hierarchy with a `NullHandler`. `OPENTINE_TRACE=1` (stderr) or
+  `OPENTINE_TRACE=<path>` writes one JSON line per ref compare-and-swap
+  (`cas`), lock wait (`lock_wait`), rebasing retry (`retry`) and gc (`gc`);
+  docs/REPOSITORY.md lists the fields.
+
 ### Fixed
 
 - `tine config gc.auto` refuses a value that is not an integer (exit 1,
