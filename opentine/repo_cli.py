@@ -63,8 +63,8 @@ REPO_COMMANDS: dict[str, RepoHandler] = {
     **GIT_COMMANDS,
 }
 
-# Verbs reached only through a switch: their errors name the spelling users type.
-_SHOWN = {"migrate-v3": "repo migrate --to-v3"}
+# Verbs reached through a switch or a flag: their errors name the canonical spelling.
+_SHOWN = {"migrate-v3": "repo migrate --to-v3", "rebase": "fork"}
 
 
 def cmd_repo(args: argparse.Namespace, console, handler: RepoHandler | None = None) -> None:

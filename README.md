@@ -178,7 +178,7 @@ tine import trace.json --format otel-json --price --save run.tine
 ```
 
 `tine show --cost` (`tine cost`) sums what was recorded when the run happened;
-`tine show --price` (`tine price`) computes
+`tine show --price` (`tine pricing reprice`) computes
 the cost post-hoc from the record and writes nothing, so an imported or uncosted
 run can be priced too, and a step no card covers is reported `unknown` rather
 than as free. A provider OpenTine has never heard of still produces a complete,
@@ -685,7 +685,7 @@ tine run --harness generic --harness-command "agent run" --prompt "Fix tests"
 `droid`, `copilot`, `auggie`, `cline`, `qoder`, `continue`, `openhands`, `vibe`,
 `aider`, `crush`, `kiro`, and `generic` for anything else. Each catalogued CLI
 runs in its documented JSON mode, so its runs record the real model, token
-usage, tools and the CLI's own cost where it reports them, and `tine price` can
+usage, tools and the CLI's own cost where it reports them, and `tine pricing reprice` can
 re-price them. Sessions an agent CLI already ran on its own import after the
 fact: `tine import --from-default-location` lists the newest Claude Code,
 Codex, Gemini CLI and Qwen Code sessions, and
@@ -716,7 +716,9 @@ including the low-level `tine repo` plumbing. Each one prints its own `--help`, 
 authoritative when this page has drifted. `tine --version` (`-V`) prints the
 installed version.
 Every subcommand and flag is listed in [docs/CLI-REFERENCE.md](docs/CLI-REFERENCE.md),
-generated from the parser by `scripts/gen_cli_reference.py`.
+generated from the parser by `scripts/gen_cli_reference.py`. The old and canonical
+spelling of every moved command is in [docs/CLI.md](docs/CLI.md), generated from the
+alias table by `scripts/gen_cli_spellings.py`.
 
 Porcelain (`tine --help`, first section):
 

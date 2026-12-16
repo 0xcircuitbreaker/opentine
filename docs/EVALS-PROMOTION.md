@@ -130,7 +130,7 @@ A label moves only when every check passes. Each refusal names its reason:
 | `promote.policy-unsigned` | the key roles name a `policy` role only in the unsigned `.tine/key-roles.toml` (`roles: unpinned`, 0.59: no policy key counts), or the pinned roles name one and no `--policy-attestation` is an `opentine.promotion-policy/1` attestation, signed by a `policy` key that is neither the promoting key nor an `optimizer` key, over this policy file and its label admission policy (both sha256) |
 | `promote.over-budget` | `--spent` is above `budget_usd` (`--spent` is required and must be a non-negative decimal) |
 | `promote.item-mismatch` | the two sides of a pair scored different item sets: n is always the full paired set, so a candidate cannot drop the items it fails |
-| `promote.key-separation` | the repository's key-role policy (`.tine/key-roles.toml`, see `tine keys lint`) lists the promoting key in a scorer, dataset, verdict or approver role; with no policy file nothing is refused |
+| `promote.key-separation` | the repository's key-role policy (`.tine/key-roles.toml`, see `tine key lint`) lists the promoting key in a scorer, dataset, verdict or approver role; with no policy file nothing is refused |
 | `promote.loop-stopped` | `--loop LOOP`, or the candidate run's metadata (`opentine.loop`, or `opentine.task` naming a loop generation), names a stopped loop (`tine loop stop`: its coord record or the hold that keeps the stop); `--revert` stays allowed |
 | `promote.label-policy` | the admission policy does not cover `labels/LABEL`, or its `subjects` do not list the promoting key |
 | `promote.scorer-in-process` | (0.85) an eval ran a `python:` or `plugin:` scorer without `--isolate` while the policy sets `scorer_isolation = "required"` or `profile = "rsi"`; otherwise the same finding is the advisory `advisory:scorer.in-process` in the output's `advisories` (docs/SCORER-ISOLATION.md) |
@@ -165,7 +165,7 @@ tine promote RUN --baseline prod ... --policy promote.toml --policy-attestation 
 The attestation covers the sha256 of `promote.toml` and of the label policy
 it names, so any edit (a raised `budget_usd`, a new approver, a wider
 `labels/*`) needs a new signature. The promoting key and `optimizer` keys
-never count, and `tine keys lint` refuses an optimizer key that also holds a
+never count, and `tine key lint` refuses an optimizer key that also holds a
 `policy` key. The decision records the attestation (`policy_attestation`) and
 the VSA lists it as `policy:<signer>` in `inputAttestations`.
 
@@ -185,7 +185,7 @@ export OPENTINE_TRUST_OWNER='example.com/trust+...'   # or $XDG_CONFIG_HOME/open
 The bundle is read from `$OPENTINE_TRUST_BUNDLE` or `.tine/trust-bundle.note`;
 a lower serial than the highest one seen is refused (rollback, as in 0.51)
 and a pinned owner with a bad bundle refuses outright. With only the unsigned
-file the roles are `unpinned` (`tine keys lint` prints `roles: unpinned`,
+file the roles are `unpinned` (`tine key lint` prints `roles: unpinned`,
 `--json` `pinning`): they still refuse (key separation), but a `policy` role
 refuses every policy with `promote.policy-unsigned`, a `scorer` role pins no
 lineage signer (`signers: unpinned`), a `stopper` role verifies no stop, and

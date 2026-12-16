@@ -2,110 +2,134 @@
 
 Since 0.16 related verbs are reachable under a noun group. A group spelling is
 rewritten to the old verb before parsing, so both take the same flags and give
-the same output and exit code. The old spellings keep working unchanged.
+the same output and exit code. Every command has one canonical spelling; `--help`
+and usage errors print it whichever spelling was typed.
 
-| Old spelling | New spelling |
-| --- | --- |
-| `tine init` | `tine repo init` |
-| `tine config` | `tine repo config` |
-| `tine worktree` | `tine repo worktree` |
-| `tine branch` | `tine repo branch` |
-| `tine reset` | `tine repo reset` |
-| `tine reflog` | `tine repo reflog` |
-| `tine archive` | `tine repo archive` |
-| `tine pack` | `tine repo pack` |
-| `tine migrate` | `tine repo migrate` |
-| `tine serve` | `tine repo serve` |
-| `tine du` | `tine repo storage du` |
-| `tine gc` | `tine repo storage gc` |
-| `tine repack` | `tine repo storage repack` |
-| `tine prune` | `tine repo storage prune` |
-| `tine compress` | `tine repo storage compress` |
-| `tine fsck` | `tine repo storage fsck` |
-| `tine reindex` | `tine repo storage reindex` |
-| `tine hook` | `tine repo integrate hook` |
-| `tine enable` | `tine repo integrate enable` |
-| `tine disable` | `tine repo integrate disable` |
-| `tine plugin` | `tine repo integrate plugin` |
-| `tine harnesses` | `tine repo integrate harnesses` |
-| `tine git` | `tine repo integrate git` |
-| `tine push` | `tine share push` |
-| `tine fetch` | `tine share fetch` |
-| `tine pull` | `tine share pull` |
-| `tine clone` | `tine share clone` |
-| `tine remote` | `tine share remote` |
-| `tine bundle` | `tine share bundle` |
-| `tine archive` | `tine share archive` |
-| `tine sign` | `tine trust sign` |
-| `tine keygen` | `tine key generate` |
-| `tine attest` | `tine trust attest` |
-| `tine evaluate` | `tine trust evaluate` |
-| `tine promote` | `tine trust promote` |
-| `tine verify-tag` | `tine trust verify-tag` |
-| `tine who` | `tine agent who` |
-| `tine actions` | `tine agent actions` |
-| `tine touched` | `tine agent touched` |
-| `tine blame` | `tine agent blame` |
-| `tine audit` | `tine agent audit` |
-| `tine migrate-v3` | `tine repo migrate --to-v3` |
-| `tine tag` | `tine repo tag` |
-| `tine cherry-pick` | `tine repo cherry-pick` |
-| `tine hold` | `tine repo hold` |
-| `tine object` | `tine repo object` |
-| `tine context` | `tine repo context` |
-| `tine op log\|verify` | `tine repo op log\|verify` |
-| `tine watch` | `tine repo op watch` |
-| `tine purge` | `tine repo storage purge` |
-| `tine retention` | `tine repo storage retention` |
-| `tine publish` | `tine share publish` |
-| `tine tenant` | `tine share tenant` |
-| `tine timestamp` | `tine trust timestamp` |
-| `tine witness` | `tine trust witness` |
-| `tine scitt` | `tine trust scitt` |
-| `tine keyless` | `tine trust keyless` |
-| `tine verify-report` | `tine trust verify-report` |
-| `tine provenance` | `tine trust provenance` |
-| `tine proxy` | `tine trust proxy` |
-| `tine custody` | `tine trust custody` |
-| `tine trust keygen` | `tine key generate` |
-| `tine experts` | `tine agent experts` |
-| `tine why` | `tine agent why` |
-| `tine rebase RUN --onto-model M` | `tine fork RUN --onto M` |
-| `tine evaluate` | `tine eval score` |
-| `tine trust evaluate` | `tine eval score` |
-| `tine judge` | `tine eval judge` |
-| `tine label` | `tine eval label` |
-| `tine inspect` | `tine eval inspect` |
-| `tine auditor` | `tine eval auditor` |
-| `tine experiment` | `tine study experiment` |
-| `tine reproduce` | `tine study reproduce` |
-| `tine uplift` | `tine study uplift` |
-| `tine elicit` | `tine study elicit` |
-| `tine trends` | `tine study trends` |
-| `tine sabotage` | `tine study sabotage` |
-| `tine case` | `tine safety case` |
-| `tine threshold` | `tine safety threshold` |
-| `tine tripwire` | `tine safety tripwire` |
-| `tine organism` | `tine safety organism` |
-| `tine oversight` | `tine safety oversight` |
-| `tine containment` | `tine safety containment` |
-| `tine integrity` | `tine safety integrity` |
-| `tine interp` | `tine safety interp` |
-| `tine monitor` | `tine safety monitor` |
-| `tine incident` | `tine safety incident` |
-| `tine compliance` | `tine safety compliance` |
-| `tine audit-kit` | `tine safety audit-kit` |
-| `tine bom export` | `tine export bom` |
-| `tine evidence export` | `tine export evidence` |
-| `tine view RUN` | `tine export html RUN` |
-| `tine bundle verify FILE` | `tine verify FILE` (FILE is a bundle, no other arguments) |
-| `tine repo-show` | `tine repo show` (hidden plumbing) |
-| `tine repo-diff` | `tine repo diff` (hidden plumbing) |
-| `tine repo-fork` | `tine repo fork` (hidden plumbing) |
-| `tine repo-resume` | `tine repo resume` (hidden plumbing) |
-| `tine repo-search` | `tine repo search` (hidden plumbing) |
-| `tine repo-log` | `tine repo log` (hidden plumbing) |
-| `tine repo-verify` | `tine repo verify` (hidden plumbing) |
+The table below is generated from the alias table in code
+(`opentine/commands/aliases.py`, published by `tine help --json` under
+`aliases`). A deprecated spelling prints a one-line notice on stderr
+(`OPENTINE_NO_DEPRECATION=1` silences it) and keeps working until 1.0. A
+permanent alias never warns and is never removed: hooks, CI and IDEs call it.
+
+<!-- BEGIN spellings: generated by scripts/gen_cli_spellings.py; do not edit -->
+| Canonical spelling | Other spelling | Since | Status |
+| --- | --- | --- | --- |
+| `tine agent actions` | `tine actions` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine agent audit` | `tine audit` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine agent experts` | `tine experts` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine agent touched` | `tine touched` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine agent who` | `tine who` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine agent why` | `tine why` | 0.99.10 | permanent alias |
+| `tine blame` | `tine agent blame` | 0.16 | alias |
+| `tine clone` | `tine share clone` | 0.16 | alias |
+| `tine disable` | `tine repo integrate disable` | 0.16 | alias |
+| `tine enable` | `tine repo integrate enable` | 0.16 | alias |
+| `tine eval auditor` | `tine auditor` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine eval inspect` | `tine inspect` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine eval judge` | `tine judge` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine eval label` | `tine label` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine eval score` | `tine evaluate` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine eval score` | `tine trust evaluate` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine export` | `tine exports` | 0.99.9 | deprecated, removed in 1.0 |
+| `tine export bom` | `tine bom export` | 0.99.10 | permanent alias |
+| `tine export evidence` | `tine evidence export` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine export html` | `tine view` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine fetch` | `tine share fetch` | 0.16 | alias |
+| `tine fork --onto` | `tine rebase` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine git` | `tine repo integrate git` | 0.16 | alias |
+| `tine harnesses` | `tine repo integrate harnesses` | 0.16 | alias |
+| `tine hook` | `tine repo integrate hook` | 0.16 | alias |
+| `tine hub delist-verdict` | `tine feed report` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine hub export` | `tine feed export` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine hub verdicts` | `tine feed hub` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine init` | `tine repo init` | 0.16 | alias |
+| `tine key generate` | `tine keygen` | 0.99.10 | permanent alias |
+| `tine key generate` | `tine trust keygen` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine key lint` | `tine keys lint` | 0.85 | deprecated, removed in 1.0 |
+| `tine migrate` | `tine repo migrate` | 0.16 | alias |
+| `tine plugins export` | `tine plugin export` | 0.85 | deprecated, removed in 1.0 |
+| `tine pricing reprice` | `tine price` | 0.85 | deprecated, removed in 1.0 |
+| `tine promote` | `tine trust promote` | 0.16 | alias |
+| `tine pull` | `tine share pull` | 0.16 | alias |
+| `tine push` | `tine share push` | 0.16 | alias |
+| `tine remote` | `tine share remote` | 0.16 | alias |
+| `tine remote remove` | `tine remote rm` | 0.99.9 | deprecated, removed in 1.0 |
+| `tine repo archive` | `tine archive` | 0.16 | alias |
+| `tine repo archive` | `tine share archive` | 0.16 | alias |
+| `tine repo branch` | `tine branch` | 0.16 | alias |
+| `tine repo cherry-pick` | `tine cherry-pick` | 0.99.10 | alias |
+| `tine repo config` | `tine config` | 0.16 | alias |
+| `tine repo context` | `tine context` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine repo diff` | `tine repo-diff` | 0.99.10 | alias |
+| `tine repo fork` | `tine repo-fork` | 0.99.10 | alias |
+| `tine repo hold` | `tine hold` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine repo integrate plugin` | `tine plugin` | 0.16 | alias |
+| `tine repo log` | `tine repo-log` | 0.99.10 | alias |
+| `tine repo object` | `tine object` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine repo op log` | `tine op log` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine repo op verify` | `tine op verify` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine repo op watch` | `tine watch` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine repo pack` | `tine pack` | 0.16 | alias |
+| `tine repo reflog` | `tine reflog` | 0.16 | alias |
+| `tine repo reset` | `tine reset` | 0.16 | alias |
+| `tine repo resume` | `tine repo-resume` | 0.99.10 | alias |
+| `tine repo search` | `tine repo-search` | 0.99.10 | alias |
+| `tine repo show` | `tine repo-show` | 0.99.10 | alias |
+| `tine repo storage compress` | `tine compress` | 0.16 | alias |
+| `tine repo storage du` | `tine du` | 0.16 | alias |
+| `tine repo storage fsck` | `tine fsck` | 0.16 | alias |
+| `tine repo storage gc` | `tine gc` | 0.16 | alias |
+| `tine repo storage prune` | `tine prune` | 0.16 | alias |
+| `tine repo storage purge` | `tine purge` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine repo storage reindex` | `tine reindex` | 0.16 | alias |
+| `tine repo storage repack` | `tine repack` | 0.16 | alias |
+| `tine repo storage retention` | `tine retention` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine repo tag` | `tine tag` | 0.99.10 | alias |
+| `tine repo verify` | `tine repo-verify` | 0.99.10 | alias |
+| `tine repo worktree` | `tine worktree` | 0.16 | alias |
+| `tine safety audit-kit` | `tine audit-kit` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine safety case` | `tine case` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine safety compliance` | `tine compliance` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine safety containment` | `tine containment` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine safety incident` | `tine incident` | 0.99.10 | permanent alias |
+| `tine safety integrity` | `tine integrity` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine safety interp` | `tine interp` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine safety monitor` | `tine monitor` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine safety organism` | `tine organism` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine safety oversight` | `tine oversight` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine safety threshold` | `tine threshold` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine safety tripwire` | `tine tripwire` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine serve` | `tine repo serve` | 0.16 | alias |
+| `tine share bundle` | `tine bundle` | 0.16 | alias |
+| `tine share link create` | `tine share create` | 0.99.9 | deprecated, removed in 1.0 |
+| `tine share link create` | `tine share-link create` | 0.99.9 | deprecated, removed in 1.0 |
+| `tine share link list` | `tine share list` | 0.99.9 | deprecated, removed in 1.0 |
+| `tine share link list` | `tine share-link list` | 0.99.9 | deprecated, removed in 1.0 |
+| `tine share link revoke` | `tine share revoke` | 0.99.9 | deprecated, removed in 1.0 |
+| `tine share link revoke` | `tine share-link revoke` | 0.99.9 | deprecated, removed in 1.0 |
+| `tine share publish` | `tine publish` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine share tenant` | `tine tenant` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine sign` | `tine trust sign` | 0.16 | alias |
+| `tine study elicit` | `tine elicit` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine study experiment` | `tine experiment` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine study reproduce` | `tine reproduce` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine study sabotage` | `tine sabotage` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine study trends` | `tine trends` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine study uplift` | `tine uplift` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine trust attest` | `tine attest` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine trust custody` | `tine custody` | 0.99.10 | permanent alias |
+| `tine trust keyless` | `tine keyless` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine trust provenance` | `tine provenance` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine trust proxy` | `tine proxy` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine trust scitt` | `tine scitt` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine trust timestamp` | `tine timestamp` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine trust verify-report` | `tine verify-report` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine trust verify-tag` | `tine verify-tag` | 0.99.10 | deprecated, removed in 1.0 |
+| `tine trust witness` | `tine witness` | 0.99.10 | deprecated, removed in 1.0 |
+<!-- END spellings -->
+
+`tine verify FILE`, where FILE is a `tine bundle` file and no other argument is
+given, is `tine bundle verify FILE`.
 
 Since 0.17 `log` and `show` also front the read-only verbs. The folded flag is
 rewritten to the old verb before parsing, so both spellings give the same output
@@ -185,7 +209,8 @@ directory-descriptor writer; control files are refused without
 or unreadable at capture) are left alone; a file stored redacted is refused.
 `--json` reports `restore`, `remove`, `unchanged`, `refused` and `kept`.
 
-CLI layout batch 3 (0.99.10) added the rows from `tine tag` down. The group
+CLI layout batch 3 (0.99.10) moved the repo, share, trust, key and agent verbs
+(the 0.99.10 rows above). The group
 spelling is canonical; the old top-level spelling of a moved verb prints the
 deprecation notice until 1.0, except `tine reset`, `tine branch`, `tine config`,
 `tine tag` and `tine cherry-pick` (kept), and `tine keygen`, `tine custody` and
@@ -194,8 +219,7 @@ rewritten to the `rebase` parser (`--onto` becomes `--onto-model`), so it takes
 the same flags and prints the same `--json`. `tine policy` is the admission policy
 file; `tine trust policy` is the signature trust policy.
 
-CLI layout batch 4 (0.99.10) added the rows from `tine evaluate` (second) down:
-the `eval`, `study` and `safety` groups and `tine export bom|evidence|html`. The
+CLI layout batch 4 (0.99.10) added the `eval`, `study` and `safety` groups and `tine export bom|evidence|html`. The
 group spelling is canonical; the old spelling of a moved verb prints the
 deprecation notice until 1.0, except `tine incident` and `tine bom export`
 (permanent: the frozen `incident record` and `bom export` argv). Frozen `--json`
@@ -204,8 +228,8 @@ print the same document. `tine evidence report`, `tine issue` and `tine dataset`
 stay where they are. `tine export WORD` keeps its old meaning when a file named
 WORD exists (a run file named `html`, say).
 
-CLI layout batch 5 (0.99.10) reorganised `tine --help` and added the `tine repo
-show|diff|fork|resume|search|log|verify` rows. Command overview:
+CLI layout batch 5 (0.99.10) reorganised `tine --help` and added the hidden plumbing
+spellings `tine repo show|diff|fork|resume|search|log|verify`. Command overview:
 
 - `tine --help` lists the porcelain first: `init`, `run`, `record`, `import`, `log`,
   `show`, `diff`, `search`, `query`, `fork`, `resume`, `replay`, `rewind`, `merge`,
@@ -227,9 +251,8 @@ show|diff|fork|resume|search|log|verify` rows. Command overview:
 
 ## Deprecated spellings (0.85)
 
-`tine keys lint`, `tine plugin export` and `tine price RUN` are deprecated
-spellings of `tine key lint`, `tine plugins export` and `tine pricing reprice
-RUN`. `--sign-key` is deprecated in favour of `--key` (except on `tine verify`).
+`tine key lint`, `tine plugins export` and `tine pricing reprice RUN` replaced
+three older spellings in 0.85 (the table above lists them). `--sign-key` is deprecated in favour of `--key` (except on `tine verify`).
 Each old spelling still works with the same output and exit code and prints one
 notice on stderr (`OPENTINE_NO_DEPRECATION=1` silences it). Removal versions are
 in [DEPRECATION](DEPRECATION.md#8-current-deprecations).
@@ -1273,7 +1296,7 @@ an Ed25519 `tine-sig/3` block under `opentine.cost-statement.v1:`.
 `{"ok", "matches_run", "signature", "basis"}`, exiting 4 unless both the numbers
 and the signature check (without `--pubkey` the embedded key is trusted on first
 use, and `basis` says so). The statement covers the cost the run *recorded*;
-`tine price` re-prices from the catalog.
+`tine pricing reprice` re-prices from the catalog.
 
 ## Per-turn capture (0.38)
 
@@ -2230,7 +2253,7 @@ refused operation exits 1 with `{"error": {"code": "held|stale|done|stopped|exis
 
 | Command | What it does |
 | --- | --- |
-| `tine keys lint [--policy FILE] [--optimizer-key KEY]... [--strict] --repo PATH` | Checks the key-role policy `.tine/key-roles.toml`; exit 1 when the optimizer key (or a candidate signing key given with `--optimizer-key`) also holds a scorer, dataset, verdict or approver key |
+| `tine key lint [--policy FILE] [--optimizer-key KEY]... [--strict] --repo PATH` | Checks the key-role policy `.tine/key-roles.toml`; exit 1 when the optimizer key (or a candidate signing key given with `--optimizer-key`) also holds a scorer, dataset, verdict or approver key |
 | `tine loop stop LOOP --ed25519-key-file KEY [--reason T] [--run RUN] --repo PATH` | Writes a signed stop for LOOP; every generation task of LOOP is then refused `claim` and `heartbeat` (code `stopped`) |
 | `tine loop status LOOP --repo PATH` | `running`, or `stopped` with the stop attestation, its signer and whether its signature verifies |
 

@@ -12,6 +12,7 @@ import argparse
 import sys
 
 from opentine._user_settings import add_text_flags
+from opentine.commands.canonical_prog import canonicalise
 from opentine.commands.groups import add_group_parsers
 from opentine.commands.json_fallback import add_json_fallback
 from opentine.commands.registry import (
@@ -71,7 +72,7 @@ def finish_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.epilog = "\n".join(["everyday commands:", *_everyday(summaries)])
     add_json_fallback(parser)  # `--json` on every leaf (0.36, A3)
     add_text_flags(parser)  # `--text` beside every `--json` (0.17 output.format)
-    return parser
+    return canonicalise(parser)  # usage names `tine repo storage fsck`, not `tine fsck`
 
 
 def cmd_help(args: argparse.Namespace) -> None:

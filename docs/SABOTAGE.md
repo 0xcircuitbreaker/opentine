@@ -40,7 +40,7 @@ This is a claim convention: no object kind and no `tine verify` code is added.
 
 A record counts only when it is signed with Ed25519 by a key in the `scorer`
 or `eval` role of the owner-pinned key roles (`key-roles.toml` signed into an
-owner trust bundle; see `tine keys lint`). A record signed by any other key is
+owner trust bundle; see `tine key lint`). A record signed by any other key is
 kept and reported as `advisory:sabotage.signer-unpinned`; a record signed by a
 pinned `optimizer` key is `fail:sabotage.key-separation`, and `tine study sabotage
 record` refuses such a key. The record's `signer` field must be the fingerprint

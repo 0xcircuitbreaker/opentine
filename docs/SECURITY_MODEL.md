@@ -293,7 +293,7 @@ tine trust policy default prod                                       # a bare `t
 tine verify run.tine --no-policy                                     # except when told not to
 ```
 
-Old spellings (`tine sign`, `tine keygen`, `tine attest`, …) still work; see [CLI.md](CLI.md).
+Older spellings of these commands still work; [CLI.md](CLI.md) lists them.
 
 ## Signing time, signed reports and custody (0.39)
 

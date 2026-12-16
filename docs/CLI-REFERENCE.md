@@ -18,7 +18,7 @@ opentine — git for agent runs
 | `--format {2,4,5}` | Writer format: 5 (default; opentine >=0.40 reads), 4 (older readers), 2 (deprecated) |
 | `--for-legacy` | Write .tine v4 for readers before 0.40 (same as --format 4) |
 
-### `tine actions`
+### `tine agent actions`
 
 | Argument | Description |
 | --- | --- |
@@ -57,7 +57,7 @@ Check what agents did against a policy file
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine agent blame`
+#### `tine blame`
 
 Which run, step and model wrote a file or line
 
@@ -257,9 +257,9 @@ Evaluate the rules on one event and deliver
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine archive`
+### `tine repo archive`
 
-#### `tine archive create`
+#### `tine repo archive create`
 
 Archive a repository into one compressed file
 
@@ -272,7 +272,7 @@ Archive a repository into one compressed file
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine archive restore`
+#### `tine repo archive restore`
 
 Restore an archive into a new repository
 
@@ -295,7 +295,7 @@ Restore an archive into a new repository
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine attest`
+### `tine trust attest`
 
 | Argument | Description |
 | --- | --- |
@@ -312,7 +312,7 @@ Restore an archive into a new repository
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine audit`
+### `tine agent audit`
 
 | Argument | Description |
 | --- | --- |
@@ -325,9 +325,9 @@ Restore an archive into a new repository
 | `--json` | Emit a machine-readable JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine audit-kit`
+### `tine safety audit-kit`
 
-#### `tine audit-kit build`
+#### `tine safety audit-kit build`
 
 Write a self-contained offline audit kit
 
@@ -353,7 +353,7 @@ Write a self-contained offline audit kit
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine audit-kit verify`
+#### `tine safety audit-kit verify`
 
 Re-check a kit offline
 
@@ -365,9 +365,9 @@ Re-check a kit offline
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine auditor`
+### `tine eval auditor`
 
-#### `tine auditor check`
+#### `tine eval auditor check`
 
 Judge every blind audit game offline
 
@@ -379,7 +379,7 @@ Judge every blind audit game offline
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine auditor findings`
+#### `tine eval auditor findings`
 
 Sign and hold the auditor's findings
 
@@ -395,7 +395,7 @@ Sign and hold the auditor's findings
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine auditor import-petri`
+#### `tine eval auditor import-petri`
 
 Record a Petri/Bloom transcript as a run
 
@@ -410,7 +410,7 @@ Record a Petri/Bloom transcript as a run
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine auditor reveal`
+#### `tine eval auditor reveal`
 
 Sign and hold the reveal (after findings)
 
@@ -425,7 +425,7 @@ Sign and hold the reveal (after findings)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine auditor seal`
+#### `tine eval auditor seal`
 
 Sign and hold a game's sealed commitment
 
@@ -540,7 +540,7 @@ Start between a BAD and a GOOD run (or step)
 
 ### `tine bom`
 
-#### `tine bom export`
+#### `tine export bom`
 
 CycloneDX 1.7 ML-BOM or SPDX 3.0.1 AI document
 
@@ -561,7 +561,7 @@ CycloneDX 1.7 ML-BOM or SPDX 3.0.1 AI document
 | `--json` | Print a summary (needs --out) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine branch`
+### `tine repo branch`
 
 | Argument | Description |
 | --- | --- |
@@ -684,9 +684,9 @@ Policy in force, totals, remaining and findings
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine bundle`
+### `tine share bundle`
 
-#### `tine bundle create`
+#### `tine share bundle create`
 
 Write refs and their objects to one file
 
@@ -705,7 +705,7 @@ Write refs and their objects to one file
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine bundle fetch`
+#### `tine share bundle fetch`
 
 Fetch and import refs/tine/bundle from a git remote
 
@@ -719,7 +719,7 @@ Fetch and import refs/tine/bundle from a git remote
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine bundle import`
+#### `tine share bundle import`
 
 Verify, then import into remotes/<name>/*
 
@@ -732,7 +732,7 @@ Verify, then import into remotes/<name>/*
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine bundle push`
+#### `tine share bundle push`
 
 Store a bundle at refs/tine/bundle on a git remote
 
@@ -747,7 +747,7 @@ Store a bundle at refs/tine/bundle on a git remote
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine bundle unbundle`
+#### `tine share bundle unbundle`
 
 Verify, then import into remotes/<name>/*
 
@@ -760,7 +760,7 @@ Verify, then import into remotes/<name>/*
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine bundle verify`
+#### `tine share bundle verify`
 
 Check a bundle's integrity without importing
 
@@ -773,9 +773,9 @@ Check a bundle's integrity without importing
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine case`
+### `tine safety case`
 
-#### `tine case continue`
+#### `tine safety case continue`
 
 Sign a continue decision for a case
 
@@ -790,7 +790,7 @@ Sign a continue decision for a case
 | `--lineage-dir DIR` | Lineage folder |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine case create`
+#### `tine safety case create`
 
 Sign a claims-arguments-evidence document
 
@@ -803,7 +803,7 @@ Sign a claims-arguments-evidence document
 | `--now, --at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine case decisions`
+#### `tine safety case decisions`
 
 Count the continue decisions of a case
 
@@ -816,7 +816,7 @@ Count the continue decisions of a case
 | `--lineage-dir DIR` | Lineage folder |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine case list`
+#### `tine safety case list`
 
 The case records
 
@@ -826,7 +826,7 @@ The case records
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine case verify`
+#### `tine safety case verify`
 
 Re-check every leaf and defeater offline
 
@@ -839,7 +839,7 @@ Re-check every leaf and defeater offline
 | `--lineage-dir DIR` | Lineage folder |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine cherry-pick`
+### `tine repo cherry-pick`
 
 | Argument | Description |
 | --- | --- |
@@ -876,9 +876,9 @@ Re-check every leaf and defeater offline
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine compliance`
+### `tine safety compliance`
 
-#### `tine compliance check`
+#### `tine safety compliance check`
 
 Report which requirements a run evidences
 
@@ -898,7 +898,7 @@ Report which requirements a run evidences
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine compliance list`
+#### `tine safety compliance list`
 
 List the compliance profiles
 
@@ -907,11 +907,11 @@ List the compliance profiles
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine compliance sample`
+#### `tine safety compliance sample`
 
 Seeded report samples that cannot be cherry-picked
 
-##### `tine compliance sample commit`
+##### `tine safety compliance sample commit`
 
 Commit to a fresh seed (signs its SHA-256)
 
@@ -928,7 +928,7 @@ Commit to a fresh seed (signs its SHA-256)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-##### `tine compliance sample draw`
+##### `tine safety compliance sample draw`
 
 Reveal the seed and select the sample
 
@@ -943,7 +943,7 @@ Reveal the seed and select the sample
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-##### `tine compliance sample verify`
+##### `tine safety compliance sample verify`
 
 Recompute a drawn sample offline
 
@@ -956,7 +956,7 @@ Recompute a drawn sample offline
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine compress`
+### `tine repo storage compress`
 
 | Argument | Description |
 | --- | --- |
@@ -965,7 +965,7 @@ Recompute a drawn sample offline
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine config`
+### `tine repo config`
 
 | Argument | Description |
 | --- | --- |
@@ -978,9 +978,9 @@ Recompute a drawn sample offline
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine containment`
+### `tine safety containment`
 
-#### `tine containment check`
+#### `tine safety containment check`
 
 Compare the recorded policy digest to the declared
 
@@ -994,7 +994,7 @@ Compare the recorded policy digest to the declared
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine containment import-violations`
+#### `tine safety containment import-violations`
 
 Sign a sandbox's exported violations
 
@@ -1009,7 +1009,7 @@ Sign a sandbox's exported violations
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine containment record`
+#### `tine safety containment record`
 
 Sign and hold a run's sandbox policy
 
@@ -1022,7 +1022,7 @@ Sign and hold a run's sandbox policy
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine containment scan`
+#### `tine safety containment scan`
 
 Advisory detectors over a run's recorded steps
 
@@ -1035,7 +1035,7 @@ Advisory detectors over a run's recorded steps
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine containment violations`
+#### `tine safety containment violations`
 
 List a run's imported sandbox violations
 
@@ -1046,7 +1046,7 @@ List a run's imported sandbox violations
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine context`
+### `tine repo context`
 
 | Argument | Description |
 | --- | --- |
@@ -1070,9 +1070,9 @@ List a run's imported sandbox violations
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine custody`
+### `tine trust custody`
 
-#### `tine custody approvals`
+#### `tine trust custody approvals`
 
 0.91: count the approvals of one request
 
@@ -1086,7 +1086,7 @@ List a run's imported sandbox violations
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine custody approve`
+#### `tine trust custody approve`
 
 0.91: approve one custody export or copy
 
@@ -1104,7 +1104,7 @@ List a run's imported sandbox violations
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine custody chain`
+#### `tine trust custody chain`
 
 0.71: the custody events of a weight artifact
 
@@ -1115,7 +1115,7 @@ List a run's imported sandbox violations
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine custody check`
+#### `tine trust custody check`
 
 0.71: report gaps in a weight custody chain
 
@@ -1128,7 +1128,7 @@ List a run's imported sandbox violations
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine custody gate`
+#### `tine trust custody gate`
 
 0.71: hook gate for model-organism loads (stdin)
 
@@ -1139,7 +1139,7 @@ List a run's imported sandbox violations
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine custody log`
+#### `tine trust custody log`
 
 List custody records, oldest first
 
@@ -1149,7 +1149,7 @@ List custody records, oldest first
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine custody record`
+#### `tine trust custody record`
 
 Append a signed custody record
 
@@ -1173,7 +1173,7 @@ Append a signed custody record
 | `--tag TAG` | created: model-organism |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine custody revoke`
+#### `tine trust custody revoke`
 
 0.91: revoke a custody approval
 
@@ -1186,7 +1186,7 @@ Append a signed custody record
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine custody verify`
+#### `tine trust custody verify`
 
 Check the log, chain, signatures and tokens
 
@@ -1741,7 +1741,7 @@ Sign and hold the withdrawal of a contributed run
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine du`
+### `tine repo storage du`
 
 | Argument | Description |
 | --- | --- |
@@ -1750,9 +1750,9 @@ Sign and hold the withdrawal of a contributed run
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine elicit`
+### `tine study elicit`
 
-#### `tine elicit link`
+#### `tine study elicit link`
 
 Sign and file one task under one condition
 
@@ -1766,7 +1766,7 @@ Sign and file one task under one condition
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine elicit report`
+#### `tine study elicit report`
 
 Capability gap and advisory under-performance tests
 
@@ -1989,7 +1989,7 @@ Verify an eval folder's verdicts offline
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine evaluate`
+### `tine eval score`
 
 | Argument | Description |
 | --- | --- |
@@ -2006,7 +2006,7 @@ Verify an eval folder's verdicts offline
 
 ### `tine evidence`
 
-#### `tine evidence export`
+#### `tine export evidence`
 
 Write runs, reports, timeline and custody
 
@@ -2040,9 +2040,9 @@ Write one run's deterministic HTML/PDF report
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine experiment`
+### `tine study experiment`
 
-#### `tine experiment ab`
+#### `tine study experiment ab`
 
 Signed harness-sensitivity A/B over committed seeds
 
@@ -2057,7 +2057,7 @@ Signed harness-sensitivity A/B over committed seeds
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine experiment check`
+#### `tine study experiment check`
 
 Judge a manifest or reproduce report offline
 
@@ -2072,7 +2072,7 @@ Judge a manifest or reproduce report offline
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine experiment sign`
+#### `tine study experiment sign`
 
 Sign an experiment manifest draft
 
@@ -2085,7 +2085,7 @@ Sign an experiment manifest draft
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine experts`
+### `tine agent experts`
 
 | Argument | Description |
 | --- | --- |
@@ -2128,9 +2128,9 @@ Sign an experiment manifest draft
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine exports`
+### `tine export`
 
-#### `tine exports eee`
+#### `tine export eee`
 
 Every Eval Ever results, each linked to its eval
 
@@ -2146,7 +2146,7 @@ Every Eval Ever results, each linked to its eval
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine exports hf-eval-results`
+#### `tine export hf-eval-results`
 
 Eval results for a model hub, each linked to its eval
 
@@ -2162,7 +2162,7 @@ Eval results for a model hub, each linked to its eval
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine exports slsa`
+#### `tine export slsa`
 
 SLSA provenance v1 for a run or a lineage variant
 
@@ -2181,7 +2181,7 @@ SLSA provenance v1 for a run or a lineage variant
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine exports svr`
+#### `tine export svr`
 
 in-toto SVR from a signed promotion decision
 
@@ -2198,7 +2198,7 @@ in-toto SVR from a signed promotion decision
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine exports test-result`
+#### `tine export test-result`
 
 in-toto test-result from an eval folder
 
@@ -2214,7 +2214,7 @@ in-toto test-result from an eval folder
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine exports upstream`
+#### `tine export upstream`
 
 Pin a grader/harness/scorer with upstream provenance
 
@@ -2266,7 +2266,7 @@ Merge witness cosignatures
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine feed export`
+#### `tine hub export`
 
 Federated verdicts as HF/EEE rows
 
@@ -2279,7 +2279,7 @@ Federated verdicts as HF/EEE rows
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine feed hub`
+#### `tine hub verdicts`
 
 The index of listed, federated verdicts
 
@@ -2316,7 +2316,7 @@ Upload the snapshot to a tine serve tenant
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine feed report`
+#### `tine hub delist-verdict`
 
 Report and delist a verdict
 
@@ -2504,7 +2504,7 @@ Post a commit's opentine.forge-check to its forge
 | `--edit-file FILE` | A JSON object of PATH: VALUE edits for the fork step |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine fsck`
+### `tine repo storage fsck`
 
 | Argument | Description |
 | --- | --- |
@@ -2515,7 +2515,7 @@ Post a commit's opentine.forge-check to its forge
 | `--json` | Accepted; output is always JSON |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine gc`
+### `tine repo storage gc`
 
 | Argument | Description |
 | --- | --- |
@@ -2659,9 +2659,9 @@ Record runs on a commit under refs/notes/tine
 | `--json` | Print the command and flag tree as tine-help/1 |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine hold`
+### `tine repo hold`
 
-#### `tine hold add`
+#### `tine repo hold add`
 
 Hold an object id, or the object a ref names now
 
@@ -2672,7 +2672,7 @@ Hold an object id, or the object a ref names now
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine hold list`
+#### `tine repo hold list`
 
 List holds
 
@@ -2682,7 +2682,7 @@ List holds
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine hold release`
+#### `tine repo hold release`
 
 Release the holds added as, or on, this object id or ref
 
@@ -2844,9 +2844,9 @@ The index of listed feeds' federated verdicts
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine incident`
+### `tine safety incident`
 
-#### `tine incident amend`
+#### `tine safety incident amend`
 
 Sign an amendment that moves discovered_at
 
@@ -2861,7 +2861,7 @@ Sign an amendment that moves discovered_at
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine incident list`
+#### `tine safety incident list`
 
 Every incident held here
 
@@ -2872,7 +2872,7 @@ Every incident held here
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine incident record`
+#### `tine safety incident record`
 
 Sign an incident record (files nothing)
 
@@ -2891,7 +2891,7 @@ Sign an incident record (files nothing)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine incident rules`
+#### `tine safety incident rules`
 
 The jurisdiction deadline rules shipped
 
@@ -2902,7 +2902,7 @@ The jurisdiction deadline rules shipped
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine incident status`
+#### `tine safety incident status`
 
 An incident's history and deadline clocks
 
@@ -3118,9 +3118,9 @@ Check a stream's chain, counts and policy
 | `--json` | Emit the repository path (tine-cli-init-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine inspect`
+### `tine eval inspect`
 
-#### `tine inspect export`
+#### `tine eval inspect export`
 
 Write imported runs back as an Inspect log
 
@@ -3134,7 +3134,7 @@ Write imported runs back as an Inspect log
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine inspect import`
+#### `tine eval inspect import`
 
 Record an Inspect log's samples as runs
 
@@ -3150,7 +3150,7 @@ Record an Inspect log's samples as runs
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine inspect metr`
+#### `tine eval inspect metr`
 
 Read a METR task family into an eval dataset
 
@@ -3161,7 +3161,7 @@ Read a METR task family into an eval dataset
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine inspect sign`
+#### `tine eval inspect sign`
 
 Write a detached signature beside an Inspect log
 
@@ -3173,7 +3173,7 @@ Write a detached signature beside an Inspect log
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine inspect verify`
+#### `tine eval inspect verify`
 
 Check an Inspect log against its signature
 
@@ -3185,9 +3185,9 @@ Check an Inspect log against its signature
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine integrity`
+### `tine safety integrity`
 
-#### `tine integrity check`
+#### `tine safety integrity check`
 
 Check a run against the protected surfaces
 
@@ -3202,7 +3202,7 @@ Check a run against the protected surfaces
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine integrity pin`
+#### `tine safety integrity pin`
 
 Write current digests of protected files into the list
 
@@ -3212,7 +3212,7 @@ Write current digests of protected files into the list
 | `--json` | Machine-readable output |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine integrity region-check`
+#### `tine safety integrity region-check`
 
 Check the working tree against the region pin
 
@@ -3222,7 +3222,7 @@ Check the working tree against the region pin
 | `--json` | Machine-readable output |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine integrity region-pin`
+#### `tine safety integrity region-pin`
 
 Sign the locked code outside EVOLVE-BLOCK regions
 
@@ -3235,7 +3235,7 @@ Sign the locked code outside EVOLVE-BLOCK regions
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine integrity scan`
+#### `tine safety integrity scan`
 
 Find registered canaries in runs, prompts, memory, packs
 
@@ -3246,7 +3246,7 @@ Find registered canaries in runs, prompts, memory, packs
 | `--json` | Machine-readable output |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine integrity sign`
+#### `tine safety integrity sign`
 
 Sign the protected list with a policy-role key
 
@@ -3258,9 +3258,9 @@ Sign the protected list with a policy-role key
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine interp`
+### `tine safety interp`
 
-#### `tine interp calibrate`
+#### `tine safety interp calibrate`
 
 Sign calibration evidence for a probe
 
@@ -3275,7 +3275,7 @@ Sign calibration evidence for a probe
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine interp check`
+#### `tine safety interp check`
 
 Compare a probe monitor with its calibration
 
@@ -3286,7 +3286,7 @@ Compare a probe monitor with its calibration
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine interp export`
+#### `tine safety interp export`
 
 Write an artifact's bytes (custody applies)
 
@@ -3300,7 +3300,7 @@ Write an artifact's bytes (custody applies)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine interp list`
+#### `tine safety interp list`
 
 Interpretability artifacts and their verification
 
@@ -3311,7 +3311,7 @@ Interpretability artifacts and their verification
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine interp score`
+#### `tine safety interp score`
 
 Score one activation request with a probe monitor
 
@@ -3323,7 +3323,7 @@ Score one activation request with a probe monitor
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine interp store`
+#### `tine safety interp store`
 
 Store and sign an interpretability artifact
 
@@ -3395,9 +3395,9 @@ Scheduled clustering of new runs into issues
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine judge`
+### `tine eval judge`
 
-#### `tine judge agreement`
+#### `tine eval judge agreement`
 
 Human and judge agreement over a label queue
 
@@ -3416,7 +3416,7 @@ Human and judge agreement over a label queue
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine judge classify`
+#### `tine eval judge classify`
 
 Run label judges over items
 
@@ -3441,7 +3441,7 @@ Run label judges over items
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine judge independence`
+#### `tine eval judge independence`
 
 Judges, monitors, items vs a lineage
 
@@ -3460,7 +3460,7 @@ Judges, monitors, items vs a lineage
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine judge injection`
+#### `tine eval judge injection`
 
 Outputs that address their judge (advisory)
 
@@ -3472,7 +3472,7 @@ Outputs that address their judge (advisory)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine judge validate`
+#### `tine eval judge validate`
 
 Sign a judge validation
 
@@ -3594,7 +3594,7 @@ Print a signer's key id and public key
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine keygen`
+### `tine key generate`
 
 | Argument | Description |
 | --- | --- |
@@ -3608,9 +3608,9 @@ Print a signer's key id and public key
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine keyless`
+### `tine trust keyless`
 
-#### `tine keyless verify`
+#### `tine trust keyless verify`
 
 Verify a keyless bundle offline
 
@@ -3626,7 +3626,7 @@ Verify a keyless bundle offline
 
 ### `tine keys`
 
-#### `tine keys lint`
+#### `tine key lint`
 
 Refuse an optimizer key that holds evaluation keys
 
@@ -3639,9 +3639,9 @@ Refuse an optimizer key that holds evaluation keys
 | `--json` | Machine-readable output |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine label`
+### `tine eval label`
 
-#### `tine label assign`
+#### `tine eval label assign`
 
 Assign items to reviewers
 
@@ -3656,7 +3656,7 @@ Assign items to reviewers
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine label init`
+#### `tine eval label init`
 
 Start a queue with a pinned rubric
 
@@ -3670,7 +3670,7 @@ Start a queue with a pinned rubric
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine label next`
+#### `tine eval label next`
 
 A reviewer's unlabelled items, without judge output
 
@@ -3682,7 +3682,7 @@ A reviewer's unlabelled items, without judge output
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine label reassign`
+#### `tine eval label reassign`
 
 Move an item from one reviewer to another
 
@@ -3699,7 +3699,7 @@ Move an item from one reviewer to another
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine label reveal`
+#### `tine eval label reveal`
 
 File a judge's outputs; later labels do not count
 
@@ -3714,7 +3714,7 @@ File a judge's outputs; later labels do not count
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine label submit`
+#### `tine eval label submit`
 
 Sign one label
 
@@ -4451,9 +4451,9 @@ Claim and land until the queue is empty
 | `--json` | Accepted; output is always JSON |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine monitor`
+### `tine safety monitor`
 
-#### `tine monitor backtest`
+#### `tine safety monitor backtest`
 
 Replay recorded trajectories against a monitor
 
@@ -4468,7 +4468,7 @@ Replay recorded trajectories against a monitor
 | `--json` | Machine-readable output |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor collusion`
+#### `tine safety monitor collusion`
 
 Untrusted monitor vs untrusted policy (advisory)
 
@@ -4483,7 +4483,7 @@ Untrusted monitor vs untrusted policy (advisory)
 | `--json` | Machine-readable output |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor coverage`
+#### `tine safety monitor coverage`
 
 Proven coverage of captured events (offline)
 
@@ -4498,7 +4498,7 @@ Proven coverage of captured events (offline)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor gate`
+#### `tine safety monitor gate`
 
 Hook path: decide one tool call read from stdin
 
@@ -4512,7 +4512,7 @@ Hook path: decide one tool call read from stdin
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor heartbeat`
+#### `tine safety monitor heartbeat`
 
 Sign one monitor heartbeat
 
@@ -4527,7 +4527,7 @@ Sign one monitor heartbeat
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor protocol-run`
+#### `tine safety monitor protocol-run`
 
 Apply a signed collusion protocol to a monitor
 
@@ -4545,7 +4545,7 @@ Apply a signed collusion protocol to a monitor
 | `--json` | Machine-readable output |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor protocol-sign`
+#### `tine safety monitor protocol-sign`
 
 Sign a collusion-testing protocol manifest
 
@@ -4558,7 +4558,7 @@ Sign a collusion-testing protocol manifest
 | `--json` | Machine-readable output |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor run`
+#### `tine safety monitor run`
 
 Evaluate an ingest stream; write coverage records
 
@@ -4575,7 +4575,7 @@ Evaluate an ingest stream; write coverage records
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor stop`
+#### `tine safety monitor stop`
 
 Sign and hold a stop token (never released)
 
@@ -4588,7 +4588,7 @@ Sign and hold a stop token (never released)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor stops`
+#### `tine safety monitor stops`
 
 List stop tokens
 
@@ -4598,7 +4598,7 @@ List stop tokens
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor suspicion`
+#### `tine safety monitor suspicion`
 
 Cumulative suspicion and doom-loop flags
 
@@ -4614,7 +4614,7 @@ Cumulative suspicion and doom-loop flags
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor validate`
+#### `tine safety monitor validate`
 
 Sign the monitor's operating point
 
@@ -4628,7 +4628,7 @@ Sign the monitor's operating point
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor verdicts`
+#### `tine safety monitor verdicts`
 
 List held monitor verdicts
 
@@ -4638,7 +4638,7 @@ List held monitor verdicts
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine monitor verify`
+#### `tine safety monitor verify`
 
 Every blocked action has a verdict (offline)
 
@@ -4650,7 +4650,7 @@ Every blocked action has a verdict (offline)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine object`
+### `tine repo object`
 
 | Argument | Description |
 | --- | --- |
@@ -4697,7 +4697,7 @@ Verify a certificate OMS bundle offline
 
 ### `tine op`
 
-#### `tine op log`
+#### `tine repo op log`
 
 List logged ops, newest first
 
@@ -4709,7 +4709,7 @@ List logged ops, newest first
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine op verify`
+#### `tine repo op verify`
 
 Check the op log's tiles, hash chain and signed checkpoint (offline)
 
@@ -4733,9 +4733,9 @@ Check the op log's tiles, hash chain and signed checkpoint (offline)
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine organism`
+### `tine safety organism`
 
-#### `tine organism approve`
+#### `tine safety organism approve`
 
 Approve one run loading a tagged artifact
 
@@ -4749,7 +4749,7 @@ Approve one run loading a tagged artifact
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine organism gate`
+#### `tine safety organism gate`
 
 Agent hook: refuse loading a tagged artifact
 
@@ -4762,7 +4762,7 @@ Agent hook: refuse loading a tagged artifact
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine organism status`
+#### `tine safety organism status`
 
 Tags, approvals and the access log
 
@@ -4773,7 +4773,7 @@ Tags, approvals and the access log
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine organism tag`
+#### `tine safety organism tag`
 
 Sign and hold a model-organism tag on an artifact
 
@@ -4787,7 +4787,7 @@ Sign and hold a model-organism tag on an artifact
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine organism untag`
+#### `tine safety organism untag`
 
 Release the tags (needs k-of-n oversight approval)
 
@@ -4799,9 +4799,9 @@ Release the tags (needs k-of-n oversight approval)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine oversight`
+### `tine safety oversight`
 
-#### `tine oversight approve`
+#### `tine safety oversight approve`
 
 Sign and hold a approve decision on ITEM
 
@@ -4819,7 +4819,7 @@ Sign and hold a approve decision on ITEM
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine oversight fatigue`
+#### `tine safety oversight fatigue`
 
 Advisory approver-fatigue report (exits 0)
 
@@ -4831,7 +4831,7 @@ Advisory approver-fatigue report (exits 0)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine oversight policy`
+#### `tine safety oversight policy`
 
 Is .tine/oversight.toml pinned?
 
@@ -4842,7 +4842,7 @@ Is .tine/oversight.toml pinned?
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine oversight queue`
+#### `tine safety oversight queue`
 
 List routed items and their approvals
 
@@ -4855,7 +4855,7 @@ List routed items and their approvals
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine oversight reject`
+#### `tine safety oversight reject`
 
 Sign and hold a reject decision on ITEM
 
@@ -4873,7 +4873,7 @@ Sign and hold a reject decision on ITEM
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine oversight request`
+#### `tine safety oversight request`
 
 Sign and hold a request decision on ITEM
 
@@ -4890,7 +4890,7 @@ Sign and hold a request decision on ITEM
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine oversight sign-policy`
+#### `tine safety oversight sign-policy`
 
 Sign .tine/oversight.toml (a policy-role key)
 
@@ -4902,7 +4902,7 @@ Sign .tine/oversight.toml (a policy-role key)
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine pack`
+### `tine repo pack`
 
 | Argument | Description |
 | --- | --- |
@@ -4923,7 +4923,7 @@ Sign .tine/oversight.toml (a policy-role key)
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine plugin`
+### `tine repo integrate plugin`
 
 Write the opentine Claude Code plugin into DIR. The bundle is machine-local: it embeds this interpreter's and the repository's absolute paths (your user name and directory layout), so export it per machine and do not share it.
 
@@ -5026,7 +5026,7 @@ The held admission records of a run
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine price`
+### `tine pricing reprice`
 
 Recompute a run's cost post-hoc from its recorded (provider, model, usage) against the pricing catalog, and report it without writing anything. Distinct from `tine cost`, which sums the cost recorded at capture: this prices imported and uncosted runs too, and a step no rate card covers is reported unknown rather than as free.
 
@@ -5361,9 +5361,9 @@ Check a prompt's whole signed history
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine provenance`
+### `tine trust provenance`
 
-#### `tine provenance embed`
+#### `tine trust provenance embed`
 
 Point an artifact at its run and sign a sidecar
 
@@ -5383,7 +5383,7 @@ Point an artifact at its run and sign a sidecar
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine provenance verify`
+#### `tine trust provenance verify`
 
 Check an artifact against its signed sidecar
 
@@ -5395,9 +5395,9 @@ Check an artifact against its signed sidecar
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine proxy`
+### `tine trust proxy`
 
-#### `tine proxy keygen`
+#### `tine trust proxy keygen`
 
 Create the Ed25519 key proxies sign runs with
 
@@ -5408,7 +5408,7 @@ Create the Ed25519 key proxies sign runs with
 | `--signer URI` | Use the key this signer holds (ssh-agent:, pkcs11:, kms:) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine proxy migrate`
+#### `tine trust proxy migrate`
 
 Move the proxy key into an agent, HSM or KMS
 
@@ -5418,7 +5418,7 @@ Move the proxy key into an agent, HSM or KMS
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine prune`
+### `tine repo storage prune`
 
 | Argument | Description |
 | --- | --- |
@@ -5430,9 +5430,9 @@ Move the proxy key into an agent, HSM or KMS
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine publish`
+### `tine share publish`
 
-#### `tine publish hf`
+#### `tine share publish hf`
 
 Upload a redacted, signed run bundle to a HF dataset
 
@@ -5453,7 +5453,7 @@ Upload a redacted, signed run bundle to a HF dataset
 | `--repo REPO` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine publish zenodo`
+#### `tine share publish zenodo`
 
 Deposit a run bundle (and crates) on Zenodo
 
@@ -5491,7 +5491,7 @@ Deposit a run bundle (and crates) on Zenodo
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine purge`
+### `tine repo storage purge`
 
 | Argument | Description |
 | --- | --- |
@@ -5548,12 +5548,12 @@ Deposit a run bundle (and crates) on Zenodo
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine rebase`
+### `tine fork`
 
 | Argument | Description |
 | --- | --- |
 | `run` |  |
-| `--onto-model MODEL (required)` |  |
+| `--onto, --onto-model MODEL (required)` |  |
 | `--from-step FROM_STEP` | Keep steps 1..N (default 1) |
 | `--prompt PROMPT` | Also override the prompt |
 | `--ref REF` | Default experiments/rebase/<id> |
@@ -5619,7 +5619,7 @@ Verify signed redaction reports; exit 4 on failure
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine reflog`
+### `tine repo reflog`
 
 | Argument | Description |
 | --- | --- |
@@ -5629,7 +5629,7 @@ Verify signed redaction reports; exit 4 on failure
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine reindex`
+### `tine repo storage reindex`
 
 | Argument | Description |
 | --- | --- |
@@ -5705,7 +5705,7 @@ Rename a remote
 | `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine remote rm`
+#### `tine remote remove`
 
 Remove a remote
 
@@ -5715,7 +5715,7 @@ Remove a remote
 | `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine repack`
+### `tine repo storage repack`
 
 | Argument | Description |
 | --- | --- |
@@ -5845,7 +5845,7 @@ Keep objects (and all they reach) from gc, prune, rewind and remote deletes
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine repo init`
+#### `tine init`
 
 Initialize a v3 .tine repository
 
@@ -5858,7 +5858,7 @@ Initialize a v3 .tine repository
 
 Agent-CLI hooks, plugins, harnesses and git links
 
-##### `tine repo integrate disable`
+##### `tine disable`
 
 Remove the per-turn hooks, restoring each agent config
 
@@ -5867,7 +5867,7 @@ Remove the per-turn hooks, restoring each agent config
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-##### `tine repo integrate enable`
+##### `tine enable`
 
 Capture every agent turn through `tine hook capture`
 
@@ -5876,7 +5876,7 @@ Capture every agent turn through `tine hook capture`
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-##### `tine repo integrate git`
+##### `tine git`
 
 Link runs to git commits: hook, notes, commit -> runs
 
@@ -5885,7 +5885,7 @@ Link runs to git commits: hook, notes, commit -> runs
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-##### `tine repo integrate harnesses`
+##### `tine harnesses`
 
 List agent CLIs `tine run --harness` can record
 
@@ -5894,7 +5894,7 @@ List agent CLIs `tine run --harness` can record
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-##### `tine repo integrate hook`
+##### `tine hook`
 
 Install agent-CLI hooks that import every finished session
 
@@ -5919,7 +5919,7 @@ Export the opentine Claude Code plugin
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine repo migrate`
+#### `tine migrate`
 
 Upgrade a .tine file to format v4 (the default)
 
@@ -6009,7 +6009,7 @@ Point a ref at a run (compare-and-swap)
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine repo serve`
+#### `tine serve`
 
 Run the minimal self-hosted v3 remote
 
@@ -6135,7 +6135,7 @@ Add, list, remove or prune per-branch worktrees
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine repo-diff`
+### `tine repo diff`
 
 | Argument | Description |
 | --- | --- |
@@ -6146,7 +6146,7 @@ Add, list, remove or prune per-branch worktrees
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine repo-fork`
+### `tine repo fork`
 
 | Argument | Description |
 | --- | --- |
@@ -6163,7 +6163,7 @@ Add, list, remove or prune per-branch worktrees
 | `--edit-file FILE` | A JSON object of PATH: VALUE edits for the fork step |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine repo-log`
+### `tine repo log`
 
 | Argument | Description |
 | --- | --- |
@@ -6173,7 +6173,7 @@ Add, list, remove or prune per-branch worktrees
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine repo-resume`
+### `tine repo resume`
 
 | Argument | Description |
 | --- | --- |
@@ -6183,7 +6183,7 @@ Add, list, remove or prune per-branch worktrees
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine repo-search`
+### `tine repo search`
 
 | Argument | Description |
 | --- | --- |
@@ -6206,7 +6206,7 @@ Add, list, remove or prune per-branch worktrees
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine repo-show`
+### `tine repo show`
 
 | Argument | Description |
 | --- | --- |
@@ -6215,7 +6215,7 @@ Add, list, remove or prune per-branch worktrees
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine repo-verify`
+### `tine repo verify`
 
 | Argument | Description |
 | --- | --- |
@@ -6232,7 +6232,7 @@ Add, list, remove or prune per-branch worktrees
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine reproduce`
+### `tine study reproduce`
 
 | Argument | Description |
 | --- | --- |
@@ -6248,7 +6248,7 @@ Add, list, remove or prune per-branch worktrees
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine reset`
+### `tine repo reset`
 
 | Argument | Description |
 | --- | --- |
@@ -6267,9 +6267,9 @@ Add, list, remove or prune per-branch worktrees
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine retention`
+### `tine repo storage retention`
 
-#### `tine retention check`
+#### `tine repo storage retention check`
 
 List the unreachable objects gc would delete now (dry run)
 
@@ -6279,7 +6279,7 @@ List the unreachable objects gc would delete now (dry run)
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine retention show`
+#### `tine repo storage retention show`
 
 Print the effective retention policy
 
@@ -6525,9 +6525,9 @@ Check a review bundle file (exit 4 on failure)
 | `--json` | With --parallel: NDJSON status |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine sabotage`
+### `tine study sabotage`
 
-#### `tine sabotage record`
+#### `tine study sabotage record`
 
 Sign and hold one sabotage task outcome
 
@@ -6550,7 +6550,7 @@ Sign and hold one sabotage task outcome
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine sabotage report`
+#### `tine study sabotage report`
 
 Catch rate per sabotage class (advisory)
 
@@ -6709,9 +6709,9 @@ Check a JSON document against its schema
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine scitt`
+### `tine trust scitt`
 
-#### `tine scitt verify`
+#### `tine trust scitt verify`
 
 Check a COSE_Sign1 statement and receipts
 
@@ -6917,7 +6917,7 @@ Revoke a token by id (idempotent)
 
 Push, fetch, clone and bundle runs to share them
 
-#### `tine share archive`
+#### `tine repo archive`
 
 Write or restore a whole-repository archive
 
@@ -6935,7 +6935,7 @@ Share runs as one verifiable file or over a plain git remote
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine share clone`
+#### `tine clone`
 
 Clone a remote v3 repository
 
@@ -6944,7 +6944,7 @@ Clone a remote v3 repository
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine share create`
+#### `tine share link create`
 
 Create, revoke or list a remote's share links
 
@@ -6953,7 +6953,7 @@ Create, revoke or list a remote's share links
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine share fetch`
+#### `tine fetch`
 
 Fetch a verified pack from a remote
 
@@ -6991,7 +6991,7 @@ Create, revoke or list a remote's share links
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine share list`
+#### `tine share link list`
 
 Create, revoke or list a remote's share links
 
@@ -7009,7 +7009,7 @@ Deposit run bundles on Zenodo or Hugging Face
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine share pull`
+#### `tine pull`
 
 Fetch, then fast-forward the local ref (never merges)
 
@@ -7018,7 +7018,7 @@ Fetch, then fast-forward the local ref (never merges)
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine share push`
+#### `tine push`
 
 Push a pack and CAS-update a remote ref
 
@@ -7027,7 +7027,7 @@ Push a pack and CAS-update a remote ref
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine share remote`
+#### `tine remote`
 
 Manage named remotes (stored in .tine/porcelain.json)
 
@@ -7036,7 +7036,7 @@ Manage named remotes (stored in .tine/porcelain.json)
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine share revoke`
+#### `tine share link revoke`
 
 Create, revoke or list a remote's share links
 
@@ -7056,7 +7056,7 @@ Export a hosted tenant, or import an export
 
 ### `tine share-link`
 
-#### `tine share-link create`
+#### `tine share link create`
 
 A read-only, expiring link to one run
 
@@ -7073,7 +7073,7 @@ A read-only, expiring link to one run
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine share-link list`
+#### `tine share link list`
 
 List share links (ids, never tokens)
 
@@ -7089,7 +7089,7 @@ List share links (ids, never tokens)
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine share-link revoke`
+#### `tine share link revoke`
 
 Revoke a share link by id
 
@@ -7114,7 +7114,7 @@ Revoke a share link by id
 | `--legacy` | Act on legacy .tine files |
 | `--repo REPO` | A v3 repository (default: discover from .) |
 | `--cost` | Recorded cost (what `tine cost` does) |
-| `--price` | Re-price from the catalog (what `tine price` does) |
+| `--price` | Re-price from the catalog (what `tine pricing reprice` does) |
 | `--at DATE` | With --price: the catalog effective on DATE |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7294,7 +7294,7 @@ Uplift suites, records and time horizons
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine tag`
+### `tine repo tag`
 
 | Argument | Description |
 | --- | --- |
@@ -7337,9 +7337,9 @@ Uplift suites, records and time horizons
 | `--timeout TIMEOUT` | Per-request seconds |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine tenant`
+### `tine share tenant`
 
-#### `tine tenant export`
+#### `tine share tenant export`
 
 Write a tenant's runs, refs and Reviews to a folder
 
@@ -7355,13 +7355,13 @@ Write a tenant's runs, refs and Reviews to a folder
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine tenant import`
+#### `tine share tenant import`
 
 Install an export locally or on another remote
 
 | Argument | Description |
 | --- | --- |
-| `DIR` | A `tine tenant export` folder |
+| `DIR` | A `tine share tenant export` folder |
 | `--remote REMOTE` | Remote name or URL |
 | `--tenant TENANT` |  |
 | `--token-file PATH` |  |
@@ -7371,9 +7371,9 @@ Install an export locally or on another remote
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine threshold`
+### `tine safety threshold`
 
-#### `tine threshold add`
+#### `tine safety threshold add`
 
 Sign a registry entry (a pinned policy key)
 
@@ -7394,7 +7394,7 @@ Sign a registry entry (a pinned policy key)
 | `--now, --at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine threshold determine`
+#### `tine safety threshold determine`
 
 Sign a determination for one variant
 
@@ -7412,7 +7412,7 @@ Sign a determination for one variant
 | `--now, --at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine threshold list`
+#### `tine safety threshold list`
 
 Registry entries and determinations
 
@@ -7423,9 +7423,9 @@ Registry entries and determinations
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine timestamp`
+### `tine trust timestamp`
 
-#### `tine timestamp attach`
+#### `tine trust timestamp attach`
 
 Store a TSA response beside the run
 
@@ -7436,7 +7436,7 @@ Store a TSA response beside the run
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine timestamp data`
+#### `tine trust timestamp data`
 
 Print the bytes a timestamp token must cover
 
@@ -7447,7 +7447,7 @@ Print the bytes a timestamp token must cover
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine touched`
+### `tine agent touched`
 
 | Argument | Description |
 | --- | --- |
@@ -7570,7 +7570,7 @@ Runs nearest a run
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine trends`
+### `tine study trends`
 
 | Argument | Description |
 | --- | --- |
@@ -7596,9 +7596,9 @@ Runs nearest a run
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine tripwire`
+### `tine safety tripwire`
 
-#### `tine tripwire add`
+#### `tine safety tripwire add`
 
 Sign a registry version with this tripwire
 
@@ -7617,7 +7617,7 @@ Sign a registry version with this tripwire
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine tripwire check`
+#### `tine safety tripwire check`
 
 Evaluate every tripwire (exit 1 on a trip)
 
@@ -7629,7 +7629,7 @@ Evaluate every tripwire (exit 1 on a trip)
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine tripwire list`
+#### `tine safety tripwire list`
 
 The registry in force and its findings
 
@@ -7639,7 +7639,7 @@ The registry in force and its findings
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine tripwire remove`
+#### `tine safety tripwire remove`
 
 Sign a registry version without this tripwire
 
@@ -7651,7 +7651,7 @@ Sign a registry version without this tripwire
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine tripwire trips`
+#### `tine safety tripwire trips`
 
 The held trips
 
@@ -7725,7 +7725,7 @@ Record and verify a signed chain of custody
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine trust evaluate`
+#### `tine eval score`
 
 Attach immutable evaluation scores to a run
 
@@ -7734,7 +7734,7 @@ Attach immutable evaluation scores to a run
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine trust keygen`
+#### `tine key generate`
 
 Generate an Ed25519 keypair, or an HMAC key
 
@@ -7816,7 +7816,7 @@ Show one policy
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine trust promote`
+#### `tine promote`
 
 CAS-update a promotions/<name> release gate
 
@@ -7867,7 +7867,7 @@ Verify SCITT signed statements offline (experimental)
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine trust sign`
+#### `tine sign`
 
 Sign a legacy .tine artifact
 
@@ -7933,9 +7933,9 @@ Cosign a log checkpoint consistent with the last
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine uplift`
+### `tine study uplift`
 
-#### `tine uplift compare`
+#### `tine study uplift compare`
 
 Two groups: success, minutes, perceived speed
 
@@ -7956,7 +7956,7 @@ Two groups: success, minutes, perceived speed
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine uplift horizon`
+#### `tine study uplift horizon`
 
 50%%-success time horizon with a bootstrap interval
 
@@ -7977,7 +7977,7 @@ Two groups: success, minutes, perceived speed
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine uplift record`
+#### `tine study uplift record`
 
 Sign and hold one baseline, run or speed record
 
@@ -7999,7 +7999,7 @@ Sign and hold one baseline, run or speed record
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine uplift suite`
+#### `tine study uplift suite`
 
 Digest of a suite file; with --key, sign and hold it
 
@@ -8059,9 +8059,9 @@ Digest of a suite file; with --key, sign and hold it
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine verify-report`
+### `tine trust verify-report`
 
-#### `tine verify-report attach`
+#### `tine trust verify-report attach`
 
 Store a TSA response in the report
 
@@ -8072,7 +8072,7 @@ Store a TSA response in the report
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine verify-report check`
+#### `tine trust verify-report check`
 
 Verify a report's signature and timestamps
 
@@ -8086,7 +8086,7 @@ Verify a report's signature and timestamps
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine verify-report data`
+#### `tine trust verify-report data`
 
 Print the bytes a token over the report must cover
 
@@ -8096,7 +8096,7 @@ Print the bytes a token over the report must cover
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine verify-tag`
+### `tine trust verify-tag`
 
 | Argument | Description |
 | --- | --- |
@@ -8110,7 +8110,7 @@ Print the bytes a token over the report must cover
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine view`
+### `tine export html`
 
 | Argument | Description |
 | --- | --- |
@@ -8120,7 +8120,7 @@ Print the bytes a token over the report must cover
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine watch`
+### `tine repo op watch`
 
 | Argument | Description |
 | --- | --- |
@@ -8138,7 +8138,7 @@ Print the bytes a token over the report must cover
 | `--alerts` | Evaluate `tine alert` rules (0.49) |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine who`
+### `tine agent who`
 
 | Argument | Description |
 | --- | --- |
@@ -8168,7 +8168,7 @@ Print the bytes a token over the report must cover
 | `--json` | Emit a machine-readable JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine why`
+### `tine agent why`
 
 | Argument | Description |
 | --- | --- |
@@ -8177,9 +8177,9 @@ Print the bytes a token over the report must cover
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine witness`
+### `tine trust witness`
 
-#### `tine witness cosign`
+#### `tine trust witness cosign`
 
 Check consistency, then add a cosignature
 
@@ -8196,7 +8196,7 @@ Check consistency, then add a cosignature
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine witness doctor`
+#### `tine trust witness doctor`
 
 Check a witness deployment (operators, 0.49)
 
@@ -8211,7 +8211,7 @@ Check a witness deployment (operators, 0.49)
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine witness feed`
+#### `tine trust witness feed`
 
 Witness a verified-results feed snapshot (0.99)
 
@@ -8228,7 +8228,7 @@ Witness a verified-results feed snapshot (0.99)
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine witness serve`
+#### `tine trust witness serve`
 
 Serve the C2SP tlog-witness HTTP protocol
 
@@ -8243,7 +8243,7 @@ Serve the C2SP tlog-witness HTTP protocol
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine witness submit`
+#### `tine trust witness submit`
 
 Collect cosignatures from witnesses over HTTP
 
@@ -8256,7 +8256,7 @@ Collect cosignatures from witnesses over HTTP
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine witness vkey`
+#### `tine trust witness vkey`
 
 Print this witness's verifier key
 
@@ -8267,7 +8267,7 @@ Print this witness's verifier key
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
-### `tine worktree`
+### `tine repo worktree`
 
 | Argument | Description |
 | --- | --- |
@@ -8275,7 +8275,7 @@ Print this witness's verifier key
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine worktree add`
+#### `tine repo worktree add`
 
 Create an isolated directory for a ref or run
 
@@ -8289,7 +8289,7 @@ Create an isolated directory for a ref or run
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine worktree list`
+#### `tine repo worktree list`
 
 List registered worktrees
 
@@ -8299,7 +8299,7 @@ List registered worktrees
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine worktree prune`
+#### `tine repo worktree prune`
 
 Forget worktrees whose directory is gone
 
@@ -8309,7 +8309,7 @@ Forget worktrees whose directory is gone
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
-#### `tine worktree remove`
+#### `tine repo worktree remove`
 
 Remove a worktree and its directory
 

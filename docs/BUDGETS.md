@@ -79,7 +79,7 @@ are reported as `fail:budget.ledger-unsigned`, `fail:budget.ledger-fork` or
 signed by any other key is reported as `advisory:budget.ledger-signer`.
 `runner` is a new key role (0.69) and is guarded like the other guarded
 roles: an optimizer key that also holds it is a `fail:key-separation.shared`
-finding in `tine keys lint`.
+finding in `tine key lint`.
 
 `money_usd` is the `math.fsum` of the recorded `cost.total_cost` values. That
 is the same number `tine cost RUN --statement` exports for each run, so the

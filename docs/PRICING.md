@@ -95,7 +95,7 @@ off-peak one. Two defaults follow, and both are deliberate:
 The billing moment splits in two: its *date* selects the rate card
 (`effective_from`/`effective_until`), its *time of day* selects the window.
 `bill()` and `calculate()` accept a `datetime` for `effective_at`, and native
-capture passes the capture instant. `tine price --at DATE` pins the
+capture passes the capture instant. `tine pricing reprice --at DATE` pins the
 card-selection date for the whole run — "what would this run cost under the
 cards effective on DATE" — while each step's window still comes from that step's
 own recorded `timestamp`, so a run spanning peak and off-peak is priced at both
@@ -138,9 +138,9 @@ the last, so a server that repeats cumulative usage on every chunk (vLLM
 `--enable-force-include-usage`, `continuous_usage_stats`) cannot be counted
 twice.
 
-### Re-pricing a recorded run (`tine price`)
+### Re-pricing a recorded run (`tine pricing reprice`)
 
-`tine price` re-derives cost from what the run recorded. It prices every step
+`tine pricing reprice` re-derives cost from what the run recorded. It prices every step
 the capture itself billed as a model call — a `model` step, and also the `done`
 step a `tine run --model … --prompt` run ends on, a `think` step beside tool
 calls, or a refusal recorded as `error` — when the step carries usage, a
@@ -161,7 +161,7 @@ the source carried is dropped whatever its status, and a billing block with a
 missing or unreadable status never counts as "no verdict"), so an imported local run prices `unknown`.
 An imported step never keeps the source file's own cost either: the figure
 moves to the `opentine.source_reported_cost` attribute and the step's cost comes
-from the catalog (`--price`, or `tine price` later). Ollama Cloud calls are `ollama-cloud`
+from the catalog (`--price`, or `tine pricing reprice` later). Ollama Cloud calls are `ollama-cloud`
 and re-price `unknown` until a card covers them. A run captured with explicit
 Ollama compute or token rates re-prices as `unmetered`, because those override
 rates are not part of the record.
@@ -508,7 +508,7 @@ Live).
 ## Local infrastructure rates
 
 Ollama and other local adapters preserve usage while reporting `unmetered` API
-cost by default, at capture and when `tine price` re-prices the run. Optional input/output token rates and compute-second rates let
+cost by default, at capture and when `tine pricing reprice` re-prices the run. Optional input/output token rates and compute-second rates let
 a workspace estimate infrastructure cost. `unmetered` means “no metered API
 price,” not “the hardware is free.”
 

@@ -76,7 +76,7 @@ would bill them twice. Only when no span beneath it reports usage — a remote
 agent — is it billed as the model call it is. `gen_ai.system` / `gen_ai.provider.name` is
 read onto the step as its `provider`, so an imported trace carries the identity
 half of its cost and can be priced afterwards — `--price` on the import, or
-`tine price <run>` at any later date. Span links become causal edges;
+`tine pricing reprice <run>` at any later date. Span links become causal edges;
 `parentSpanId` becomes the parent edge.
 
 `SOURCE` may be `-` to read stdin, so a collector export can be piped straight
@@ -184,7 +184,7 @@ tine import latest --from-default-location --price --save run.tine
 ```
 
 Each API call becomes a model step with its model, provider and exact usage, each
-tool call a tool step, each prompt a human step, so `tine price` works on a
+tool call a tool step, each prompt a human step, so `tine pricing reprice` works on a
 session that never ran under `tine run`. `CLAUDE_CONFIG_DIR`, `CODEX_HOME`,
 `GEMINI_CLI_HOME` and `QWEN_HOME` are honoured; a session-id prefix may stand in
 for `latest`. A run imported from a session log records
@@ -362,7 +362,7 @@ inside output; Codex reports the thread's running total, so each turn records it
 own difference. Copilot's per-call `cost` is a premium-request multiplier,
 recorded as `premium_multiplier` and never booked. A CLI's own dollar figure
 (Pi, OpenCode, Cline per call; OpenClaw, Goose per run) is booked on that step;
-`tine price` re-prices the model steps from the catalog independently.
+`tine pricing reprice` re-prices the model steps from the catalog independently.
 
 On Windows, point `--harness-command` at an agent CLI's real executable, not
 its npm `.cmd` shim: a batch file is refused any task holding
@@ -373,7 +373,7 @@ captured run records what Claude Code actually did: one `model` step per API
 call with the model, provider, and exact input-side token usage, one `tool`
 step per tool call carrying its result, the true per-model output totals from
 the final `result` event, and Claude Code's own reported cost on the closing
-step. That makes the run priceable afterwards — `tine price <run>` re-prices it
+step. That makes the run priceable afterwards — `tine pricing reprice <run>` re-prices it
 from the signed catalog, independently of Claude Code's figure. Fast mode and
 US-only inference are recorded as the `fast` / `fast_us` / `us` service tier.
 Claude Code's own `total_cost_usd` is booked only when every model's
@@ -516,7 +516,7 @@ or machine, and `--api-key-env NAME` (or `<PRESET>_API_KEY`) supplies a key for 
 server that wants one. A hosted preset's own key never follows `--base-url` to
 another host: `--base-url` on a hosted preset (Groq, DeepSeek, …) needs
 `--api-key-env`. Local API usage is recorded `unmetered` — at capture and
-when `tine price` re-prices the run — so these runs are captured, verified, and
+when `tine pricing reprice` re-prices the run — so these runs are captured, verified, and
 diffed like any other; they just carry no dollar figure. Reasoning a server
 leaves inline (`<think>…</think>`, `[THINK]…[/THINK]`, raw Harmony channels) is
 split into reasoning for whole messages and streams alike. Ollama Cloud models

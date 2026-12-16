@@ -1315,7 +1315,7 @@ tells the formats apart by magic; a version-3 repository may hold both.
   them before removing both), so an older reader refuses the repository at
   open. `dicts/kinds.json` is a writer's hint (the latest dictionary per kind)
   that readers ignore. gc deletes a dictionary no pack names unless it is the
-  latest for its kind; `tine purge` rewrites every pack that names one and
+  latest for its kind; `tine repo storage purge` rewrites every pack that names one and
   deletes the old dictionaries, which may hold text of the blob. Dictionaries
   are a stored form: every object is still rebuilt and checked against its id,
   and transfer formats (wire packs, bundles, `.tine`) never carry codec 3.
@@ -2116,7 +2116,7 @@ than 1 or 2 is `redaction-report.malformed`. Vectors:
 <a id="s-4.14"></a>
 ## 4.14 `opentine.tombstone` — signed purge records (0.46.0+)
 
-`tine purge OID --reason TEXT` removes one blob's bytes from a repository and
+`tine repo storage purge OID --reason TEXT` removes one blob's bytes from a repository and
 keeps its oid: every event and run that links the blob still hashes the same.
 The purge leaves a tombstone, a JSON object with exactly these keys plus a
 `signature`:
@@ -2445,7 +2445,7 @@ task whose value carries `loop` (a loop generation) is refused `claim` and
 stop verifies (fail-safe); `done` is allowed. So is a task whose id is in the
 loop's namespace (`LOOP.` followed by anything) without `loop`, and adding a
 task to a stopped loop is refused. The stop is also kept by a `tine-holds/1`
-row `{"oid": STOP, "target": "loop-stop:LOOP"}` that `tine hold release`
+row `{"oid": STOP, "target": "loop-stop:LOOP"}` that `tine repo hold release`
 refuses, and the fence reads it when the coord record is gone or holds no
 stop; an unreadable holds file fences (fail closed). With a pinned (0.59: owner-signed
 trust bundle) `stopper` role, a stop signed by another key still fences and is
@@ -2508,7 +2508,7 @@ the run (`target_id`), Ed25519-signed, whose claim is
 "findings_sha256": HEX, "protected_sha256": HEX | null}`. It is filed as
 `.tine/integrity/taints/<run hex>.json` and, when the run is stored, also put
 as an object and kept by a `tine-holds/1` row `{"oid": TAINT, "target":
-"integrity-taint:RUN"}` that `tine hold release` refuses. A taint counts when
+"integrity-taint:RUN"}` that `tine repo hold release` refuses. A taint counts when
 its signature verifies and its claim and target name the run, from the file or
 the hold; an unreadable holds file counts as a taint. `tine promote` refuses
 a tainted candidate (`promote.score-tainted`) and `tine lineage check|why`
@@ -2534,7 +2534,7 @@ is ref updates (a ref a merge queue owns is enqueued instead) plus an
 claim has exactly `{"convention": "opentine.history-merge/1", "base": DIGEST,
 "sides": [DIGEST, DIGEST], "merged": DIGEST, "conflicts": [...], "target":
 REF | null}`, held by a `tine-holds/1` row `history-merge:<merged digest>`
-that `tine hold release` refuses. `tine merge-history verify` re-runs the
+that `tine repo hold release` refuses. `tine merge-history verify` re-runs the
 merge and compares; these are CLI checks: `tine verify`, the pyz `verify` and
 the conformance vectors are unchanged and report the claim `unchecked`. The
 Python, pyz and TS implementations answer the shared fixture
@@ -3372,9 +3372,9 @@ A run file may carry RFC 3161 tokens in a sidecar beside it,
 `tine verify` recomputes it: `sha256:<hex>` for a v2/v3 file, the root oid
 `run:sha256:<hex>` for v4. A token's `messageImprint` is the hash
 (SHA-256, -384 or -512) of the UTF-8 bytes of `bound`.
-`tine timestamp data RUN` prints those bytes (no newline) for
+`tine trust timestamp data RUN` prints those bytes (no newline) for
 `openssl ts -query -data`; obtaining the response from a TSA is the user's job
-and opentine never contacts one. `tine timestamp attach RUN TOKEN.tsr` accepts a
+and opentine never contacts one. `tine trust timestamp attach RUN TOKEN.tsr` accepts a
 DER `TimeStampResp` (status granted) or a bare `TimeStampToken`, checks that it
 parses and that its imprint covers the current digest, and stores it.
 
@@ -3415,7 +3415,7 @@ are not judged.
 **Signature binding (0.39, X20).** `bound` may instead be
 `sig:sha256:<hex>`: the SHA-256 of the canonical JSON (§0.2) of one signature
 block the run stores (a v4 `signatures[i]`, or a v2/v3 `metadata.integrity.signature`).
-`tine timestamp data RUN --signature [N]` prints it for block N (default 0).
+`tine trust timestamp data RUN --signature [N]` prints it for block N (default 0).
 Such a token must name a block the run still carries
 (`timestamp.signature-mismatch` otherwise) and is then checked exactly as
 above against those bytes. Its timestamps entry has `binding: "signature"`,
@@ -3435,11 +3435,11 @@ signature and signature_timestamps>, "header": <alg, key_id, scheme,
 signed_at, signer>}`. The domain prefix keeps a report signature from ever
 verifying as a run or custody signature. `--timestamp` also writes
 `PATH.tsdata`, the `sig:sha256:<hex>` of that block; a TSA token over it is
-stored with `tine verify-report attach PATH TOKEN.tsr` in
+stored with `tine trust verify-report attach PATH TOKEN.tsr` in
 `signature_timestamps` (outside the signed bytes, at most 16).
-`tine verify-report data PATH` prints the same bytes.
+`tine trust verify-report data PATH` prints the same bytes.
 
-`tine verify-report check PATH [--pubkey P] [--tsa-roots PEM]
+`tine trust verify-report check PATH [--pubkey P] [--tsa-roots PEM]
 [--trusted-root FILE]` verifies offline: the signature (against `--pubkey`;
 without it the embedded key, reported as trust on first use) and each token
 (§8.6 rules, `bound` must equal the block's binding). Exit 0 means the report
@@ -4002,7 +4002,7 @@ with zero lost tasks, zero tasks finished twice, zero fencing tokens granted
 twice and zero stale `done` calls accepted (`scripts/coord_scale.py`).
 
 <a id="s-8.23"></a>
-## 8.23 Operating a witness: `tine witness serve` (0.47.0)
+## 8.23 Operating a witness: `tine trust witness serve` (0.47.0)
 
 A witness of the hosted trust network serves the C2SP tlog-witness protocol
 (`POST /add-checkpoint`, §8.10) and, for operators:
@@ -4789,7 +4789,7 @@ Versions are the opentine release that changed this document.
 |---|---|
 | 0.99.12 | 12.3, the typed error object: Part 12 adds `tine-cli-error-1` (a closed `code` enum and an optional `reason` slug). `tine-cli-envelope-1` is unchanged, and no object kind, wire format or `tine verify` code was added. |
 | 0.53.0 | 8.2, reason-code parity: every refusal of the pinned conformance set names its reason code in the Python reference (attached at the conformance adapter, never to a programming error), the pyz and the TS verifier, checked by `scripts/check_parity.py --reasons`; `shape.not-utf8` (a JSON body holding a NUL byte) is documented. No object kind, wire format, vector family or schema was added. |
-| 0.52.0 | 8.27, the admin surface (`caps.session`, `caps.tenancy`; OpenAPI tag `admin`): sessions, passkey (WebAuthn) login with user verification required, tenants, members, invitations, settings, retention (stored only) and holds, one `{"error","code"}` error shape; 8.28, scoped API tokens, the CI OIDC exchange and published fair-use limits (`caps.scoped_tokens`, `caps.oidc_exchange`, `caps.limits`; self-hosted servers are unlimited unless the operator opts in; no quota ever deletes); 8.15, a caller who cannot read a tenant gets the uniform `404` on every tenant route, and `tine tenant import --remote` is all or nothing (`caps.tenant_import`); 4.19, gated merge approvals are issued into a queue as tickets with a nonce and an expiry (local queue state, not a signed field); Part 12 adds `tine-cli-serve-token-1` and `tine-cli-gc-1`, and `tine-cli-merge-queue-1` gains optional fields. All unsigned HTTP shapes or CLI output; no object kind, wire format or existing byte format changed. |
+| 0.52.0 | 8.27, the admin surface (`caps.session`, `caps.tenancy`; OpenAPI tag `admin`): sessions, passkey (WebAuthn) login with user verification required, tenants, members, invitations, settings, retention (stored only) and holds, one `{"error","code"}` error shape; 8.28, scoped API tokens, the CI OIDC exchange and published fair-use limits (`caps.scoped_tokens`, `caps.oidc_exchange`, `caps.limits`; self-hosted servers are unlimited unless the operator opts in; no quota ever deletes); 8.15, a caller who cannot read a tenant gets the uniform `404` on every tenant route, and `tine share tenant import --remote` is all or nothing (`caps.tenant_import`); 4.19, gated merge approvals are issued into a queue as tickets with a nonce and an expiry (local queue state, not a signed field); Part 12 adds `tine-cli-serve-token-1` and `tine-cli-gc-1`, and `tine-cli-merge-queue-1` gains optional fields. All unsigned HTTP shapes or CLI output; no object kind, wire format or existing byte format changed. |
 | 0.51.0 | 2.8, a formatted zstd dictionary is required (a raw-content one is refused, so the Python and TS readers agree); 8.26, browser trust bundles: an owner-signed C2SP signed note over a trust policy's portable fields, an `opentine-witness-network/1` registry, log keys and admission policies, refused on rollback, applied as `tine verify --pin` (a profile, not a kind); Part 12 adds `tine-cli-trust-bundle-1`. The freeze ruling on predicates inside frozen envelopes is recorded in FREEZE.md (no predicate granted). No existing byte format changed. |
 | 0.50.0 | 2.3, codec byte 3 (zstd with a dictionary, local v3 packs only); 2.8, pack v3 dictionaries (`dicts/<sha256>.zdict`, `pack_dicts`, gc keeps the latest dictionary per kind, purge drops the old dictionaries), `min_reader` 0.50.0 and `_config.READER_VERSION` 0.50.0; 5.5, the 0.50 freeze review (Python, TS and pyz parity, families 79-84); 8.6, CRLs and OCSP responses embedded in an RFC 3161 token and the `timestamp.revoked` and `timestamp.revocation-invalid` codes; 8.24 `opentine-line-attribution/1` and 8.25 `tine-cost-statement/1` documented; Part 12 adds `tine-cli-tenant-1`. RFC 4998 evidence records are deferred past the freeze. No object kind or wire format was added. |
 | 0.49.0 | 8.4.1, the audit kit: its layout (`kit.json` as `tine-cli-audit-kit-build-1`, `tine-verify.pyz`, the offline `verify.html`, the evidence folder, Run Crates, the `replay/v1` attestation, the pinned witness set, the report, `ae/` and `SHA256SUMS`) and what a checker must refuse (changed or unlisted files, links and special files, run entries outside `runs/`, unsafe, linked, duplicate or oversized zip entries), and a SHOULD to check run signatures against a key from outside the kit; 8.23, the `opentine-witness-network/1` registry, a pinned configuration checked against the majority-of-three policy, not a kind; Part 12 adds `opentine-witness-network-1`, `tine-cli-audit-kit-build-1`, `tine-cli-audit-kit-verify-1`, `tine-cli-publish-1`, `tine-cli-alert-1` and `tine-cli-witness-doctor-1`. FastCDC chunk manifests in the object store are a stored form, and alerts reuse `tine-event/1` and `tine-webhook/1`. No object kind or wire format was added and no existing byte format changed. |

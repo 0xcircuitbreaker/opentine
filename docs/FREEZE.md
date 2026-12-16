@@ -142,7 +142,7 @@ conventions `opentine.hub.listing`, `opentine.hub.report` and
 `hub:`. The hub index is a derived document that is rebuilt from feeds. Both
 shapes are published in `docs/schemas` (`opentine-hub-record-1`,
 `opentine-hub-index-1`). The key-role policy gains two optional roles,
-`publisher` and `moderator`. `tine hub` and `tine exports
+`publisher` and `moderator`. `tine hub` and `tine export
 hf-eval-results|eee` add CLI surface only. The `hub.*` and `export.*` codes
 are command-level, and the score documents are exports, not formats any
 verifier reads.
@@ -189,7 +189,7 @@ A harness-sensitivity A/B record is a signed file convention
 violations and their imports are attestations under the claim conventions
 `opentine.sandbox-violation/1` and `opentine.sandbox-violation-import/1`, held
 under the existing never-released prefix `containment:`. All three are
-published as shapes in `docs/schemas`. `tine experiment ab` and `tine
+published as shapes in `docs/schemas`. `tine study experiment ab` and `tine
 containment import-violations|violations` add CLI surface only; the
 `experiment.ab-*` and `containment.violation-*` codes are command-level.
 
@@ -202,8 +202,8 @@ decisions are attestations under the claim conventions
 `opentine.threshold-determination/1` and `opentine.continue-decision/1`
 (published as claim shapes in `docs/schemas`), held under the new
 never-released hold prefix `governance:`. The trust bundle gains the optional
-section `governance` (`{version: 1, k: N}`). The `tine case
-create|verify|list|continue|decisions` and `tine threshold add|determine|list`
+section `governance` (`{version: 1, k: N}`). The `tine safety case
+create|verify|list|continue|decisions` and `tine safety threshold add|determine|list`
 verbs add CLI surface only; `case.signer`, `threshold.signer`,
 `threshold.entry`, `continue.approver`, `continue.self-approval`,
 `continue.binding`, `continue.stale`, `continue.duplicate` and
@@ -220,7 +220,7 @@ data file convention (`opentine-incident-rules/1`, shipped in
 prefixes `incident:` and `report-sample:`. The compliance profiles
 `gpai-cop-ss`, `iso-42001` and `nist-ai-600-1` are data; the profile format is
 unchanged apart from the two facts `incident.records` and `report.sample`. The
-`tine incident record|amend|status|list|rules` and `tine compliance sample
+`tine incident record|amend|status|list|rules` and `tine safety compliance sample
 commit|draw|verify` verbs add CLI surface only; their exit codes are
 command-level.
 
@@ -232,7 +232,7 @@ statements are exports written for other tools, listed in docs/EXPORTS.md, not
 OpenTine formats; `tine verify` does not read them. Upstream provenance pins are
 attestations under the claim convention `opentine.upstream-pin/1` (published as
 a claim shape in `docs/schemas`). The trust bundle's `data` section gains the
-optional flag `upstream_provenance`. The `tine exports slsa|test-result|svr|upstream`
+optional flag `upstream_provenance`. The `tine export slsa|test-result|svr|upstream`
 verbs (and their `tine export ...` spellings) add CLI surface only; their
 `slsa.*`, `upstream.*`, `test-result.*`, `svr.*` and `export.*` codes are
 command-level codes.
@@ -302,8 +302,8 @@ attestations under the claim conventions `opentine.tripwire-registry/1`,
 `opentine.custody-revocation/1` (published as claim shapes in
 `docs/schemas`). The trust bundle gains the optional sections `tripwires` and
 `custody`, and the key-role policy the optional `custodian` role. The new
-`tine tripwire` command, the `custody approve|revoke|approvals` verbs and
-`tine interp export --requester-key` add CLI surface only; `tripwire.*`,
+`tine safety tripwire` command, the `custody approve|revoke|approvals` verbs and
+`tine safety interp export --requester-key` add CLI surface only; `tripwire.*`,
 `custody.quorum` and `custody-copy-unapproved` are command-level codes.
 
 ## 0.90: role tokens

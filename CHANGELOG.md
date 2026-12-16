@@ -31,6 +31,26 @@
   `tag:prod status:completed`.
 - `tine repo search` (and `repo-search`) titles its table `repo search: N
   run(s)`, the canonical spelling. The `--json` `command` value is unchanged.
+- `--help` and usage errors name a command's canonical spelling, whichever
+  spelling was typed (DOC-2, CLI-2). `tine repo storage fsck --help` printed
+  `usage: tine fsck`, `tine export slsa` printed `usage: tine exports slsa`,
+  `tine export html` printed `usage: tine view`, and `tine fork RUN --onto M`
+  failed as `tine rebase: ...`; they now print `tine repo storage fsck`,
+  `tine export slsa`, `tine export html` and `tine fork: ...`. The `rebase`
+  parser lists `--onto` before `--onto-model`, so its usage line shows the
+  canonical flag. Every spelling still parses as before, and `--json` output is
+  unchanged. docs/CLI-REFERENCE.md headings follow the same names.
+- docs/CLI.md's spellings table is generated from the alias table in code
+  (DOC-7). The hand-written table listed `tine archive` twice and mapped
+  `tine evaluate` to `tine trust evaluate`, itself deprecated. Each row now
+  gives the canonical spelling, the other spelling, the release it appeared in
+  and whether it is deprecated, permanent or a plain alias.
+- Docs use canonical spellings outside the deprecation tables (DOC-8):
+  `tine export` for `tine exports`, `tine pricing reprice` for `tine price`,
+  `tine key lint` for `tine keys lint`, `tine share tenant` for `tine tenant`,
+  and the `trust`, `repo`, `study`, `safety` and `hub` spellings in SPEC.md,
+  FREEZE.md and the guides. Two `--help` strings that named `tine price` and
+  `tine tenant export` are updated the same way.
 
 ### Added
 
@@ -40,6 +60,13 @@
   provider key or a collector are listed in the test with the reason. The
   two listings that exit 0 with no hits (`tine log --search`, `tine repo
   search`) must also show the example run.
+- `scripts/gen_cli_spellings.py [--check]` writes the docs/CLI.md spellings
+  table from `opentine.commands.aliases.table()`.
+  `tests/test_docs_spellings.py` fails when the table is stale or when
+  README.md or a file under docs/ spells a command the deprecated way outside
+  the deprecation tables (CHANGELOG, ROADMAP and design notes are history and
+  are not checked). `tests/test_cli_canonical_usage.py` runs `--help` on every
+  canonical spelling and checks the usage line names it and no deprecated one.
 
 ## 0.99.13 — Concurrency and storage for long-running loops (2026-12-16)
 

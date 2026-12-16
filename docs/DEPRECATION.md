@@ -222,7 +222,7 @@ reset`, `tine branch`, `tine config`, `tine tag` and `tine cherry-pick` (canonic
 `tine repo VERB`); `tine keygen` (permanent sugar over `tine key generate`);
 `tine custody` (permanent, the gate hook calls `tine custody gate`); `tine why`
 (permanent, IDE plugins call it; canonical `tine agent why`). `tine fork RUN --onto
-MODEL` is rewritten to the `rebase` parser before parsing, so `tine rebase` and
+MODEL` is rewritten to the `rebase` parser before parsing, so the `rebase` verb and
 `fork --onto` reach one handler and print the same `--json` (`"command": "rebase"`).
 The low-level `repo-show`, `repo-diff`, `repo-fork`, `repo-resume`, `repo-search`
 and `repo-log` verbs are likewise not deprecated (above).
