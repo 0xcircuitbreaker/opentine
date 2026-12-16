@@ -48,6 +48,38 @@ def _inflate(name: str, codec: int, raw_len: int, data: bytes, limits: Limits) -
 
 def read(pack: bytes, grammar_name: bytes, limits: Limits) -> dict[str, bytes]:
     """``{stream name: raw bytes}``; declared sizes are checked before inflation."""
+    frames, streams, total_out, n_obj = _head(pack, grammar_name, limits)
+    body = sum(f[2] for f in frames if f[0] not in ("head", "aux"))
+    if body > stream_bound(total_out, n_obj):
+        raise HecError("budget", "declared stream bytes exceed the bound for the declared output")
+    for frame in frames[1:]:
+        streams[frame[0]] = _inflate(*frame, limits)
+    return streams
+
+
+def declared(pack: bytes, grammar_name: bytes, limits: Limits) -> tuple[int, int]:
+    """``(objects, output bytes)`` the head declares; only the head is inflated."""
+    _, _, total_out, n_obj = _head(pack, grammar_name, limits)
+    return n_obj, total_out
+
+
+def stored_bytes(pack: bytes, grammar_name: bytes, limits: Limits) -> tuple[int, int]:
+    """``(objects, their stored size)``: each object's type line, newline and body.
+
+    The size a writer caps (a pack's objects as stored rows); only the head and
+    the type stream are inflated.
+    """
+    frames, streams, total_out, n_obj = _head(pack, grammar_name, limits)
+    head = Reader(streams["head"], "head")
+    head.uv(), head.uv(), head.uv()
+    lines = []
+    while not head.done():
+        lines.append(len(head.take(head.uv())) + 1)
+    types = Reader(_inflate(*frames[1], limits), "type")
+    return n_obj, total_out + sum(lines[types.uv()] for _ in range(n_obj))
+
+
+def _head(pack: bytes, grammar_name: bytes, limits: Limits):
     r = Reader(pack, "container")
     if r.take(4) != MAGIC:
         raise HecError("header", "bad magic")
@@ -75,12 +107,7 @@ def read(pack: bytes, grammar_name: bytes, limits: Limits) -> dict[str, bytes]:
     h = Reader(streams["head"], "head")
     n_obj, total_out, n_types = h.uv(), h.uv(), h.uv()
     check_head(n_obj, total_out, n_types, limits)
-    body = sum(f[2] for f in frames if f[0] not in ("head", "aux"))
-    if body > stream_bound(total_out, n_obj):
-        raise HecError("budget", "declared stream bytes exceed the bound for the declared output")
-    for frame in frames[1:]:
-        streams[frame[0]] = _inflate(*frame, limits)
-    return streams
+    return frames, streams, total_out, n_obj
 
 
 def check_head(n_obj: int, total_out: int, n_types: int, limits: Limits) -> None:

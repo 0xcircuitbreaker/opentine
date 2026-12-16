@@ -1,0 +1,63 @@
+{
+  "machine": "x86_64",
+  "mixed": {
+    "decode_mb_s": {
+      "tinepack5": 35.3,
+      "tinepack6": 34.3
+    },
+    "encode_mb_s": {
+      "tinepack5": 139.5,
+      "tinepack6": 6.0
+    },
+    "objects": 3404,
+    "raw_bytes": 19738985,
+    "tinepack5": 5050329,
+    "tinepack5_slim": 5037674,
+    "tinepack6": 4957401,
+    "tinepack6_candidates": {
+      "hec": 4979583,
+      "plain": 5049073,
+      "split": 4957401
+    },
+    "tinepack6_kept": {
+      "fallback": null,
+      "format": "TINEPACK6",
+      "hec_object_bytes": 14820485,
+      "hec_objects": 3329,
+      "plain_object_bytes": 4918500,
+      "section": "split"
+    },
+    "v5_over_v6": 1.02
+  },
+  "python": "3.13.18",
+  "runs": 40,
+  "steps": 30,
+  "text": {
+    "decode_mb_s": {
+      "tinepack5": 34.2,
+      "tinepack6": 34.3
+    },
+    "encode_mb_s": {
+      "tinepack5": 119.4,
+      "tinepack6": 11.5
+    },
+    "objects": 3329,
+    "raw_bytes": 14820485,
+    "tinepack5": 130112,
+    "tinepack5_slim": 116793,
+    "tinepack6": 38698,
+    "tinepack6_candidates": {
+      "hec": 38698,
+      "plain": 128847
+    },
+    "tinepack6_kept": {
+      "fallback": null,
+      "format": "TINEPACK6",
+      "hec_object_bytes": 14820485,
+      "hec_objects": 3329,
+      "plain_object_bytes": 0,
+      "section": "hec"
+    },
+    "v5_over_v6": 3.36
+  }
+}

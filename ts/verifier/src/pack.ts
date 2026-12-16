@@ -1,7 +1,8 @@
 /**
  * SPEC 2.8 network packs: `TINEPACK3` (a zlib'd canonical JSON manifest),
  * `TINEPACK4` (a binary header over one codec-wrapped body) and `TINEPACK5`
- * (recording order, stored forms, one long-distance zstd frame in blocks).
+ * (recording order, stored forms, one long-distance zstd frame in blocks);
+ * `TINEPACK6` (HEC) is `./pack6.ts`.
  * Ports of `opentine.repository.pack`, `_pack4`, `_pack5` and the link checks
  * of `_pack_install`, every limit checked before anything is inflated.
  */
@@ -23,13 +24,14 @@ import {
   unslimEvent,
 } from "./forms.js";
 import { isInt, isObject, KERNEL, LENIENT, parseBytes, type JObject, type JValue } from "./json.js";
+import { inspectV6 } from "./pack6.js";
 import { decompressChunks, WINDOW_LOG } from "./zstd.js";
 
 const ascii = (text: string) => Uint8Array.from(Buffer.from(text, "latin1"));
 export const MAGIC3 = ascii("TINEPACK3\0");
 export const MAGIC4 = ascii("TINEPACK4\0");
 export const MAGIC5 = ascii("TINEPACK5\0");
-/** `TINEPACK6` (0.81, HEC): recognised and refused until a TS/WASM HEC decoder exists. */
+/** `TINEPACK6` (0.81, HEC): read by `./pack6.ts`. */
 export const MAGIC6 = ascii("TINEPACK6\0");
 export const MAX_PACK_BYTES = 256 * 1024 * 1024;
 export const MAX_PACK_BODY_BYTES = 256 * 1024 * 1024;
@@ -163,7 +165,7 @@ export function inspectV3Body(body: Uint8Array, expected: Uint8Array): Inspected
 // TINEPACK4 and TINEPACK5
 // --------------------------------------------------------------------------- //
 
-function packHeader(payload: Uint8Array, keys: string[]): [JObject, number] {
+export function packHeader(payload: Uint8Array, keys: string[]): [JObject, number] {
   let length: number;
   let start: number;
   try {
@@ -200,7 +202,7 @@ function packHeader(payload: Uint8Array, keys: string[]): [JObject, number] {
 }
 
 /** `_pack4.check_ids`: ids unique, the boundary sorted, unique, disjoint, and oids. */
-function checkIds(objects: [string, Uint8Array][], shallow: JValue): [string, Uint8Array][] {
+export function checkIds(objects: [string, Uint8Array][], shallow: JValue): [string, Uint8Array][] {
   const ids = sorted(objects.map(([oid]) => oid));
   if (!Array.isArray(shallow) || !shallow.every((oid) => typeof oid === "string")) {
     fail("invalid pack shallow list", "pack.shallow-invalid-oid");
@@ -224,7 +226,7 @@ function checkIds(objects: [string, Uint8Array][], shallow: JValue): [string, Ui
   return objects.slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 
-function checksummed(data: Uint8Array, magic: Uint8Array): [Uint8Array, Buffer] {
+export function checksummed(data: Uint8Array, magic: Uint8Array): [Uint8Array, Buffer] {
   if (data.length < magic.length + 32 || !startsWith(data, magic)) fail("invalid pack header", "pack.bad-magic");
   const expected = data.subarray(magic.length, magic.length + 32);
   const payload = data.subarray(magic.length + 32);
@@ -327,22 +329,29 @@ function inspectV5(data: Uint8Array, maxBody: number): InspectedPack {
     cursor += frame;
   }
   let inflated: Uint8Array[];
+  let entries: number[][] = [];
+  let shallow = null as JValue;
   try {
-    inflated = decompressChunks(frames);
+    // the manifest (block 0) is checked before the body is inflated, as `_pack5` does
+    inflated = decompressChunks(frames, (first) => {
+      [entries, shallow] = v5Manifest(first);
+      if (entries.length > MAX_PACK_OBJECTS || (Array.isArray(shallow) && shallow.length > MAX_PACK_OBJECTS)) {
+        fail("pack exceeds maximum object count", "pack.too-many-objects");
+      }
+      if (entries.reduce((sum, [, , size]) => sum + size, 0) > maxBody) {
+        fail("pack exceeds maximum decompressed size", "pack.oversized");
+      }
+      if (entries.reduce((sum, [, stored]) => sum + stored, 0) !== bodyBytes) {
+        fail("pack body does not match its manifest", "pack.truncated-or-trailing");
+      }
+    });
   } catch (exc) {
-    fail(`invalid compressed pack: ${(exc as Error).message}`, "pack.invalid-compression");
+    if (exc instanceof TineError && exc.code.startsWith("codec.")) {
+      fail(`invalid compressed pack: ${exc.message}`, "pack.invalid-compression");
+    }
+    throw exc;
   }
-  const [entries, shallow] = v5Manifest(inflated![0]);
-  if (entries.length > MAX_PACK_OBJECTS || (Array.isArray(shallow) && shallow.length > MAX_PACK_OBJECTS)) {
-    fail("pack exceeds maximum object count", "pack.too-many-objects");
-  }
-  if (entries.reduce((sum, [, , size]) => sum + size, 0) > maxBody) {
-    fail("pack exceeds maximum decompressed size", "pack.oversized");
-  }
-  if (entries.reduce((sum, [, stored]) => sum + stored, 0) !== bodyBytes) {
-    fail("pack body does not match its manifest", "pack.truncated-or-trailing");
-  }
-  const body = Buffer.concat(inflated!.slice(1));
+  const body = Buffer.concat(inflated.slice(1));
   const objects: [string, Uint8Array][] = [];
   let base: Uint8Array | null = null;
   let depth = 0;
@@ -374,7 +383,7 @@ export function inspectPack(data: Uint8Array, maxBody = MAX_PACK_BODY_BYTES, max
   if (data.length > maxPack) fail("pack exceeds maximum transfer size", "pack.oversized");
   if (startsWith(data, MAGIC4)) return inspectV4(data, maxBody);
   if (startsWith(data, MAGIC5)) return inspectV5(data, maxBody);
-  if (startsWith(data, MAGIC6)) fail("unsupported pack format TINEPACK6", "pack.version-unsupported");
+  if (startsWith(data, MAGIC6)) return inspectV6(data, maxBody);
   return inspectV3(data, maxBody);
 }
 

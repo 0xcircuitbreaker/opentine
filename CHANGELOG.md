@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.99.15 — HEC in TypeScript, honest numbers (2026-12-16)
+
+### Added
+
+- The TS and browser verifiers read and verify `TINEPACK6`. `ts/verifier/src/hec/`
+  ports the HEC1 decoder (container, zstd/zlib streams, the `opentine-1`
+  grammar and the `legacy_step_id` derivation) and `src/pack6.ts` the frame:
+  one forward pass, every id recomputed from the rebuilt bytes, the same
+  limits, check order and reason codes as Python (a refused HEC1 section is
+  `pack.hec.<code>`). Until now the TS verifier refused every TINEPACK6 with
+  `unsupported pack format TINEPACK6`. The TS tests decode all 671 HEC1
+  vectors and the new whole-pack vectors
+  (`tests/vectors/tinepack6/frames.json`, `scripts/gen_tinepack6_frame_vectors.py`)
+  with Python's answers; `tests/test_tinepack6_frames.py` fails when the
+  Python reader stops giving the recorded answers.
+- `tine bundle create --pack-format TINEPACK6` reports which section coded the
+  objects (`pack.section`: `hec`, `split` or `plain`, with the stored bytes of
+  the objects in each, `hec_object_bytes` and `plain_object_bytes`) and a
+  `pack.fallback` line when the objects exceeded the 64 MiB HEC section cap
+  and went plain zstd (`_pack6_build.describe`; the cap is on stored bytes, as
+  the writer applies it, so a split pack over the cap says so too). The bench
+  (`scripts/bench/tinepack6.py`) records the same per corpus.
+
+### Changed
+
+- HEC numbers say what they measured. `docs/bench/0.81-tinepack6.md` and the
+  0.81 release note now state that the 3.35x is on a generated, highly
+  repetitive corpus of synthetic runs (re-measured: 3.36x,
+  `docs/bench/0.99.15-tinepack6.json`), that this repository ships no corpus
+  of agent runs anyone recorded to measure against, that binary-heavy data
+  gains 1.02x, and that a 69 MB corpus over the cap is sent plain (1.01x,
+  `docs/bench/0.99.15-tinepack6-cap.json`). No format change: the plain
+  fallback stays.
+- SPEC "TINEPACK6" spells out the `legacy_step_id` derivation step by step
+  (read order, token and parse metering, Python truthiness, which bodies are
+  parsed once), where varints may be held as doubles and where two must be
+  compared exactly, and which zstd frames a reader must refuse and which it
+  may, so a second decoder can match every reason code. This is the 0.81
+  reader's behaviour; no pack reads differently in Python.
+
+### Fixed
+
+- The TS verifier checks every zstd frame as libzstd does, in codec-2 and
+  codec-3 bodies, TINEPACK4/5 and TINEPACK6: it now verifies the content
+  checksum (fzstd ignored it), refuses a frame that decodes to more than it
+  declares (fzstd silently truncated the block), and refuses out-of-block
+  literals and output, offsets outside the window, out-of-bounds tables and
+  sequence bitstreams not consumed exactly. Offsets with more than 25 extra
+  bits are read whole. A literals stream that does not end exactly is always
+  refused, though libzstd's fast Huffman loop accepts it on some CPUs (SPEC).
+- The TS verifier checks a TINEPACK5/6 plain section's size list before it
+  decodes later blocks, as Python does, so a pack wrong in both is refused
+  for the same reason. A gap and the literal length left are compared exactly
+  (a 2^53-sized pair is `bad-ref`, as in Python), and the `legacy_step_id`
+  payload is hashed in pieces, so a valid pack with a 180 MB non-ASCII blob
+  is no longer refused for passing V8's string length limit.
+- `tests/vectors/tinepack6/frames.json` refuses with every HEC reason code a
+  frame can reach (the vector named `hec-budget` was accepted), and the TS
+  tests pin the verifier's code for every other refusal.
+
 ## 0.99.14 — Quickstart and docs that run (2026-12-16)
 
 ### Added
@@ -1946,8 +2006,9 @@ object kind or `tine verify` code.
 - TINEPACK6, a transfer pack using Hash-Elision Coding (HEC): object ids are
   not carried but recomputed from the rebuilt bytes, links and repeated
   strings become back-references, so decoding is verification. On the
-  generated bench corpus of recorded runs it is 3.35x smaller than TINEPACK5
-  (`docs/bench/0.81-tinepack6.md`). Binary and sealed blobs go to a plain zstd
+  generated bench corpus (synthetic runs) it is 3.35x smaller than TINEPACK5
+  (`docs/bench/0.81-tinepack6.md`); that corpus is highly repetitive, and over
+  the 64 MiB HEC section cap the pack is plain zstd (see 0.99.15). Binary and sealed blobs go to a plain zstd
   section; the writer keeps the smallest of all-HEC, split and all-plain, so a
   TINEPACK6 is not larger than the plain zstd form by more than its frame.
 - Opt-in only: an install lists `TINEPACK6` in `pack_formats` with
