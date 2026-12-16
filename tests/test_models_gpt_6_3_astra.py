@@ -81,3 +81,19 @@ def test_documented_overlay_prices_gpt_6_3_astra_from_the_user_path(tmp_path, mo
     )
     # Fast mode's price is not published for this model, so it is not guessed.
     assert bill("openai", "gpt-6.3-astra", small, service_tier="fast", **at).status == "unknown"
+
+
+@pytest.mark.parametrize("effort", ["none", "minimal"])
+def test_efforts_gpt_6_3_astra_does_not_list_are_refused_locally(effort):
+    with pytest.raises(ValueError, match="reasoning_effort"):
+        OpenAI("gpt-6.3-astra", api_key="k", reasoning_effort=effort)
+
+
+def test_reasoning_effort_is_refused_for_a_non_reasoning_model_on_a_local_endpoint():
+    with pytest.raises(ValueError, match="reasoning_effort"):
+        OpenAI("gpt-4o", api_key="k", base_url="http://localhost:11434/v1", reasoning_effort="high")
+    # A compatible server's own reasoning models still receive it.
+    local = OpenAI(
+        "qwen3:8b", api_key="k", base_url="http://localhost:11434/v1", reasoning_effort="minimal"
+    )
+    assert local._kwargs(MESSAGES, None, None, 0.0)["reasoning_effort"] == "minimal"

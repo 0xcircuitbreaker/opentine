@@ -28,6 +28,10 @@
 
 ### Fixed
 
+- `OpenAI(reasoning_effort=...)` now checks the level against the model:
+  `gpt-6.3-astra` accepts only `low`, `medium`, `high`, `xhigh` and `max`, and
+  known non-reasoning families (`gpt-4o`, `gpt-4`, `gpt-3.5` and kin) refuse the
+  option on any endpoint instead of failing at the API.
 - `tine config gc.auto` refuses a value that is not an integer (exit 1,
   reason `gc-auto`) instead of storing it and quietly using the default, and
   a negative `gc.auto` now turns auto gc off as it does in git.

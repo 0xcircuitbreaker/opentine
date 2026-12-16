@@ -42,6 +42,24 @@ _OPENAI_LATER = re.compile(r"gpt-(?:[5-9]|[1-9]\d+)(?:\D|$)")
 #: ``max`` are listed for gpt-6.3-astra; the server rejects a level a given
 #: model does not offer, so this only catches values no OpenAI model takes.
 OPENAI_REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+#: Models whose documented effort levels are narrower than the union above.
+_OPENAI_MODEL_EFFORTS = {"gpt-6.3-astra": ("low", "medium", "high", "xhigh", "max")}
+
+
+def openai_effort_error(model: str, effort: str) -> str | None:
+    """Why *model* cannot take reasoning *effort*, or ``None`` when it can.
+
+    Known non-reasoning OpenAI families (``gpt-4o`` and kin) reject the field,
+    so it is refused for them on any endpoint; other names on compatible
+    servers may be reasoning models and pass through.
+    """
+    name = model.lower()
+    if name.startswith(_OPENAI_SAMPLING):
+        return f"reasoning_effort is not supported by non-reasoning model {model!r}"
+    allowed = _OPENAI_MODEL_EFFORTS.get(name, OPENAI_REASONING_EFFORTS)
+    if effort not in allowed:
+        return f"unsupported OpenAI reasoning_effort for {model!r}: {effort!r}"
+    return None
 
 
 def claude_rules(model: str) -> tuple[bool, bool, bool]:

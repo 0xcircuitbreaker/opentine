@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from opentine.billing import PricingCatalog
 from opentine.models._chat import ChatCompletions
 from opentine.models._client import closing_client
-from opentine.models._model_traits import OPENAI_REASONING_EFFORTS
+from opentine.models._model_traits import openai_effort_error
 from opentine.models._responses import ResponsesTransport, omits_temperature
 from opentine.models._sdk_headers import openai_first_party, openai_headers
 
@@ -57,8 +57,10 @@ class OpenAI(ChatCompletions):
         responses: bool | None = None,
         reasoning_effort: str | None = None,
     ):
-        if reasoning_effort is not None and reasoning_effort not in OPENAI_REASONING_EFFORTS:
-            raise ValueError(f"unsupported OpenAI reasoning_effort: {reasoning_effort!r}")
+        if reasoning_effort is not None:
+            problem = openai_effort_error(model, reasoning_effort)
+            if problem is not None:
+                raise ValueError(problem)
         self._reasoning_effort = reasoning_effort
         resolved_base = base_url or os.environ.get("OPENAI_BASE_URL")
         regional = regional_host(resolved_base)
