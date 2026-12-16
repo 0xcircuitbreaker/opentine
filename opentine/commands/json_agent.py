@@ -17,6 +17,7 @@ stdout carries exactly one JSON object.
 from __future__ import annotations
 
 import argparse
+import os
 from typing import Any
 
 from opentine.commands.json import emit
@@ -47,32 +48,37 @@ def say(args: argparse.Namespace, console: Any, text: str, payload: dict[str, An
         console.print(text)
 
 
+def _abs(path: Any) -> str:
+    """Every ``path`` in an agent-facing object is absolute, so it survives a ``cd``."""
+    return os.path.abspath(os.fspath(path))
+
+
 def init_payload(path: Any, *, bare: bool) -> dict[str, Any]:
-    return {"command": "init", "path": str(path), "bare": bare, "auto": False}
+    return {"command": "init", "path": _abs(path), "bare": bare, "auto": False}
 
 
 def emit_init_auto(path: Any, result: dict[str, Any]) -> None:
-    emit({"command": "init", "path": str(path), "bare": False, "auto": True,
+    emit({"command": "init", "path": _abs(path), "bare": False, "auto": True,
           "status": result["status"], "steps": result["steps"]})  # fmt: skip
 
 
 def clone_payload(args: argparse.Namespace, path: Any) -> dict[str, Any]:
-    return {"command": "clone", "path": str(path), "remote": args.remote, "ref": args.ref}
+    return {"command": "clone", "path": _abs(path), "remote": args.remote, "ref": args.ref}
 
 
 def emit_record(run: Any, output: Any, code: int, *, witnessed: bool, denied: int) -> None:
-    emit({"command": "record", "run_id": run.id, "path": str(output), "exit_code": code,
+    emit({"command": "record", "run_id": run.id, "path": _abs(output), "exit_code": code,
           "status": str(getattr(run.status, "value", run.status)), "steps": len(run.steps),
           "witnessed": witnessed, "budget_denied": denied})  # fmt: skip
 
 
 def emit_fork(run: Any, forked: Any, step_id: str, output: Any, edited: str | None) -> None:
     emit({"command": "fork", "run_id": forked.id, "forked_from": run.id, "from_step": step_id,
-          "path": str(output), "steps": len(forked.steps), "edited_step": edited})  # fmt: skip
+          "path": _abs(output), "steps": len(forked.steps), "edited_step": edited})  # fmt: skip
 
 
 def emit_resume(run: Any, path: Any, *, signature_removed: bool) -> None:
-    emit({"command": "resume", "run_id": run.id, "path": str(path), "steps": len(run.steps),
+    emit({"command": "resume", "run_id": run.id, "path": _abs(path), "steps": len(run.steps),
           "signature_removed": signature_removed})  # fmt: skip
 
 

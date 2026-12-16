@@ -4,6 +4,10 @@
 
 ### Changed
 
+- `tine init --auto --json` that wires an agent hook writes one JSON object
+  to stdout; the per-agent `enabled` line used to precede it. The `path` in
+  the `init`, `clone`, `record`, `fork` and `resume` objects is always
+  absolute (`record` gave a cwd-relative path, `init --auto` the raw argument).
 - Typed `--json` error codes (CLI-6, RSI-6). A run, ref or step that does not
   exist now exits 3 with `error.code` `not_found` (it exited 1, and 2 for
   `who` and `agent`), with a `reason` slug (`run`, `ref`, `step`). A missing

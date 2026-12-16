@@ -99,7 +99,7 @@ def _removed(document: dict[str, Any], name: str) -> dict[str, Any]:
     return native.without_shims(document, name) if name in NATIVE else without_shims(document)
 
 
-def _enable_one(name: str, repo: Path, dry_run: bool) -> None:
+def _enable_one(name: str, repo: Path, dry_run: bool, *, quiet: bool = False) -> None:
     path = _config(name)
     original = _bytes(path)
     document = read_config(path)  # refuses non-JSON / non-object files before anything
@@ -125,7 +125,8 @@ def _enable_one(name: str, repo: Path, dry_run: bool) -> None:
     record["written_sha256"] = hashlib.sha256(new).hexdigest()
     state.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(state, json.dumps(record, indent=2, sort_keys=True) + "\n")
-    console.print(f"  {name:<12} enabled        {_terminal(path)}")
+    if not quiet:  # tine init --auto reports the row itself (and must keep --json clean)
+        console.print(f"  {name:<12} enabled        {_terminal(path)}")
 
 
 def _disable_one(name: str, dry_run: bool) -> None:

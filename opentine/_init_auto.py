@@ -93,7 +93,7 @@ def _hooks(repo: Path, agents: list[str], dry_run: bool) -> list[dict[str, Any]]
             rows.append({**row, "status": "would enable"})
             continue
         try:
-            _enable_one(name, repo, False)
+            _enable_one(name, repo, False, quiet=True)
             rows.append({**row, "status": "enabled"})
         except (OSError, ValueError) as exc:
             rows.append({**row, "status": "refused", "detail": str(exc)})

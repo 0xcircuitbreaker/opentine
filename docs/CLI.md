@@ -264,7 +264,8 @@ only a command's own JSON, never the wrapper.
 Since 0.99.12 the agent-facing leaves `init`, `clone`, `record`, `fork`,
 `resume`, `reset` and `remote add|rm|remove|rename|ls` write their own object
 instead of the wrapper (`tine-cli-<command>-1`, for example
-`{"command": "init", "path": ..., "bare": false, "auto": false}`). Under
+`{"command": "init", "path": ..., "bare": false, "auto": false}`; `path` is
+always absolute). Under
 `tine record --json` the recorded program's stdout goes to stderr, so stdout is
 exactly one JSON object; the exit status is still the program's. Because these
 are now a command's own JSON, `output.format = json` turns them on too. The
