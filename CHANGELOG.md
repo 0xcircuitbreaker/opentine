@@ -21,6 +21,25 @@
   unverified runs in `who`/`audit`, and `rewind` blocked writes. `tine show nosuch`, `tine keygen` and `tine export
   nosuch` leave stdout empty. A test fails if a `[red]` print on the stdout
   console comes back.
+- A missing ref reached through `repo log` or `log` is `not_found` (exit 3,
+  reason `ref`) like `repo show`; it was a bare `error` (exit 1) whose message
+  was only the ref name. `ops.resolve_target` raises `RefNotFound`.
+- `tine log` in a fresh repository (unborn `heads/main`) prints an empty log
+  and exits 0 instead of failing with `tine log: heads/main`.
+- An invalid ref name (`tine repo show nosuch`, `tine tag x nosuch`,
+  `repo-fork --ref ../x`) is `usage` (exit 2, reason `ref`); it was `error`
+  (exit 1). The library still raises a plain `ValueError` (the conformance
+  vectors name that class); the CLI recognises it.
+- A refused flag combination is `usage` (exit 2), as docs/CLI.md already said
+  and as argparse misuse already was; it exited 1. This covers every "has no
+  effect ..." and "cannot be combined" refusal (`run`, `replay`, `fork`,
+  `export`, `import`, `sign`, `verify`, `migrate`, `keygen`, `intoto`,
+  `attest`, trust policies, `--json` with `--text`) and `run --json` without
+  `--parallel`. `keygen` flag conflicts are `usage` rather than `refused`; a
+  keygen with nowhere safe to put the key stays `refused`. Library code raises
+  `opentine._usage_error.UsageError` (a `ValueError`) for the same case.
+- `show` on an artifact that will not parse adds reason `corrupt` (or
+  `unreadable` for an I/O error) to the exit-1 `error`.
 
 ### Compatibility
 

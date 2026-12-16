@@ -63,7 +63,7 @@ def _fail(message: str, code: int = 1) -> NoReturn:
 def _signing_key(args: argparse.Namespace):
     key_file, agent = getattr(args, "ed25519_key_file", None), getattr(args, "agent", None)
     if key_file and agent:
-        _fail("--ed25519-key-file and --agent cannot be combined: one envelope, one key.")
+        _fail("--ed25519-key-file and --agent cannot be combined: one envelope, one key.", 2)
     if agent:
         from opentine._agent_keys import key_paths
 

@@ -496,7 +496,7 @@ def test_a_flag_the_destination_cannot_honour_is_refused_out_loud(
 
     code, out = _invoke(monkeypatch, capsys, "export", "source.tine", *extra)
 
-    assert code == 1 and out == "", out
+    assert code == 2 and out == "", out
     assert flag in _invoke.err and "no effect" in _invoke.err
 
 

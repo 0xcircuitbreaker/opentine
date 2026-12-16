@@ -247,7 +247,7 @@ def test_an_import_that_never_completed_is_a_human_message_and_never_json(worksp
 
     code, out = _invoke(capsys, *argv)
 
-    assert code == 1
+    assert code == (2 if "--ref" in argv else 1)  # a refused flag combination is usage
     if "--json" in argv:  # 0.36: the shared error object, never a run's JSON
         assert set(json.loads(out)) == {"error"}
     else:
@@ -320,7 +320,7 @@ def test_the_mutating_path_refuses_json_instead_of_dropping_it(workspace, capsys
 
     code, out = _invoke(capsys, "tag", "run.tine", *edit, "--json")
 
-    assert code == 1
+    assert code == 2
     assert "--json has no effect" in out.replace("\n", " ").replace("  ", " ")
     assert set(json.loads(out)) == {"error"}  # 0.36 error object
     # Refused before the edit: the artifact still carries exactly what it did.

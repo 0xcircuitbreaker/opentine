@@ -181,10 +181,10 @@ def save(table: dict[str, Any]) -> None:
     write_private(path, text.encode("utf-8"))
 
 
-def _fail(message: str) -> NoReturn:
+def _fail(message: str, code: int = 1) -> NoReturn:
     from opentine.commands.errors import fail
 
-    fail(message, prefix="trust policy: ")
+    fail(message, code, prefix="trust policy: ")
 
 
 def apply(args: argparse.Namespace) -> None:
@@ -193,7 +193,7 @@ def apply(args: argparse.Namespace) -> None:
 
     name, off = getattr(args, "trust_policy", None), getattr(args, "no_policy", False)
     if name and off:
-        _fail("--policy and --no-policy cannot be combined")
+        _fail("--policy and --no-policy cannot be combined", 2)
     if off or (not name and given(args, EXPLICIT_DESTS)):
         return
     try:

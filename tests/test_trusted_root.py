@@ -227,7 +227,7 @@ def test_trusted_root_conflicts_with_key_files(ws, capsys, extra) -> None:
     capsys.readouterr()
     code = _cli("verify", "run.tine", "--attestation", "a.sigstore.json",
                 "--trusted-root", name, *extra)  # fmt: skip
-    assert code == 1 and "cannot be combined" in capsys.readouterr().err
+    assert code == 2 and "cannot be combined" in capsys.readouterr().err
 
 
 def test_explicit_flags_unchanged(ws, capsys) -> None:
@@ -287,4 +287,4 @@ def test_trusted_root_refused_for_key_signed_attestation(ws, capsys) -> None:
     capsys.readouterr()
     code = _cli("verify", "run.tine", "--attestation", "k.json", "--pubkey", "k.pub",
                 "--trusted-root", name)  # fmt: skip
-    assert code == 1 and "--trusted-root" in capsys.readouterr().err
+    assert code == 2 and "--trusted-root" in capsys.readouterr().err

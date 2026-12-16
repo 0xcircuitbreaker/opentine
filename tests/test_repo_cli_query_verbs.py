@@ -372,7 +372,9 @@ def test_engine_refusals_surface_through_the_existing_envelope(tmp_path, capsys,
     with pytest.raises(SystemExit) as exited:
         _invoke(*argv, "--repo", str(tmp_path / "repo"))
 
-    assert exited.value.code == (3 if "no such ref" in message else 1)  # 0.99.12: not_found
+    # 0.99.12: not_found (3), and usage (2) for a ref name that can never be valid
+    expected = {"no such ref or object": 3, "invalid ref name": 2}.get(message, 1)
+    assert exited.value.code == expected
     err = capsys.readouterr().err
     assert err.startswith(f"tine {argv[0]}: ") and message in err
     assert "Traceback" not in err and err.count("\n") == 1

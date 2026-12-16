@@ -15,6 +15,8 @@ import math
 from pathlib import Path
 from typing import Any
 
+from opentine._not_found import RefNotFound
+from opentine._repo_cli_json import emit_repo_log
 from opentine._repo_cli_plumbing import cmd_repo_log
 from opentine._repo_cli_render import _short_oid
 from opentine.commands.common import _terminal
@@ -101,6 +103,13 @@ def graph_lines(nodes: dict[str, dict[str, Any]]) -> list[str]:
     return lines
 
 
+def _empty_log(repo: Repo, args: argparse.Namespace, console) -> None:
+    if getattr(args, "json", False):
+        emit_repo_log(repo.path, args.ref, [])
+    else:
+        console.print("(no runs yet)", highlight=False)
+
+
 def cmd_log(args: argparse.Namespace, console) -> None:
     if getattr(args, "commit", None) or getattr(args, "pr", None):
         from opentine.commands.gitlink import cmd_git
@@ -119,8 +128,14 @@ def cmd_log(args: argparse.Namespace, console) -> None:
         return
     repo = Repo.open(args.repo)
     graph = args.graph or args.all or args.oneline
+    # An unborn default branch (a fresh `tine init`) has no history yet: an empty
+    # log, exit 0. A ref the caller named and that does not exist is not_found.
+    unborn = not args.ref and repo.read_ref("heads/main") is None
     if not graph:
         args.ref = args.ref or "heads/main"
+        if unborn:
+            _empty_log(repo, args, console)
+            return
         cmd_repo_log(args, console)
         return
     refs = repo.list_refs()
@@ -129,9 +144,9 @@ def cmd_log(args: argparse.Namespace, console) -> None:
     else:
         name = args.ref or "heads/main"
         oid = repo.read_ref(name) if not name.startswith("run:") else name
-        if oid is None:
-            raise KeyError(f"no such ref: {name}")
-        starts = {name: oid}
+        if oid is None and not unborn:
+            raise RefNotFound(f"no such ref: {name}")
+        starts = {name: oid} if oid else {}
     nodes = collect(repo, starts)
     if getattr(args, "json", False):
         emit({"command": "log", "graph": True, "runs": list(nodes.values())})

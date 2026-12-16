@@ -198,7 +198,7 @@ def test_sign_key_needs_report_and_timestamp_needs_sign_key(room, monkeypatch):
     assert tine(monkeypatch, "verify", "run.tine", "--offline", "--sign-key", str(key)) == 2
     assert tine(monkeypatch, "verify", "run.tine", "--offline", "--report", "r.json",
                 "--timestamp") == 2  # fmt: skip
-    assert tine(monkeypatch, "verify", "run.tine", "--sign-key", str(key)) == 1  # needs --offline
+    assert tine(monkeypatch, "verify", "run.tine", "--sign-key", str(key)) == 2  # needs --offline
 
 
 # --------------------------------------------------------------------------- #
@@ -223,7 +223,7 @@ def test_replay_predicate_validates(room, monkeypatch):
 
 
 def test_replay_attest_needs_verify_and_a_key(room, monkeypatch):
-    assert tine(monkeypatch, "replay", "run.tine", "--attest", "a.jsonl") == 1
+    assert tine(monkeypatch, "replay", "run.tine", "--attest", "a.jsonl") == 2
     assert tine(monkeypatch, "replay", "run.tine", "--verify", "--attest", "a.jsonl") == 2
 
 

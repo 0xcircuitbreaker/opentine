@@ -134,7 +134,7 @@ def test_evidence_export_carries_the_attestation(room, capsys):
     argv = ("evidence", "export", "ed.tine", "--out", "ev2", "--trusted-root", "root.json")
     assert _invoke(capsys, *argv)[0] == 1
     keyed = ("--attestation", "a.intoto.jsonl", "--pubkey", "ed.pub")
-    assert _invoke(capsys, *argv, *keyed)[0] == 1
+    assert _invoke(capsys, *argv, *keyed)[0] == 2
     assert not (room / "ev2" / "trust").exists()
 
 

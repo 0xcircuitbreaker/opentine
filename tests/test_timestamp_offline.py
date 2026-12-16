@@ -325,7 +325,7 @@ def test_an_untrusted_token_fails_the_offline_verdict(room, monkeypatch):
 
 
 def test_tsa_roots_needs_offline(room, monkeypatch):
-    assert _tine(monkeypatch, "verify", "run.tine", "--tsa-roots", "ca.pem") == 1
+    assert _tine(monkeypatch, "verify", "run.tine", "--tsa-roots", "ca.pem") == 2
 
 
 def test_no_token_and_no_roots_leaves_the_report_unchanged(room, monkeypatch):

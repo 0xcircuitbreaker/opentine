@@ -185,7 +185,7 @@ def test_cli_happy_path_and_json(ws: Path, capsys) -> None:
 
 def test_cli_failures_exit_nonzero(ws: Path, capsys) -> None:
     assert _cli("export", "run.tine", "--format", "intoto") == 1  # no key: no envelope
-    assert _cli("export", "run.tine", "--ed25519-key-file", "k.key") == 1  # not intoto
+    assert _cli("export", "run.tine", "--ed25519-key-file", "k.key") == 2  # not intoto
     assert _cli("export", "run.tine", "--format", "intoto", "--ed25519-key-file", "k.key",
                 "--output", "a.intoto.jsonl") == 0  # fmt: skip
     assert _cli("verify", "run.tine", "--attestation", "a.intoto.jsonl") == 1  # no key

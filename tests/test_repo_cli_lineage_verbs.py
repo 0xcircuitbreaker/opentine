@@ -295,7 +295,7 @@ def test_both_verbs_refuse_a_malformed_ref_before_writing_anything(fresh_repo, c
     extra = ("--from-event", event) if verb == "repo-fork" else ()
     before = set(Repo.open(root).iter_oids())
     message = _refused(
-        capsys, verb, "heads/main", "--repo", str(root), "--ref", "../escape", *extra
+        capsys, verb, "heads/main", "--repo", str(root), "--ref", "../escape", *extra, code=2
     )
     assert "invalid ref name" in message
     # ``Repo.fork`` normalizes the ref only *after* storing the new run, so a

@@ -36,6 +36,7 @@ from typing import Any
 from opentine._key_hygiene import ed25519_private, hmac_key
 from opentine._signing_keys import SignatureError, ed25519_public_from_file
 from opentine._signing_pins import normalize_pins
+from opentine._usage_error import UsageError
 from opentine.commands.flags import KEY_MATERIAL_FLAGS, given
 
 #: The three flags that can hand ``tine attest`` a *private* signing key.
@@ -45,7 +46,7 @@ SIGNING_KEY_FLAGS = ("key_env", "key_file", "ed25519_key_file")
 def _refuse_two_keys(args: argparse.Namespace, dests: tuple[str, ...], hint: str) -> None:
     flags = given(args, dests)
     if len(flags) > 1:
-        raise ValueError(f"{' and '.join(flags)} cannot be combined: only one takes effect. {hint}")
+        raise UsageError(f"{' and '.join(flags)} cannot be combined: only one takes effect. {hint}")
 
 
 def _unreadable(exc: Exception) -> SignatureError:
@@ -114,7 +115,7 @@ def verification_keys(args: argparse.Namespace) -> dict[str, Any]:
     pinned = bool(getattr(args, "pin", None))
     secret_flag = "--key-env" if getattr(args, "key_env", None) else "--key-file"
     if pinned and (getattr(args, "key_env", None) or getattr(args, "key_file", None)):
-        raise ValueError(f"--pin and {secret_flag} cannot be combined: a pin names an Ed25519 key")
+        raise UsageError(f"--pin and {secret_flag} cannot be combined: a pin names an Ed25519 key")
     try:
         secret = (
             hmac_key(getattr(args, "key_env", None), getattr(args, "key_file", None))

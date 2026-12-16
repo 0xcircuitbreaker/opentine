@@ -15,7 +15,7 @@ from pathlib import Path
 
 from opentine._canon import atomic_write_text
 from opentine.commands.common import _terminal, console
-from opentine.commands.errors import REFUSED, fail
+from opentine.commands.errors import REFUSED, USAGE, fail
 from opentine.commands.flags import refuse_unhonoured
 from opentine.signing import SignatureError, generate_ed25519
 
@@ -24,6 +24,11 @@ HMAC_KEY_BYTES = 32
 
 def _refuse(message: str) -> None:
     fail(message, kind=REFUSED)
+
+
+def _misuse(message: str) -> None:
+    """A flag combination keygen cannot honour: usage (exit 2), not a refusal."""
+    fail(message, USAGE)
 
 
 def _refuse_flags(args: argparse.Namespace) -> None:
@@ -37,11 +42,11 @@ def _refuse_flags(args: argparse.Namespace) -> None:
             hint="Keys printed to stdout replace no file; pass --out PATH to write one.",
         )
     if getattr(args, "hmac", False) and args.pub:
-        _refuse("--pub has no effect with --hmac: an HMAC key is one shared secret.")
+        _misuse("--pub has no effect with --hmac: an HMAC key is one shared secret.")
     if getattr(args, "unencrypted", False) and (getattr(args, "hmac", False) or not args.out):
-        _refuse("--unencrypted has no effect without an Ed25519 key written with --out or --agent.")
+        _misuse("--unencrypted has no effect without an Ed25519 key written with --out or --agent.")
     if getattr(args, "stdout", False) and args.out:
-        _refuse("--stdout and --out cannot be combined: the private key goes to one place.")
+        _misuse("--stdout and --out cannot be combined: the private key goes to one place.")
     if not args.out and not getattr(args, "stdout", False):
         _refuse(
             "Pass --out PATH to write the private key (mode 0600), or --stdout to print it; "
@@ -55,7 +60,7 @@ def _claim(force: bool, *paths: str | None) -> None:
     if len(named) == 2 and Path(named[0]) == Path(named[1]):
         # Writing the seed and then the public key to one path leaves only the
         # public key: the private half is destroyed and the command still exits 0.
-        _refuse("--out and --pub must name different files.")
+        _misuse("--out and --pub must name different files.")
     # Silently overwriting a private key destroys the only copy of a signing
     # identity, and every artifact it signed becomes unverifiable.
     for existing in named:
@@ -68,7 +73,7 @@ def _agent_paths(args: argparse.Namespace) -> None:
     from opentine._agent_keys import key_paths
 
     if args.out or args.pub or args.stdout or args.hmac:  # --unencrypted is allowed
-        _refuse(
+        _misuse(
             "--agent cannot be combined with --out/--pub/--stdout/--hmac: it writes its own files."
         )
     try:

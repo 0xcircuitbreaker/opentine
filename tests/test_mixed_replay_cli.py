@@ -88,11 +88,11 @@ def test_mixed_flags_refuse_replay_verification_flags(ws, capsys):
     base = ("replay", "source.tine", "--serve-recorded", SERVE, "--live", f"code:{FIXED}")
     for extra in (("--verify",), ("--from-step", "1"), ("--compare",), ("--inspect",)):
         code, out = _tine(capsys, *base, *extra)
-        assert code == 1 and "no effect with a mixed replay" in out.replace("\n", " "), extra
+        assert code == 2 and "no effect with a mixed replay" in out.replace("\n", " "), extra
     code, out = _tine(capsys, "replay", "source.tine", "--serve-recorded", SERVE)
     assert code == 1 and "--live code:PATH" in out
     code, out = _tine(capsys, *base, "--seed", "3")
-    assert code == 1 and "no effect without --inject" in out
+    assert code == 2 and "no effect without --inject" in out
     code, out = _tine(capsys, *base, "--inject", "timeout@tool:prices")
     assert code == 1 and "committed seed" in out
     assert not (ws / ".tine_runs").exists()

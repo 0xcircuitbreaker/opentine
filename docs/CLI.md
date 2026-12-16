@@ -284,14 +284,20 @@ Two more `code` values keep exit 1 but say more than `error` (0.99.12):
 `no_repository` (no `.tine` repository where the command needs one) and
 `refused` (a policy or safety refusal, such as `tine keygen` with nowhere safe
 to put the key). An optional `reason` slug narrows a code further: `run`,
-`ref` or `step` on `not_found`. The error object is published as
+`ref` or `step` on `not_found`; `ref` on `usage` for a ref name that can
+never be valid (`tine repo show nosuch`); `corrupt` or `unreadable` on `error`
+for a `.tine` artifact that will not load. The error object is published as
 `tine-cli-error-1`; its `code` is one of the eight names above.
 
 Since 0.99.12 a run, ref or step that does not exist exits 3 (`not_found`)
 everywhere: `show`, `export`, `tag`, `diff`, `replay`, `fork`, `sign`,
 `migrate`, `who`, `agent` and the repository verbs that resolve a ref
-(`repo-show`, `repo-verify`, `attest`) exited 1 before (`who` and `agent`
-exited 2). Existing exit statuses otherwise keep their meaning; commands move to
+(`repo-show`, `repo-verify`, `attest`, `repo-log`, `log`) exited 1 before
+(`who` and `agent` exited 2). An invalid ref name and a refused flag
+combination (`replay --json` without `--verify`, `run --json` without
+`--parallel`, any "has no effect" or "cannot be combined" refusal, `keygen`
+included) exit 2 (`usage`), as this table always said; they exited 1. `tine log` on the unborn default branch of a fresh
+repository prints an empty log and exits 0; it exited 1. Existing exit statuses otherwise keep their meaning; commands move to
 the specific codes as they are revised, so a script should treat any non-zero
 status as failure and read `error.code` for the reason.
 

@@ -244,7 +244,7 @@ def test_import_refuses_a_flag_it_cannot_honour(workspace, capsys, extra, messag
     with pytest.raises(SystemExit) as exit_info:
         cli.main(["import", str(document), "--format", "otel-json", *extra])
 
-    assert exit_info.value.code == 1
+    assert exit_info.value.code == (1 if message == "Nothing to write" else 2)
     assert message in capsys.readouterr().err.replace("\n", " ")
 
 

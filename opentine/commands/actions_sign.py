@@ -19,6 +19,7 @@ from opentine._agent_identity import run_identity
 from opentine._agent_keys import agent_pins, key_paths, trusted_fingerprints
 from opentine._signing_keys import SignatureError, ed25519_private_from_file
 from opentine._signing_pins import key_fingerprint, normalize_pins
+from opentine._usage_error import UsageError
 from opentine.commands import who_trust as who_trust
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import fail
@@ -33,7 +34,7 @@ def _signing_key(args: argparse.Namespace) -> tuple[Any, str]:
 
     if getattr(args, "agent", None):
         if any(getattr(args, name, None) for name in ("key_env", "key_file", "ed25519_key_file")):
-            raise ValueError("--agent and a key flag cannot be combined: pass one key")
+            raise UsageError("--agent and a key flag cannot be combined: pass one key")
         return ed25519_private_from_file(key_paths(args.agent)[0]), "ed25519"
     key, algorithm = signing_key(args)
     if key is None:

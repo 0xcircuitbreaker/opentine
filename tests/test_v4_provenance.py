@@ -134,9 +134,9 @@ def test_flag_conflicts_are_refused(room, capsys):
         (["--save", "x.tine"], "no effect"),
     ):
         code, out = _tine(capsys, "migrate", "src.tine", "--to", "v4", *extra)
-        assert code == 1 and phrase in out, out
+        assert code == 2 and phrase in out, out
     code, out = _tine(capsys, "migrate", "src.tine", "--to", "2", "-o", "x.tine")
-    assert code == 1 and "without --to v4" in out
+    assert code == 2 and "without --to v4" in out
     assert not (room / "x.tine").exists()
 
 
@@ -181,7 +181,7 @@ def test_verify_provenance_codes(room, capsys):
 
 def test_source_without_offline_is_refused(room, capsys):
     code, out = _tine(capsys, "verify", "src.tine", "--source", "src.tine")
-    assert code == 1 and "--source" in out and "no effect" in out
+    assert code == 2 and "--source" in out and "no effect" in out
 
 
 def _minimal(*argv: str) -> tuple[int, dict]:

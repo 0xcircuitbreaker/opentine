@@ -56,7 +56,7 @@ from opentine._import_billing import distrust_source_billing, mark_unpriced
 from opentine._import_write import record
 from opentine._pricing_pass import price_events
 from opentine.commands.common import BRAND, _terminal, console
-from opentine.commands.errors import error, fail
+from opentine.commands.errors import USAGE, error, fail
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 from opentine.commands.import_entire_all import import_entire_all
 from opentine.commands.import_fleet import add_extra_args, check_fleet, import_fleet
@@ -136,7 +136,7 @@ def _refuse_unusable_flags(args: argparse.Namespace) -> None:
         # Spelled out rather than routed through refuse_unhonoured: --ref carries a
         # different parser default on every other subcommand that declares it, and
         # FLAG_DEFAULTS holds one default per dest for the whole CLI.
-        fail("--ref has no effect without --repo. A --save artifact is a file, not a ref.")
+        fail("--ref has no effect without --repo. A --save artifact is a file, not a ref.", USAGE)
     if not args.save:
         refuse_unhonoured(
             args,

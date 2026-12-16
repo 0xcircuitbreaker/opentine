@@ -150,7 +150,8 @@ def _loaded_run(run_id: str) -> tuple[Path, Run]:
     # never a traceback: the exception text is artifact-derived, and Python's
     # default hook printed it raw (escape sequences and all) onto the terminal.
     except (OSError, RecursionError, ValueError) as exc:
-        fail(f"Cannot load run {path}: {exc}", cause=exc)
+        reason = "unreadable" if isinstance(exc, OSError) else "corrupt"
+        fail(f"Cannot load run {path}: {exc}", cause=exc, reason=reason)
 
 
 def cmd_show(args: argparse.Namespace) -> None:

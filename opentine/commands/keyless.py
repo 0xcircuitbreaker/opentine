@@ -93,7 +93,7 @@ def _sign(args: argparse.Namespace) -> None:
              if getattr(args, f, None)]  # fmt: skip
     if stray or args.algorithm != "hmac-sha256":
         bad = ", ".join(f"--{f.replace('_', '-')}" for f in stray) or "--algorithm"
-        raise error(f"{bad} has no effect with --keyless: the key is ephemeral", 1,
+        raise error(f"{bad} has no effect with --keyless: the key is ephemeral", USAGE,
                     prefix="sign: ")  # fmt: skip
     path = _find_run(args.run_id)
     if not path:
@@ -174,7 +174,7 @@ def cmd_sign_any(args: argparse.Namespace) -> None:
     stray = [f for f in ("rekor", "fulcio_url", "output", "json") if getattr(args, f, None)]
     if stray:
         bad = ", ".join(f"--{f.replace('_', '-')}" for f in stray)
-        raise error(f"{bad} has no effect without --keyless", 1, prefix="sign: ")
+        raise error(f"{bad} has no effect without --keyless", USAGE, prefix="sign: ")
     from opentine.commands.security import cmd_sign
 
     cmd_sign(args)

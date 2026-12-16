@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 from opentine.commands.common import _terminal, console
-from opentine.commands.errors import fail
+from opentine.commands.errors import USAGE, fail
 from opentine.commands.flags import AUTOSAVE_FLAGS, refuse_unhonoured
 from opentine.commands.stop_run import add_stop_args, guarded
 from opentine.parallel._fanout import drive, prepare_forks, record
@@ -221,7 +221,7 @@ def cmd_run_parallel(args: argparse.Namespace) -> bool:
         ]
         if named:
             flags = ", ".join(f"--{d.replace('_', '-')}" for d in named)
-            fail(f"{flags} need(s) --parallel N. {_HINT}")
+            fail(f"{flags} need(s) --parallel N. {_HINT}", USAGE)
         return False
     # Every member would write the same file: each saves under .tine_runs instead.
     refuse_unhonoured(args, ("save", *AUTOSAVE_FLAGS), mode="with --parallel", hint=_HINT)

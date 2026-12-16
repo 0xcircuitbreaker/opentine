@@ -16,7 +16,7 @@ import argparse
 import re
 
 from opentine.commands.common import BRAND, _terminal, console
-from opentine.commands.errors import fail
+from opentine.commands.errors import USAGE, fail
 from opentine.commands.flags import (
     AUTOSAVE_FLAGS,
     HARNESS_CONFIG_FLAGS,
@@ -87,7 +87,8 @@ def _refuse_competing_modes(args: argparse.Namespace) -> None:
     if args.script:
         fail(
             f"{args.script} and --model cannot be combined: only one takes "
-            "effect. A script builds its own Run; --model builds one from a bundled adapter."
+            "effect. A script builds its own Run; --model builds one from a bundled adapter.",
+            USAGE,
         )
     refuse_conflict(
         args,

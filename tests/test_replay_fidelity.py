@@ -103,7 +103,7 @@ def test_text_outputs_carry_per_step_labels_and_summary(workspace, monkeypatch, 
 def test_min_fidelity_without_verify_is_refused(workspace, monkeypatch, capsys):
     _run(workspace / "source.tine")
     code, out = _invoke(monkeypatch, capsys, "replay", "source.tine", "--min-fidelity", "exact")
-    assert code == 1 and out == "" and "--min-fidelity" in _invoke.err
+    assert code == 2 and out == "" and "--min-fidelity" in _invoke.err
 
 
 def test_classifiers_see_missing_changed_and_rerun_divergence(tmp_path):

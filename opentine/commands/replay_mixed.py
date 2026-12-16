@@ -57,10 +57,10 @@ def wanted(args: argparse.Namespace) -> bool:
     return any(flags) or getattr(args, "check_mixed", None) is not None
 
 
-def _fail(message: str) -> NoReturn:
+def _fail(message: str, code: int = 1) -> NoReturn:
     from opentine.commands.errors import fail
 
-    fail(message)
+    fail(message, code)
 
 
 def _seed_source(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
@@ -166,13 +166,13 @@ def cmd_replay_mixed(args: argparse.Namespace) -> None:
     refuse_unhonoured(args, _NOT_MIXED, mode="with a mixed replay",
                       hint="A mixed run is a new run, never a replay to verify.")  # fmt: skip
     if args.from_step is not None:
-        _fail("--from-step has no effect with a mixed replay: the cut is its served boundaries")
+        _fail("--from-step has no effect with a mixed replay: the cut is its served boundaries", 2)
     if args.check_mixed is not None:
         refuse_unhonoured(args, _MIXED, mode="with --check-mixed", hint="It only reads.")
         _check(args)
         return
     if args.mode != "cache":
-        _fail("--mode has no effect with a mixed replay; --live names what runs live")
+        _fail("--mode has no effect with a mixed replay; --live names what runs live", 2)
     live = args.live or ""
     if not (args.serve_recorded and live.startswith("code:") and len(live) > 5):
         _fail("a mixed replay needs --serve-recorded BOUNDARIES and --live code:PATH")

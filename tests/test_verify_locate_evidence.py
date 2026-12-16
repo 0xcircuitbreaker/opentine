@@ -203,7 +203,7 @@ def test_a_claim_naming_no_tool_step_fails(room, capsys):
 
 def test_locate_is_refused_without_offline(room, capsys):
     code, out = _invoke(capsys, "verify", "run.tine", "--locate")
-    assert code == 1 and out == "" and "--locate" in _invoke.err and "no effect" in _invoke.err
+    assert code == 2 and out == "" and "--locate" in _invoke.err and "no effect" in _invoke.err
 
 
 # ------------------------------------------------------------------ dataset

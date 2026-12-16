@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine._signed_record import RecordError
+from opentine._usage_error import UsageError
 
 #: A bundle is a small JSON document; refuse anything larger before parsing.
 MAX_BUNDLE_BYTES = 4 << 20
@@ -51,7 +52,7 @@ def model_signature(args: Any) -> dict[str, Any] | None:
     if not bundle_path:
         for flag, name in (("--model", "model_path"), ("--model-pubkey", "model_pubkey")):
             if getattr(args, name, None):
-                raise ValueError(f"{flag} has no effect without --model-signature")
+                raise UsageError(f"{flag} has no effect without --model-signature")
         return None
     from opentine import _oms
     from opentine._pyz import _p256

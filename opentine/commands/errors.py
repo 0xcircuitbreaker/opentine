@@ -47,6 +47,7 @@ CODES = {
 #: ``code`` names that keep exit 1 (ERROR) but say more than ``error``.
 NO_REPOSITORY, REFUSED = "no_repository", "refused"
 KINDS = frozenset({*CODES.values(), NO_REPOSITORY, REFUSED})
+INVALID_REF = "invalid ref name: "
 _REASON = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 
 _state = {"json": False, "quiet": False}
@@ -77,9 +78,16 @@ def quiet() -> bool:
 def classify(exc: BaseException | None) -> tuple[int, str | None, str | None]:
     """``(exit code, code name, reason)`` for a typed library exception, else ERROR."""
     from opentine._not_found import NoRepository, NotFound
+    from opentine._usage_error import UsageError
 
+    if isinstance(exc, UsageError):
+        return USAGE, None, None
     if isinstance(exc, NotFound):
         return NOT_FOUND, None, exc.reason
+    # normalize_ref's refusal stays a plain ValueError (its class name is part of
+    # the published conformance vectors), so it is recognised by its message.
+    if isinstance(exc, ValueError) and str(exc).startswith(INVALID_REF):
+        return USAGE, None, "ref"
     if isinstance(exc, NoRepository):
         return ERROR, NO_REPOSITORY, None
     return ERROR, None, None

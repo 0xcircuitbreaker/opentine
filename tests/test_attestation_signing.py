@@ -464,10 +464,20 @@ def test_the_key_flags_refuse_a_missing_file_and_two_keys_at_once(repo_with_run,
         "TINE_TEST_ATTEST_KEY",
         "--key-file",
         "some.key",
+        code=2,
     )
     assert "cannot be combined" in message
     message = _refused(
-        capsys, "repo-verify", "heads/main", "--repo", root, "--key-env", "X", "--key-file", "y"
+        capsys,
+        "repo-verify",
+        "heads/main",
+        "--repo",
+        root,
+        "--key-env",
+        "X",
+        "--key-file",
+        "y",
+        code=2,
     )
     assert "cannot be combined" in message
 

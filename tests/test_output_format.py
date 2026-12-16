@@ -92,8 +92,11 @@ def test_folded_spelling_keeps_text_override(ws, capsys, monkeypatch) -> None:
 
 
 def test_json_and_text_conflict(ws, capsys) -> None:
-    code, _, err = _run(capsys, "show", "run.tine", "--json", "--text")
-    assert code == 1 and "cannot be combined" in err
+    code, out, err = _run(capsys, "show", "run.tine", "--json", "--text")
+    # usage (exit 2); --json is on the command line, so the error is JSON on stdout
+    assert code == 2 and err == ""
+    error = json.loads(out)["error"]
+    assert error["code"] == "usage" and "cannot be combined" in error["message"]
 
 
 @pytest.mark.parametrize("value", ["yaml", "JSON", "1"])

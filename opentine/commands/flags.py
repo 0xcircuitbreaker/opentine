@@ -21,7 +21,7 @@ import argparse
 from collections.abc import Iterable
 from pathlib import Path
 
-from opentine.commands.errors import fail
+from opentine.commands.errors import USAGE, fail
 
 # dest -> (option string, parser default)
 FLAG_DEFAULTS: dict[str, tuple[str, object]] = {
@@ -149,13 +149,13 @@ def given(args: argparse.Namespace, dests: Iterable[str]) -> list[str]:
 def refuse_unhonoured(
     args: argparse.Namespace, dests: Iterable[str], *, mode: str, hint: str
 ) -> None:
-    """Exit 1 naming the flags *mode* would otherwise ignore in silence."""
+    """Exit 2 (usage) naming the flags *mode* would otherwise ignore in silence."""
     flags = given(args, dests)
     if not flags:
         return
 
     verb = "has" if len(flags) == 1 else "have"
-    fail(f"{', '.join(flags)} {verb} no effect {mode}. {hint}")
+    fail(f"{', '.join(flags)} {verb} no effect {mode}. {hint}", USAGE)
 
 
 def _require_output_slot(output: Path, force: bool) -> None:
@@ -176,7 +176,7 @@ def _require_output_slot(output: Path, force: bool) -> None:
 
 
 def refuse_conflict(args: argparse.Namespace, dests: Iterable[str], *, hint: str) -> None:
-    """Exit 1 when two flags compete for one slot, so only one could be honoured.
+    """Exit 2 (usage) when two flags compete for one slot, so only one could be honoured.
 
     ``refuse_unhonoured`` names the mode that drops a flag; this names the pair
     where precedence alone decides the loser.  ``tine sign`` preferred --key-env
@@ -187,4 +187,4 @@ def refuse_conflict(args: argparse.Namespace, dests: Iterable[str], *, hint: str
     if len(flags) < 2:
         return
 
-    fail(f"{' and '.join(flags)} cannot be combined: only one takes effect. {hint}")
+    fail(f"{' and '.join(flags)} cannot be combined: only one takes effect. {hint}", USAGE)

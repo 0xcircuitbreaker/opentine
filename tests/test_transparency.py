@@ -217,7 +217,7 @@ def test_verify_offline_witnesses_cli(tmp_path, capsys):
     assert _code(argv + ["--json"]) == 0
     assert json.loads(capsys.readouterr().out)["cosigned_by"] == names[:2]
     assert _code([*argv[:4], "3-of-3", *argv[5:]]) == 4
-    assert _code(["verify", str(path), "--witnesses", "2-of-3"]) == 1  # needs --offline
+    assert _code(["verify", str(path), "--witnesses", "2-of-3"]) == 2  # needs --offline
 
 
 def _code(argv: list[str]) -> int:

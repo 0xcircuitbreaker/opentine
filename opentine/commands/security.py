@@ -12,7 +12,7 @@ from opentine._repo_cli_keys import verification_armed
 from opentine._signing_pins import apply_pins, normalize_pins, used_key_fingerprint
 from opentine._trust_policy import apply as apply_trust_policy
 from opentine.commands.common import BRAND, _find_run, _terminal, console
-from opentine.commands.errors import fail, note, run_not_found
+from opentine.commands.errors import USAGE, fail, note, run_not_found
 from opentine.commands.flags import KEY_MATERIAL_FLAGS, refuse_conflict, refuse_unhonoured
 from opentine.commands.intoto import cmd_verify_attestation
 from opentine.commands.keygen import cmd_keygen
@@ -115,7 +115,7 @@ def signature_result(args: argparse.Namespace, path: Path, source: object = None
     public_path = getattr(args, "pubkey", None)
     if getattr(args, "pin", None) and (key_env or key_file):
         flag = "--key-env" if key_env else "--key-file"
-        fail(f"--pin and {flag} cannot be combined: a pin names an Ed25519 key.")
+        fail(f"--pin and {flag} cannot be combined: a pin names an Ed25519 key.", USAGE)
     try:
         pins = normalize_pins(getattr(args, "pin", None))
         secret = hmac_key(key_env, key_file) if key_env or key_file else None

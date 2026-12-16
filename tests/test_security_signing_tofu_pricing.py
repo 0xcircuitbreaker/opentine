@@ -154,7 +154,7 @@ def test_pin_never_combines_with_an_hmac_key(workspace, capsys, monkeypatch):
     code, _, err = _invoke(
         capsys, "verify", str(path), "--key-env", "TINE_TEST_KEY", "--pin", "sha256:" + "0" * 64
     )
-    assert code == 1 and "cannot be combined" in err
+    assert code == 2 and "cannot be combined" in err
 
 
 # --- C-H2: small-order keys ---------------------------------------------------- #

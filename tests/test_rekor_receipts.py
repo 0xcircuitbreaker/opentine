@@ -201,7 +201,7 @@ def test_require_receipt_fails_closed(ws, capsys) -> None:
 
 def test_rekor_flags_need_intoto_and_https(ws) -> None:
     root, _ = ws
-    assert _cli("export", "run.tine", "--rekor") == 1
+    assert _cli("export", "run.tine", "--rekor") == 2
     assert _export("--rekor", "http://rekor.test") == 1
     assert not (root / "a.intoto.jsonl").exists()
-    assert _export("--identity-token", "x.y.z") == 1  # only with --keyless
+    assert _export("--identity-token", "x.y.z") == 2  # only with --keyless

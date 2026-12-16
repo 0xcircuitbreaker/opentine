@@ -337,7 +337,7 @@ def test_a_script_and_model_together_are_refused(monkeypatch, tmp_path, capsys):
             monkeypatch, tmp_path, "run", str(script), "--model", "anthropic", "--prompt", PROMPT
         )
 
-    assert exc.value.code == 1
+    assert exc.value.code == 2
     out = capsys.readouterr().err.replace("\n", " ")
     assert "--model" in out and "cannot be combined" in out
     assert not (tmp_path / ".tine_runs").exists()
@@ -360,7 +360,7 @@ def test_a_harness_and_model_together_are_refused(monkeypatch, tmp_path, capsys)
             PROMPT,
         )
 
-    assert exc.value.code == 1
+    assert exc.value.code == 2
     out = capsys.readouterr().err.replace("\n", " ")
     assert "--harness and --model cannot be combined" in out
     assert not (tmp_path / ".tine_runs").exists()
@@ -395,7 +395,7 @@ def test_model_mode_refuses_every_flag_it_cannot_honour(monkeypatch, tmp_path, c
     with pytest.raises(SystemExit) as exc:
         _invoke(monkeypatch, tmp_path, "run", "--model", "anthropic", "--prompt", PROMPT, *extra)
 
-    assert exc.value.code == 1
+    assert exc.value.code == 2
     out = capsys.readouterr().err.replace("\n", " ")
     assert extra[0] in out and "no effect with --model" in out
     assert not (tmp_path / ".tine_runs").exists()

@@ -518,7 +518,7 @@ def test_replay_refuses_verification_flags_its_mode_ignores(
 ):
     code, out = _invoke(monkeypatch, capsys, "replay", "source.tine", *argv)
 
-    assert code == 1
+    assert code == 2
     # Under --json the refusal is the JSON error object; otherwise it is on stderr.
     text = json.loads(out)["error"]["message"] if out else _invoke.err
     assert expected in re.sub(r"\s+", " ", text)

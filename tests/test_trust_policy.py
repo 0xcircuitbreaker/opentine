@@ -122,7 +122,7 @@ def test_unknown_policy_and_conflicting_switches(ws, capsys) -> None:
     capsys.readouterr()
     assert _cli(*VERIFY, "--policy", "nope") == 1
     assert "unknown policy 'nope'" in capsys.readouterr().err
-    assert _cli(*VERIFY, "--policy", "nope", "--no-policy") == 1
+    assert _cli(*VERIFY, "--policy", "nope", "--no-policy") == 2
 
 
 def test_default_applies_and_no_policy_disables(ws, capsys) -> None:

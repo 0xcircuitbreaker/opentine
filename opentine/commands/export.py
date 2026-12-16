@@ -47,7 +47,7 @@ from opentine._export_write import unsafe_destination, write_private
 from opentine._graph_serde import run_from_dict, run_to_dict
 from opentine._vendor_io import VENDOR_FORMATS, export_document
 from opentine.commands.common import BRAND, _find_run, _terminal, console
-from opentine.commands.errors import fail, run_not_found
+from opentine.commands.errors import USAGE, fail, run_not_found
 from opentine.commands.export_entire import REPO_FORMATS, export_entire
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 from opentine.commands.intoto import add_intoto_export_args, export_intoto
@@ -113,7 +113,7 @@ def _endpoint(args: argparse.Namespace) -> str | None:
 def _refuse_unusable_flags(args: argparse.Namespace, endpoint: str | None) -> None:
     """Refuse a flag this destination cannot honour instead of dropping it."""
     if getattr(args, "compress", None) and not args.output:
-        fail("--compress has no effect without --output.")
+        fail("--compress has no effect without --output.", USAGE)
     if endpoint is not None:
         refuse_unhonoured(
             args,

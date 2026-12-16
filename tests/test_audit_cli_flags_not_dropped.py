@@ -117,7 +117,7 @@ def test_sign_refuses_overwrite_without_save(workspace, monkeypatch, capsys):
         monkeypatch, capsys, "sign", "source.tine", "--key-env", KEY_ENV, "--overwrite"
     )
 
-    assert code == 1
+    assert code == 2
     assert "--overwrite has no effect without --save" in out
     assert "always rewrites the source artifact" in out
     assert (workspace / "source.tine").read_bytes() == before, "refusal still signed in place"
@@ -156,7 +156,7 @@ def test_migrate_refuses_a_destination_with_dry_run(workspace, monkeypatch, caps
 
     code, out = _invoke(monkeypatch, capsys, "migrate", "legacy.tine", "--dry-run", *extra)
 
-    assert code == 1
+    assert code == 2
     assert f"{flag} has no effect with --dry-run" in out
     assert "A dry run only reports" in out
     assert not (workspace / "out.tine").exists(), "exited 1 but wrote the destination anyway"
@@ -198,7 +198,7 @@ def test_migrate_dry_run_still_honours_force_on_a_tampered_artifact(workspace, m
 def test_keygen_refuses_force_when_it_writes_no_file(workspace, monkeypatch, capsys):
     code, out = _invoke(monkeypatch, capsys, "keygen", "--force")
 
-    assert code == 1
+    assert code == 2
     assert "--force has no effect without --out or --pub" in out
     assert "private (seed hex)" not in out, "a key was generated before the refusal"
     assert not list(workspace.glob("sweep*"))
@@ -247,7 +247,7 @@ def test_verify_refuses_two_pieces_of_key_material(
 
     code, out = _invoke(monkeypatch, capsys, "verify", "signed.tine", *first, *second)
 
-    assert code == 1
+    assert code == 2
     assert first[0] in out and second[0] in out
     assert "cannot be combined" in out
     assert "SIGNATURE OK" not in out, "verified against a key the artifact chose"
@@ -260,7 +260,7 @@ def test_verify_hmac_artifact_no_longer_reports_ok_while_ignoring_a_pinned_key(
     code, out = _invoke(
         monkeypatch, capsys, "verify", "signed.tine", "--pubkey", "ed.pub", "--key-env", KEY_ENV
     )
-    assert code == 1 and "cannot be combined" in out
+    assert code == 2 and "cannot be combined" in out
 
 
 @pytest.mark.parametrize(
@@ -545,7 +545,7 @@ def test_no_flag_of_these_commands_is_silently_ignored(
     code, out, files = _in_a_copy(workspace, monkeypatch, capsys, [*base, *extra], "flag")
 
     if expectation == "refused":
-        assert code == 1, f"{extra} was accepted: {out}"
+        assert code == 2, f"{extra} was accepted: {out}"
         assert extra[0] in out, f"{extra} was refused without naming itself: {out}"
         assert any(phrase in out for phrase in REFUSAL_PHRASES), out
         return
