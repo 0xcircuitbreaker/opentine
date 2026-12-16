@@ -7,16 +7,20 @@
 - `docs/README.md` lists every page under `docs/`, grouped by topic, and the
   README has a short "Research loops" section near the top pointing at the
   loop, eval, lineage and promotion pages (DOC-4). The README's documentation
-  links are relative instead of pinned to the v0.53.0 tag, and its images load
-  from `main` (DOC-3). `tests/test_docs_links.py` fails when a docs page is
-  missing from the index, a relative link or anchor in the README or `docs/`
-  does not resolve, or a link pins a release other than the current one (the
-  SPEC citation pin is allowed).
+  links and images point at `main` instead of the v0.53.0 tag (DOC-3). The
+  README links stay absolute because it is the PyPI long description, where
+  relative links do not resolve, and the stale `status-0.53.0` badge is gone.
+  `tests/test_docs_links.py` fails when a docs page is missing from the index,
+  a README link is relative, a link or anchor in the README or `docs/` does
+  not resolve, a link pins a release other than the current one (the SPEC
+  citation pin is allowed), or the README states another release in a badge
+  or as "OpenTine X.Y.Z".
 - `opentine.loops`: public names for what a scripted loop needs (loading a
   key, the spend ledger, containment, `run_eval`, key fingerprints,
   thresholds and safety cases). `examples/reference_loop` now imports only
   public modules (RSI-5), and `tests/test_examples_public_api.py` fails on any
-  `opentine._*` import under `examples/`.
+  `opentine._*` import under `examples/`, including a literal
+  `importlib.import_module(...)` or `__import__(...)` call.
 
 ### Fixed
 

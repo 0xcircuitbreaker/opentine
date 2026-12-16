@@ -16,6 +16,12 @@ PINNED = re.compile(
     r"(?:github\.com/0xcircuitbreaker/opentine/(?:blob|tree)/|"
     r"raw\.githubusercontent\.com/0xcircuitbreaker/opentine/)v(\d+\.\d+\.\d+)"
 )
+# README.md is the PyPI long description, where relative links do not resolve.
+MAIN = re.compile(r"^https://github\.com/0xcircuitbreaker/opentine/(?:blob|tree)/main/")
+HREF = re.compile(r"href=\"([^\"]+)\"")
+STATED = re.compile(
+    r"img\.shields\.io/badge/[^\"\s)]*?-v?(\d+\.\d+\.\d+)-|OpenTine v?(\d+\.\d+\.\d+)"
+)
 
 
 def _prose(path: Path, keep_code: bool = False) -> list[str]:
@@ -62,10 +68,17 @@ def _links(path: Path) -> list[str]:
     return [m.group(1) for line in _prose(path) for m in LINK.finditer(line)]
 
 
+def _readme_links() -> list[str]:
+    lines = _prose(ROOT / "README.md")
+    return [m.group(1) for line in lines for rx in (LINK, HREF) for m in rx.finditer(line)]
+
+
 def _broken(path: Path) -> list[str]:
     bad = []
     for target in _links(path):
-        if re.match(r"^[a-z][a-z0-9+.-]*:", target):
+        if path == ROOT / "README.md" and MAIN.match(target):
+            target = MAIN.sub("", target)
+        elif re.match(r"^[a-z][a-z0-9+.-]*:", target):
             continue
         file_part, _, anchor = target.partition("#")
         dest = (path.parent / file_part).resolve() if file_part else path
@@ -84,10 +97,22 @@ def test_every_docs_page_is_listed_in_the_index():
 
 def test_the_readme_links_the_index_and_the_research_loops_section():
     readme = (ROOT / "README.md").read_text("utf-8")
-    assert "](docs/README.md)" in readme
+    main = "https://github.com/0xcircuitbreaker/opentine/blob/main/"
+    assert f"]({main}docs/README.md)" in readme
     head = readme.split("## Install", 1)[0]
     assert "## Research loops" in head
-    assert "](docs/SELF-IMPROVING-LOOPS.md)" in head
+    assert f"]({main}docs/SELF-IMPROVING-LOOPS.md)" in head
+
+
+def test_readme_links_are_absolute_so_they_work_on_pypi():
+    relative = [t for t in _readme_links() if not re.match(r"^([a-z][a-z0-9+.-]*:|#)", t)]
+    assert relative == []
+
+
+def test_the_readme_states_no_release_other_than_the_current_one():
+    text = (ROOT / "README.md").read_text("utf-8")
+    stale = [a or b for a, b in STATED.findall(text) if (a or b) != __version__]
+    assert stale == []
 
 
 def test_relative_links_and_anchors_resolve():
