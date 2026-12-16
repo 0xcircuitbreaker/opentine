@@ -22,7 +22,7 @@ MAX_RECORDED_EVENTS = 3_000
 
 
 class Recorder:
-    def __init__(self, repo, run_id: str, ref: str, span_map: SpanMap | None = None):
+    def __init__(self, repo, run_id: str, ref: str | None, span_map: SpanMap | None = None):
         self.repo = repo
         self.run_id = run_id
         self.ref = ref
@@ -39,7 +39,7 @@ class Recorder:
         cls,
         repo,
         *,
-        ref: str = "heads/main",
+        ref: str | None = "heads/main",
         prompt: str = "",
         system: str = "",
         code: dict[str, Any] | None = None,

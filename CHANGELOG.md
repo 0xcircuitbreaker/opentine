@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — Concurrency and storage for long-running loops
+
+### Fixed
+
+- Parallel imports onto one ref no longer race (SEC-1). An import now builds
+  its run off-ref and publishes the finished run with one compare-and-swap,
+  re-reading and backing off on a race. Every concurrent importer succeeds,
+  and the reflog holds one row per import, each a completed run: no
+  half-imported tips. The ref policy is unchanged (an import still replaces
+  the ref's value).
+
+### Tests
+
+- Ref mutation edge cases (T2, T3, T8): a transaction naming one ref twice,
+  a delete compare-and-swap with a stale or absent expected oid, and a
+  duplicate or unsorted packed-refs line.
+
 ## 0.99.12 — Machine interface contract (2026-12-16)
 
 ### Changed
