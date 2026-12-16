@@ -28,6 +28,9 @@
 
 ### Fixed
 
+- On Windows, two writers storing the same object no longer fail with
+  "existing object cannot be safely read": opening an object that another
+  process is replacing is retried briefly, and a persistent denial still fails.
 - `OpenAI(reasoning_effort=...)` now checks the level against the model:
   `gpt-6.3-astra` accepts only `low`, `medium`, `high`, `xhigh` and `max`, and
   known non-reasoning families (`gpt-4o`, `gpt-4`, `gpt-3.5` and kin) refuse the

@@ -215,7 +215,8 @@ def install_verified(
 ) -> bool:
     """Write verified bytes once, rejecting corrupt same-name local state."""
     try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        # Windows: a concurrent writer of the same object may be replacing it.
+        fd = _winretry.open_fd(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     except FileNotFoundError:
         atomic_bytes(path, data)
         return True
