@@ -1,0 +1,33 @@
+{
+  "machine": "x86_64",
+  "python": "3.13.18",
+  "runs": 40,
+  "steps": 70,
+  "text": {
+    "decode_mb_s": {
+      "tinepack5": 49.2,
+      "tinepack6": 51.0
+    },
+    "encode_mb_s": {
+      "tinepack5": 162.0,
+      "tinepack6": 178.7
+    },
+    "objects": 7337,
+    "raw_bytes": 68967871,
+    "tinepack5": 297613,
+    "tinepack5_slim": 277592,
+    "tinepack6": 295510,
+    "tinepack6_candidates": {
+      "plain": 295510
+    },
+    "tinepack6_kept": {
+      "fallback": "objects exceed the 64 MiB HEC section cap: all-HEC was not tried, 68967871 bytes went plain (zstd only)",
+      "format": "TINEPACK6",
+      "hec_bytes": 0,
+      "hec_objects": 0,
+      "plain_bytes": 68967871,
+      "section": "plain"
+    },
+    "v5_over_v6": 1.01
+  }
+}

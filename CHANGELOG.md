@@ -1,5 +1,41 @@
 # Changelog
 
+## Unreleased — HEC in TypeScript, honest numbers
+
+### Added
+
+- The TS and browser verifiers read and verify `TINEPACK6`. `ts/verifier/src/hec/`
+  ports the HEC1 decoder (container, zstd/zlib streams, the `opentine-1`
+  grammar and the `legacy_step_id` derivation) and `src/pack6.ts` the frame:
+  one forward pass, every id recomputed from the rebuilt bytes, the same
+  limits, check order and reason codes as Python (a refused HEC1 section is
+  `pack.hec.<code>`). Until now the TS verifier refused every TINEPACK6 with
+  `unsupported pack format TINEPACK6`. The TS tests decode all 671 HEC1
+  vectors and the new whole-pack vectors
+  (`tests/vectors/tinepack6/frames.json`, `scripts/gen_tinepack6_frame_vectors.py`)
+  with Python's answers; `tests/test_tinepack6_frames.py` fails when the
+  Python reader stops giving the recorded answers.
+- `tine bundle create --pack-format TINEPACK6` reports which section coded the
+  objects (`pack.section`: `hec`, `split` or `plain`, with the bytes in each)
+  and a `pack.fallback` line when the objects exceeded the 64 MiB HEC section
+  cap and went plain zstd (`_pack6_build.describe`). The bench
+  (`scripts/bench/tinepack6.py`) records the same per corpus.
+
+### Changed
+
+- HEC numbers say what they measured. `docs/bench/0.81-tinepack6.md` and the
+  0.81 release note now state that the 3.35x is on a generated, highly
+  repetitive corpus (re-measured: 3.34x), that gains reported on agent-run
+  data are about 1.2-1.4x (not reproducible from data in this repository),
+  that binary-heavy data gains 1.02x, and that a 69 MB corpus over the cap
+  is sent plain (1.01x, `docs/bench/0.99.15-tinepack6-cap.json`). No format
+  change: the plain fallback stays.
+- SPEC "TINEPACK6" spells out the `legacy_step_id` derivation step by step
+  (read order, token and parse metering, Python truthiness, which bodies are
+  parsed once) and that varints may be held as doubles, so a second decoder
+  can match every `derive` and `limit`. This is the 0.81 reader's behaviour;
+  no pack reads differently.
+
 ## 0.99.14 — Quickstart and docs that run (2026-12-16)
 
 ### Added
@@ -1947,7 +1983,9 @@ object kind or `tine verify` code.
   not carried but recomputed from the rebuilt bytes, links and repeated
   strings become back-references, so decoding is verification. On the
   generated bench corpus of recorded runs it is 3.35x smaller than TINEPACK5
-  (`docs/bench/0.81-tinepack6.md`). Binary and sealed blobs go to a plain zstd
+  (`docs/bench/0.81-tinepack6.md`); that corpus is synthetic and highly
+  repetitive, gains reported on agent-run data are about 1.2-1.4x, and over
+  the 64 MiB HEC section cap the pack is plain zstd (see 0.99.15). Binary and sealed blobs go to a plain zstd
   section; the writer keeps the smallest of all-HEC, split and all-plain, so a
   TINEPACK6 is not larger than the plain zstd form by more than its frame.
 - Opt-in only: an install lists `TINEPACK6` in `pack_formats` with

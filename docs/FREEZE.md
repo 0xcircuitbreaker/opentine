@@ -100,6 +100,18 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## 0.99.15: HEC in TypeScript
+
+No object kind, wire format or `tine verify` code is added or changed. The TS
+verifier now reads TINEPACK6 (it refused it with `pack.version-unsupported`
+since 0.81); a refused HEC1 section is `pack.hec.<code>`, a TS identifier
+carrying one of the fourteen frozen HEC reason codes. The SPEC text of the
+`legacy_step_id` derivation now states its order and metering, as the 0.81
+reader already did it; no pack valid or refused before reads differently.
+`tests/vectors/tinepack6/frames.json` adds whole-pack vectors to the existing
+family. `tine bundle create --pack-format TINEPACK6` adds a `pack` key to its
+JSON report, which has no published schema.
+
 ## 0.99.12: machine interface contract
 
 No object kind, wire format, vector family or `tine verify` code is added or
