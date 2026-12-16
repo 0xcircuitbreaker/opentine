@@ -1,5 +1,5 @@
-"""JSON Schema for ``tine alert ACTION --json`` (0.49) and ``tine gc --sweep-expired
---json`` (0.52).
+"""JSON Schema for ``tine alert ACTION --json`` (0.49), ``tine gc --sweep-expired
+--json`` (0.52) and the ``gc.auto`` stderr line (0.99.13).
 
 Only the command's output: an alert delivery is a ``tine-webhook/1`` body (its
 ``alert`` member rides in that open envelope) or an OTLP log record, so this
@@ -72,6 +72,19 @@ SCHEMAS: dict[str, dict[str, Any]] = {
                     "tenant": STR, "chunks": _COUNT, "swept": _COUNT, "retained": _COUNT,
                     "live": _COUNT})},
             "swept": _COUNT})),
+    "tine-cli-auto-gc-1": doc("tine-cli-auto-gc-1", "gc.auto report (stderr, --json)",
+        "After a command that moved a ref, `gc.auto` (0.99.13) counted at least `threshold` "
+        "loose objects (`loose`, counting stopped at the threshold) in `repo`. `ran` says "
+        "whether a gc packed them (`packed`, `disk_before`, `disk_after`); otherwise "
+        "`skipped` says why: `locked` (another gc held the lock), `storage-version` (a "
+        "version-1 repository is never upgraded silently) or `failed`. One line per "
+        "repository on stderr; the command's stdout document is unchanged.",
+        closed(["auto_gc", "schema"], {
+            "schema": {"const": "tine-cli-auto-gc-1"},
+            "auto_gc": closed(["repo", "threshold", "loose", "ran"], {
+                "repo": STR, "threshold": {"type": "integer", "minimum": 1}, "loose": _COUNT,
+                "ran": BOOL, "skipped": {"enum": ["locked", "storage-version", "failed"]},
+                "packed": _COUNT, "disk_before": _COUNT, "disk_after": _COUNT})})),
 }  # fmt: skip
 
 COMMAND_SCHEMAS: dict[str, str] = {"alert": "tine-cli-alert-1", "gc": "tine-cli-gc-1"}

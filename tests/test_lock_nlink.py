@@ -27,7 +27,7 @@ def _link(src, dst):
 
 def _published_but_not_tidied(lock):
     """The state between a contender's link and its temp-name removal."""
-    tmp = lock.with_name(lock.name + ".new-1-2-3..lock")
+    tmp = _lockfile._private(lock, "new-1-2-3")
     tmp.write_bytes(_lockfile.stamp())
     _link(tmp, lock)
     return tmp

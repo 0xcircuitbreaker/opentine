@@ -90,6 +90,10 @@ def classify(exc: BaseException | None) -> tuple[int, str | None, str | None]:
         return USAGE, None, "ref"
     if isinstance(exc, NoRepository):
         return ERROR, NO_REPOSITORY, None
+    from opentine.repository._refs import RefNameTooLong
+
+    if isinstance(exc, RefNameTooLong):  # 0.99.13 (SEC-4): ENAMETOOLONG on a ref write
+        return ERROR, REFUSED, RefNameTooLong.reason
     return ERROR, None, None
 
 

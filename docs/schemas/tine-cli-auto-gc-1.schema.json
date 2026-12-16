@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-auto-gc-1.schema.json",
+  "title": "gc.auto report (stderr, --json)",
+  "description": "After a command that moved a ref, `gc.auto` (0.99.13) counted at least `threshold` loose objects (`loose`, counting stopped at the threshold) in `repo`. `ran` says whether a gc packed them (`packed`, `disk_before`, `disk_after`); otherwise `skipped` says why: `locked` (another gc held the lock), `storage-version` (a version-1 repository is never upgraded silently) or `failed`. One line per repository on stderr; the command's stdout document is unchanged.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "auto_gc",
+    "schema"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tine-cli-auto-gc-1"
+    },
+    "auto_gc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repo",
+        "threshold",
+        "loose",
+        "ran"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string"
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "loose": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ran": {
+          "type": "boolean"
+        },
+        "skipped": {
+          "enum": [
+            "locked",
+            "storage-version",
+            "failed"
+          ]
+        },
+        "packed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "disk_before": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "disk_after": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

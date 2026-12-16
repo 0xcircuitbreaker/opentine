@@ -1,0 +1,122 @@
+"""``gc.auto``: an inline gc after a ``tine`` command that moved a ref (0.99.13, CRIT-1).
+
+:mod:`._autopack` packs only *cold* loose objects (older than a minute), so a
+loop that records a run every few seconds, or a caller that stores objects
+through ``Repo.put`` and then moves a ref, can leave tens of thousands of loose
+files behind. Like ``git gc --auto``, once a command that updated a ref
+finishes, the loose objects are counted (stopping at the threshold) and, when
+there are at least ``gc.auto`` of them, a plain gc packs them whatever their
+age. Packing never deletes an object that is not in a pack it has published
+and read back, so a concurrent writer's fresh objects stay readable.
+
+* the threshold is ``tine config gc.auto N`` (``porcelain.json``), default
+  :data:`DEFAULT_LOOSE`; ``gc.auto=0`` turns it off;
+* the gc lock is taken without waiting: if another gc holds it, this one is
+  reported as ``skipped: "locked"`` and nothing waits;
+* housekeeping never fails the command: any other error is reported as
+  ``skipped: "failed"``;
+* under ``--json`` the outcome is one ``tine-cli-auto-gc-1`` object on stderr,
+  so the command's own stdout document is unchanged.
+"""
+
+from __future__ import annotations
+
+import contextlib
+from collections.abc import Iterator
+from pathlib import Path
+
+from opentine.repository._gc_tidy import loose_entries
+
+#: Loose objects that trigger an inline gc (git's ``gc.auto`` default).
+DEFAULT_LOOSE = 6700
+SCHEMA = "tine-cli-auto-gc-1"
+_state: dict[str, set[str] | None] = {"pending": None}
+
+
+def note(base: Path | str) -> None:
+    """Record that a ref of the repository at *base* moved (only while collecting)."""
+    pending = _state["pending"]
+    if pending is not None:
+        pending.add(str(base))
+
+
+@contextlib.contextmanager
+def collecting() -> Iterator[None]:
+    """Collect ref-updated repositories for :func:`run_pending` (one CLI invocation)."""
+    previous, _state["pending"] = _state["pending"], set()
+    try:
+        yield
+    finally:
+        _state["pending"] = previous
+
+
+def threshold(base: Path) -> int:
+    """``gc.auto`` for the repository at *base*: 0 is off; unset or malformed is the default."""
+    from opentine import _porcelain_config as porcelain
+
+    try:
+        value = porcelain.effective(base).get("gc.auto")
+    except (OSError, ValueError):
+        return DEFAULT_LOOSE
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip())
+    return DEFAULT_LOOSE
+
+
+def loose_count(base: Path, stop: int) -> int:
+    """Loose objects under *base*, counting no further than *stop*."""
+    count = 0
+    for _ in loose_entries(base):
+        count += 1
+        if count >= stop:
+            break
+    return count
+
+
+def maybe_gc(base: Path) -> dict | None:
+    """Pack *base*'s loose objects if ``gc.auto`` is reached; the report, else ``None``."""
+    limit = threshold(base)
+    if limit <= 0:
+        return None
+    try:
+        loose = loose_count(base, limit)
+    except (OSError, ValueError):  # gone meanwhile (a command's temporary repository)
+        return None
+    if loose < limit:
+        return None
+    report: dict = {"repo": str(base), "threshold": limit, "loose": loose, "ran": False}
+    try:
+        from opentine.repository import Repo
+        from opentine.repository._autopack import level_kwargs
+
+        repo = Repo(base)
+        if getattr(repo, "_storage_codec", None) is None:
+            return {**report, "skipped": "storage-version"}  # never upgraded silently
+        from opentine.repository._autopack_format import adopt_current_format
+        from opentine.repository._gc import gc
+
+        adopt_current_format(repo)
+        result = gc(repo, keep_transfer_packs=True, **level_kwargs(repo))
+    except ValueError as exc:  # gc_lock never waits: a busy gc is a skip, not a failure
+        locked = "another tine gc is running" in str(exc)
+        return {**report, "skipped": "locked" if locked else "failed"}
+    except Exception:  # noqa: BLE001 - housekeeping never fails the command
+        return {**report, "skipped": "failed"}
+    return {
+        **report,
+        "ran": True,
+        "packed": result.packed,
+        "disk_before": result.disk_before,
+        "disk_after": result.disk_after,
+    }
+
+
+def run_pending() -> list[dict]:
+    """Run :func:`maybe_gc` for every repository noted so far; the reports that ran or skipped."""
+    pending = _state["pending"] or set()
+    reports = [found for base in sorted(pending) if (found := maybe_gc(Path(base)))]
+    pending.clear()
+    return reports
+
+
+__all__ = ["DEFAULT_LOOSE", "SCHEMA", "collecting", "maybe_gc", "note", "run_pending", "threshold"]

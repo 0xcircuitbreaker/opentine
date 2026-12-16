@@ -28,6 +28,7 @@ from pathlib import Path
 from opentine._canon import _fsync_dir
 from opentine.kernel import canonical_json
 from opentine.repository import _winretry
+from opentine.repository._auto_gc import note
 from opentine.repository._lockfile import acquire, provably_dead
 from opentine.repository._paths import durable_directory, internal_path
 from opentine.repository._ref_journal import (
@@ -39,6 +40,7 @@ from opentine.repository._ref_journal import (
 from opentine.repository._ref_retry import RefCasMismatch, RefLockContended, retry_contended
 from opentine.repository._ref_store import read_ref_oid
 from opentine.repository._reflog import append_reflog, reflog_entry
+from opentine.repository._refs import refuses_long_names
 
 _TXN_ID = re.compile(r"^[0-9a-f]{32}$")
 
@@ -147,12 +149,14 @@ def _ref_lock(base: Path, name: str) -> Path:
     return path.with_name(path.name + ".lock")
 
 
+@refuses_long_names
 def update_refs(base: Path, updates: list[tuple[str, str, str | None]], actor: str) -> None:
     """Move every ref or none; each ``(ref, new, expected_old)`` is compare-and-swap."""
     names = [name for name, _, _ in updates]
     if not names or len(names) > MAX_TXN_REFS or len(set(names)) != len(names):
         raise ValueError("update_refs needs 1..4096 distinct refs")
     reflog_entry(names[0], None, updates[0][1], actor)  # validates the actor first
+    note(base)  # gc.auto runs once the command ends (CRIT-1)
     directory = internal_path(base, "txn")
     durable_directory(directory)
     txn_id = secrets.token_hex(16)

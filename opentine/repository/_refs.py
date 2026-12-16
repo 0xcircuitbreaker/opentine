@@ -1,5 +1,7 @@
 """Repository-level type rules for Git-shaped references."""
 
+import errno
+import functools
 import re
 
 from opentine.kernel import parse_oid
@@ -45,6 +47,34 @@ def normalize_ref(name: str) -> str:
     ):
         raise ValueError(f"invalid ref name: {name!r}")
     return normalized
+
+
+class RefNameTooLong(ValueError):
+    """A ref's file (or its lock) is a longer name than this filesystem allows."""
+
+    reason = "ref-name-too-long"
+
+
+def refuses_long_names(write):
+    """Turn ENAMETOOLONG from a ref write into :class:`RefNameTooLong` (SEC-4).
+
+    Every legal component fits the 255-byte name limit with its ``.lock`` or
+    ``..lock`` suffix (lock stamps use fixed-length private names, ``_lockfile``),
+    but a filesystem with a shorter limit still refuses: say so, with a code.
+    """
+
+    @functools.wraps(write)
+    def guarded(*args, **kwargs):
+        try:
+            return write(*args, **kwargs)
+        except OSError as exc:
+            if exc.errno != errno.ENAMETOOLONG and getattr(exc, "winerror", None) != 206:
+                raise
+            raise RefNameTooLong(
+                "ref name is too long for this filesystem's file names; use a shorter name"
+            ) from exc
+
+    return guarded
 
 
 def validate_ref_oid(name: str, oid: str) -> None:

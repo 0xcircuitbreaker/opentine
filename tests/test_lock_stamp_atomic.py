@@ -169,7 +169,7 @@ def test_a_temp_name_that_cannot_be_removed_never_costs_the_lock(tmp_path, monke
     real_unlink = _lockfile._winretry.unlink
 
     def unlink(path):
-        if ".new-" in str(path):
+        if Path(path).name.startswith("+"):  # the private temp name (_lockfile._private)
             raise PermissionError(13, "sharing violation")
         return real_unlink(path)
 

@@ -11,6 +11,23 @@
   half-imported tips. The ref policy is unchanged (an import still replaces
   the ref's value). `tine import --fleet` now publishes its root run the
   same way, so parallel fleet imports onto one ref also all land.
+- Loose objects no longer pile up without bound (CRIT-1). Auto-pack only
+  packed objects older than a minute, so a loop writing runs every few
+  seconds, or a caller storing objects through `Repo.put`, could leave tens
+  of thousands of loose files. A new `gc.auto` setting (`tine config gc.auto
+  N`, default 6700, `0` turns it off) counts the loose objects once a command
+  that moved a ref finishes and, at the threshold, runs a plain gc inline. It
+  never waits for a gc that holds the lock, and never fails the command.
+  Under `--json` the outcome is one `tine-cli-auto-gc-1` object on stderr;
+  the command's stdout document is unchanged. A version-1 (uncompressed)
+  repository is never packed this way, as with auto-pack.
+- Ref components between about 215 and 240 bytes are writable again (SEC-4).
+  `normalize_ref` accepted them, but the lock's temporary name added about
+  40 bytes, so `tine branch` or an unbundle failed with a raw
+  `[Errno 36] File name too long`. Lock stamps now use a fixed-length
+  private name, so the 240-byte limit is unchanged. A filesystem with a
+  shorter name limit now gives a coded refusal (`refused`, reason
+  `ref-name-too-long`) instead of a raw `OSError`.
 
 ### Tests
 

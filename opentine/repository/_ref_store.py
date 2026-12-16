@@ -13,7 +13,7 @@ from opentine.repository._packed_refs import read_packed
 from opentine.repository._paths import durable_directory, internal_files, internal_path
 from opentine.repository._ref_retry import RefCasMismatch, RefLockContended
 from opentine.repository._reflog import append_reflog, reflog_entry
-from opentine.repository._refs import normalize_ref
+from opentine.repository._refs import normalize_ref, refuses_long_names
 from opentine.repository._winshare import open_read_fd
 
 MAX_REF_BYTES = 256
@@ -84,6 +84,7 @@ def read_loose_oid(base: Path, normalized: str) -> str | None:
     return oid
 
 
+@refuses_long_names
 def commit_ref(
     base: Path,
     normalized: str,
@@ -99,6 +100,9 @@ def commit_ref(
     The reflog is history, not authority (SPEC 2.6): a live recorder logs its
     session's first and final positions, not one row per appended event.
     """
+    from opentine.repository._auto_gc import note
+
+    note(base)  # gc.auto runs once the command ends (CRIT-1)
     ref_path = internal_path(base, "refs", *Path(normalized).parts)
     durable_directory(ref_path.parent)
     lock_path = ref_path.with_name(ref_path.name + ".lock")

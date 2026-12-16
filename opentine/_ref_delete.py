@@ -19,9 +19,10 @@ from opentine.repository._packed_refs import drop_packed, packed_lock
 from opentine.repository._paths import internal_path
 from opentine.repository._ref_store import read_ref_oid
 from opentine.repository._reflog import append_reflog, reflog_entry
-from opentine.repository._refs import normalize_ref
+from opentine.repository._refs import normalize_ref, refuses_long_names
 
 
+@refuses_long_names
 def delete_ref(base: Path, name: str, expected_old: str, *, actor: str = "local") -> None:
     """Remove ref *name* if it still points at *expected_old*; refuse otherwise."""
     normalized = normalize_ref(name)

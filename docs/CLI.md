@@ -298,7 +298,8 @@ Two more `code` values keep exit 1 but say more than `error` (0.99.12):
 to put the key). An optional `reason` slug narrows a code further: `run`,
 `ref` or `step` on `not_found`; `ref` on `usage` for a ref name that can
 never be valid (`tine repo show nosuch`); `corrupt` or `unreadable` on `error`
-for a `.tine` artifact that will not load. The error object is published as
+for a `.tine` artifact that will not load; `ref-name-too-long` on `refused`
+when the filesystem refuses a ref's file name (0.99.13). The error object is published as
 `tine-cli-error-1`; its `code` is one of the eight names above.
 
 Since 0.99.12 a run, ref or step that does not exist exits 3 (`not_found`)
