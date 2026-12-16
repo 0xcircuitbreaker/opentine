@@ -172,7 +172,9 @@ def store_in_repo(run: Run, repo: Any, ref: str, *, quiet: bool) -> dict[str, st
     except (KeyError, OSError, ValueError) as exc:
         fail(f"Cannot store the run: {exc}", prefix="tine record: ", cause=exc)
     if not quiet:
-        console.print(f"Repo: {_terminal(str(repo.path))} ref={_terminal(ref)} run={oid}")
+        console.print(
+            f"Repo: {_terminal(str(repo.path))} ref={_terminal(ref)} run={oid}", soft_wrap=True
+        )
     return {"path": str(repo.path), "ref": ref, "run": oid}
 
 

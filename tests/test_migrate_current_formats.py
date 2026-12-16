@@ -17,6 +17,7 @@ import pytest
 from opentine import Repo, Run
 from opentine._artifact_io import read_artifact_json
 from opentine.cli import main
+from opentine.commands import common
 from opentine.core import StepKind
 
 
@@ -62,6 +63,8 @@ def test_migrate_refuses_a_tampered_v5_file_with_the_canonical_spelling(
 def test_record_with_repo_stores_the_run_under_the_ref(tmp_path, monkeypatch, capsys):
     repo = Repo.init(tmp_path / "repo")
     monkeypatch.chdir(tmp_path)
+    # A narrow terminal (or a long Windows temp path) must not wrap or crop the oid.
+    monkeypatch.setattr(common.console, "width", 40)
     with pytest.raises(SystemExit) as exc:
         main(["record", "--repo", str(repo.path.parent), "--ref", "heads/rec", "--",
               sys.executable, "-c", "pass"])  # fmt: skip
