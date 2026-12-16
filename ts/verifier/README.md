@@ -4,7 +4,7 @@ An independent TypeScript verifier for OpenTine: RFC 8785 and legacy
 canonical JSON, object envelopes, every signature scheme (`tine-sig/1-3`,
 `tine-attest/1-2`, `tine-actions/1`, with HMAC-SHA256, Ed25519, ML-DSA-65 and
 the Ed25519 + ML-DSA-65 composite), `.tine` v1/v2 integrity and v4/v5
-artifacts, repository layout and refs, network packs (`TINEPACK3/4/5`),
+artifacts, repository layout and refs, network packs (`TINEPACK3/4/5/6`, HEC1 included),
 storage-v3 local packs with the 0.40 stored forms, `opentine-agent/1` refs,
 `opentine-delegation/1` chains, and RFC 9162 inclusion/consistency proofs with
 C2SP `cosignature/v1` witness quorums (`src/tlog.ts`, SPEC 8.10-8.11), and
@@ -37,7 +37,10 @@ manifest one object at a time (`src/bundlepack.ts`): each object is decoded,
 checked against its id and dropped. That fast path only ever accepts; any
 deviation re-reads the pack with the exact reader (`inspectPack`, under
 Python's caps) so a refusal carries the pinned reason code. A `TINEPACK5` is
-read in memory (under the same 256 MiB cap). Each report lists every check
+read in memory (under the same 256 MiB cap), and so is a `TINEPACK6`: its HEC1
+section is decoded by `src/hec/` (one forward pass, every id recomputed from
+the rebuilt bytes, the same limits and reason codes as Python, a refusal coded
+`pack.hec.<code>`). Each report lists every check
 as `pass`, `fail` or `unchecked` with its reason, and `opentine_version`.
 
 The browser build (`src/browser/entry.ts`, shipped as
@@ -84,7 +87,7 @@ Runtime dependencies are pinned exactly in `package.json` and the lockfile;
 | `@noble/post-quantum` | 0.5.4 | MIT | ML-DSA-65 (FIPS 204) verification; audited, by Paul Miller. Node has no FIPS 204 primitive. |
 | `@noble/curves` | 2.0.1 | MIT | transitive (of `@noble/post-quantum`) |
 | `@noble/hashes` | 2.0.1 | MIT | transitive: SHAKE/SHA-3 for ML-DSA |
-| `fzstd` | 0.1.1 | MIT | zstd decoding (codec 2 bodies, `TINEPACK4` zstd, the `TINEPACK5` long-mode frame); pure JS, decode only. |
+| `fzstd` | 0.1.1 | MIT | zstd decoding (codec 2 bodies, `TINEPACK4` zstd, the `TINEPACK5` long-mode frame, `TINEPACK6` plain blocks and HEC1 streams); pure JS, decode only. |
 | `pako` | 2.1.0 | MIT AND Zlib | (0.51) incremental zlib inflate for streamed bundle packs, and the browser build's synchronous `inflateSync`; pure JS, no dependencies. |
 
 Everything else (SHA-256, HMAC, Ed25519, the RFC 9162 Merkle proofs, zlib outside bundles) is Node's built-in OpenSSL.

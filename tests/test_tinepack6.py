@@ -184,26 +184,3 @@ def test_bundles_stay_v3_and_carry_v6_only_when_asked(tmp_path):
     _bundle.unbundle(clone, _bundle.create(repo, ["heads/r0"], pack_format="TINEPACK6"), "b")
     assert clone.fsck().ok
     assert _pack4.V3 == "TINEPACK3"
-
-
-# --- the TS verifier's refusal (parity fixture) ------------------------------ #
-
-
-def test_the_ts_refusal_fixture_is_a_v6_pack_and_bundle_python_reads():
-    """The fixture is written by ``scripts/gen_tinepack6_ts_fixture.py``."""
-    root = os.path.join(os.path.dirname(__file__), "vectors", "tinepack6", "ts-refusal.json")
-    with open(root, encoding="utf-8") as handle:
-        fixture = json.load(handle)
-    pack, bundle = bytes.fromhex(fixture["pack_hex"]), bytes.fromhex(fixture["bundle_hex"])
-    assert pack.startswith(_pack6.MAGIC6)
-    pack_id, objects, _ = inspect_pack(pack)
-    assert pack_id == fixture["python"]["pack_id"]
-    assert [oid for oid, _ in objects] == fixture["python"]["objects"]
-    assert _bundle.verify(bundle).pack == pack
-    message = "unsupported pack format TINEPACK6"
-    assert fixture["ts"]["pack"] == {"code": "pack.version-unsupported", "message": message}
-    assert fixture["ts"]["bundle"]["code"] == "bundle.pack-invalid:pack.version-unsupported"
-    here = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(here, "..", "ts", "verifier", "src", "pack.ts"), encoding="utf-8") as f:
-        source = f.read()
-    assert f'fail("{message}", "pack.version-unsupported")' in source

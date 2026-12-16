@@ -836,8 +836,8 @@ Peers pick the transfer format from each other's `pack_formats`:
 - **0.81+ peers that opted in** get `TINEPACK6` (Hash-Elision Coding, SPEC 2.8)
   when both ends set `OPENTINE_TINEPACK6=1`: no object id is carried, links and
   repeated strings are back-references, binary and sealed blobs ride as plain
-  zstd. Every 0.81+ install reads it; the TS verifier refuses it. Python
-  encode is 10-20x slower than TINEPACK5, hence opt-in
+  zstd. Every 0.81+ install reads it, and so does the TS verifier
+  (0.99.15+). Python encode is 10-20x slower than TINEPACK5, hence opt-in
   (`docs/bench/0.81-tinepack6.md`, `scripts/bench/tinepack6.py`). Not yet:
   thin packs, native decoders, HEC local packs, TINEPACK6 as a default.
 - **0.34–0.36 peers** get `TINEPACK4`.
