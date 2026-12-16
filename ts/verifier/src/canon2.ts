@@ -72,6 +72,45 @@ function encode(value: JValue, depth: number): string {
   throw new TineError("value is not JSON", "canon.unencodable-text");
 }
 
+/** Code units of a string escaped at a time by `canonicalPiecesV2`. */
+export const PIECE_UNITS = 1 << 16;
+
+/**
+ * The legacy canonical text of *value*, handed to *emit* in pieces of at most
+ * `6 * PIECE_UNITS` characters, so no expanded string is ever built whole (a
+ * long non-ASCII string expands 6x; whole, it can pass the engine's string
+ * length limit). The pieces concatenate to `canonicalBytesV2(value)`.
+ */
+export function canonicalPiecesV2(value: JValue, emit: (piece: string) => void, depth = 0): void {
+  if (depth > MAX_CANONICAL_DEPTH) {
+    throw new TineError(`value nesting exceeds the ${MAX_CANONICAL_DEPTH}-level limit`, "canon.depth-exceeded");
+  }
+  if (typeof value === "string") {
+    emit('"');
+    // each code unit is escaped on its own, so a slice may split a surrogate pair
+    for (let i = 0; i < value.length; i += PIECE_UNITS) emit(asciiString(value.slice(i, i + PIECE_UNITS)).slice(1, -1));
+    emit('"');
+  } else if (Array.isArray(value)) {
+    emit("[");
+    value.forEach((item, i) => {
+      if (i) emit(",");
+      canonicalPiecesV2(item, emit, depth + 1);
+    });
+    emit("]");
+  } else if (isObject(value)) {
+    emit("{");
+    [...value.keys()].sort(codePointCompare).forEach((key, i) => {
+      if (i) emit(",");
+      canonicalPiecesV2(key, emit, depth + 1);
+      emit(":");
+      canonicalPiecesV2(value.get(key) as JValue, emit, depth + 1);
+    });
+    emit("}");
+  } else {
+    emit(encode(value, depth));
+  }
+}
+
 /** `_canonical_bytes`: the legacy canonical text (always ASCII) as bytes. */
 export function canonicalBytesV2(value: JValue): Uint8Array {
   return Buffer.from(encode(value, 0), "latin1");

@@ -12,8 +12,11 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { HecError, limits, REASON_CODES, uv, type Limits } from "../src/hec/core.js";
+import { canonicalBytesV2, canonicalPiecesV2, PIECE_UNITS } from "../src/canon2.js";
 import { BackendError, decompress, ZSTD } from "../src/hec/backend.js";
 import { decode } from "../src/hec/decode.js";
+import { hashV2 } from "../src/hec/strictjson.js";
+import type { JValue } from "../src/json.js";
 import type { Want } from "../src/hec/head.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "tests", "vectors", "tinepack6");
@@ -95,3 +98,17 @@ test("a zstd stream whose Huffman streams do not end exactly is backend", () => 
   const frame = Uint8Array.from(Buffer.from(LOOSE_HUFFMAN, "hex"));
   assert.throws(() => decompress(ZSTD, frame, 1500, 27), BackendError);
 });
+
+test("the v2 hash is taken in pieces, charged as it goes, and equals the whole form's", () => {
+  const big = "\u{1F600}".repeat(400_000) + "x\u2028";
+  const value: JValue = new Map<string, JValue>([["b", [big, 1.5, 10n ** 30n, null]], ["a", big]]);
+  const meter = { work: 0, mem: 0, budget: Infinity };
+  const whole = canonicalBytesV2(value);
+  assert.equal(hashV2(value, meter), createHash("sha256").update(whole).digest("hex"));
+  assert.equal(meter.work, whole.length);
+  let longest = 0;
+  canonicalPiecesV2(value, (piece) => (longest = Math.max(longest, piece.length)));
+  assert.ok(longest <= 6 * PIECE_UNITS && longest < whole.length / 10, String(longest));
+  assert.throws(() => hashV2(value, { work: 0, mem: 0, budget: whole.length - 1 }), (exc) => exc instanceof HecError && exc.code === "limit");
+});
+

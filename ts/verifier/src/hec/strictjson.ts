@@ -9,7 +9,7 @@
 
 import { createHash } from "node:crypto";
 import { bytesEqual, canonicalJson } from "../canon.js";
-import { canonicalBytesV2 } from "../canon2.js";
+import { canonicalPiecesV2 } from "../canon2.js";
 import { isObject, KERNEL, parseBytes, type JObject, type JValue } from "../json.js";
 import { HecError } from "./core.js";
 
@@ -82,9 +82,15 @@ export function load(body: Uint8Array, meter: Meter, blob = false): JObject {
   return value;
 }
 
-/** sha256 hex of the v2 canonical form, its length charged to the meter. */
+/**
+ * sha256 hex of the v2 canonical form, each piece charged to the meter before
+ * it is hashed (`_strict_json.hash_v2`): the form is never built whole.
+ */
 export function hashV2(value: JValue, meter: Meter): string {
-  const bytes = canonicalBytesV2(value);
-  charge(meter, bytes.length);
-  return createHash("sha256").update(bytes).digest("hex");
+  const h = createHash("sha256");
+  canonicalPiecesV2(value, (piece) => {
+    charge(meter, piece.length);
+    h.update(piece, "latin1");
+  });
+  return h.digest("hex");
 }
