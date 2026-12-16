@@ -15,6 +15,7 @@ from typing import Any
 
 from opentine._merge import MergeError, merge_payloads, pick_payloads
 from opentine._merge_tree import flatten
+from opentine.repository._protected_refs import refuse_protected
 
 
 def _run(repo: Any, value: str) -> tuple[str, dict[str, Any]]:
@@ -51,6 +52,7 @@ def _move(repo: Any, ref: str | None, oid: str, expected_old: str | None) -> Non
 
 def merge_runs(repo: Any, ours: str, theirs: str, *, ref: str | None = None) -> dict[str, Any]:
     """Merge *theirs* into *ours*; ``{run, event, parents, conflicts, status, tree}``."""
+    refuse_protected(ref)
     old = repo.read_ref(ref) if ref else None
     ours_oid, ours_payload = _run(repo, ours)
     theirs_oid, theirs_payload = _run(repo, theirs)
@@ -75,6 +77,7 @@ def pick_events(
     repo: Any, ours: str, events: list[str], *, ref: str | None = None
 ) -> dict[str, Any]:
     """Copy *events* (event oids, any run's) onto *ours*; ``{run, picked, forked_from}``."""
+    refuse_protected(ref)
     old = repo.read_ref(ref) if ref else None
     ours_oid, ours_payload = _run(repo, ours)
     picks = []

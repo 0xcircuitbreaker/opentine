@@ -230,8 +230,13 @@ def fork_run(
 attest = _attest
 
 
-def promote(repo: Repo, run_id: str, name: str, *, expected_old: str | None = None) -> None:
+def promote(repo: Repo, run_id: str, name: str, *, expected_old: str | None = None) -> dict:
+    """Move ``promotions/<name>``; a ``.tine/promotion.toml`` floor must hold first (RSI-3)."""
+    from opentine._promotion_require import ref_check
+
+    evidence = ref_check(repo, run_id)
     repo.update_ref(f"promotions/{name}", run_id, expected_old=expected_old)
+    return evidence
 
 
 def linked_objects(repo: Repo, oid: str) -> tuple[str, ...]:

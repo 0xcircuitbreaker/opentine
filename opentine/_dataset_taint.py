@@ -72,9 +72,11 @@ def tainted(repo: Any) -> dict[str, list[str]]:
             if claim.get("action") != "allow" or claim.get("enforced"):
                 add(payload.get("target_id"), "monitor-verdict")
         elif target.startswith(OVERSIGHT_DECISION):
-            decision = _oversight.read(repo, row["oid"])
+            try:
+                decision = _oversight.load(repo, row["oid"])
+            except _oversight.CorruptDecision as exc:
+                raise TaintFilterError(f"{exc}: the taint filter cannot be applied") from exc
             if decision is None:
-                _payload(repo, row["oid"])  # raises when unreadable
                 continue
             if decision["decision"] == "reject" and isinstance(decision["item"], str):
                 for run in _RUN.findall(decision["item"]):

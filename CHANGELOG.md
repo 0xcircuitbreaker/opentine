@@ -1,5 +1,78 @@
 # Changelog
 
+## 0.99.11 — Promotion and provenance guardrails (2026-12-15)
+
+### Security
+
+- The promotion floor (`.tine/promotion.toml`) now holds for `Repo.update_ref`
+  and `Repo.update_refs` on `promotions/*` (either spelling), not only for
+  `Repo.promote`. The signed gate refuses when a floor file sits in a
+  `.tine` it does not load (`--repo` that will not open as a repository, or a
+  `--state` inside another `.tine`), instead of running without the floor. A dangling symlink at
+  `.tine/promotion.toml` refuses every promotion. The file is now an integrity
+  control file. A new optional `min_scores` table makes a signed evaluation
+  count only at or above the named scores. No new codes.
+- MCP `attest_run` and `evaluate_run` no longer let the client name the signer
+  (RSI-2). Every attestation is written as the server's configured identity
+  (`identity=` on `register_repository_tools`, else `OPENTINE_MCP_IDENTITY`,
+  else `opentine-mcp`); a caller-supplied `signer` or `evaluator` is ignored and
+  now optional. Claims of kind `approval`, `promotion` or `admission` are refused
+  over MCP with `mcp.claim-refused` (a command-level code, not a `tine verify`
+  code).
+- The MCP gate-claim check now compares `kind` and `convention` on an NFKC,
+  casefolded skeleton with invisible characters removed, refuses values that are
+  not plain ASCII after that (confusable letters), and refuses any value naming
+  an approval, promotion or admission stem (`approve`, `promote`, `admit`,
+  `opentine.merge-approval`, `opentine.*-approval/1` conventions).
+- `promotions/*` and `tags/*` are protected ref namespaces (RSI-1). `tine reset`,
+  `rebase`/`cherry-pick --ref`, `repo-fork`/`repo-resume --ref`, imports
+  (`tine import --repo`, v4 artifacts, `migrate_v2`), merges and picks, and the
+  library's `Repo.put_run`/`Repo.fork`/`Recorder` with a `ref` refuse them with
+  `promote.protected-ref` (a command-level code) before the ref or its reflog
+  moves; only `tine promote` and `tine tag` write them.
+- A merge queue can no longer target `promotions/*` or `tags/*`:
+  `tine merge-queue init` refuses with `promote.protected-ref`, and claiming,
+  landing or syncing a queue whose stored target is protected refuses too, so a
+  landing never moves a gate around `tine promote`'s policy, oversight and holds.
+- `tine undo` refuses an op that moved `promotions/*` or `tags/*` (even with
+  `--force`) with `promote.protected-ref`: undoing a promotion would delete or
+  rewind the gate without `tine promote`'s checks. Move it forward instead.
+- Oversight fails closed on corrupt records (C5). An oversight decision or
+  annotation object that cannot be read is no longer read as absent: promotion
+  is refused with `promote.oversight-corrupt` (a command-level code), and
+  `tine dataset curate` stops with the unreadable decision named. Broad
+  `except Exception` handlers in the promotion, oversight and hold modules now
+  name the errors they mean, and a lint test keeps them out (the oversight
+  queue view's per-source isolation is the one listed exception).
+
+- A repository can set a promotion floor (RSI-3, T11): `.tine/promotion.toml`
+  with a `[require]` table of `admission` (policies that must have admitted
+  the run), `min_n`, `min_approvals` and `signed_evals = true` with
+  `eval_signers`. Every promotion meets it: the signed gate uses the larger of
+  the policy file's and the floor's counts, `--require-admission` only adds
+  policies, and a policy may not trust eval signers the floor does not list.
+  `tine promote --name`, `Repo.promote` and MCP `promote_run` refuse a run
+  below the floor (no signed evaluation from a listed key, no admission, or a
+  floor that needs paired evals or approvals the ref move cannot show). A
+  floor value of `0`, `false`, a negative number or an unknown key refuses
+  every promotion instead of loosening it. New repositories get no floor;
+  nothing changes until the file is written. No new codes: refusals reuse
+  `promote.not-admitted`, `promote.untrusted-eval`, `promote.n-below-minimum`
+  and `promote.missing-approver`.
+- `tine promote --json` lists the evidence a promotion used: an `evidence`
+  object with the floor's digest (`policy_sha256`, `null` without one), the
+  admission policies and the signed evaluations (`--name`), or the effective
+  `min_n`, `min_approvals` and evidence input URIs (`--baseline`).
+
+### Tests
+
+- A hub record signed by one key that names another, trusted key as its
+  signer is refused with the exact reason (T1).
+- Direct `apply_pins` tests, and `sign_block` refuses non-string `key_id`,
+  `signer` and `signed_at` with `SignatureError` (T7, T12).
+- A promotion policy's `min_n` and `min_approvals` of `0`, `false`, `-1`,
+  `1.5` or `"3"` are each refused (T11), and so are the floor's.
+
 ## 0.99.10 — Command layout, part 2 (2026-12-12)
 
 - `tine hub` is the one hub command. `tine hub verdicts`, `tine hub delist-verdict`

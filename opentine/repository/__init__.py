@@ -20,9 +20,11 @@ class Repo(ObjectDatabase):
         return result
 
     def put_run(self, run, *, ref: str | None = None):
+        from opentine.repository._protected_refs import refuse_protected
         from opentine.repository._search_index import update
         from opentine.repository.runs import put_run
 
+        refuse_protected(ref)
         result = put_run(self, run, ref=ref)
         update(self, [result.run_id])
         return result
@@ -34,7 +36,9 @@ class Repo(ObjectDatabase):
 
     def migrate_v2(self, path: str | Path, **kwargs: Any):
         from opentine.repository._migration import migrate_v2
+        from opentine.repository._protected_refs import refuse_protected
 
+        refuse_protected(kwargs.get("ref"))
         return migrate_v2(self, path, **kwargs)
 
     def fork(
@@ -45,8 +49,10 @@ class Repo(ObjectDatabase):
         overrides: dict[str, Any] | None = None,
         ref: str | None = None,
     ) -> str:
+        from opentine.repository._protected_refs import refuse_protected
         from opentine.repository.ops import fork_run
 
+        refuse_protected(ref)
         return fork_run(self, run, from_event, overrides=overrides, ref=ref)
 
     def context_slice(self, event_id: str, *, depth: int = 8):
@@ -118,10 +124,10 @@ class Repo(ObjectDatabase):
 
         return attestations_for(self, run_id)
 
-    def promote(self, run_id: str, name: str, *, expected_old: str | None = None) -> None:
+    def promote(self, run_id: str, name: str, *, expected_old: str | None = None) -> dict:
         from opentine.repository.ops import promote
 
-        promote(self, run_id, name, expected_old=expected_old)
+        return promote(self, run_id, name, expected_old=expected_old)
 
     def update_ref_rebase(self, name: str, rebase, *, actor: str = "local") -> str:
         """Move *name* to ``rebase(current)``; on a CAS mismatch re-read and retry.

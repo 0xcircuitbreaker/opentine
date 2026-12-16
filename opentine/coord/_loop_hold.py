@@ -51,7 +51,7 @@ def held_stop(repo: Any, loop: str) -> dict[str, Any] | None:
     oid = sorted(r["oid"] for r in rows)[0]
     try:
         signer = repo.get(oid).payload().get("signer")
-    except Exception:  # noqa: BLE001 - reported unverified by verify_stop; still a stop
+    except (OSError, ValueError, LookupError, AttributeError):  # unverified; still a stop
         signer = None
     return {"loop": loop, "status": "stopped", "stop": oid, "signer": signer, "source": "hold"}
 

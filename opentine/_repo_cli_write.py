@@ -211,7 +211,7 @@ def cmd_promote(args: argparse.Namespace, console) -> None:
     # expected_old=None is *expect absent*, not "overwrite": Repo.promote always
     # passes the value through, so the store compare-and-swaps against it.
     try:
-        repo.promote(run_id, args.name, expected_old=args.expected_old)
+        evidence = repo.promote(run_id, args.name, expected_old=args.expected_old)
     except ValueError as exc:
         if not str(exc).startswith("concurrent ref update"):
             raise
@@ -227,6 +227,7 @@ def cmd_promote(args: argparse.Namespace, console) -> None:
                 "ref": ref,
                 "expected_old": args.expected_old,
                 "created": args.expected_old is None,
+                "evidence": evidence,
             }
         )
         return

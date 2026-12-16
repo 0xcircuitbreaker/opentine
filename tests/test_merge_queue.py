@@ -149,6 +149,45 @@ def test_a_failed_gate_rejects_the_entry_and_the_queue_moves_on(tmp_path):
     assert [r["run"] for r in value["landed"]] == [runs[1]]
 
 
+@pytest.mark.parametrize("target", ["promotions/prod", "tags/v1", "refs/promotions/prod"])
+def test_a_queue_cannot_target_a_protected_ref(tmp_path, target):
+    repo, runs = _repo(tmp_path / "r", 2)
+    repo.promote(runs[0], "prod")
+    before = repo.list_refs()
+    with pytest.raises(ValueError, match="promote.protected-ref"):
+        queue.init(repo, "q", target)
+    assert repo.list_refs() == before
+
+
+def test_the_cli_refuses_a_protected_queue_target(monkeypatch, capsys, tmp_path):
+    repo, runs = _repo(tmp_path / "r", 1)
+    repo.promote(runs[0], "prod")
+    code, body = _tine(monkeypatch, capsys, "merge-queue", "init", "q", "--target",
+                       "promotions/prod", "--repo", str(repo.path))  # fmt: skip
+    assert code != 0 and "promote.protected-ref" in json.dumps(body)
+    with pytest.raises(LeaseError):
+        queue.get(repo, "q")
+
+
+def test_a_queue_value_naming_a_protected_target_never_lands(tmp_path):
+    from opentine.coord._store import read, swap
+
+    repo, runs = _repo(tmp_path / "r", 2)
+    repo.promote(runs[0], "prod")
+    queue.init(repo, "q", "heads/q")
+    oid, value = read(repo, queue.ref_name("q"), queue.KIND)
+    forged = {**value, "target": "promotions/prod", "head": runs[0]}
+    assert swap(repo, queue.ref_name("q"), queue.KIND, forged, oid) is not None
+    queue.enqueue(repo, "q", runs[1], "ci")
+    with pytest.raises(ValueError, match="promote.protected-ref"):
+        queue.claim(repo, "q", "w", 30)
+    with pytest.raises(ValueError, match="promote.protected-ref"):
+        queue.land(repo, "q", "w", 1, key=_key())
+    with pytest.raises(ValueError, match="promote.protected-ref"):
+        queue.sync_target(repo, "q")
+    assert repo.read_ref("promotions/prod") == runs[0]
+
+
 def _tine(monkeypatch, capsys, *argv: str) -> tuple[int, dict]:
     monkeypatch.setattr(sys, "argv", ["tine", *argv, "--json"])
     code = 0

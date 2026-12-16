@@ -49,11 +49,9 @@ def _refs(repo: Repo) -> dict[str, str]:
     "argv",
     [
         ["branch", "feature"],
-        ["tag", "v1"],
         ["fork", "heads/main", "--from-step", "1", "--ref", "experiments/f1"],
         ["reset", "heads/main", "@second"],
         ["branch", "-d", "gone"],
-        ["tag", "-d", "old"],
     ],
 )
 def test_undo_round_trips_every_ref_moving_command(repo, capsys, argv):
@@ -75,6 +73,34 @@ def test_undo_round_trips_every_ref_moving_command(repo, capsys, argv):
     assert latest["command"] == "undo" and latest["undoes"] == op["id"]
     _json(capsys, ["undo"])
     assert _refs(repo) == after
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [["tag", "v1"], ["tag", "old", "@second", "--force"], ["tag", "-d", "old"],
+     ["promote", "@second", "--name", "prod"]],
+)  # fmt: skip
+def test_undo_refuses_an_op_that_moved_a_protected_ref(repo, capsys, argv):
+    second = repo.put_run(Run(id="second01", model_info="m")).run_id
+    cli.main(["tag", "old"])
+    argv = [second if a == "@second" else a for a in argv]
+    cli.main(argv)
+    after = _refs(repo)
+    for extra in ([], ["--force"]):
+        failure = _fails(capsys, ["undo", *extra])
+        assert "promote.protected-ref" in json.dumps(failure)
+        assert _refs(repo) == after
+    assert _json(capsys, ["op", "log"])["ops"][0]["command"] == argv[0]
+
+
+def test_undo_refuses_to_rewind_a_gate_past_a_later_promotion(repo, capsys):
+    second = repo.put_run(Run(id="second01", model_info="m")).run_id
+    first = repo.read_ref("heads/main")
+    cli.main(["promote", first, "--name", "prod"])
+    cli.main(["promote", second, "--name", "prod", "--expected-old", first])
+    failure = _fails(capsys, ["undo", "--force"])
+    assert "promote.protected-ref" in json.dumps(failure)
+    assert repo.read_ref("promotions/prod") == second
 
 
 def test_undo_by_id_refuses_a_superseded_op_unless_forced(repo, capsys):

@@ -290,10 +290,10 @@ def test_mcp_forks_are_confined_to_experiments_and_cli_forks_are_not(repo_with_r
 
     # The same two operations, from the CLI, onto a non-experiments ref: allowed.
     cli.main(["repo-fork", run, "--repo", str(root), "--from-event", event, "--ref", "heads/side"])
-    cli.main(["repo-resume", run, "--repo", str(root), "--ref", "tags/checkpoint"])
+    cli.main(["repo-resume", run, "--repo", str(root), "--ref", "heads/checkpoint"])
     capsys.readouterr()
     repo = Repo.open(root)
-    assert repo.read_ref("heads/side") and repo.read_ref("tags/checkpoint")
+    assert repo.read_ref("heads/side") and repo.read_ref("heads/checkpoint")
     assert repo.fsck(deep=True).ok
 
 

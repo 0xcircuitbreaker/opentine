@@ -10,6 +10,11 @@ value is not the last value the op log recorded for it, or whose reflog has rows
 newer than that op, was moved by a writer that did not log (opentine 0.34, a
 library caller). An op whose refs a later op moved again is *superseded*. Both
 refuse unless ``force``: the log cannot say what undoing across them means.
+
+An op that moved a protected ref (``promotions/*``, ``tags/*``) is never undone,
+even with ``force``: rewinding or deleting a gate would skip ``Repo.promote``'s
+policy, oversight and hold checks. It refuses with ``promote.protected-ref``;
+move the gate forward with ``tine promote`` (or ``tine tag --force``) instead.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from pathlib import Path
 
 from opentine._ref_delete import delete_ref
 from opentine.repository._oplog import read_ops, reflog_digest, set_undoes
+from opentine.repository._protected_refs import refuse_protected
 from opentine.repository._ref_store import read_ref_oid
 from opentine.repository._reflog import read_reflog
 
@@ -66,6 +72,8 @@ def undo(repo, selector: str | None = None, *, force: bool = False) -> dict:
     base = Path(repo.path)
     ops = read_ops(base)
     target = find_op(ops, selector)
+    for row in target["refs"]:  # RSI-1: promotions/* and tags/* move only via promote/tag
+        refuse_protected(row["ref"])
     found = problems(base, ops, target)
     if found and not force:
         kinds = ", ".join(sorted({p["kind"] for p in found}))

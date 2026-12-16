@@ -65,7 +65,9 @@ def _update(repo: Any, queue: str, change: Any) -> dict[str, Any]:
 
 def init(repo: Any, queue: str, target: str, gates: dict[str, Any] | None = None) -> dict:
     from opentine._merge_gates import check_policy
+    from opentine.repository._protected_refs import refuse_protected
 
+    refuse_protected(target)  # RSI-1: a queue never lands on promotions/* or tags/*
     if gates is not None:
         check_policy(gates)
     value = {"queue": queue, "target": target, "gates": gates, "head": repo.read_ref(target),
@@ -139,7 +141,9 @@ def land(
     """Land the first entry; ``{"status": "landed"|"rejected", "run", "merge", ...}``."""
     from opentine.coord._merge_land import prepare
     from opentine.coord._merge_tickets import spend
+    from opentine.repository._protected_refs import refuse_protected
 
+    refuse_protected(get(repo, queue)["target"])
     sync_target(repo, queue)
     name = ref_name(queue)
     for _ in range(MAX_ATTEMPTS):
@@ -175,9 +179,11 @@ def land(
 
 def sync_target(repo: Any, queue: str) -> str | None:
     """Move the target ref to the queue's ``head`` when it lags; the head."""
+    from opentine.repository._protected_refs import refuse_protected
     from opentine.repository._ref_retry import RefCasMismatch
 
     target = get(repo, queue)["target"]
+    refuse_protected(target)  # a queue value written before 0.99.11, or by hand
     current = repo.read_ref(target)  # before the value: a head read later is never older
     value = get(repo, queue)
     if value["head"] and current != value["head"]:

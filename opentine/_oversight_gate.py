@@ -17,6 +17,8 @@ the label's holder and history length; a move since makes it stale.
   by an optimizer, monitor or scorer key (it never counts);
 * ``promote.oversight-stale`` -- short of k, and approvals are bound to another
   candidate, holder or sequence;
+* ``promote.oversight-corrupt`` -- a held decision or an annotation object
+  cannot be read (it may be a rejection, so the gate fails closed);
 * ``promote.oversight-insufficient`` -- fewer than k distinct approvers in a
   routed tier, or the policy is unpinned (it grants nothing).
 """
@@ -97,7 +99,7 @@ def _store(repo_path: Path | None) -> Any:
 
     try:
         return Repo.open(repo_path) if repo_path is not None else None
-    except Exception:  # noqa: BLE001 - no repository: no oversight policy
+    except (OSError, ValueError):  # no repository: no oversight policy
         return None
 
 
@@ -110,6 +112,10 @@ def promote_refusals(repo_path: Path | None, candidate: str, label: str, *,
     repo = _store(repo_path)
     if repo is None:
         return []
+    broken = _oversight.corrupt_ids(repo)
+    if broken:  # C5: an unreadable decision may be a rejection; never read it as absent
+        why = f"{len(broken)} oversight decision(s) cannot be read: {broken[0]}"
+        return [refusal("promote.oversight-corrupt", why)]
     try:
         state = _oversight_policy.load(repo.path)
     except _oversight_policy.OversightError as exc:

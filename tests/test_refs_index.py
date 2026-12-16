@@ -51,7 +51,8 @@ def test_gc_leaves_loose_refs_alone_until_the_repository_opts_in(repo):
 
 
 def test_opted_in_gc_packs_refs_and_reads_fall_back_to_them(repo):
-    a, b = _run(repo, "a", "heads/main"), _run(repo, "b", "tags/v1")
+    a, b = _run(repo, "a", "heads/main"), _run(repo, "b")
+    repo.update_ref("tags/v1", b, expected_old=None)  # tags/* is written by `tine tag` only
     _gc_refs.enable(repo)
     result = gc(repo)
     assert result.refs_packed == 2

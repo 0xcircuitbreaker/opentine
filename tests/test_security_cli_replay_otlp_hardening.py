@@ -224,8 +224,8 @@ def test_mcp_attestations_are_bounded(tmp_path):
     _, run, _, mcp = _v3_repo(tmp_path)
     with pytest.raises(ValueError, match="at most"):
         mcp.tools["attest_run"](run, {"note": "x" * 70_000}, "model")
-    with pytest.raises(ValueError, match="signer"):
-        mcp.tools["attest_run"](run, {"ok": True}, "s" * 300)
+    with pytest.raises(ValueError, match="identity"):
+        register_repository_tools(_FakeMCP(), str(tmp_path), identity="s" * 300)
     with pytest.raises(ValueError, match="JSON object"):
         mcp.tools["attest_run"](run, ["not", "an", "object"], "model")
     assert mcp.tools["attest_run"](run, {"ok": True}, "model")["attestation_id"]

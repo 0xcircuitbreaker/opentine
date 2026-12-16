@@ -19,6 +19,7 @@ from opentine.commands.common import _terminal
 from opentine.commands.json import emit
 from opentine.commands.remote_login import cmd_remote_login
 from opentine.repo import Repo
+from opentine.repository._protected_refs import refuse_protected
 from opentine.repository._reflog import read_reflog
 from opentine.repository._refs import normalize_ref
 
@@ -199,6 +200,7 @@ def cmd_reflog(args: argparse.Namespace, console) -> None:
 def cmd_reset(args: argparse.Namespace, console) -> None:
     repo = Repo.open(args.repo)
     ref = normalize_ref(args.ref)
+    refuse_protected(ref)
     target = _run_oid(repo, args.target)
     expected = args.expect if args.expect is not None else repo.read_ref(ref)
     repo.update_ref(ref, target, expected_old=expected, actor="reset")

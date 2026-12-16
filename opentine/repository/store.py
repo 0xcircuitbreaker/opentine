@@ -19,6 +19,7 @@ from opentine.repository._link_touch import touch_links
 from opentine.repository._objects import iter_object_oids, present_links, store_envelope
 from opentine.repository._paths import atomic_bytes as _atomic_bytes
 from opentine.repository._paths import ensure_layout, internal_path, linklike
+from opentine.repository._protected_refs import floor_check
 from opentine.repository._ref_store import commit_ref, list_all_refs, read_ref_oid
 from opentine.repository._refs import normalize_ref, validate_ref_oid, validate_ref_target
 from opentine.repository._run_graph import validate_event_metrics, validate_run_graph
@@ -154,6 +155,8 @@ class Repo:
         normalized = self._ref_name(name)
         validate_ref_oid(normalized, new_oid)
         target = self.get(new_oid)
+        validate_ref_target(normalized, target.object_type, target.payload())
+        floor_check(self, [(normalized, new_oid)])  # RSI-3: promotions/* meet the floor
         self._update_ref_validated(
             normalized,
             new_oid,
@@ -204,6 +207,7 @@ class Repo:
             target = self.get(new_oid)
             validate_ref_target(normalized, target.object_type, target.payload())
             rows.append((normalized, new_oid, expected_old))
+        floor_check(self, [(row[0], row[1]) for row in rows])
         touch_links(self, [row[1] for row in rows])
         update_refs(self.path, rows, actor)
 

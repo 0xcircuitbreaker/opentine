@@ -28,6 +28,7 @@ from opentine.commands.common import _terminal
 from opentine.commands.json import emit
 from opentine.repo import Repo
 from opentine.repository._fork_state import fork_payload
+from opentine.repository._protected_refs import refuse_protected
 from opentine.repository._refs import normalize_ref
 
 EVENT_COPY_FIELDS = (
@@ -67,6 +68,7 @@ def _step(events: list[str], step: str) -> str:
 
 def _place(repo: Repo, ref: str | None, space: str, run_id: str, force: bool = False) -> str:
     name = normalize_ref(ref or f"experiments/{space}/{run_id.split(':')[-1][:12]}")
+    refuse_protected(name)
     old = repo.read_ref(name)
     # An explicit --ref names a ref the operator may already use for something
     # else: silently moving it lost that history (0.12.1 review). The default

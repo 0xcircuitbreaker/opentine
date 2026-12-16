@@ -28,7 +28,7 @@ def key_separation(repo_path: Path | None, signer: str) -> list[dict[str, str]]:
         return []
     try:
         store = Repo.open(repo_path).path
-    except Exception:  # noqa: BLE001 - no repository, so no key-role policy to apply
+    except (OSError, ValueError):  # no repository, so no key-role policy to apply
         return []
     try:
         check_separation(store, signer)

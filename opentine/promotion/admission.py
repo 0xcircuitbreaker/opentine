@@ -80,7 +80,7 @@ def refusals(repo_path: Path | None, candidate: str, specs: list[str],
     repo = Repo.open(repo_path)
     try:
         run = resolve_target(repo, candidate)
-    except Exception as exc:  # noqa: BLE001 - an unresolvable run is never admitted
+    except (OSError, ValueError, LookupError, TypeError) as exc:  # never admitted
         return [{"code": "promote.not-admitted", "detail": f"{candidate}: {exc}"}]
     out = []
     for spec in specs:

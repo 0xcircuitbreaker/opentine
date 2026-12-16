@@ -127,7 +127,7 @@ def read(repo: Any, oid: str, convention: str) -> dict[str, Any] | None:
     try:
         envelope = repo.get(oid)
         payload = envelope.payload()
-    except Exception:  # noqa: BLE001 - an unreadable object is no record
+    except (OSError, ValueError, LookupError):  # an unreadable object is no record
         return None
     if envelope.object_type != "annotation" or not isinstance(payload, dict):
         return None

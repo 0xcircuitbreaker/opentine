@@ -88,7 +88,10 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
         return row | ({"label": args.baseline} if args.baseline else {})
     if not (args.policy and args.out):
         raise ValueError("--policy and --out are required")
-    policy = load_policy(Path(args.policy))
+    from opentine import _promotion_require as floor
+
+    require = floor.load(_tine_dir(args.repo, state))  # RSI-3: the repository's floor
+    policy = floor.floor(load_policy(Path(args.policy)), require)
     common = {"state": state, "out": Path(args.out),
               "at": args.at}  # fmt: skip
     if args.revert:
@@ -108,8 +111,9 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
     from opentine.promotion import PromotionRefused
     from opentine.promotion.admission import refusals
 
-    if not_admitted := refusals(
-        Path(args.repo), args.target, args.require_admission, args.admission_param,
+    specs = floor.admission_specs(args.require_admission, require)
+    if not_admitted := floor.gate_refusals(policy, require) + refusals(
+        Path(args.repo), args.target, specs, args.admission_param,
         evals=args.admission_evals, holdouts=args.admission_holdout,
         budget=args.admission_budget,
     ):  # fmt: skip
@@ -130,7 +134,27 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
                              canary_lengths=Path(args.canary_lengths) if args.canary_lengths
                              else None, **_plan_args(args))  # fmt: skip
     result["advisories"] = result.get("advisories", []) + advice
+    result["evidence"] = {"policy_sha256": (require or {}).get("sha256"), "admission": specs,
+                          "min_n": policy["min_n"], "min_approvals": policy["min_approvals"],
+                          "inputs": [row["uri"] for row in result["inputs"]]}  # fmt: skip
     return result
+
+
+def _tine_dir(repo: str, state: Path) -> Path | None:
+    """--repo's ``.tine``; refused when a floor it would miss sits beside it or --state."""
+    from opentine._promotion_require import FILE_NAME
+    from opentine.repo import Repo
+
+    try:
+        path: Path | None = Repo.open(repo).path.resolve()
+    except (OSError, ValueError, LookupError):
+        path = None  # no repository at --repo: no floor of its own
+    held = next((p for p in Path(state).resolve().parents if p.name == ".tine"), None)
+    for tine in {(Path(repo) / ".tine").resolve(), held} - {path, None}:
+        floor_file = tine / FILE_NAME
+        if floor_file.exists() or floor_file.is_symlink():
+            raise ValueError(f"{floor_file} applies to this promotion, but --repo cannot load it")
+    return path
 
 
 def _plan_args(args: argparse.Namespace) -> dict[str, Path | None]:

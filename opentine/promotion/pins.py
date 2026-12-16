@@ -103,7 +103,7 @@ def role_state(repo_path: Path | None) -> dict[str, Any]:
         return resolve(None)
     try:
         store = Repo.open(repo_path).path
-    except Exception:  # noqa: BLE001 - no repository, so no key-role policy
+    except (OSError, ValueError):  # no repository, so no key-role policy
         return resolve(None)
     return resolve(store)
 
@@ -158,7 +158,7 @@ def run_loops(repo_path: Path | None, candidate: str) -> set[str]:
     try:
         repo = Repo.open(repo_path)
         meta = repo.load_run(candidate).metadata
-    except Exception:  # noqa: BLE001 - not stored here: --loop is the only source
+    except (OSError, ValueError, LookupError, TypeError, AttributeError):  # not stored here
         return set()
     loops = {meta["opentine.loop"]} if isinstance(meta.get("opentine.loop"), str) else set()
     task = meta.get("opentine.task")

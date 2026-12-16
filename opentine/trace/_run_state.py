@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from opentine.kernel import KernelError, ObjectEnvelope, validate_links
+from opentine.repository._protected_refs import refuse_protected
 from opentine.repository._write_batch import flush
 
 _MUTABLE_FIELDS = {"events", "finished_at", "roots", "status", "tips"}
@@ -57,6 +58,7 @@ def advance_run(
     log: bool = True,
 ) -> str:
     """Persist a deterministically updated run without rewalking prior events."""
+    refuse_protected(ref)
     envelope = ObjectEnvelope.create("run", payload)
     _validate_transition(repo, previous, payload, envelope)
     store = getattr(repo, "_store_envelope", None)
@@ -70,3 +72,9 @@ def advance_run(
     flush(repo)
     repo.update_ref(ref, next_run, expected_old=current)
     return next_run
+
+
+def place_ref(repo: Any, ref: str, run_id: str) -> None:
+    """Point a new recording's *ref* at *run_id*; ``promotions/*``/``tags/*`` are refused."""
+    refuse_protected(ref)
+    repo.update_ref(ref, run_id, expected_old=repo.read_ref(ref))

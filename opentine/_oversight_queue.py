@@ -45,7 +45,7 @@ def _sources(repo: Any) -> list[dict[str, Any]]:
     for oid in _monitor_verdict.held(repo):
         try:
             claim = repo.get(oid).payload().get("claim") or {}
-        except Exception:  # noqa: BLE001 - an unreadable verdict is listed without action
+        except (OSError, ValueError, LookupError, AttributeError):  # listed without action
             claim = {}
         found.append({"item": f"monitor:{oid}", "source": "monitor",
                       "action": claim.get("action")})  # fmt: skip
