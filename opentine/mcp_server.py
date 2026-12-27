@@ -8,6 +8,7 @@ from itertools import islice
 from pathlib import Path
 from typing import Any
 
+from opentine._usage_error import UsageError
 from opentine.core import Run
 from opentine.mcp.readonly import ReadOnlyTools, writes_allowed
 from opentine.mcp.safety import MAX_MCP_RUN_BYTES as MAX_MCP_RUN_BYTES
@@ -56,7 +57,7 @@ def find_run(run_id: str, runs_dir: str | Path = ".tine_runs") -> Path:
         if path.stem.startswith(run_id) and (found := _confined_run(root, path))
     ]
     if len(matches) > 1:
-        raise ValueError(f"Ambiguous run id prefix: {_clip(run_id, 80)}")
+        raise UsageError(f"Ambiguous run id prefix: {_clip(run_id, 80)}")
     if matches:
         return matches[0]
     raise FileNotFoundError(f"Run not found: {run_id}")
@@ -94,8 +95,7 @@ def list_run_summaries(runs_dir: str | Path = ".tine_runs") -> list[dict[str, An
                     "model": _clip(run.model_info),
                     "steps": len(run.steps),
                     "cost": cost,
-                    # Relative to the runs directory, which find_run accepts:
-                    # the client is a model and needs no host layout.
+                    # Relative to the runs directory: a model needs no host layout.
                     "path": path.relative_to(root).as_posix(),
                     "forked_from": _clip(run.metadata.get("forked_from"), 120)
                     if run.metadata.get("forked_from")
@@ -148,7 +148,7 @@ def fork_run_file(
     if type(from_step) is not int:
         raise TypeError("from_step must be an integer")
     if reason is not None and (not isinstance(reason, str) or len(reason) > 4_096):
-        raise ValueError("fork reason must be at most 4096 characters")
+        raise UsageError("fork reason must be at most 4096 characters")
     path = find_run(run_id, runs_dir)
     if path.stat().st_size > MAX_MCP_FORK_BYTES:
         raise ValueError(f"run is too large to fork over MCP (over {MAX_MCP_FORK_BYTES} bytes)")

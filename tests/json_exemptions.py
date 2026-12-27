@@ -7,6 +7,7 @@ own object, published under ``docs/schemas``. The list may only shrink.
 #: They run until stopped: there is no result to print.
 SERVERS = {
     "ingest serve": "receives events until stopped; `tine ingest verify --json` reads the stream",
+    "mcp serve": "stdin and stdout are the MCP connection it answers",
     "mcp-proxy": "stdin and stdout are the MCP connection it relays",
     "ui": "serves the viewer until stopped",
     "witness serve": "answers cosign requests until stopped",

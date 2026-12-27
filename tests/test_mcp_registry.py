@@ -11,8 +11,10 @@ import inspect
 import json
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from opentine import cli, mcp_server
+from opentine.commands import common
 from opentine.core import Run, StepKind
 from opentine.mcp.cli_tools import cli_argv
 from opentine.mcp.readonly import ALLOW_WRITES_ENV
@@ -39,7 +41,8 @@ LEGACY_14 = {
     "promote_run",
 }
 NEW_READ = {"verify_run", "log", "fleet_status", "fanout_status", "cost", "agent_show", "stats",
-            "code_graph"}  # fmt: skip
+            "code_graph", "eval_verify", "eval_compare", "query", "query_index", "budget_status",
+            "budget_ledger", "budget_check"}  # fmt: skip
 
 
 class _FakeServer:
@@ -59,6 +62,7 @@ def fixture_repo(tmp_path, monkeypatch):
     monkeypatch.delenv(ALLOW_WRITES_ENV, raising=False)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(cli, "RUNS_DIR", tmp_path / ".tine_runs")
+    monkeypatch.setattr(common, "RUNS_DIR", common.RUNS_DIR)  # cli.main sets it: put it back
     (tmp_path / ".tine_runs").mkdir()
     run = Run(id="legacy_run", model_info="mock-model", user_prompt="prompt")
     step = run.add_step(StepKind.model, {"text": "ask"}, {"text": "answer"}, usage={"input": 3})
@@ -75,6 +79,14 @@ def fixture_repo(tmp_path, monkeypatch):
         directory.mkdir(parents=True, exist_ok=True)
         State.create(directory, id="0123456789ab", command_digest="0" * 64, budget=None,
                      source={"kind": kind, "name": "n"}, members=[member])  # fmt: skip
+    from opentine._eval_run import run_eval
+    from opentine._eval_scorers import parse
+    from opentine.query import build
+
+    run_eval([{"id": "a", "expected": "1"}], parse("exact"), Ed25519PrivateKey.generate(),
+             tmp_path / "ev", outputs={"a": {"id": "a", "output": "1"}},
+             default_run=(tmp_path / "run.oid").read_text())  # fmt: skip
+    build.build(repo)
     return tmp_path
 
 
@@ -113,6 +125,13 @@ ARGUMENTS = {
     "agent_show": {"target": None},
     "stats": {},
     "code_graph": {"symbol": "main"},
+    "eval_verify": {"eval_dir": "ev"},
+    "eval_compare": {"a": "ev", "b": "ev"},
+    "query": {"sql": "SELECT COUNT(*) AS n FROM runs"},
+    "query_index": {},
+    "budget_status": {"subject": "loop:x"},
+    "budget_ledger": {"subject": "loop:x"},
+    "budget_check": {"subject": "loop:x"},
 }
 
 

@@ -722,7 +722,7 @@ See [SECURITY_MODEL.md](https://github.com/0xcircuitbreaker/opentine/blob/main/d
 
 ## CLI Reference
 
-`tine` ships 105 subcommands; `tine --help` lists the 58 everyday ones (the
+`tine` ships 106 subcommands; `tine --help` lists the 59 everyday ones (the
 porcelain first, then the command groups) and `tine help --all` lists every one,
 including the low-level `tine repo` plumbing. Each one prints its own `--help`, which is
 authoritative when this page has drifted. `tine --version` (`-V`) prints the
@@ -911,6 +911,13 @@ query strings (a Gemini `?key=`) are never recorded:
 tine record -- python my_agent.py --task "fix the bug"
 tine record --save run.tine -- node agent.js
 tine record --upstream azure=https://my-resource.openai.azure.com -- python agent.py
+```
+
+Let an agent query this repository over MCP (read-only by default; client
+configuration in [docs/CLI.md](https://github.com/0xcircuitbreaker/opentine/blob/main/docs/CLI.md#tine-mcp-serve)):
+
+```text
+tine mcp serve --repo .
 ```
 
 Record an MCP session (stdio or Streamable HTTP) by putting `tine mcp-proxy`

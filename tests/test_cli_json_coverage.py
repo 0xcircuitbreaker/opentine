@@ -25,8 +25,9 @@ from opentine.commands.parser import _build_parser
 from opentine.repository import Repo
 from tests.json_exemptions import EXEMPT
 
-#: Leaves without an object of their own (47 when the gate landed). It may only fall.
-FALLBACK_CEILING = 8
+#: Leaves without an object of their own (47 when the gate landed). It may only fall,
+#: or grow by a server that has no result to print (`mcp serve`).
+FALLBACK_CEILING = 9
 AGENT_LEAVES = ("init", "clone", "record", "fork", "resume", "reset", "remote add",
                 "remote remove", "remote rename", "remote ls")  # fmt: skip
 

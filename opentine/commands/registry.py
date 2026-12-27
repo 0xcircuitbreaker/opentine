@@ -23,7 +23,7 @@ HELP_GROUPS: tuple[str, ...] = (
 )  # fmt: skip
 OTHER_TOP: tuple[str, ...] = (
     "ls", "hook", "code-graph", "stats", "promote", "fleet", "budget", "custody",
-    "dataset", "policy", "stop", "fan-out",
+    "dataset", "policy", "stop", "fan-out", "mcp",
 )  # fmt: skip
 
 VISIBLE_COMMANDS: frozenset[str] = frozenset((*PORCELAIN, *HELP_GROUPS, *OTHER_TOP))

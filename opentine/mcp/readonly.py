@@ -21,6 +21,12 @@ READ_ONLY_TOOLS = exposed(allow_writes=False)
 WRITE_MODE_TOOLS = exposed(allow_writes=True)
 
 
+def is_sdk(server: Any) -> bool:
+    """Whether *server* (perhaps inside a ``SafeErrors`` proxy) is an SDK server."""
+    held = vars(server).get("_server", server)
+    return any(base.__module__.startswith("mcp.server.") for base in type(held).__mro__)
+
+
 class ReadOnlyTools:
     """An MCP server proxy that registers only the registry's tools for this mode.
 
@@ -39,7 +45,12 @@ class ReadOnlyTools:
             if name not in self._allowed:
                 self.skipped.append(name)
                 return function
-            return self._server.tool(*args, **kwargs)(function)
+            if not is_sdk(self._server):  # a test double takes plain functions
+                return self._server.tool(*args, **kwargs)(function)
+            from opentine.mcp.outputs import annotations, typed
+
+            kwargs.setdefault("annotations", annotations(name))
+            return self._server.tool(*args, **kwargs)(typed(function, name))
 
         return register
 

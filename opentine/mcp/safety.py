@@ -136,7 +136,9 @@ def hidden_name(name: str) -> bool:
 
 
 def server_class() -> Any:
-    """SDK 2.x's ``MCPServer``, or 1.x's ``FastMCP``: the same decorator API."""
+    """SDK 2.x's ``MCPServer`` or 1.x's ``FastMCP`` (one decorator API), with coded errors."""
+    from opentine.mcp.serving import coded
+
     try:
         from mcp.server.mcpserver import MCPServer
     except ImportError:
@@ -144,8 +146,8 @@ def server_class() -> Any:
             from mcp.server.fastmcp import FastMCP
         except ImportError as exc:  # pragma: no cover - optional integration
             raise RuntimeError("Install the mcp package to run opentine's MCP server.") from exc
-        return FastMCP
-    return MCPServer
+        return coded(FastMCP)
+    return coded(MCPServer)
 
 
 def scrubbed(run: Any) -> Any:
@@ -176,6 +178,8 @@ def total_bytes(paths: list[Path]) -> int:
 def _plain_errors(
     function: Callable[..., Any], tool_error: type | None = None
 ) -> Callable[..., Any]:
+    from opentine.mcp.errors import ToolFailure, describe
+
     @functools.wraps(function)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         try:
@@ -185,20 +189,24 @@ def _plain_errors(
         except Exception as exc:
             text = str(exc)
             clean = plain_text(text, keep="\n\t")
+            payload = visible(describe(exc))
             if tool_error is not None:
                 # SDK 2.x tells a client only "Error executing tool" for anything but
                 # its own ToolError; the cleaned message is what the client needs.
-                raise tool_error(clean or type(exc).__name__) from None
+                failure = tool_error(clean or type(exc).__name__)
+                failure.payload = payload
+                raise failure from None
             if clean == text:
+                exc.payload = payload  # SDK 1.x wraps it; opentine.mcp.errors.payload_of
                 raise
-            raise ValueError(clean or type(exc).__name__) from None
+            raise ToolFailure(payload) from None
 
     return wrapper
 
 
 def _sdk_tool_error(server: Any) -> type | None:
     """SDK 2.x's ``ToolError`` when *server* is an ``MCPServer``; ``None`` for 1.x."""
-    if not type(server).__module__.startswith("mcp.server.mcpserver"):
+    if not any(base.__module__.startswith("mcp.server.mcpserver") for base in type(server).__mro__):
         return None
     from mcp.server.mcpserver.exceptions import ToolError
 

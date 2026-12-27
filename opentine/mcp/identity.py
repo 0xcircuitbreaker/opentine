@@ -15,6 +15,8 @@ import re
 import unicodedata
 from typing import Any
 
+from opentine.mcp.errors import Refused
+
 #: Environment variable an operator sets to name the server's identity.
 IDENTITY_ENV = "OPENTINE_MCP_IDENTITY"
 DEFAULT_IDENTITY = "opentine-mcp"
@@ -61,14 +63,16 @@ def refuse_gate_claims(claim: Any) -> None:
             continue
         skeleton = _skeleton(value)
         if _PLAIN.fullmatch(skeleton) is None:
-            raise ValueError(
+            raise Refused(
                 f"{CLAIM_REFUSED}: claim {field} must be plain ASCII "
-                "(letters, digits, '.', '_', '/', '-', space) over MCP"
+                "(letters, digits, '.', '_', '/', '-', space) over MCP",
+                CLAIM_REFUSED,
             )
         if skeleton in REFUSED_CLAIM_KINDS or any(stem in skeleton for stem in _GATE_STEMS):
-            raise ValueError(
+            raise Refused(
                 f"{CLAIM_REFUSED}: {skeleton} claims are operator-only "
-                "and cannot be written over MCP"
+                "and cannot be written over MCP",
+                CLAIM_REFUSED,
             )
 
 

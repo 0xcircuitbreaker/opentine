@@ -214,7 +214,7 @@ def test_sdk2_server_class_and_tool_errors_are_used_when_present(monkeypatch):
     monkeypatch.setitem(sys.modules, "mcp.server.mcpserver", package)
     monkeypatch.setitem(sys.modules, "mcp.server.mcpserver.exceptions", exceptions)
 
-    assert server_class() is MCPServer
+    assert server_class().__mro__[1] is MCPServer  # opentine's error contract on top of it
     server = MCPServer("opentine")
     mcp = safe_errors(server)
 

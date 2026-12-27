@@ -7,7 +7,9 @@ import math
 from dataclasses import asdict
 from typing import Any
 
+from opentine._usage_error import UsageError
 from opentine.kernel import parse_oid
+from opentine.mcp.errors import Refused
 from opentine.mcp.identity import refuse_gate_claims, server_identity
 from opentine.mcp.recall import register_recall
 from opentine.mcp.safety import safe_errors, visible
@@ -39,9 +41,9 @@ def _bounded_claim(claim: Any) -> None:
     try:
         size = len(json.dumps(claim, sort_keys=True, separators=(",", ":")).encode())
     except (RecursionError, TypeError, ValueError) as exc:
-        raise ValueError("claim must be a JSON object") from exc
+        raise UsageError("claim must be a JSON object") from exc
     if not isinstance(claim, dict) or size > MAX_MCP_CLAIM_BYTES:
-        raise ValueError(f"claim must be a JSON object of at most {MAX_MCP_CLAIM_BYTES} bytes")
+        raise UsageError(f"claim must be a JSON object of at most {MAX_MCP_CLAIM_BYTES} bytes")
 
 
 def _create_ref(repo: Repo, ref: str, run_id: str) -> None:
@@ -56,17 +58,17 @@ def _create_ref(repo: Repo, ref: str, run_id: str) -> None:
 def _bounded_overrides(model: Any, prompt: Any, policy: Any) -> None:
     """The CLI's bounds on a fork's overrides: an MCP client is a model, and unbounded."""
     if model is not None and (not isinstance(model, str) or len(model) > MAX_MCP_MODEL_CHARS):
-        raise ValueError(f"model must be a string of at most {MAX_MCP_MODEL_CHARS} characters")
+        raise UsageError(f"model must be a string of at most {MAX_MCP_MODEL_CHARS} characters")
     encoded = prompt.encode("utf-8", "replace") if isinstance(prompt, str) else None
     if prompt is not None and (encoded is None or len(encoded) > MAX_MCP_OVERRIDE_BYTES):
-        raise ValueError(f"prompt must be text of at most {MAX_MCP_OVERRIDE_BYTES} bytes")
+        raise UsageError(f"prompt must be text of at most {MAX_MCP_OVERRIDE_BYTES} bytes")
     if policy is not None:
         try:
             size = len(json.dumps(policy, ensure_ascii=False).encode("utf-8"))
         except (RecursionError, TypeError, ValueError) as exc:
-            raise ValueError("policy must be a JSON object") from exc
+            raise UsageError("policy must be a JSON object") from exc
         if size > MAX_MCP_OVERRIDE_BYTES:
-            raise ValueError(f"policy must be at most {MAX_MCP_OVERRIDE_BYTES} bytes")
+            raise UsageError(f"policy must be at most {MAX_MCP_OVERRIDE_BYTES} bytes")
 
 
 def _bounded_scores(claim: Any) -> None:
@@ -80,12 +82,12 @@ def _bounded_scores(claim: Any) -> None:
     if not isinstance(scores, dict) or any(
         abs(_finite_score(value)) > MAX_MCP_SCORE for value in scores.values()
     ):
-        raise ValueError(f"evaluation scores must be finite and within +/-{MAX_MCP_SCORE:g}")
+        raise UsageError(f"evaluation scores must be finite and within +/-{MAX_MCP_SCORE:g}")
 
 
 def _finite_score(value: Any) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
-        raise ValueError("evaluation scores must be finite numbers")
+        raise UsageError("evaluation scores must be finite numbers")
     return float(value)
 
 
@@ -94,12 +96,10 @@ def _writable_ref(ref: str) -> str:
 
     The namespace test runs on the *canonical* name, not the caller's string, so
     the decision cannot disagree with the name that later reaches the filesystem.
-    Testing the raw input also rejected the legitimate fully-qualified
-    ``refs/experiments/…`` form, which normalization accepts.
     """
     normalized = normalize_ref(ref)
     if not normalized.startswith(_MCP_WRITABLE_REF_NAMESPACE):
-        raise ValueError(f"MCP fork/resume may only write {_MCP_WRITABLE_REF_NAMESPACE}* refs")
+        raise Refused(f"MCP may only write {_MCP_WRITABLE_REF_NAMESPACE}* refs", "protected-ref")
     return normalized
 
 
@@ -178,7 +178,7 @@ def register_repository_tools(
         _bounded_overrides(model, prompt, policy)
         name = _writable_ref(ref)
         if repo.read_ref(name) is not None:
-            raise ValueError(f"{name} already exists; MCP forks only create new refs")
+            raise Refused(f"{name} already exists; MCP forks only create new refs", "ref-exists")
         forked = repo.fork(
             run_id,
             from_event,
@@ -191,14 +191,14 @@ def register_repository_tools(
     def resume_run_v3(run_id: str, ref: str) -> dict[str, str]:
         """Resume at a run's last verified tip by creating a running fork."""
         if parse_oid(run_id)[0] != "run":
-            raise ValueError("resume requires a run id")
+            raise UsageError("resume requires a run id")
         payload = repo.get(run_id).payload()
         tips = payload.get("tips") or []
         if not tips:
-            raise ValueError("cannot resume a run without an event tip")
+            raise UsageError("cannot resume a run without an event tip")
         name = _writable_ref(ref)
         if repo.read_ref(name) is not None:
-            raise ValueError(f"{name} already exists; MCP resumes only create new refs")
+            raise Refused(f"{name} already exists; MCP resumes only create new refs", "ref-exists")
         resumed = repo.fork(run_id, tips[-1], overrides={"resume": True})
         _create_ref(repo, name, resumed)
         return {"ref": ref, "run_id": resumed}
