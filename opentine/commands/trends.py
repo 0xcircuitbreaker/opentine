@@ -7,7 +7,7 @@ writes the inputs and the reported numbers as one canonical JSON file that
 ``opentine/data/trends/recompute.mjs`` (a browser or Node) and
 :func:`opentine._trends.compute` recompute byte for byte.
 
-``--sign-lengths FILE --key KEY --suite NAME`` signs a ``{item: minutes}`` map
+``--sign-lengths FILE --key-file KEY --suite NAME`` signs a ``{item: minutes}`` map
 as ``opentine.trends.task-lengths/1`` (:mod:`opentine._trends_lengths`) and
 writes it to ``--task-lengths`` (default ``REPO/.tine/trends/task-lengths.json``).
 See docs/TRENDS.md.
@@ -83,7 +83,7 @@ def _sign_tracks(args: argparse.Namespace) -> dict:
     from opentine.promotion import _now
 
     if not args.key:
-        raise error("trends --sign-tracks needs --key", USAGE, prefix="trends: ")
+        raise error("trends --sign-tracks needs --key-file", USAGE, prefix="trends: ")
     spec = _json_shallow.loads(Path(args.sign_tracks).read_bytes())
     record = sign(spec, ed25519_private_from_file(args.key, signer=False), at=args.at or _now())
     path = _tracks_path(args)
@@ -99,7 +99,7 @@ def _sign(args: argparse.Namespace) -> dict:
     from opentine.promotion import _now
 
     if not (args.key and args.dataset):
-        raise error("trends --sign-lengths needs --key and --dataset", USAGE, prefix="trends: ")
+        raise error("--sign-lengths needs --key-file and --dataset", USAGE, prefix="trends: ")
     lengths = json.loads(Path(args.sign_lengths).read_bytes().decode("utf-8"))
     record = sign(lengths, ed25519_private_from_file(args.key, signer=False), suite=args.suite,
                   dataset=args.dataset, at=args.at or _now())  # fmt: skip

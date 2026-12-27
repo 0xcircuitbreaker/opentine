@@ -9,7 +9,7 @@ the aggregate of the group votes; abstains and errors are kept, never scored 0.
 Candidate outputs are scanned for text aimed at the judge
 (:mod:`opentine._judge_injection`); those findings are advisory.
 
-``--out FILE --key KEY`` writes each item's outcome as a signed
+``--output FILE --key-file KEY`` writes each item's outcome as a signed
 ``opentine.judge-outcome/1`` line (:mod:`opentine._judge_outcomes`), bound to the
 judge's ``jp1+sha256:`` pin and the item's canonical digest. Only that form is
 accepted by ``tine eval label reveal`` and ``tine eval judge validate``, so it needs
@@ -63,7 +63,7 @@ def _members(args: argparse.Namespace, labels: list[str]) -> list[Any]:
 
 
 def _signing(args: argparse.Namespace) -> Any:
-    """The scorer key that signs ``--out``; refused before any model is called."""
+    """The scorer key that signs ``--output``; refused before any model is called."""
     from opentine._judge_outcomes import signers
     from opentine._key_hygiene import ed25519_private
     from opentine.promotion import _who
@@ -71,7 +71,7 @@ def _signing(args: argparse.Namespace) -> Any:
     if args.out is None:
         return None
     if args.key is None or len(args.judge) != 1:
-        raise ValueError("--out writes signed outcomes: give --key and exactly one --judge")
+        raise ValueError("--output writes signed outcomes: give --key-file and exactly one --judge")
     key = ed25519_private(args.key)
     allowed, why = signers(Path(args.repo) / ".tine")
     if _who(key) not in allowed:

@@ -32,20 +32,16 @@ from opentine.commands.eval import COMMANDS as EVAL_COMMANDS
 from opentine.commands.evidence import COMMANDS as EVIDENCE_COMMANDS
 from opentine.commands.execute import cmd_cost, cmd_price, cmd_run, cmd_run_harness, cmd_show
 from opentine.commands.export import cmd_export
-from opentine.commands.fanout import split_command
 from opentine.commands.fleet import COMMANDS as FLEET_COMMANDS
 from opentine.commands.flow import cmd_diff, cmd_fork, cmd_resume
-from opentine.commands.fold import rewrite as fold_rewrite
 from opentine.commands.git_refs import cmd_tag_v3
 from opentine.commands.gitlink import COMMANDS as GITLINK_COMMANDS
 from opentine.commands.globals import apply_global_flags, fips_errors
 from opentine.commands.groups import COMMANDS as GROUP_COMMANDS
-from opentine.commands.groups import rewrite as group_rewrite
 from opentine.commands.harnesses import cmd_harnesses
 from opentine.commands.help import COMMANDS as HELP_COMMANDS
 from opentine.commands.hook import COMMANDS as HOOK_COMMANDS
 from opentine.commands.import_cmd import cmd_import
-from opentine.commands.inspect import rewrite as inspect_rewrite
 from opentine.commands.json_fallback import dispatch, parse_reporting_usage
 from opentine.commands.listing import cmd_ls, cmd_reindex, cmd_search, cmd_tag
 from opentine.commands.media import COMMANDS as MEDIA_COMMANDS
@@ -64,6 +60,7 @@ from opentine.commands.render import (
 )
 from opentine.commands.replay import cmd_replay
 from opentine.commands.rewind import COMMANDS as REWIND_COMMANDS
+from opentine.commands.rewrites import expand
 from opentine.commands.run_model import cmd_run_model
 from opentine.commands.security import (
     _verify_signature_if_requested,
@@ -136,12 +133,9 @@ def parse(argv: list[str], parser=None) -> tuple[argparse.ArgumentParser, argpar
     """Alias expansion and the parse ``main`` does, without running anything."""
     parser = parser or _build_parser()
     typed(parser, argv := expand_alias(parser, list(argv)))  # as typed: 0.99.16 removals
-    argv = inspect_rewrite(argv)  # `tine import inspect LOG`
-    head, tail = split_command(
-        group_rewrite(argv)
-    )  # `tine repo storage gc` -> `tine gc`  # `tine fan-out ... -- CMD`: CMD is never parsed
-    args = parser.parse_args(fold_rewrite(parser, head))  # `tine log --search Q` -> `tine search Q`
-    apply_output_format(args, head)  # output.format / OPENTINE_OUTPUT default --json
+    argv, head, tail = expand(parser, argv)  # group, export and fold spellings
+    args = parser.parse_args(head)
+    apply_output_format(args, argv)  # as typed: output.format / OPENTINE_OUTPUT default --json
     args.member_command = tail
     args.tine_argv = argv  # `tine run --parallel` re-runs this invocation per member
     return parser, args

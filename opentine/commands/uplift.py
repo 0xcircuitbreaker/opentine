@@ -1,6 +1,6 @@
 """``tine study uplift suite|record|horizon|compare`` (0.73): uplift and capability trends.
 
-``suite`` prints a suite file's digest and, with ``--key``, signs and holds it;
+``suite`` prints a suite file's digest and, with ``--key-file``, signs and holds it;
 ``record`` signs and holds one baseline, run or speed record
 (:mod:`opentine._uplift`); ``horizon`` and ``compare`` compute from the suite's
 export (:mod:`opentine._uplift_export`, :mod:`opentine._uplift_report`), read
@@ -50,7 +50,7 @@ def add_uplift_parser(subparsers: argparse._SubParsersAction) -> None:
 
     parser = subparsers.add_parser("uplift", help="Uplift suites, records and time horizons")
     verbs = parser.add_subparsers(dest="uplift_command", required=True)
-    suite = verbs.add_parser("suite", help="Digest of a suite file; with --key, sign and hold it")
+    suite = verbs.add_parser("suite", help="Digest a suite file; --key-file signs and holds it")
     suite.add_argument("file", metavar="FILE", help="Suite JSON: name, version, scoring, tasks")
     suite.add_argument("--run", metavar="RUN", help="The run the record is attached to")
     suite.add_argument("--key", metavar="KEY", help="A scorer or eval Ed25519 key")
@@ -99,7 +99,7 @@ def _suite(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[st
     if args.key is None:
         return out, [digest]
     if not args.run:
-        raise ValueError("--key needs --run")
+        raise ValueError("--key-file needs --run")
     claim = {"convention": _uplift.SUITE, "digest": digest, "suite": body, "at": args.at or now()}
     run = _run_id(repo, args.run)
     oid = _uplift.record(repo, run, claim, ed25519_private(args.key))

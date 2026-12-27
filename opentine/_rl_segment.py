@@ -1,6 +1,6 @@
 """Sealed episode segments for RL-scale capture (0.84): ``opentine.ingest-segment/1``.
 
-``tine ingest seal --stream S --key RUNNER`` seals every batch appended since
+``tine ingest seal --stream S --key-file RUNNER`` seals every batch appended since
 the stream's previous segment (or through ``--through BATCH``) into one
 segment: an RFC 6962 Merkle root over the captured episodes, signed once for
 the whole segment instead of once per episode. The leaf of an episode is

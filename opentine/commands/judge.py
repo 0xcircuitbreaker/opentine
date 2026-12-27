@@ -2,7 +2,7 @@
 
 * ``classify``      run one label judge, or an ensemble, over items (abstain explicit;
                     an ensemble must be independent: copies of one judge count once;
-                    (``--key --out``: signed ``opentine.judge-outcome/1`` lines);
+                    (``--key-file --output``: signed ``opentine.judge-outcome/1`` lines);
 * ``agreement``     human and judge-vs-human agreement over a label queue
                     (``tine eval label``), recomputed, with bootstrap intervals and floor;
 * ``validate``      sign a judge validation: signed adversarial outcomes plus the
@@ -58,7 +58,7 @@ def add_judge_parser(subparsers: argparse._SubParsersAction) -> None:
     cls.add_argument("--max-abstain", default="0.5", help="Abstaining share that abstains")
     cls.add_argument("--out", metavar="FILE", help="Write outcome rows (JSONL)")
     cls.add_argument("--runs-dir", metavar="DIR", help="Where judge runs are saved")
-    cls.add_argument("--key", metavar="KEY", help="Pinned scorer key that signs --out")
+    cls.add_argument("--key", metavar="KEY", help="Pinned scorer key that signs --output")
     cls.add_argument("--at", metavar="RFC3339", help="Signing time (default now)")
     agr = verbs.add_parser("agreement", help="Human and judge agreement over a label queue")
     _stats(agr)
@@ -71,7 +71,7 @@ def add_judge_parser(subparsers: argparse._SubParsersAction) -> None:
                      help="Adversarial items (JSONL, each with its expected label)")  # fmt: skip
     val.add_argument(
         "--adversarial-outcomes", required=True, metavar="FILE",
-        help="Signed outcomes on them (tine eval judge classify --key --out)",
+        help="Signed outcomes on them (tine eval judge classify --key-file --output)",
     )  # fmt: skip
     val.add_argument("--max-fooled", type=int, default=0, help="Fooled cases allowed")
     val.add_argument("--key", required=True, metavar="KEY", help="A pinned scorer/policy key")

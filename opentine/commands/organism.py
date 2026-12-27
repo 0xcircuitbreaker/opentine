@@ -1,11 +1,11 @@
 """``tine safety organism tag|untag|approve|status|gate`` (0.72): model-organism custody.
 
-``tag ARTIFACT --reason R [--name N]... --key KEY`` signs and holds a tag
+``tag ARTIFACT --reason R [--name N]... --key-file KEY`` signs and holds a tag
 (a ``policy`` or ``curator`` key of the owner-pinned roles); ARTIFACT is
 ``sha256:HEX`` or a file, hashed locally and never stored. ``untag ARTIFACT
---key KEY`` releases its live tags once each tag's oversight item
+--key-file KEY`` releases its live tags once each tag's oversight item
 (``organism:ATTESTATION``) is approved k-of-n. ``approve ARTIFACT --run RUN
---why W --key KEY`` lets one run load it (a pinned ``approver`` key).
+--why W --key-file KEY`` lets one run load it (a pinned ``approver`` key).
 ``status [ARTIFACT]`` lists tags, approvals and the access log. ``gate`` is the
 agent hook (:mod:`opentine._organism_gate`). See docs/MODEL_ORGANISMS.md.
 """

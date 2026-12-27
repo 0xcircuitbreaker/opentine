@@ -1,19 +1,19 @@
 """``tine trust witness cosign|vkey`` (0.44, X33) and ``tine trust scitt verify --experimental``.
 
-``witness cosign CHECKPOINT --log-vkey V --key KEY --name N [--proof P | --tiles DIR]``
+``witness cosign CHECKPOINT --log-vkey V --key-file KEY --name N [--proof P | --tiles DIR]``
 checks the checkpoint against the pinned log key and the last one this witness
 cosigned for that origin (``--state``), refuses a fork or rollback (exit 4),
 and prints the checkpoint with a C2SP ``cosignature/v1`` line added
-(``_witness``). ``witness vkey --key KEY --name N`` prints the witness's
+(``_witness``). ``witness vkey --key-file KEY --name N`` prints the witness's
 verifier key for others to pin with ``verify --witness-vkey``.
 
-0.45: ``witness serve --key KEY --name N --log-vkey V... [--listen HOST:PORT]``
+0.45: ``witness serve --key-file KEY --name N --log-vkey V... [--listen HOST:PORT]``
 runs the same decisions behind the C2SP tlog-witness HTTP endpoint
 ``POST /add-checkpoint`` (``_witness_http``), and ``witness submit CHECKPOINT
 --url U... [--tiles DIR]`` collects cosignatures from running witnesses.
 
 0.47, for operators of the hosted trust network (``_witness_ops``): ``serve``
-takes ``--key`` more than once (each cosigns, the first is current: rotate by
+takes ``--key-file`` more than once (each cosigns, the first is current: rotate by
 adding the next key, then dropping the old one once verifiers pin both),
 ``--rate-limit N`` (requests per minute per client, default 60, 0 = off) and
 answers ``GET /health`` and ``GET /keys`` (the vkeys to pin, current first).

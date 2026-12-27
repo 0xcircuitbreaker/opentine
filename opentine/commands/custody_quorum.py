@@ -1,8 +1,8 @@
 """``tine custody approve|revoke|approvals`` (0.91): k-of-n custody approvals.
 
 ``approve --operation copy|export --digest D [--checkpoint C] --requester FPR
---key K`` signs one ``opentine.custody-approval/1`` approval by a pinned
-custodian key; ``revoke APPROVAL --key K`` revokes one (its signer or a pinned
+--key-file K`` signs one ``opentine.custody-approval/1`` approval by a pinned
+custodian key; ``revoke APPROVAL --key-file K`` revokes one (its signer or a pinned
 policy key); ``approvals --operation O --digest D [--checkpoint C] --requester
 FPR`` counts them and exits 1 when the quorum is short
 (:mod:`opentine._custody_quorum`). Each takes ``--json``

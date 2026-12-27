@@ -4,7 +4,7 @@
 signed ``.tine/protected.toml`` (:mod:`opentine._integrity_run`) and exits 1 on
 any ``fail:`` finding; ``--record`` adds the advisory reward-hack detectors
 over a run record. ``advisory:`` findings never block unless ``--strict``
-(owner decision D12). With ``--key`` a run that tripped a ``fail:`` is marked
+(owner decision D12). With ``--key-file`` a run that tripped a ``fail:`` is marked
 by a signed ``opentine.integrity.taint`` attestation. ``pin`` writes the
 current digests of every protected file into the list (which must then be
 re-signed); ``sign`` pins the list's bytes with a ``policy``-role key.
@@ -123,11 +123,11 @@ def _row(args: argparse.Namespace) -> dict:
         if command == "region-check":
             return regions.check(root)
         if not args.key:
-            raise error("integrity region-pin needs --key", USAGE, prefix="integrity: ")
+            raise error("integrity region-pin needs --key-file", USAGE, prefix="integrity: ")
         return regions.pin(root, args.glob, _key(args), args.at or _now())
     if command == "sign":
         if not args.key:
-            raise error("integrity sign needs --key", USAGE, prefix="integrity: ")
+            raise error("integrity sign needs --key-file", USAGE, prefix="integrity: ")
         return {"ok": True, **run.sign_list(root, _key(args), args.at or _now())}
     row = run.check_run(root, args.run, strict=args.strict)
     if args.record:

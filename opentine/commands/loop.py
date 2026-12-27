@@ -1,6 +1,6 @@
 """``tine loop stop|status`` (0.58): the kill switch for self-improving agent loops.
 
-``loop stop LOOP --ed25519-key-file KEY [--reason T] [--run RUN]`` writes the
+``loop stop LOOP --key-file KEY [--reason T] [--run RUN]`` writes the
 signed stop (:mod:`opentine.coord._loop_stop`): every generation of LOOP is then
 refused a coord lease (``tine task claim`` and ``heartbeat`` exit 1 with code
 ``stopped``). ``loop status LOOP`` reports the stop and whether its signature
@@ -40,7 +40,7 @@ def _stop(args: argparse.Namespace, repo) -> dict:
     from opentine.coord import _loop_stop
 
     if not args.ed25519_key_file:
-        raise error("loop stop needs --ed25519-key-file: a stop is signed with an Ed25519 key",
+        raise error("loop stop needs --key-file: a stop is signed with an Ed25519 key",
                     USAGE, prefix="loop: ")  # fmt: skip
     key = ed25519_private(args.ed25519_key_file)
     _loop_stop.stop(repo, args.loop, key, reason=args.reason, run=args.run)

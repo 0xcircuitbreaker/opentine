@@ -14,7 +14,7 @@ def compare_ci(args: argparse.Namespace, public_key: bytes | None) -> dict[str, 
     from opentine._signing_keys import ed25519_private_from_file
 
     if args.attest and not args.out:
-        raise ValueError("--attest needs --out FILE")
+        raise ValueError("--attest needs --output FILE")
     row = statistical(Path(args.left), Path(args.right), method=args.ci, alpha=args.alpha,
                       seed=args.seed, resamples=args.resamples,
                       public_key=public_key)  # fmt: skip

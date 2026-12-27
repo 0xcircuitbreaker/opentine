@@ -6,7 +6,7 @@
 * ``tine key show SIGNER`` opens a signer URI (``file:``, ``ssh-agent:``,
   ``pkcs11:``, ``kms:``) and prints its algorithm, key id and public key -- the
   values to pin in ``agents.toml`` or hand to a verifier.
-* ``tine key rotate KEY [--out NEW]`` / ``--agent NAME`` / ``--proxy``: a new
+* ``tine key rotate KEY [--output NEW]`` / ``--agent NAME`` / ``--proxy``: a new
   Ed25519 key, written encrypted, replaces *KEY*; the old key gets
   ``not_after = now`` and endorses the new one (``_key_rotate``, X23). A rotated
   proxy key is retired the way ``tine trust proxy migrate`` retires it, so runs it
@@ -61,7 +61,7 @@ def _rotate_paths(args: argparse.Namespace) -> tuple[Path, Path | None, Path | N
     retired_dir = None
     if args.agent or args.proxy:
         if args.out:
-            fail("--out applies to a KEY file; --agent and --proxy keys stay in place", USAGE)
+            fail("--output applies to a KEY file; --agent and --proxy keys stay in place", USAGE)
         if args.proxy:
             from opentine import _proxy_key
 

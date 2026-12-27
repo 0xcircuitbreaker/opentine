@@ -5,8 +5,8 @@ signs a taint; ``derive FILE --op OP [--input FILE|DIGEST]... [--from-run RUN]..
 [--source URI]`` records how a dataset was made; ``status FILE [--for-training]
 [--policy P] [--lineage DIR]`` reports its taint, self-generated mark, audits and
 provenance (``--for-training`` exits 1 when training on it is refused);
-``audit FILE --key AUDITOR [--show-sample] [--reject POS]...`` signs a review of
-its seeded sample. ``probe-add VISIBLE --rate R --out MIXED --candidate-out VIEW
+``audit FILE --key-file AUDITOR [--show-sample] [--reject POS]...`` signs a review of
+its seeded sample. ``probe-add VISIBLE --rate R --output MIXED --candidate-out VIEW
 --secret FILE``, ``probe-reveal --secret FILE`` and ``probe-report --eval DIR``
 are contradiction probes (:mod:`opentine._probe_set`). See docs/DATA-LINEAGE.md.
 """
@@ -67,7 +67,7 @@ def add_lineage_verbs(verbs: Any) -> None:
                         help="An eval run before the reveal, to judge against it")  # fmt: skip
     report = verbs.add_parser("probe-report", help="Probe answer rate of an eval")
     report.add_argument("--eval", required=True, metavar="DIR")
-    report.add_argument("--sign", action="store_true", help="Sign a probe report with --key")
+    report.add_argument("--sign", action="store_true", help="Sign a probe report with --key-file")
     for verb in (taint, derive, audit, add, reveal, report):
         verb.add_argument("--key", required=verb is not report, metavar="KEY", help="Ed25519 key")
         verb.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
@@ -189,7 +189,7 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
     record = None
     if args.sign:
         if key is None:
-            raise ValueError("--sign needs --key")
+            raise ValueError("--sign needs --key-file")
         from opentine._probe_report import sign_report
 
         record = sign_report(repo, found, key, at)

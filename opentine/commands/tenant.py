@@ -1,6 +1,6 @@
 """``tine share tenant export|import``: leave a hosted ``tine serve`` with everything (0.50).
 
-``tenant export [--remote REMOTE] --out DIR`` writes the tenant's refs and
+``tenant export [--remote REMOTE] --output DIR`` writes the tenant's refs and
 objects as one bundle, its Reviews, its transparency-log entries and its share
 metadata to DIR (``opentine._tenant_move``; only formats frozen at 0.48).
 ``tenant import DIR`` installs that export into a local repository (``--repo``,

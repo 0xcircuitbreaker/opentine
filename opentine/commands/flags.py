@@ -70,7 +70,7 @@ FLAG_DEFAULTS: dict[str, tuple[str, object]] = {
     "no_policy": ("--no-policy", False),
     "model": ("--model", None),
     "offline": ("--offline", False),
-    "out": ("--out", None),
+    "out": ("--output", None),
     "output": ("--output", None),
     "overwrite": ("--overwrite", False),
     "pin": ("--pin", None),

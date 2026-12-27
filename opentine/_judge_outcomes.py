@@ -1,6 +1,6 @@
 """Signed judge outcomes (0.89): the ``opentine.judge-outcome/1`` convention.
 
-``tine eval judge classify --key KEY --out FILE`` writes one signed document per
+``tine eval judge classify --key-file KEY --output FILE`` writes one signed document per
 item, each an existing ``attestation`` shape whose claim is::
 
     {"schema": "opentine.judge-outcome/1", "judge": "jp1+sha256:<pin>",

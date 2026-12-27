@@ -1,6 +1,6 @@
 """Signed checkpoints of an optimizer's saved state, and ``resume-check`` (0.98, experimental).
 
-``tine lineage checkpoint --from NAME RUN_DIR --run RUN --key KEY`` hashes every
+``tine lineage checkpoint --from NAME RUN_DIR --run RUN --key-file KEY`` hashes every
 file the adapter's ``state_globs`` match (the optimizer state file, the
 candidate pool, the score log) and signs them as an **attestation** on RUN (an
 existing object kind) whose claim follows ``opentine.lineage.checkpoint``

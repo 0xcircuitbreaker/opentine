@@ -1,12 +1,12 @@
 """``tine safety containment record|check|scan`` (0.69): sandbox policy and containment evidence.
 
-``record RUN --policy FILE --key KEY`` signs and holds the run's sandbox policy
+``record RUN --policy FILE --key-file KEY`` signs and holds the run's sandbox policy
 (:mod:`opentine._containment`); ``check RUN [--policy FILE|--digest D]`` compares
 the recorded digest with the declared one and exits 1 on
-``sandbox-policy-mismatch``; ``scan RUN [--key KEY]`` runs the advisory
+``sandbox-policy-mismatch``; ``scan RUN [--key-file KEY]`` runs the advisory
 detectors over the run's recorded steps and, with a key, signs and holds each
 new finding (:mod:`opentine._containment_detect`). ``import-violations RUN
-FILE --format srt|agents-sdk --key KEY`` (0.97) signs an exported sandbox log's
+FILE --format srt|agents-sdk --key-file KEY`` (0.97) signs an exported sandbox log's
 violations onto the run and ``violations RUN`` lists them, exiting 1 on an
 edited, unsigned or dropped record (:mod:`opentine._sandbox_violation_records`).
 OpenTine runs no sandbox itself. Budgets are ``tine budget``

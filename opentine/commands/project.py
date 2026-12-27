@@ -5,7 +5,7 @@ through a signed, hash-chained ``opentine.project`` manifest kept under the
 ``project/manifest`` ref. ``init`` writes the first version and ``link`` the
 next one with a code slot set (``--role primary`` replaces the primary;
 ``secondary`` adds or replaces the secondary). Both sign with an owner's
-Ed25519 key (``--ed25519-key-file``); no server ever signs a manifest. A
+Ed25519 key (``--key-file``); no server ever signs a manifest. A
 private project (``--visibility private``) names each upstream by a salted
 commitment, and the URL and salt stay in ``.tine/project-locators.json``.
 

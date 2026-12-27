@@ -77,6 +77,7 @@ INTERNAL: frozenset[str] = frozenset(old[0] for old in REMOVED if len(old) == 1)
 # argparse also accepts a unique prefix (``--fip``) and stops at ``--``.
 _GLOBALS: dict[str, bool] = {
     "--no-compress": False, "--fips": False, "--for-legacy": False, "--format": True,
+    "--writer-format": True,
 }  # fmt: skip
 # Root options that end the parse before any verb runs: nothing is removed there.
 _STOPS = frozenset({"-h", "--help", "-V", "--version"})
@@ -90,8 +91,8 @@ def _option(word: str) -> str | None:
     return name if name in known else (hits[0] if len(hits) == 1 else None)
 
 
-def _lead(argv: list[str]) -> int:
-    """How many leading words are root options, so ``argv[_lead(argv):]`` starts at the verb.
+def lead(argv: list[str]) -> int:
+    """How many leading words are root options, so ``argv[lead(argv):]`` starts at the verb.
 
     An unknown leading option (``--json``) counts as one word: argparse refuses
     it, and a removed verb after it must still be named as removed.
@@ -111,7 +112,7 @@ def _lead(argv: list[str]) -> int:
 
 def _typed(argv: list[str]) -> tuple[str, ...]:
     """The command words of *argv*; ``tine help [--json] WORDS`` names WORDS."""
-    words = argv[_lead(argv) :]
+    words = argv[lead(argv) :]
     if words[:1] == ["help"]:
         words = [word for word in words[1:] if not word.startswith("-")]
     return tuple(words)
@@ -166,6 +167,7 @@ __all__ = [
     "REMOVED",
     "REMOVED_IN",
     "is_removed_path",
+    "lead",
     "match",
     "message",
     "reject",

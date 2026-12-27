@@ -1,15 +1,16 @@
 """``tine eval inspect import|export|metr|sign|verify`` (0.64): Inspect AI and METR interop.
 
 ``import LOG --repo PATH`` records each sample of an Inspect ``.eval`` or
-``.json`` log as a run (:mod:`opentine._inspect_import`); with ``--key KEY
+``.json`` log as a run (:mod:`opentine._inspect_import`); with ``--key-file KEY
 --evals DIR`` it also signs one eval folder per scorer
 (:mod:`opentine._inspect_verdicts`). ``export --repo PATH`` writes the log back
 (:mod:`opentine._inspect_export`) with the same sample ids and scores. ``metr
-DIR --out FILE.jsonl`` reads a METR task-standard family into an eval dataset
-without running it (:mod:`opentine._metr_task`). ``sign LOG --key KEY`` and
+DIR --output FILE.jsonl`` reads a METR task-standard family into an eval dataset
+without running it (:mod:`opentine._metr_task`). ``sign LOG --key-file KEY`` and
 ``verify LOG`` handle the detached log signature the Inspect hook writes
 (:mod:`opentine._inspect_hook`). ``tine import inspect LOG``, ``tine import
-metr DIR`` and ``tine export inspect`` are spellings of these (:func:`rewrite`).
+metr DIR`` are spellings of these (:func:`rewrite`); ``tine export inspect`` is
+:mod:`opentine.commands.export_words`'s.
 """
 
 from __future__ import annotations
@@ -25,21 +26,13 @@ from opentine.commands.common import _terminal, console
 from opentine.commands.errors import VERIFICATION_FAILED, error
 
 SCHEMA = "tine-cli-inspect/1"
-_SPELLINGS = {("import", "inspect"): "import", ("import", "metr"): "metr",
-              ("export", "inspect"): "export"}  # fmt: skip
+_SPELLINGS = {("import", "inspect"): "import", ("import", "metr"): "metr"}
 
 
 def rewrite(argv: list[str]) -> list[str]:
-    """``tine import inspect LOG`` -> ``tine eval inspect import LOG`` (and metr, export)."""
-    from opentine.commands.oms import rewrite as oms_rewrite  # 0.95: `tine export oms ...`
-
-    if (routed := oms_rewrite(argv)) is not argv:
-        return routed
-    from opentine.commands.exports import rewrite as exports_rewrite
-
-    argv = exports_rewrite(argv)  # 0.95: `tine export slsa ...` -> internal `exports slsa ...`
+    """``tine import inspect LOG`` -> ``tine eval inspect import LOG`` (and metr)."""
     verb = _SPELLINGS.get(tuple(argv[:2]))
-    if verb is None or (verb != "export" and len(argv) < 3) or Path(argv[1]).exists():
+    if verb is None or len(argv) < 3 or Path(argv[1]).exists():
         return argv  # a file literally named inspect/metr keeps its old meaning
     return ["inspect", verb, *argv[2:]]
 
@@ -50,7 +43,7 @@ def add_inspect_parser(subparsers: argparse._SubParsersAction) -> None:
     into = verbs.add_parser("import", help="Record an Inspect log's samples as runs")
     into.add_argument("log", metavar="LOG", help="An Inspect .eval or .json log")
     into.add_argument("--key", metavar="KEY", help="Sign each scorer's scores as eval verdicts")
-    into.add_argument("--evals", metavar="DIR", help="Where --key writes eval folders")
+    into.add_argument("--evals", metavar="DIR", help="Where --key-file writes eval folders")
     into.add_argument("--threshold", type=float, default=1.0, help="Verdict pass mark (default 1)")
     into.add_argument("--created-at", metavar="TIME", help="Verdict time (default: the log's)")
     into.add_argument("--require-signed", action="store_true",
@@ -98,7 +91,7 @@ def _import(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
     from opentine.repo import Repo
 
     if bool(args.key) != bool(args.evals):
-        raise ValueError("--key and --evals go together")
+        raise ValueError("--key-file and --evals go together")
     from opentine import _inspect_roles as roles
 
     if args.require_signed:

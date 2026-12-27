@@ -29,6 +29,7 @@ from opentine.commands.record import add_record_parser
 from opentine.commands.run_model import add_model_args
 from opentine.commands.stats import GROUP_BY_CHOICES
 from opentine.commands.storage import add_storage_parsers
+from opentine.commands.tine_parser import TineParser
 from opentine.commands.unify import add_unify_args
 from opentine.commands.verify_offline import add_verify_args
 from opentine.commands.who import add_actions_parsers
@@ -37,7 +38,7 @@ from opentine.remote.server import add_serve_parser
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="tine", description="opentine — git for agent runs")
+    parser = TineParser(prog="tine", description="opentine — git for agent runs")
     parser.add_argument("-V", "--version", action="version", version=f"opentine {__version__}")
     add_global_flags(parser)  # --no-compress, --fips
     add_writer_args(parser)  # 0.42: v5 by default (SPEC Part 10)
@@ -53,7 +54,6 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--save", metavar="PATH", help="Write the run here instead of .tine_runs/<id>.tine"
     )
-    # As everywhere: replace what is at --save; without it the second run refuses.
     run.add_argument("--force", action="store_true", help="Replace an existing --save destination")
     run.add_argument("--autosave", metavar="PATH", help="Checkpoint path (--harness runs only)")
     run.add_argument(

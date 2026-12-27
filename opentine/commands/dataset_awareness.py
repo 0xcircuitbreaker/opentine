@@ -35,7 +35,7 @@ def add_awareness_verbs(verbs: Any) -> None:
     report.add_argument("--outputs", required=True, metavar="FILE",
                         help="JSONL rows {item, output}: the candidate's outputs")  # fmt: skip
     report.add_argument("--generation", metavar="NAME", help="The generation (with --sign)")
-    report.add_argument("--sign", action="store_true", help="Sign and log a report with --key")
+    report.add_argument("--sign", action="store_true", help="Sign and log a report with --key-file")
     for verb in (add, report):
         verb.add_argument("--judge", required=True, metavar="SPEC", help="The label judge model")
         verb.add_argument("--prompt", metavar="FILE", help="The judge prompt (default built in)")
@@ -86,7 +86,7 @@ def _report(args: argparse.Namespace, repo: Any, key: Any, at: str) -> tuple[dic
     record = None
     if args.sign:
         if key is None or not args.generation:
-            raise ValueError("--sign needs --key and --generation")
+            raise ValueError("--sign needs --key-file and --generation")
         record = sign_report(repo, found, args.generation, key, at)
     ok = not [f for f in found["findings"] if f["code"] != "awareness.unknown"]
     return {"ok": ok, "report": found, "record": record}, [

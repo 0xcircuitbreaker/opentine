@@ -1,6 +1,6 @@
 """``tine trust witness doctor`` (0.49): an operator's pre-flight and on-call check.
 
-``witness doctor --key KEY... --name N --log-vkey V... [--state DIR]
+``witness doctor --key-file KEY... --name N --log-vkey V... [--state DIR]
 [--registry FILE] [--url URL] [--json]`` runs every check and reports each one;
 it exits 4 when any fails, so it can gate a deploy or page someone:
 

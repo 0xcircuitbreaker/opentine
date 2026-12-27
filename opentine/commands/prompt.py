@@ -1,7 +1,7 @@
 """``tine prompt push|label|get|list|verify|link`` (0.47, SPEC 4.21).
 
 The prompt registry. ``push`` signs the next version of a named template
-(Ed25519, ``--key``) and moves ``prompts/<name>/head``; ``--label`` also points
+(Ed25519, ``--key-file``) and moves ``prompts/<name>/head``; ``--label`` also points
 a label at it. ``label`` moves a label to a version (``NAME`` is the head,
 ``NAME@vN`` a version). ``get`` resolves ``NAME``, ``NAME@LABEL`` or
 ``NAME@vN`` and, with ``--var KEY=VALUE``, renders it. ``verify`` checks a

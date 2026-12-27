@@ -182,11 +182,11 @@ def test_import_refuses_flags_it_cannot_honour(repo, capsys, tmp_path) -> None:
         cli.main([*argv, "--sign-key", "k"])
     assert exc.value.code == 1
     out = _flat(capsys.readouterr().err)
-    assert "--sign-key signs imported Git AI notes: use it with --format git-ai." in out
-    # Control: without --sign-key the same import fails for another reason.
+    assert "--key-file signs imported Git AI notes: use it with --format git-ai." in out
+    # Control: without --key-file the same import fails for another reason.
     with pytest.raises(SystemExit):
         cli.main(argv)
-    assert "--sign-key" not in _flat(capsys.readouterr().err)
+    assert "--key-file" not in _flat(capsys.readouterr().err)
 
 
 def _flat(text: str) -> str:

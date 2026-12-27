@@ -27,7 +27,7 @@ from opentine._version import __version__
 from opentine.commands.aliases import help_rows, spellings
 from opentine.commands.registry import VISIBLE_COMMANDS
 from opentine.commands.removed import REMOVED, REMOVED_IN
-from opentine.commands.surface import target, typable
+from opentine.commands.surface import kinds, target, typable
 
 SCHEMA = "tine-help/1"
 _SKIP = (argparse._HelpAction, argparse._SubParsersAction)
@@ -89,6 +89,7 @@ def _node(root, path: tuple[str, ...], parser: argparse.ArgumentParser, summary:
         for child in typable(path, sub.choices):
             p = sub.choices[child]
             children.append(_node(root, (*path, child), p, helps.get(child, p.description or "")))
+    children += [_node(root, (*path, word), p, text) for word, p, text in kinds(root, path)]
     node: dict[str, Any] = {
         "name": name,
         "summary": summary or "",

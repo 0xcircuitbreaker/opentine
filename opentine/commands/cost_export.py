@@ -18,7 +18,7 @@ def add_cost_export_arguments(parser: argparse.ArgumentParser) -> None:
         "--otlp", metavar="PATH", help="Write the cost aggregate as OTLP/JSON metrics ('-': stdout)"
     )
     parser.add_argument(
-        "--statement", metavar="PATH", help="Write a tine-cost-statement/1 (with --sign-key)"
+        "--statement", metavar="PATH", help="Write a tine-cost-statement/1 (with --key-file)"
     )
     parser.add_argument(
         "--key",
@@ -50,13 +50,13 @@ def handle_cost_export(args: argparse.Namespace, run: Any) -> bool:
     )
     if not (otlp or out or check):
         if getattr(args, "sign_key", None) or getattr(args, "pubkey", None):
-            fail("--sign-key needs --statement and --pubkey needs --verify-statement", USAGE)
+            fail("--key-file needs --statement and --pubkey needs --verify-statement", USAGE)
         return False
     if otlp:
         _write(otlp, json.dumps(_cost_export.otlp_metrics(run), sort_keys=True).encode() + b"\n")
     if out:
         if not getattr(args, "sign_key", None):
-            fail("--statement is a signed document: pass --sign-key KEY", USAGE)
+            fail("--statement is a signed document: pass --key-file KEY", USAGE)
         from opentine._signing_keys import ed25519_private_from_file
 
         try:

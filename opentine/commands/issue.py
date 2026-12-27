@@ -1,6 +1,6 @@
 """``tine issue record|list|sweep`` and ``tine feedback add|import|list`` (0.94).
 
-``issue record --title T (--run RUN... | --cluster ID | --from-feedback) --key KEY``
+``issue record --title T (--run RUN... | --cluster ID | --from-feedback) --key-file KEY``
 signs an ``opentine.issue/1`` record (:mod:`opentine._issue_record`); with
 ``--cluster`` the evidence is the cluster's members under ``--k``/``--seed``/
 ``--backend`` and the recipe is recorded; with ``--from-feedback`` it is every

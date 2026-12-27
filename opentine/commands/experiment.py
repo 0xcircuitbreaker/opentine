@@ -1,6 +1,6 @@
 """``tine study experiment sign|check`` and ``tine study reproduce`` (0.67).
 
-``experiment sign DRAFT --key KEY`` signs an ``opentine.experiment-manifest/1``
+``experiment sign DRAFT --key-file KEY`` signs an ``opentine.experiment-manifest/1``
 draft (:mod:`opentine._experiment`); ``experiment check FILE`` judges a manifest
 (:mod:`opentine._experiment_check`) or a reproduce report and exits 1 on a
 ``fail:`` finding (``--strict``: on an advisory too). ``reproduce MANIFEST

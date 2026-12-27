@@ -1,9 +1,9 @@
 """``tine import|export --format git-ai``: Git AI Standard v3 notes (0.45.x).
 
-* ``tine import REPO[::RANGE] --format git-ai [--sign-key KEY] [--force]``
+* ``tine import REPO[::RANGE] --format git-ai [--key-file KEY] [--force]``
   reads each ``refs/notes/ai`` note (every noted commit, or those in
   ``RANGE``) and writes it as an OpenTine attribution note under
-  ``refs/notes/tine``, signed when ``--sign-key`` is given. A commit that
+  ``refs/notes/tine``, signed when ``--key-file`` is given. A commit that
   already has an OpenTine attribution note keeps it unless ``--force``:
   OpenTine notes are canonical.
 * ``tine export REV[..REV] --format git-ai [--output REPO] [--force]`` writes a

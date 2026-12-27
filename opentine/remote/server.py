@@ -192,7 +192,7 @@ def cmd_serve(args: argparse.Namespace, console: Any) -> None:
 
         return serve_otlp(args, console, _loopback)
     if not args.insecure_dev and not (args.cert and args.key):
-        raise SystemExit("TLS --cert and --key are required unless --insecure-dev is explicit")
+        raise SystemExit("TLS --cert and --key-file are required unless --insecure-dev is explicit")
     if args.insecure_dev and not (_loopback(args.host) or args.insecure_dev_any_host):
         raise SystemExit(
             "--insecure-dev sends bearer tokens in plaintext: it serves loopback only "

@@ -4,7 +4,7 @@ Checkpoint and weight custody (0.71: ``record --artifact``, ``chain``, ``check``
 ``gate``) is :mod:`opentine.commands.custody_weights`; k-of-n approvals (0.91:
 ``approve``, ``revoke``, ``approvals``) are :mod:`opentine.commands.custody_quorum`.
 
-``record ACTION SUBJECT --sign-key KEY`` appends a record signed with the
+``record ACTION SUBJECT --key-file KEY`` appends a record signed with the
 actor's Ed25519 key (``tine keygen``); ``record timestamp SIG_BOUND --token
 T.tsr`` stores an RFC 3161 token over an earlier record's ``sig_bound`` (shown
 by ``log``). ``verify`` checks the log offline and exits 4 when anything is

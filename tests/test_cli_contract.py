@@ -130,17 +130,24 @@ def test_usage_error_under_json_is_exit_2_with_json(capsys) -> None:
     assert error["code"] == "usage" and "--no-such-flag" in error["message"]
 
 
-def test_fallback_json_wraps_output_and_error(tmp_path, monkeypatch, capsys) -> None:
-    monkeypatch.chdir(tmp_path)
-    code, out, _ = _invoke(capsys, "keygen", "--json")
-    payload = json.loads(out)
-    assert code == 1 and payload["command"] == "keygen" and payload["exit_code"] == 1
-    assert payload["error"]["code"] == "refused" and "--out PATH" in payload["error"]["message"]
+def test_fallback_json_wraps_output_and_error(capsys) -> None:
+    """The wrapper the servers keep: they print text until stopped, or refuse."""
+    from argparse import Namespace
+
+    from opentine.commands.errors import REFUSED, fail
+    from opentine.commands.json_fallback import run_with_json
+
+    args = Namespace(command="ui", json=True, json_fallback=True)
+    with pytest.raises(SystemExit) as exited:
+        run_with_json(args, lambda: fail("no port", kind=REFUSED))
+    payload = json.loads(capsys.readouterr().out)
+    assert exited.value.code == 1 and payload["command"] == "ui" and payload["exit_code"] == 1
+    assert payload["error"]["code"] == "refused" and "no port" in payload["error"]["message"]
     assert payload["output"] == ""  # 0.99.12: the refusal is no longer printed on stdout
-    out_file = tmp_path / "k.key"
-    code, out, _ = _invoke(capsys, "keygen", "--out", str(out_file), "--json")
-    payload = json.loads(out)
-    assert code == 0 and payload["exit_code"] == 0 and "error" not in payload
+    run_with_json(args, lambda: print("serving"))
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["exit_code"] == 0 and "error" not in payload
+    assert payload["output"] == "serving\n"
 
 
 def test_output_format_json_does_not_wrap_fallback_commands(tmp_path, monkeypatch) -> None:

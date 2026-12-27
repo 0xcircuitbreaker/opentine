@@ -1,6 +1,6 @@
 """``tine keygen``: an Ed25519 keypair, or with ``--hmac`` a strong shared secret.
 
-The private half goes to a file. It used to be printed whenever ``--out`` was
+The private half goes to a file. It used to be printed whenever ``--output`` was
 left off, and a seed on stdout is a seed in a CI log; printing it now takes an
 explicit ``--stdout``. ``--hmac`` writes 32 random bytes as 64 hex characters --
 the key ``--key-file`` / ``--key-env`` read -- because the 16-byte HMAC floor
@@ -38,18 +38,18 @@ def _refuse_flags(args: argparse.Namespace) -> None:
         refuse_unhonoured(
             args,
             ("force",),
-            mode="without --out or --pub",
-            hint="Keys printed to stdout replace no file; pass --out PATH to write one.",
+            mode="without --output or --pub",
+            hint="Keys printed to stdout replace no file; pass --output PATH to write one.",
         )
     if getattr(args, "hmac", False) and args.pub:
         _misuse("--pub has no effect with --hmac: an HMAC key is one shared secret.")
     if getattr(args, "unencrypted", False) and (getattr(args, "hmac", False) or not args.out):
-        _misuse("--unencrypted has no effect without an Ed25519 key written with --out or --agent.")
+        _misuse("--unencrypted has no effect without an Ed25519 key from --output or --agent.")
     if getattr(args, "stdout", False) and args.out:
-        _misuse("--stdout and --out cannot be combined: the private key goes to one place.")
+        _misuse("--stdout and --output cannot be combined: the private key goes to one place.")
     if not args.out and not getattr(args, "stdout", False):
         _refuse(
-            "Pass --out PATH to write the private key (mode 0600), or --stdout to print it; "
+            "Pass --output PATH to write the private key (mode 0600), or --stdout to print it; "
             "a key printed by default ends up in terminal scrollback and CI logs."
         )
 
@@ -60,7 +60,7 @@ def _claim(force: bool, *paths: str | None) -> None:
     if len(named) == 2 and Path(named[0]) == Path(named[1]):
         # Writing the seed and then the public key to one path leaves only the
         # public key: the private half is destroyed and the command still exits 0.
-        _misuse("--out and --pub must name different files.")
+        _misuse("--output and --pub must name different files.")
     # Silently overwriting a private key destroys the only copy of a signing
     # identity, and every artifact it signed becomes unverifiable.
     for existing in named:
@@ -74,7 +74,8 @@ def _agent_paths(args: argparse.Namespace) -> None:
 
     if args.out or args.pub or args.stdout or args.hmac:  # --unencrypted is allowed
         _misuse(
-            "--agent cannot be combined with --out/--pub/--stdout/--hmac: it writes its own files."
+            "--agent writes its own files: it cannot be combined with "
+            "--output/--pub/--stdout/--hmac."
         )
     try:
         private, public = key_paths(args.agent)

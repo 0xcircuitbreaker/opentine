@@ -1,6 +1,6 @@
 """``tine review runner`` and ``tine review runner-identity`` (0.55).
 
-``runner REVIEW --fleet TOML --event PUSH.json --out DIR`` is what the review
+``runner REVIEW --fleet TOML --event PUSH.json --output DIR`` is what the review
 runner image runs on every push (:mod:`opentine._review_runner`): the event is
 a mirror sync's or a forge webhook's push. It writes ``DIR/findings.json`` (the
 signed findings, what ``tine-verify.pyz`` checks), ``DIR/vsa.json`` (the DSSE

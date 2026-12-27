@@ -1,12 +1,12 @@
 """``tine safety interp store|list|export|calibrate|check|score`` (0.83): interpretability custody.
 
-``store FILE --kind K --checkpoint D [--layer N] --key KEY`` stores an attribution
+``store FILE --kind K --checkpoint D [--layer N] --key-file KEY`` stores an attribution
 graph, SAE feature dashboard or probe weights as a held blob keyed to a
 checkpoint digest (:mod:`opentine._interp_custody`); ``list`` shows the records
-and their verification; ``export DIGEST --out PATH [--run RUN]`` writes the bytes
+and their verification; ``export DIGEST --output PATH [--run RUN]`` writes the bytes
 under model-organism custody (a tagged artifact needs an approval bound to the
 run; exit 6 on ``custody.denied``). ``calibrate PROBE --threshold T --samples F
---key KEY`` signs calibration evidence; ``check CONFIG`` compares a probe monitor
+--key-file KEY`` signs calibration evidence; ``check CONFIG`` compares a probe monitor
 configuration with its calibration (exit 1 on a finding); ``score CONFIG
 --request F`` scores one activation request (exit 4 on ``digest.mismatch``).
 See docs/INTERPRETABILITY.md.

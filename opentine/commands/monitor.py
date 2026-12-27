@@ -1,6 +1,6 @@
 """``tine safety monitor stop|stops|verdicts|verify|gate`` (0.63): monitor verdicts and stops.
 
-``stop --scope SCOPE --key KEY`` signs and holds a stop token
+``stop --scope SCOPE --key-file KEY`` signs and holds a stop token
 (:mod:`opentine.monitors.stop`); ``stops`` lists them; ``verdicts`` lists the
 held monitor verdicts and whether each verifies; ``verify [--run RUN...]``
 checks offline that every blocked or replaced action in the given runs has its

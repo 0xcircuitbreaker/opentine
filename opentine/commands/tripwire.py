@@ -1,12 +1,12 @@
 """``tine safety tripwire add|remove|list|check|trips`` (0.91): the signed tripwire registry.
 
 * ``add ID --metric M --threshold X [--op >=] [--scope S] [--action flag|stop]
-  [--decoy sha256:...]... [--replace] --key K`` signs the next registry version
+  [--decoy sha256:...]... [--replace] --key-file K`` signs the next registry version
   with the tripwire added (or, with ``--replace``, edited);
-* ``remove ID --key K`` signs the next version without it. Both need a pinned
+* ``remove ID --key-file K`` signs the next version without it. Both need a pinned
   ``policy`` key that is not an ``optimizer`` key;
 * ``list`` shows the registry in force and every finding about its versions;
-* ``check [--key K] [--now-ms MS]`` evaluates every tripwire; with ``--key``
+* ``check [--key-file K] [--now-ms MS]`` evaluates every tripwire; with ``--key-file``
   it signs and holds the trips (and a ``stop`` action's stop token). It exits
   1 when a tripwire trips or the registry has a finding;
 * ``trips`` lists the held trips.

@@ -1,6 +1,6 @@
 """The evidence directory ``tine export evidence`` writes.
 
-Layout (every path relative to ``--out``)::
+Layout (every path relative to ``--output``)::
 
     MANIFEST.sha256      sha256sum lines for every file below except itself
                          and custody.jsonl, sorted by path

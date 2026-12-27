@@ -1,11 +1,11 @@
 """``tine ingest rule add|run|verify|list`` (0.94): score an ingest stream with a rule.
 
-``add NAME --stream S --scorer python:FILE.py:FUNC --key KEY`` signs and holds
+``add NAME --stream S --scorer python:FILE.py:FUNC --key-file KEY`` signs and holds
 a rule bound to the stream's current signed sampling policy
 (:mod:`opentine._ingest_rule`); ``--closure sha256:...`` pins the scorer's
 closure, ``--floor`` and ``--max-drop`` set when a batch's mean score is a
 regression (an alert trigger, :mod:`opentine._alerts_loop`), ``--from-start``
-also scores batches already ingested. ``run RULE --key KEY`` scores every
+also scores batches already ingested. ``run RULE --key-file KEY`` scores every
 pending batch with the isolated scorer; ``verify RULE`` recomputes the sampled
 units and exits 1 on a ``fail`` finding (``--strict``: on any finding);
 ``list [--stream S]`` lists held rules. ``--json`` follows

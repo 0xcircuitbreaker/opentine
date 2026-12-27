@@ -1,4 +1,4 @@
-"""``tine trust witness feed SNAPSHOT --key KEY --name N [--tier recomputed|attested]`` (0.99).
+"""``tine trust witness feed SNAPSHOT --key-file KEY --name N [--tier recomputed|attested]`` (0.99).
 
 Cosigns a verified-results feed's checkpoint (:mod:`opentine._feed_witness`):
 ``recomputed`` re-verifies every entry under this witness's own trust list

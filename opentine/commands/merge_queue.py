@@ -3,7 +3,7 @@
 A merge queue (:mod:`opentine.coord._merge_queue`) owns one target ref. ``add``
 queues a run; a worker ``claim``s the queue's lease (printing its fencing
 token) and ``land``s the first entry with that token, which checks the gates,
-merges, signs an ``opentine.merge`` attestation with ``--ed25519-key-file`` and
+merges, signs an ``opentine.merge`` attestation with ``--key-file`` and
 commits all of it in one compare-and-swap. ``work`` repeats claim and land
 until the queue is empty. ``approve`` writes a signed ``opentine.merge-approval``
 for a gate (with ``--queue``, also issued into that queue with a nonce and an

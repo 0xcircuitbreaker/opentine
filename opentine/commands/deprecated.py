@@ -1,7 +1,7 @@
 """Deprecated CLI spellings that keep working (0.85, docs/DEPRECATION.md).
 
-``--key`` is the one spelling of "the Ed25519 key that signs" on every command.
-Commands that took ``--sign-key`` accept both; the old spelling prints one
+``--key-file`` is the one spelling of "the Ed25519 key that signs" on every command.
+Commands that took ``--sign-key`` accept both; that old spelling prints one
 stderr notice per process naming the new one (``OPENTINE_NO_DEPRECATION=1``
 silences it) and reaches the same ``sign_key`` destination.
 """
@@ -26,11 +26,11 @@ def notify(old: str, new: str) -> None:
 
 
 class SignKeyAction(argparse._StoreAction):
-    """Store the key path; note ``--sign-key`` as the old spelling of ``--key``."""
+    """Store the key path; note ``--sign-key`` as an old spelling of ``--key-file``."""
 
     def __call__(self, parser: Any, namespace: Any, values: Any, option_string: Any = None):
         if option_string == "--sign-key":
-            notify("--sign-key", "--key")
+            notify("--sign-key", "--key-file")
         super().__call__(parser, namespace, values, option_string)
 
 

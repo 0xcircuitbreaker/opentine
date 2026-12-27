@@ -1,7 +1,7 @@
 """``tine memory add|list|recall|trust`` (0.47, SPEC 4.22).
 
 Team memory: signed notes that sync with the run repository and that MCP
-``recall`` returns to an agent. ``add`` signs a note (Ed25519, ``--key``) and
+``recall`` returns to an agent. ``add`` signs a note (Ed25519, ``--key-file``) and
 stores it under ``memory/<scope>/<hex>``; it refuses text a secret detector
 fires on, because a signed note is never redacted afterwards. ``trust`` adds a
 public key to the team file ``.tine/memory-team.json``; ``list`` and ``recall``

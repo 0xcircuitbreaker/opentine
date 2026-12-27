@@ -13,6 +13,8 @@ import sys
 
 from opentine._user_settings import add_text_flags
 from opentine.commands.canonical_prog import canonicalise
+from opentine.commands.export_words import describe
+from opentine.commands.flag_names import canonicalise_flags
 from opentine.commands.groups import add_group_parsers
 from opentine.commands.json_fallback import add_json_fallback
 from opentine.commands.registry import (
@@ -74,6 +76,8 @@ def finish_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     add_json_fallback(parser)  # `--json` on every leaf (0.36, A3)
     add_text_flags(parser)  # `--text` beside every `--json` (0.17 output.format)
     canonicalise(parser)  # usage names `tine repo storage fsck`, not `tine fsck`
+    describe(sub.choices["export"])  # `tine export slsa ...` and the other kinds
+    canonicalise_flags(parser)  # one name each for key files and output paths
     return hide_removed(parser)  # usage lists no removed spelling (`tine feed --help`)
 
 

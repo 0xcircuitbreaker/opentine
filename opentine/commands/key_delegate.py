@@ -1,9 +1,9 @@
 """``tine key delegate`` and ``tine key delegation show|verify`` (0.43, X32).
 
 * ``tine key delegate KEY --to PUB --agent NAME --action NAME [--max-depth N]
-  [--not-before T] [--not-after T | --days N] [--parent CHAIN] --out CHAIN``:
+  [--not-before T] [--not-after T | --days N] [--parent CHAIN] --output CHAIN``:
   *KEY* (the principal, or a delegate holding *CHAIN*) signs an
-  ``opentine-delegation/1`` certificate for *PUB*; ``--out`` gets the chain
+  ``opentine-delegation/1`` certificate for *PUB*; ``--output`` gets the chain
   (the parent's certificates, then the new one), root first.
 * ``tine key delegation show CHAIN`` prints each certificate.
 * ``tine key delegation verify CHAIN --signer PUB|FPR [--at T] [--agent NAME]

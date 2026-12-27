@@ -4,7 +4,7 @@ A Review is kept in ``.tine/reviews/<id>.json`` as its bundle
 (:mod:`opentine.repository._review_store`). ``create`` writes version 0 and
 ``add`` the next version (subjects, findings, monitors, gates, reviewers or code
 repositories added); both sign with a reviewer's Ed25519 key
-(``--ed25519-key-file``). ``gate`` signs one decision on the head version.
+(``--key-file``). ``gate`` signs one decision on the head version.
 ``show`` verifies the Review and prints its gate status; ``export`` writes the
 bundle that ``tine-verify.pyz --offline`` checks air-gapped; ``verify`` checks
 such a file and exits 4 when it fails; ``import`` adopts one; ``push`` sends

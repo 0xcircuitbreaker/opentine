@@ -1,6 +1,6 @@
 """``tine safety audit-kit build``: a self-contained, air-gapped audit kit (0.49).
 
-Layout (every path relative to ``--out``)::
+Layout (every path relative to ``--output``)::
 
     README.md                what is here and how to check it offline
     REPORT.md, report.html   the verification report recorded at build time

@@ -1,7 +1,7 @@
 """Who may sign Inspect scores (0.65): key roles for ``tine eval inspect import|verify``.
 
 A self-improving loop holds its optimizer key. Without this check it could
-sign its own Inspect scores as eval verdicts (``import --key``) or sign a
+sign its own Inspect scores as eval verdicts (``import --key-file``) or sign a
 forged log (``inspect sign``) that ``inspect verify`` reports as fine. Roles
 come only from the owner-pinned trust bundle (:mod:`opentine._key_roles_pin`);
 a signer is classified as:
@@ -62,7 +62,7 @@ def classify(repo_path: str | Path | None, signer: str | None) -> dict[str, str]
 
 
 def check_import_key(repo_path: str | Path, key: Any) -> dict[str, str]:
-    """Classify the ``import --key`` key; raise :class:`SignerRefused` when refused."""
+    """Classify the ``import --key-file`` key; raise :class:`SignerRefused` when refused."""
     from opentine._signing_keys import load_ed25519_private
     from opentine._signing_pins import key_fingerprint
 

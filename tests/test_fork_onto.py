@@ -14,6 +14,7 @@ import pytest
 
 from opentine import Run, StepKind, cli
 from opentine.commands import groups
+from opentine.commands.rewrites import expand
 from opentine.repository import Repo
 
 
@@ -63,12 +64,15 @@ def test_only_the_new_spelling_parses(capsys) -> None:
 
 
 def test_leading_global_flags_do_not_stop_the_rewrite() -> None:
-    assert groups.rewrite(["--fips", "fork", "r1", "--onto", "m"]) == [
+    def head(*argv: str) -> list[str]:
+        return expand(cli._build_parser(), list(argv))[1]
+
+    assert head("--fips", "fork", "r1", "--onto", "m") == [
         "--fips", "rebase", "r1", "--onto-model", "m",
     ]  # fmt: skip
-    assert groups.rewrite(["--format", "4", "--no-compress", "fork", "r1", "--onto=m"]) == [
+    assert head("--format", "4", "--no-compress", "fork", "r1", "--onto=m") == [
         "--format", "4", "--no-compress", "rebase", "r1", "--onto-model=m",
     ]  # fmt: skip
-    assert groups.rewrite(["--fips", "fork", "r1"]) == ["--fips", "fork", "r1"]
+    assert head("--fips", "fork", "r1") == ["--fips", "fork", "r1"]
     _, args = cli.parse(["--fips", "fork", "r1", "--onto", "m", "--from-step", "1"])
     assert args.command == "rebase" and args.onto_model == "m" and args.fips

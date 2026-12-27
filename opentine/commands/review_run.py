@@ -3,7 +3,7 @@
 ``run REVIEW --fleet reviewers.toml [--trust]`` runs the reviewer fleet on the
 change (``--base REV`` for ``git diff REV``, default ``HEAD``; or
 ``--diff-file FILE``), signs every finding the members report as an
-``opentine.review-finding`` with ``--ed25519-key-file`` (a reviewer of the
+``opentine.review-finding`` with ``--key-file`` (a reviewer of the
 Review), and signs the next Review version listing them
 (:mod:`opentine._review_run`). ``findings REVIEW`` lists the stored findings,
 each verified against the head version's reviewers.

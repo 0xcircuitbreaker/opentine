@@ -91,7 +91,7 @@ def _batch(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[st
     from opentine._key_hygiene import ed25519_private
 
     if not args.stream or not args.key:
-        raise ValueError("--batch needs --stream and --key")
+        raise ValueError("--batch needs --stream and --key-file")
     from pathlib import Path
 
     data = sys.stdin.buffer.read() if args.batch == "-" else Path(args.batch).read_bytes()

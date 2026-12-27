@@ -1,12 +1,12 @@
 """``tine dataset contrib-redact|check|withdraw``: contributor tooling for open run datasets (0.75).
 
-``contrib-redact RUN --deny-list FILE --licence SPDX --key K --out BUNDLE``
+``contrib-redact RUN --deny-list FILE --licence SPDX --key-file K --output BUNDLE``
 packages the redaction pass, the contributor's deny-list, a signed licence
 annotation and a signed ``--redacted-public`` bundle, then unbundles that copy
 and scans it for the deny-list: any hit removes the bundle and exits 1.
 ``check BUNDLE`` refuses (exit 1) a bundle without a valid licence annotation
 by its contributor key, with an SPDX id outside the allow-list, or with a dirty
-file-level licence scan. ``withdraw RUN --key K --reason CATEGORY`` signs and
+file-level licence scan. ``withdraw RUN --key-file K --reason CATEGORY`` signs and
 holds an ``opentine-dataset/withdraw/1`` claim, and with ``--tombstones FILE``
 adds its tombstone to that manifest. See docs/DATASET_CONTRIBUTORS.md.
 """

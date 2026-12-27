@@ -30,7 +30,7 @@ def add_signed_promote_args(p: Any) -> None:
                    help="Canary code lengths; a failed canary-check refuses")  # fmt: skip
     p.add_argument("--require-admission", action="append", default=[], metavar="POLICY",
                    help="A policy (name, ./file or sha256: digest) that must have admitted "
-                   "TARGET (tine policy check --key); repeatable (0.75)")  # fmt: skip
+                   "TARGET (tine policy check --key-file); repeatable (0.75)")  # fmt: skip
     p.add_argument("--admission-param", action="append", default=[], metavar="NAME=VALUE",
                    help="A policy param for the --require-admission input (as tine policy "
                    "check --param); repeatable")  # fmt: skip
@@ -69,12 +69,12 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
     from opentine.promotion.checks import load_policy
 
     if not args.key:
-        raise ValueError("--baseline needs --key KEY")
+        raise ValueError("--baseline needs --key-file KEY")
     key = ed25519_private_from_file(args.key, signer=False)
     state = Path(args.state) if args.state else Path(args.repo) / promotion.STATE
     if args.approve or args.sign_policy:
         if not args.out:
-            raise ValueError("--approve and --sign-policy need --out FILE")
+            raise ValueError("--approve and --sign-policy need --output FILE")
         if args.sign_policy:
             from opentine.promotion.pins import sign_policy
 
@@ -87,7 +87,7 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
         row = {"action": action, "candidate": args.target, "out": args.out, "refusals": []}
         return row | ({"label": args.baseline} if args.baseline else {})
     if not (args.policy and args.out):
-        raise ValueError("--policy and --out are required")
+        raise ValueError("--policy and --output are required")
     from opentine import _promotion_require as floor
 
     require = floor.load(_tine_dir(args.repo, state))  # RSI-3: the repository's floor

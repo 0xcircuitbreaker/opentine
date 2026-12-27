@@ -1,10 +1,10 @@
 """``tine dataset canary-add|canary-list|canary-check|contamination`` (0.60).
 
-``canary-add TEXT --entropy-bits N --key KEY`` signs a canary registration
+``canary-add TEXT --entropy-bits N --key-file KEY`` signs a canary registration
 (:mod:`opentine._canary`); ``canary-list`` lists registrations without their
 text; ``canary-check LENGTHS.json`` refuses a model that codes a counted canary
 below its declared entropy (:mod:`opentine._canary_check`); ``canary-sign
-LENGTHS.json --run RUN --key KEY`` signs a scorer's code lengths for that run
+LENGTHS.json --run RUN --key-file KEY`` signs a scorer's code lengths for that run
 (what ``canary-check`` reads); ``contamination
 HOLDOUT.jsonl --against CORPUS.jsonl`` reports exact-oid and MinHash 5-gram
 near-duplicate leaks (:mod:`opentine._contamination`), and with

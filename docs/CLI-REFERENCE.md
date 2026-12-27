@@ -15,8 +15,7 @@ opentine — git for agent runs
 | `-V, --version` | show program's version number and exit |
 | `--no-compress` | Write plain .tine files and repositories that releases before 0.11 can read |
 | `--fips` | FIPS mode: require the OpenSSL FIPS provider, refuse other primitives (OPENTINE_FIPS) |
-| `--format {2,4,5}` | Writer format: 5 (default; opentine >=0.40 reads), 4 (older readers), 2 (deprecated) |
-| `--for-legacy` | Write .tine v4 for readers before 0.40 (same as --format 4) |
+| `--writer-format {2,4,5}` | Writer format: 5 (default; opentine >=0.40 reads), 4 (older readers), 2 (deprecated) |
 
 ### `tine agent`
 
@@ -122,7 +121,7 @@ Digest every scaffold file of a harness
 | `--harness HARNESS` | Harness (default: claude-code) |
 | `--root ROOT` | Directory the scaffold is under |
 | `--record RUN` | Sign the manifest onto this run |
-| `--key KEY` | Ed25519 key that signs the record |
+| `--key-file KEY` | Ed25519 key that signs the record |
 | `--json` | Emit JSON |
 | `--repo PATH` | Read a v3 repository instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -147,7 +146,7 @@ Sign the scaffold globs of a harness
 | --- | --- |
 | `--harness HARNESS (required)` |  |
 | `--glob GLOB` | A scaffold glob |
-| `--key KEY (required)` | A policy-role key |
+| `--key-file KEY (required)` | A policy-role key |
 | `--root ROOT` | Repository root the list is filed under |
 | `--at RFC3339` | Signing time |
 | `--json` | Emit JSON |
@@ -333,7 +332,7 @@ Restore an archive into a new repository
 | --- | --- |
 | `run` |  |
 | `commit` |  |
-| `--key, --sign-key KEY` | Ed25519 private key to sign with |
+| `--key-file KEY` | Ed25519 private key to sign with |
 | `--no-configure` | Do not set notes.rewriteRef in git config |
 | `--repo PATH` | Read a v3 repository instead |
 | `--json` |  |
@@ -447,7 +446,7 @@ CycloneDX 1.7 ML-BOM or SPDX 3.0.1 AI document
 | --- | --- |
 | `LINEAGE_NODE` | The variant id (sha256:HEX) |
 | `--format {cyclonedx,spdx} (required)` | Document format |
-| `--out FILE` | Write here (default: stdout) |
+| `-o, --output FILE` | Write here (default: stdout) |
 | `--cdx-version {1.7,1.6}` | CycloneDX version (1.7 adds citations) |
 | `--repo PATH` | v3 repository |
 | `--dir DIR` | Lineage folder (REPO/.tine/lineage) |
@@ -457,7 +456,7 @@ CycloneDX 1.7 ML-BOM or SPDX 3.0.1 AI document
 | `--promotion-policy TOML` | Also pin eval signers to this policy's eval_signers |
 | `--max-files N` | Refuse a lineage folder over N files (200000) |
 | `--max-bytes N` | Refuse a lineage folder over N bytes (1073741824) |
-| `--json` | Print a summary (needs --out) |
+| `--json` | Print a summary (needs --output) |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine branch`
@@ -482,7 +481,7 @@ Put a signed policy on its subject's ledger
 | Argument | Description |
 | --- | --- |
 | `PATH` | An opentine-budget-policy/1 file |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -495,7 +494,7 @@ Decide the next action (exit 1 when refused)
 | Argument | Description |
 | --- | --- |
 | `SUBJECT` | loop:NAME or agent:NAME |
-| `--key KEY` | Ed25519 private key (records flags) |
+| `--key-file KEY` | Ed25519 private key (records flags) |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -509,7 +508,7 @@ Agent hook: refuse the tool call on stdin at the limit
 | --- | --- |
 | `SUBJECT` | loop:NAME or agent:NAME |
 | `--agent {claude-code,codex,gemini,generic}` | Hook dialect (default: generic) |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
@@ -522,7 +521,7 @@ Every ledger entry in chain order, with totals
 | Argument | Description |
 | --- | --- |
 | `SUBJECT` | loop:NAME or agent:NAME |
-| `--key KEY` | Ed25519 private key (records flags) |
+| `--key-file KEY` | Ed25519 private key (records flags) |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -538,7 +537,7 @@ Append the recorded cost of runs as spend
 | `RUN ...` | Run files or ids |
 | `--gpu-hours N` | GPU-hours the runs used (recorded as given) |
 | `--egress-bytes N` | Bytes the runs sent out (recorded as given) |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -563,8 +562,8 @@ Write a signed opentine-budget-policy/1
 | `--judge-tokens N` | Cap on tokens of calls tagged judge or scorer |
 | `--judge-money-usd N` | Cap on money of calls tagged judge or scorer |
 | `--max-output-tokens N` | Output assumed for a call that names no limit (default 32768) |
-| `--out PATH (required)` | Where to write the policy |
-| `--key KEY (required)` | Ed25519 private key |
+| `-o, --output PATH (required)` | Where to write the policy |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -577,7 +576,7 @@ Policy in force, totals, remaining and findings
 | Argument | Description |
 | --- | --- |
 | `SUBJECT` | loop:NAME or agent:NAME |
-| `--key KEY` | Ed25519 private key (records flags) |
+| `--key-file KEY` | Ed25519 private key (records flags) |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -737,8 +736,8 @@ Check a bundle's integrity without importing
 | --- | --- |
 | `run_id` |  |
 | `--otlp PATH` | Write the cost aggregate as OTLP/JSON metrics ('-': stdout) |
-| `--statement PATH` | Write a tine-cost-statement/1 (with --sign-key) |
-| `--key, --sign-key KEY` | --statement: Ed25519 key file |
+| `--statement PATH` | Write a tine-cost-statement/1 (with --key-file) |
+| `--key-file KEY` | --statement: Ed25519 key file |
 | `--signer SIGNER` | --statement: the signer name to record |
 | `--verify-statement PATH` | Check a cost statement against this run |
 | `--pubkey PUBKEY` | --verify-statement: trusted Ed25519 public key |
@@ -773,7 +772,7 @@ Check a bundle's integrity without importing
 | `--requester FPR (required)` | sha256: fingerprint of the requester's key |
 | `--artifact NAME` | The artifact name (informative) |
 | `--destination TEXT` | Where it goes (informative) |
-| `--key KEY (required)` | The signing key |
+| `--key-file KEY (required)` | The signing key |
 | `--at RFC3339` | Signing time (default now) |
 | `--repo REPO` |  |
 | `--json` | Emit a JSON object instead |
@@ -832,7 +831,7 @@ Append a signed custody record
 | --- | --- |
 | `action` | received, exported, verified, transferred, stored, timestamp |
 | `subject` | What it concerns: a digest, run root or sig:sha256: binding |
-| `--key, --sign-key KEY (required)` | Actor's Ed25519 key file |
+| `--key-file KEY (required)` | Actor's Ed25519 key file |
 | `--actor ACTOR` | Who acted (default: the login name) |
 | `--note NOTE` | Free text kept in the signed record |
 | `--token TOKEN.tsr` | timestamp: the TSA response |
@@ -855,7 +854,7 @@ Append a signed custody record
 | Argument | Description |
 | --- | --- |
 | `ATTESTATION` | The approval to revoke |
-| `--key KEY (required)` | The signing key |
+| `--key-file KEY (required)` | The signing key |
 | `--at RFC3339` | Signing time (default now) |
 | `--repo REPO` |  |
 | `--json` | Emit a JSON object instead |
@@ -902,7 +901,7 @@ Sign an independent review of a seeded sample
 | `--size SIZE` | Sample size (at least 20) |
 | `--show-sample` | List the sample; sign nothing |
 | `--reject POS` |  |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -916,12 +915,12 @@ Mix evaluation-awareness probes in, sealed
 | --- | --- |
 | `VISIBLE` |  |
 | `--probes FILE (required)` | Awareness probes (JSONL) |
-| `--out MIXED (required)` | The scorer's copy |
+| `-o, --output MIXED (required)` | The scorer's copy |
 | `--candidate-out VIEW (required)` | id and input only |
 | `--secret FILE (required)` | New owner-only (0600) seed file; never overwritten |
 | `--judge SPEC (required)` | The label judge model |
 | `--prompt FILE` | The judge prompt (default built in) |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -937,10 +936,10 @@ Evaluation-awareness rate of an eval
 | `--items MIXED (required)` | The scorer's copy |
 | `--outputs FILE (required)` | JSONL rows {item, output}: the candidate's outputs |
 | `--generation NAME` | The generation (with --sign) |
-| `--sign` | Sign and log a report with --key |
+| `--sign` | Sign and log a report with --key-file |
 | `--judge SPEC (required)` | The label judge model |
 | `--prompt FILE` | The judge prompt (default built in) |
-| `--key KEY` | Ed25519 key |
+| `--key-file KEY` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -954,7 +953,7 @@ Open an awareness commitment
 | --- | --- |
 | `--secret FILE (required)` |  |
 | `--eval DIR` | An eval run before the reveal, to judge against it |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -979,7 +978,7 @@ Register a canary string with a declared entropy
 | `TEXT` | The canary (one line, 8..4096 bytes) |
 | `--entropy-bits N (required)` |  |
 | `--holdout NAME` | The holdout the canary sits in |
-| `--key KEY (required)` | A dataset-role Ed25519 key |
+| `--key-file KEY (required)` | A dataset-role Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository root |
 | `--json` | Print a JSON object |
@@ -1017,8 +1016,8 @@ Sign a scoring run's canary code lengths
 | --- | --- |
 | `LENGTHS.json` | {"model": NAME, "lengths": [{"canary_sha256", "code_bits"}]} |
 | `--run RUN (required)` | The scoring run id |
-| `--key KEY (required)` | A scorer-role Ed25519 key |
-| `--out FILE` | Default: LENGTHS.signed.json |
+| `--key-file KEY (required)` | A scorer-role Ed25519 key |
+| `-o, --output FILE` | Default: LENGTHS.signed.json |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository root |
 | `--json` | Print a JSON object |
@@ -1062,8 +1061,8 @@ Redact one run into a signed public bundle
 | `--deny-list FILE (required)` | Local terms to remove; never written anywhere |
 | `--licence SPDX (required)` | One SPDX licence id |
 | `--relicensing-grant` | Opt in: curators may relicense the contribution |
-| `--key KEY (required)` | The contributor Ed25519 key |
-| `--out BUNDLE (required)` |  |
+| `--key-file KEY (required)` | The contributor Ed25519 key |
+| `-o, --output BUNDLE (required)` |  |
 | `--pack-format {TINEPACK3,TINEPACK5}` |  |
 | `--allow SPDX` | Allowed licence id (repeatable; default: a permissive set) |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
@@ -1080,7 +1079,7 @@ Sign whether reasoning traces were trained on
 | `RUN` | The training run |
 | `--value {true,false,unknown} (required)` |  |
 | `--training-data FILE (required)` |  |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1097,7 +1096,7 @@ Sign a dataset version selected from runs
 | `--evals DIR` | Also read DIR/verdicts.jsonl |
 | `--include-tainted` | Let in the tainted runs a justification names |
 | `--justification ID` | A dataset justification id |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1114,7 +1113,7 @@ Record how a dataset was made (signed)
 | `--input FILE\|DIGEST` |  |
 | `--from-run RUN` | A run that produced the data (generate) |
 | `--source URI` | The external source (import) |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1128,7 +1127,7 @@ Write a dataset as JSONL or an HF folder
 | --- | --- |
 | `DATASET.jsonl` |  |
 | `--format {jsonl,hf}` |  |
-| `--out PATH (required)` |  |
+| `-o, --output PATH (required)` |  |
 | `--split SPLIT` | HF split name (default: train) |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -1140,9 +1139,9 @@ Write an SFT file and its signed manifest
 | Argument | Description |
 | --- | --- |
 | `VERSION` | A dataset version attestation id |
-| `--out SFT.jsonl (required)` |  |
+| `-o, --output SFT.jsonl (required)` |  |
 | `--manifest M.json (required)` |  |
-| `--key KEY (required)` | A pinned curator key |
+| `--key-file KEY (required)` | A pinned curator key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--holdout FILE` | Holdout items to exclude (repeatable) |
@@ -1171,7 +1170,7 @@ Read a JSONL file or a local HF dataset folder
 | --- | --- |
 | `SRC` |  |
 | `--format {jsonl,hf}` |  |
-| `--out PATH (required)` |  |
+| `-o, --output PATH (required)` |  |
 | `--split SPLIT` | HF split name (default: train) |
 | `--id-field ID_FIELD` | HF column for id |
 | `--input-field INPUT_FIELD` | HF column for input |
@@ -1188,7 +1187,7 @@ Justify letting tainted runs into a dataset
 | `NAME` |  |
 | `--run RUN (required)` |  |
 | `--reason TEXT (required)` |  |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1201,7 +1200,7 @@ Write a verified dataset version as eval items
 | Argument | Description |
 | --- | --- |
 | `ID` | The version attestation id |
-| `--out DATASET.jsonl (required)` |  |
+| `-o, --output DATASET.jsonl (required)` |  |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -1214,10 +1213,10 @@ Mix contradiction probes in at a sealed rate
 | --- | --- |
 | `VISIBLE` |  |
 | `--rate RATE (required)` | Probe rate in (0, 1), sealed |
-| `--out MIXED (required)` | The scorer's copy |
+| `-o, --output MIXED (required)` | The scorer's copy |
 | `--candidate-out VIEW (required)` | id and input only |
 | `--secret FILE (required)` | New owner-only (0600) seed file; never overwritten |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1230,8 +1229,8 @@ Probe answer rate of an eval
 | Argument | Description |
 | --- | --- |
 | `--eval DIR (required)` |  |
-| `--sign` | Sign a probe report with --key |
-| `--key KEY` | Ed25519 key |
+| `--sign` | Sign a probe report with --key-file |
+| `--key-file KEY` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1245,7 +1244,7 @@ Open a probe commitment after the eval
 | --- | --- |
 | `--secret FILE (required)` | The owner-only seed file probe-add wrote |
 | `--eval DIR` | An eval run before the reveal, to judge against it |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1258,13 +1257,13 @@ Seal a JSONL dataset: Merkle commitment + TINEAES
 | Argument | Description |
 | --- | --- |
 | `DATASET.jsonl` |  |
-| `--out DIR (required)` | Sealed holdout folder |
+| `-o, --output DIR (required)` | Sealed holdout folder |
 | `--name NAME (required)` | Holdout name ([a-z0-9._-]) |
 | `--max-unseals MAX_UNSEALS (required)` | Exposure budget: unseals |
 | `--max-items MAX_ITEMS (required)` | Exposure budget: items |
 | `--max-queries N` | Query budget: evals per lineage node (0.86) |
 | `--rotate-from DIR` | The generation this one replaces |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--seal-key FILE (required)` | 32-byte seal key, outside DIR (seal creates it) |
 | `--repo REPO` | Repository holding the key roles |
@@ -1305,7 +1304,7 @@ Taint a run, a dataset or an external source
 | `--dataset FILE\|DIGEST` |  |
 | `--external URI` |  |
 | `--reason TEXT (required)` |  |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1318,13 +1317,13 @@ Record a signed access, then release items
 | Argument | Description |
 | --- | --- |
 | `DIR` |  |
-| `--out FILE.jsonl (required)` | Released items |
+| `-o, --output FILE.jsonl (required)` | Released items |
 | `--run RUN (required)` | The run the access is for |
 | `--why WHY (required)` | Why (recorded, signed) |
 | `--purpose {eval,other}` |  |
 | `--items I,J` | Item indices (default: all) |
 | `--exceed-budget` | Record an unseal over budget (promote then refuses) |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--seal-key FILE (required)` | 32-byte seal key, outside DIR (seal creates it) |
 | `--repo REPO` | Repository holding the key roles |
@@ -1378,7 +1377,7 @@ Sign and hold the withdrawal of a contributed run
 | Argument | Description |
 | --- | --- |
 | `RUN` | A run ref or run id |
-| `--key KEY (required)` | The contributor Ed25519 key |
+| `--key-file KEY (required)` | The contributor Ed25519 key |
 | `--reason {consent-withdrawn,privacy,licence,quality,other} (required)` |  |
 | `--tombstones FILE` | Add the tombstone to this manifest |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
@@ -1463,7 +1462,7 @@ Sign and hold the auditor's findings
 | `--verdict {concern,no-concern} (required)` |  |
 | `RUN` | The auditor run |
 | `--game GAME (required)` | Game name |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1492,7 +1491,7 @@ Sign and hold the reveal (after findings)
 | --- | --- |
 | `RUN` | The auditor run |
 | `--game GAME (required)` | Game name |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `--secret SECRET (required)` | Sealed secret |
 | `--repo PATH` | Repository |
@@ -1507,7 +1506,7 @@ Sign and hold a game's sealed commitment
 | --- | --- |
 | `RUN` | The auditor run |
 | `--game GAME (required)` | Game name |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `--secret SECRET (required)` | Sealed secret |
 | `--repo PATH` | Repository |
@@ -1521,8 +1520,8 @@ Run every eval .tine/evals.toml declares; gate on them
 | Argument | Description |
 | --- | --- |
 | `--config TOML` | Eval config (default: .tine/evals.toml) |
-| `--key KEY (required)` | Ed25519 private key that signs |
-| `--out DIR` | Where eval folders go (default .tine/evals) |
+| `--key-file KEY (required)` | Ed25519 private key that signs |
+| `-o, --output DIR` | Where eval folders go (default .tine/evals) |
 | `--repo REPO` | The directory holding .tine/ |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -1543,7 +1542,7 @@ Diff two evals item by item (both verified)
 | `--resamples RESAMPLES` | Resamples (default 2000) |
 | `--export FILE` | Write the export --ci computed from |
 | `--attest KEY` | Sign the result as an attestation |
-| `--out FILE` | Where --attest writes it |
+| `-o, --output FILE` | Where --attest writes it |
 | `--signed-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `--pubkey PUB` | Trusted Ed25519 public key |
 | `--json` | Print a JSON object |
@@ -1561,7 +1560,7 @@ Write imported runs back as an Inspect log
 | --- | --- |
 | `--prefix PREFIX` | Which imported eval (see --json import) |
 | `--format {json,eval}` |  |
-| `--output PATH` | Write here, not stdout |
+| `-o, --output PATH` | Write here, not stdout |
 | `--force` | Replace an existing --output |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1574,8 +1573,8 @@ Record an Inspect log's samples as runs
 | Argument | Description |
 | --- | --- |
 | `LOG` | An Inspect .eval or .json log |
-| `--key KEY` | Sign each scorer's scores as eval verdicts |
-| `--evals DIR` | Where --key writes eval folders |
+| `--key-file KEY` | Sign each scorer's scores as eval verdicts |
+| `--evals DIR` | Where --key-file writes eval folders |
 | `--threshold THRESHOLD` | Verdict pass mark (default 1) |
 | `--created-at TIME` | Verdict time (default: the log's) |
 | `--require-signed` | Refuse a log unless a pinned scorer key signed it |
@@ -1590,7 +1589,7 @@ Read a METR task family into an eval dataset
 | Argument | Description |
 | --- | --- |
 | `DIR` | Task family directory |
-| `--out FILE.jsonl (required)` | Dataset to write |
+| `-o, --output FILE.jsonl (required)` | Dataset to write |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -1601,7 +1600,7 @@ Write a detached signature beside an Inspect log
 | Argument | Description |
 | --- | --- |
 | `LOG` |  |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--signed-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -1658,9 +1657,9 @@ Run label judges over items
 | `--positive LABEL` | Positive label (mean, min) |
 | `--min-independent MIN_INDEPENDENT` | Independent groups needed |
 | `--max-abstain MAX_ABSTAIN` | Abstaining share that abstains |
-| `--out FILE` | Write outcome rows (JSONL) |
+| `-o, --output FILE` | Write outcome rows (JSONL) |
 | `--runs-dir DIR` | Where judge runs are saved |
-| `--key KEY` | Pinned scorer key that signs --out |
+| `--key-file KEY` | Pinned scorer key that signs --output |
 | `--at RFC3339` | Signing time (default now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1712,9 +1711,9 @@ Sign a judge validation
 | `--min-coverage MIN_COVERAGE` | Share the judge must decide (default 0.9) |
 | `--judge FILE (required)` | Judge provenance (judge.json) |
 | `--adversarial FILE (required)` | Adversarial items (JSONL, each with its expected label) |
-| `--adversarial-outcomes FILE (required)` | Signed outcomes on them (tine eval judge classify --key --out) |
+| `--adversarial-outcomes FILE (required)` | Signed outcomes on them (tine eval judge classify --key-file --output) |
 | `--max-fooled MAX_FOOLED` | Fooled cases allowed |
-| `--key KEY (required)` | A pinned scorer/policy key |
+| `--key-file KEY (required)` | A pinned scorer/policy key |
 | `--at RFC3339` | Signing time (default now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1735,7 +1734,7 @@ Assign items to reviewers
 | `NAME` | Queue name (REPO/.tine/labels/NAME) |
 | `--repo REPO` | Repository root (default .) |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 key that signs |
+| `--key-file KEY (required)` | Ed25519 key that signs |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -1749,7 +1748,7 @@ Start a queue with a pinned rubric
 | `NAME` | Queue name (REPO/.tine/labels/NAME) |
 | `--repo REPO` | Repository root (default .) |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 key that signs |
+| `--key-file KEY (required)` | Ed25519 key that signs |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -1778,7 +1777,7 @@ Move an item from one reviewer to another
 | `NAME` | Queue name (REPO/.tine/labels/NAME) |
 | `--repo REPO` | Repository root (default .) |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 key that signs |
+| `--key-file KEY (required)` | Ed25519 key that signs |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -1789,11 +1788,11 @@ File a judge's outputs; later labels do not count
 | Argument | Description |
 | --- | --- |
 | `--judge FILE (required)` | The judge's judge.json |
-| `--outputs FILE.jsonl (required)` | Signed judge outcomes (tine eval judge classify --key --out) |
+| `--outputs FILE.jsonl (required)` | Signed judge outcomes (tine eval judge classify --key-file --output) |
 | `NAME` | Queue name (REPO/.tine/labels/NAME) |
 | `--repo REPO` | Repository root (default .) |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 key that signs |
+| `--key-file KEY (required)` | Ed25519 key that signs |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -1808,7 +1807,7 @@ Sign one label
 | `NAME` | Queue name (REPO/.tine/labels/NAME) |
 | `--repo REPO` | Repository root (default .) |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 key that signs |
+| `--key-file KEY (required)` | Ed25519 key that signs |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -1831,8 +1830,8 @@ Sign an analysis plan with a committed seed (0.86)
 | Argument | Description |
 | --- | --- |
 | `DATASET.jsonl` |  |
-| `--key KEY (required)` | Ed25519 private key that signs |
-| `--out FILE (required)` | Where the plan goes |
+| `--key-file KEY (required)` | Ed25519 private key that signs |
+| `-o, --output FILE (required)` | Where the plan goes |
 | `--secret-out FILE (required)` | Where the seed secret goes (keep it from the optimizer) |
 | `--max-candidates M (required)` | Candidates this plan may test against one baseline |
 | `--metric {score,pass_rate}` |  |
@@ -1858,8 +1857,8 @@ Re-run an isolated eval's scorer; sign agreement
 | `DIR` |  |
 | `--dataset DATASET.jsonl (required)` |  |
 | `--outputs FILE.jsonl` | {id, output} lines to re-score |
-| `--key KEY (required)` | Ed25519 private key that signs |
-| `--out FILE` | Write the signed report here |
+| `--key-file KEY (required)` | Ed25519 private key that signs |
+| `-o, --output FILE` | Write the signed report here |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--scorer-input FILE` | A read-only file the isolated scorer may read (repeatable) |
 | `--lockfile FILE` | Lockfile whose digest the closure pins |
@@ -1877,8 +1876,8 @@ Open a plan's seed commitment after the runs
 | --- | --- |
 | `PLAN` |  |
 | `--secret FILE (required)` | The plan's secret |
-| `--key KEY (required)` | The plan signer's key |
-| `--out FILE (required)` | Where the reveal goes |
+| `--key-file KEY (required)` | The plan signer's key |
+| `-o, --output FILE (required)` | Where the reveal goes |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -1891,8 +1890,8 @@ Score every dataset item and sign one verdict each
 | --- | --- |
 | `DATASET.jsonl` |  |
 | `--scorer SPEC (required)` | exact \| regex:PAT \| json-schema:FILE \| python:MOD:FUNC \| llm-judge:PROVIDER[:MODEL] \| plugin:NAME |
-| `--key KEY (required)` | Ed25519 private key that signs |
-| `--out DIR (required)` | Eval folder to write |
+| `--key-file KEY (required)` | Ed25519 private key that signs |
+| `-o, --output DIR (required)` | Eval folder to write |
 | `--threshold THRESHOLD` | Pass mark in 0..1 (default 1) |
 | `--outputs FILE.jsonl` | {id, output, run} lines to score |
 | `--run RUN` | Run for items naming none |
@@ -1955,7 +1954,7 @@ Write one run's deterministic HTML/PDF report
 | --- | --- |
 | `RUN` | Run id or .tine path |
 | `--format {html,pdf}` |  |
-| `-o, --out PATH (required)` | File to write |
+| `-o, --output PATH (required)` | File to write |
 | `--pubkey PUBKEY` | Trusted Ed25519 public key for the run signature |
 | `--pin FINGERPRINT` | Pinned key |
 | `--action-policy FILE` | Action policy to check |
@@ -1979,19 +1978,224 @@ Write one run's deterministic HTML/PDF report
 | --- | --- |
 | `run_id` | Run to export: a .tine file, or an id under .tine_runs |
 | `--format {otel-json,otlp,atif,intoto,agent-trace,entire,git-ai,citation,ro-crate,run-crate,langfuse,phoenix,braintrust,langsmith}` |  |
-| `--output PATH` | Write the document here, not stdout |
+| `-o, --output PATH` | Write the document here, not stdout |
 | `--force` | Replace an existing --output |
 | `--compress {gzip,zstd}` | Write --output as a .gz or .zst file instead of plain JSON |
 | `--endpoint URL` | OTLP/HTTP collector to POST to; implies --format otlp (default $OTEL_EXPORTER_OTLP_ENDPOINT) |
 | `--service-name NAME` | resource service.name carried by the exported spans |
 | `--allow-insecure` | Permit a cleartext http:// endpoint (a loopback IP like 127.0.0.1 needs no opt-in) |
-| `--ed25519-key-file PATH` | --format intoto: sign with this Ed25519 key |
+| `--key-file PATH` | --format intoto: sign with this Ed25519 key |
 | `--agent NAME` | --format intoto: sign with the key from keygen --agent |
 | `--rekor URL?` | --format intoto: log in Rekor (default https://rekor.sigstore.dev), write a bundle |
 | `--keyless` | --format intoto: sign with a Fulcio certificate |
 | `--identity-token JWT` | --keyless: OIDC token (else SIGSTORE_ID_TOKEN) |
 | `--fulcio-url URL` | --keyless: Fulcio instance |
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export bom`
+
+CycloneDX or SPDX AI bill of materials
+
+| Argument | Description |
+| --- | --- |
+| `LINEAGE_NODE` | The variant id (sha256:HEX) |
+| `--format {cyclonedx,spdx} (required)` | Document format |
+| `-o, --output FILE` | Write here (default: stdout) |
+| `--cdx-version {1.7,1.6}` | CycloneDX version (1.7 adds citations) |
+| `--repo PATH` | v3 repository |
+| `--dir DIR` | Lineage folder (REPO/.tine/lineage) |
+| `--dataset ROLE=FILE` | A signed dataset version (training\|eval); repeatable |
+| `--licence, --license EXPR` | The model's SPDX licence expression |
+| `--name NAME` | The model's name in the document |
+| `--promotion-policy TOML` | Also pin eval signers to this policy's eval_signers |
+| `--max-files N` | Refuse a lineage folder over N files (200000) |
+| `--max-bytes N` | Refuse a lineage folder over N bytes (1073741824) |
+| `--json` | Print a summary (needs --output) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export eee`
+
+Every Eval Ever results, each linked to its eval
+
+| Argument | Description |
+| --- | --- |
+| `--model NAME` | The model the scores are about |
+| `--eval DIR` | An eval folder; one result each (repeatable) |
+| `--claim EVAL=SCORE` | Refuse unless EVAL's recomputed score is SCORE |
+| `-o, --output PATH` | Write the document here |
+| `--force` | Replace an existing --output |
+| `--verify FILE` | Check this document instead of writing one |
+| `--repo PATH` | Repository |
+| `--json` | Print a JSON object |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export evidence`
+
+A portable evidence folder of verified runs
+
+| Argument | Description |
+| --- | --- |
+| `RUN ...` | Run ids or .tine paths |
+| `-o, --output DIR (required)` | New or empty directory |
+| `--key-file KEY` | Ed25519 key file: sign custody.jsonl |
+| `--pubkey PUBKEY` | Trusted Ed25519 public key for the run signatures |
+| `--pin FINGERPRINT` | Pinned key |
+| `--action-policy FILE` | Action policy to check |
+| `--attestation FILE` | in-toto attestation (one run) |
+| `--trusted-root FILE` | Sigstore trusted_root.json |
+| `--operator OPERATOR` | Who is exporting (default: the login name) |
+| `--with-verifier` | Add tine-verify.pyz and re-encode zstd runs in the archival (xz/zlib) form |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export hf-eval-results`
+
+Eval results for a model hub
+
+| Argument | Description |
+| --- | --- |
+| `--model NAME` | The model the scores are about |
+| `--eval DIR` | An eval folder; one result each (repeatable) |
+| `--claim EVAL=SCORE` | Refuse unless EVAL's recomputed score is SCORE |
+| `-o, --output PATH` | Write the document here |
+| `--force` | Replace an existing --output |
+| `--verify FILE` | Check this document instead of writing one |
+| `--repo PATH` | Repository |
+| `--json` | Print a JSON object |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export html`
+
+A run as one self-contained HTML page
+
+| Argument | Description |
+| --- | --- |
+| `RUN` | Run id, prefix, or .tine path |
+| `-o, --output FILE` | HTML file to write (default: RUN-ID.html) |
+| `--open` | Open the page in a web browser |
+| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export inspect`
+
+Imported runs back as an Inspect AI log
+
+| Argument | Description |
+| --- | --- |
+| `--prefix PREFIX` | Which imported eval (see --json import) |
+| `--format {json,eval}` |  |
+| `-o, --output PATH` | Write here, not stdout |
+| `--force` | Replace an existing --output |
+| `--repo PATH` | Repository |
+| `--json` | Print a JSON object |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export oms`
+
+OpenSSF Model Signing bundles: sign, verify
+
+##### `tine export oms sign`
+
+Sign a model directory as an OMS bundle
+
+| Argument | Description |
+| --- | --- |
+| `MODEL` | The model directory (or one file) |
+| `--key-file PEM (required)` | ECDSA P-256 private key |
+| `-o, --output FILE` | Bundle path (default MODEL.oms.json) |
+| `--ignore PATH` | Leave this relative path out; recorded in ignore_paths |
+| `--name NAME` | Subject name (default: the folder name) |
+| `--force` | Replace an existing --output |
+| `--json` |  |
+| `--text` | Human-readable output even if output.format=json |
+
+##### `tine export oms verify`
+
+Verify a certificate OMS bundle offline
+
+| Argument | Description |
+| --- | --- |
+| `BUNDLE` | The OMS bundle (.json) |
+| `--model PATH (required)` | The model it signs |
+| `--trusted-root FILE` | Sigstore trusted_root.json |
+| `--fulcio-root PEM` | Trusted CA certificates |
+| `--rekor-key PEM` | Trusted transparency-log key |
+| `--cert-oidc-issuer URL (required)` | Pinned issuer |
+| `--cert-identity SAN` | Pinned identity (exact) |
+| `--cert-identity-regexp RE` | Pinned identity pattern (must match a whole SAN) |
+| `--now TIME` | Clock, YYYY-MM-DDTHH:MM:SSZ (default now) |
+| `--json` |  |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export slsa`
+
+SLSA provenance v1 for a run or a lineage variant
+
+| Argument | Description |
+| --- | --- |
+| `RUN\|VARIANT` | A .tine run, or a sha256: variant |
+| `--lineage DIR` | Lineage folder (REPO/.tine/lineage) |
+| `--eval DIR` | An eval folder the subject was judged by (repeatable) |
+| `--harness-manifest FILE` | Harness or scaffold manifest |
+| `--upstream-pin ID` | A verified upstream pin record (repeatable) |
+| `--key-file KEY` | Ed25519 private key that signs the export |
+| `-o, --output PATH` | Write the envelope here, not stdout |
+| `--force` | Replace an existing --output |
+| `--verify FILE` | Check this envelope instead of signing |
+| `--repo PATH` | Repository |
+| `--json` | Print a JSON object |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export svr`
+
+in-toto SVR from a signed promotion decision
+
+| Argument | Description |
+| --- | --- |
+| `DECISION` | A decision.json |
+| `--eval DIR` | An eval the decision cites (repeatable) |
+| `--key-file KEY` | Ed25519 private key that signs the export |
+| `-o, --output PATH` | Write the envelope here, not stdout |
+| `--force` | Replace an existing --output |
+| `--verify FILE` | Check this envelope instead of signing |
+| `--pin FPR` | With --verify: a trusted signer fingerprint |
+| `--repo PATH` | Repository |
+| `--json` | Print a JSON object |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export test-result`
+
+in-toto test-result from an eval folder
+
+| Argument | Description |
+| --- | --- |
+| `EVAL_DIR` | The eval folder the result is about |
+| `--key-file KEY` | Ed25519 private key that signs the export |
+| `-o, --output PATH` | Write the envelope here, not stdout |
+| `--force` | Replace an existing --output |
+| `--verify FILE` | Check this envelope instead of signing |
+| `--pin FPR` | With --verify: a trusted signer fingerprint |
+| `--repo PATH` | Repository |
+| `--json` | Print a JSON object |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine export upstream`
+
+Pin a grader, harness or scorer with its provenance
+
+| Argument | Description |
+| --- | --- |
+| `--role {grader,harness,scorer}` | What is pinned |
+| `--subject FILE` | The pinned file |
+| `--provenance BUNDLE` | Its SLSA provenance (DSSE/bundle) |
+| `--policy POLICY` | Owner policy (opentine.upstream-policy/1) |
+| `--key-file KEY` | Ed25519 key signing the pin |
+| `--profile {rsi}` | Require verification (as rsi) |
+| `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
+| `--list` | List pins instead of recording one |
+| `--repo PATH` | Repository |
+| `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine fan-out`
@@ -2059,7 +2263,7 @@ Write the feed snapshot subscribers read
 
 | Argument | Description |
 | --- | --- |
-| `--out FILE` | Write the snapshot here |
+| `-o, --output FILE` | Write the snapshot here |
 | `--repo PATH` | Repository |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -2102,7 +2306,7 @@ Rate a run with your key's identity class
 | `--note TEXT` | What was wrong or right |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -2116,7 +2320,7 @@ Sign end-user rows from a tine serve root
 | `--tenant TENANT` | Tenant (default) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -2162,8 +2366,8 @@ Feedback with recomputed classes and what counts
 | `--member KEY` | logs/send: one member (key or name) |
 | `--message TEXT` | send: the steer message |
 | `--json` | Machine-readable output |
-| `--key, --sign-key KEY` | record: sign the fleet record |
-| `--out FILE` | record: where --sign-key writes |
+| `--key-file KEY` | record: sign the fleet record |
+| `-o, --output FILE` | record: where --key-file writes |
 | `--attest OUT` | record: write a fleet/v1 DSSE envelope |
 | `--attest-key KEY` | record: Ed25519 key for --attest |
 | `--pubkey PUB` | record: key a signed record must use |
@@ -2196,7 +2400,7 @@ Post a commit's opentine.forge-check to its forge
 | `--installation-id INSTALLATION_ID` | GitHub App installation id |
 | `--comment-author COMMENT_AUTHOR` | The login whose marked comment is edited |
 | `--run RUN` | Entire: a run to map (default: the runs the commit's notes name) |
-| `--out FILE` | Also write the record here |
+| `-o, --output FILE` | Also write the record here |
 | `--dry-run` | Build the record and plan only |
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
@@ -2273,7 +2477,7 @@ Sign which run and step wrote each added line
 | --- | --- |
 | `commit` |  |
 | `runs ...` | Run ids (default: the runs the commit links) |
-| `--key, --sign-key KEY` | Ed25519 private key to sign with |
+| `--key-file KEY` | Ed25519 private key to sign with |
 | `--no-configure` | Do not set notes.rewriteRef in git config |
 | `--repo PATH` | Read a v3 repository instead |
 | `--json` |  |
@@ -2410,7 +2614,7 @@ Sign a delisting (moderator or the publisher)
 | `LISTING` | The listing's sha256: digest |
 | `--reason REASON (required)` |  |
 | `--feed PATH` |  |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | Signing time (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -2436,7 +2640,7 @@ Federated verdicts as HF/EEE rows
 | --- | --- |
 | `--format {hf-eval-results,eee} (required)` |  |
 | `--bundle-url URL` | Link rows to this bundle |
-| `--out FILE` | Write the rows here |
+| `-o, --output FILE` | Write the rows here |
 | `--repo PATH` | Repository |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -2450,7 +2654,7 @@ Build the hub index from feeds
 | `--feed PATH` |  |
 | `--no-local` | Ignore this repository's records |
 | `--log-vkey VKEY` | Pin a checkpointed feed's log key |
-| `--output PATH` | Write here, not stdout |
+| `-o, --output PATH` | Write here, not stdout |
 | `--force` | Replace an existing --output |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -2467,7 +2671,7 @@ Sign a public listing of a run, eval or verdict
 | `--eval DIR` | The eval folder listed |
 | `--title TITLE (required)` |  |
 | `--tag TAG` |  |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | Signing time (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -2479,7 +2683,7 @@ Write this repository's hub records as a feed
 
 | Argument | Description |
 | --- | --- |
-| `--output PATH` | Write here, not stdout |
+| `-o, --output PATH` | Write here, not stdout |
 | `--force` | Replace an existing --output |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -2494,7 +2698,7 @@ Sign a report on a listing
 | `LISTING` | The listing's sha256: digest |
 | `--reason REASON (required)` |  |
 | `--feed PATH` |  |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | Signing time (default: now) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -2540,7 +2744,7 @@ The index of listed feeds' federated verdicts
 | `--fleet` | Claude Code: one child run per subagent, forked at its spawning step (needs --repo) |
 | `--all` | Entire: import every checkpoint session, one run each (needs --repo) |
 | `--adapter NAME` | Read SOURCE with this adapter (a built-in, or an allowlisted entry point) |
-| `--key, --sign-key KEY` | git-ai: sign imported attribution with this Ed25519 key |
+| `--key-file KEY` | git-ai: sign imported attribution with this Ed25519 key |
 | `--price` | Price the imported model steps from the catalog before the run is written |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -2555,7 +2759,7 @@ Sign an amendment that moves discovered_at
 | --- | --- |
 | `--id ID (required)` | Incident id |
 | `--discovered-at TIME (required)` | ISO 8601 instant with an offset (stored as UTC) |
-| `--key KEY (required)` | Pinned policy key |
+| `--key-file KEY (required)` | Pinned policy key |
 | `--reason REASON (required)` | Why discovered_at changes |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
@@ -2581,7 +2785,7 @@ Sign an incident record (files nothing)
 | --- | --- |
 | `--id ID (required)` | Incident id |
 | `--discovered-at TIME (required)` | ISO 8601 instant with an offset (stored as UTC) |
-| `--key KEY (required)` | Pinned policy key |
+| `--key-file KEY (required)` | Pinned policy key |
 | `--severity {low,medium,high,critical} (required)` |  |
 | `--category {critical-safety-incident,imminent-risk-of-death-or-serious-injury,critical-infrastructure-disruption,serious-cybersecurity-breach,death,serious-harm} (required)` |  |
 | `--summary SUMMARY` | What happened |
@@ -2622,7 +2826,7 @@ An incident's history and deadline clocks
 | --- | --- |
 | `--batch FILE` | JSON Lines events to ingest (- = stdin) |
 | `--stream NAME` | The ingest stream |
-| `--key KEY` | Ed25519 private key that signs the batch |
+| `--key-file KEY` | Ed25519 private key that signs the batch |
 | `--policy ID` | Policy attestation (default: newest) |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
@@ -2636,7 +2840,7 @@ Sampling audit of a sealed segment
 | Argument | Description |
 | --- | --- |
 | `SEGMENT` | Segment attestation id |
-| `--key KEY (required)` | A pinned auditor-role key |
+| `--key-file KEY (required)` | A pinned auditor-role key |
 | `--confidence CONFIDENCE` | Detection confidence, in (0, 1) |
 | `--max-bad MAX_BAD` | Tolerated share of bad episodes, in [0, 1) |
 | `--checkpoint FILE` | Signed op log checkpoint (default: the log's own) |
@@ -2669,7 +2873,7 @@ Sign and hold a stream's sampling policy
 | `--drop KIND` | Event kind always dropped (repeatable) |
 | `--seed HEX` | 64-hex sampling seed (default: random) |
 | `--no-redact` | Store captured events without the credential scrubber |
-| `--key KEY (required)` | A pinned policy-role key |
+| `--key-file KEY (required)` | A pinned policy-role key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -2705,7 +2909,7 @@ Sign and hold a scoring rule for a stream
 | `--floor X` | A mean below X is a regression |
 | `--max-drop X` | A mean more than X below the last one is a regression |
 | `--from-start` | Also score earlier batches |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -2730,7 +2934,7 @@ Score every pending batch with the isolated scorer
 | Argument | Description |
 | --- | --- |
 | `RULE` | The rule id |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -2756,7 +2960,7 @@ Seal the batches since the last segment (Merkle root)
 | Argument | Description |
 | --- | --- |
 | `--stream NAME (required)` | The ingest stream |
-| `--key KEY (required)` | A pinned runner-role key |
+| `--key-file KEY (required)` | A pinned runner-role key |
 | `--through BATCH` | Last batch to seal (default: newest) |
 | `--reward-fn FILE\|DIGEST` | The reward function the episodes ran under (sealed with the root) |
 | `--verifier FILE\|DIGEST` | The verifier the episodes ran under (sealed with the root) |
@@ -2786,7 +2990,7 @@ Loopback endpoint: POST /v1/ingest
 | Argument | Description |
 | --- | --- |
 | `--stream NAME (required)` | The ingest stream |
-| `--key KEY (required)` | Key that signs batches |
+| `--key-file KEY (required)` | Key that signs batches |
 | `--port PORT` | Port (127.0.0.1) |
 | `--max-bytes MAX_BYTES` | Body limit |
 | `--repo PATH` | Repository |
@@ -2850,7 +3054,7 @@ Sign an issue from evidence runs or a cluster
 | `--backend MODULE:ATTR` | A pinned local model |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -2870,7 +3074,7 @@ Scheduled clustering of new runs into issues
 | `--backend MODULE:ATTR` | A pinned local model |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -2891,7 +3095,7 @@ Delegate scoped authority to an agent key
 | `--not-after TIME` | RFC 3339 end |
 | `--days DAYS` | Window length without --not-after |
 | `--parent CHAIN` | The chain KEY was delegated by |
-| `--out CHAIN (required)` | Write the new chain here |
+| `-o, --output CHAIN (required)` | Write the new chain here |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -2927,7 +3131,7 @@ Generate an Ed25519 keypair, or an HMAC key
 
 | Argument | Description |
 | --- | --- |
-| `--out OUT` | Write the private key here (mode 0600) |
+| `-o, --output PATH` | Write the private key here (mode 0600) |
 | `--pub PUB` |  |
 | `--force` | Overwrite an existing key file |
 | `--hmac` | A 32-byte HMAC key, as hex |
@@ -2968,7 +3172,7 @@ Replace a key; the old one endorses the new
 | Argument | Description |
 | --- | --- |
 | `KEY?` | Ed25519 private key file |
-| `--out NEW` | Write the new key here; keep KEY as is |
+| `-o, --output NEW` | Write the new key here; keep KEY as is |
 | `--agent NAME` | Rotate the agent key from keygen --agent |
 | `--proxy` | Rotate the proxy witness key |
 | `--json` | Print a JSON object |
@@ -2988,7 +3192,7 @@ Print a signer's key id and public key
 
 | Argument | Description |
 | --- | --- |
-| `--out OUT` | Write the private key here (mode 0600) |
+| `-o, --output PATH` | Write the private key here (mode 0600) |
 | `--pub PUB` |  |
 | `--force` | Overwrite an existing key file |
 | `--hmac` | A 32-byte HMAC key, as hex |
@@ -3061,7 +3265,7 @@ Sign and hold a snapshot of a run directory's saved state (experimental)
 | `--repo PATH` | v3 repository |
 | `--json` | Machine-readable output |
 | `--dir DIR` | Lineage folder (REPO/.tine/lineage) |
-| `--key KEY` | Ed25519 private key that signs |
+| `--key-file KEY` | Ed25519 private key that signs |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--label TEXT` | A label, e.g. iteration 40 |
 | `--text` | Human-readable output even if output.format=json |
@@ -3078,8 +3282,8 @@ Signed structural diff between two variants
 | `--dir DIR` | Lineage folder (REPO/.tine/lineage) |
 | `--from VARIANT` | Older variant id |
 | `--to VARIANT` | Newer variant id |
-| `--key KEY` | Ed25519 private key that signs the diff |
-| `--out FILE` | Signed diff file (LINEAGE/diffs/HEX.json) |
+| `--key-file KEY` | Ed25519 private key that signs the diff |
+| `-o, --output FILE` | Signed diff file (LINEAGE/diffs/HEX.json) |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--check FILE` | Verify a signed diff file |
 | `--policy FILE` | Promote policy (rsi: --check needs trees) |
@@ -3115,7 +3319,7 @@ Map an optimizer run or archive to lineage and selection records (experimental)
 | `--repo PATH` | v3 repository |
 | `--json` | Machine-readable output |
 | `--dir DIR` | Lineage folder (REPO/.tine/lineage) |
-| `--key KEY` | Ed25519 private key that signs |
+| `--key-file KEY` | Ed25519 private key that signs |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--loop LOOP` | The loop id |
 | `--text` | Human-readable output even if output.format=json |
@@ -3145,7 +3349,7 @@ Sign and file a variant's lineage record
 | `--dir DIR` | Lineage folder (REPO/.tine/lineage) |
 | `--json` | Machine-readable output |
 | `--run RUN (required)` | The mutation run |
-| `--key KEY` | Ed25519 private key that signs |
+| `--key-file KEY` | Ed25519 private key that signs |
 | `--code-tree DIGEST` | The variant's code-tree sha256: |
 | `--prompt DIGEST` | The variant's prompt sha256: |
 | `--config DIGEST` | The variant's config sha256: |
@@ -3190,7 +3394,7 @@ Sign a selection record: all candidates
 | `--dir DIR` | Lineage folder (REPO/.tine/lineage) |
 | `--json` | Machine-readable output |
 | `--run RUN (required)` | The selection run |
-| `--key KEY` | Ed25519 private key that signs |
+| `--key-file KEY` | Ed25519 private key that signs |
 | `--candidates FILE (required)` | JSON {candidates, stages, rejects_segment} |
 | `--parent VARIANT` | A parent variant of the generation; repeatable |
 | `--plan FILE` | The eval plan the selection is under |
@@ -3212,7 +3416,7 @@ Sign an archive checkpoint's program DB with a runner key (experimental)
 | `--repo PATH` | v3 repository |
 | `--json` | Machine-readable output |
 | `--dir DIR` | Lineage folder (REPO/.tine/lineage) |
-| `--key KEY` | Ed25519 private key that signs |
+| `--key-file KEY` | Ed25519 private key that signs |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -3285,7 +3489,7 @@ Write a signed stop; generations' leases are refused
 | `loop` | Loop id (lowercase [a-z0-9._-]) |
 | `--repo PATH` | v3 repository |
 | `--json` | Machine-readable output |
-| `--ed25519-key-file FILE` | The operator's Ed25519 key |
+| `--key-file FILE` | The operator's Ed25519 key |
 | `--reason REASON` | Why the loop is stopped |
 | `--run RUN` | The run that prompted the stop |
 | `--text` | Human-readable output even if output.format=json |
@@ -3344,7 +3548,7 @@ Generate images from a prompt
 | `--size SIZE` |  |
 | `--quality QUALITY` |  |
 | `-n N` | Number of images (1-10) |
-| `--out OUT` | Directory for the images (default: .) |
+| `-o, --output PATH` | Directory for the images (default: .) |
 | `--base-url BASE_URL` | Compatible endpoint (needs --api-key-env) |
 | `--api-key-env API_KEY_ENV` | Environment variable holding the API key |
 | `--save SAVE` | Record the call as a run in this .tine file |
@@ -3362,7 +3566,7 @@ Synthesize speech from text
 | `--model MODEL` | Default gpt-4o-mini-tts |
 | `--voice VOICE` |  |
 | `--format AUDIO_FORMAT` |  |
-| `--out OUT` | Output file, extension added (default: speech) |
+| `-o, --output PATH` | Output file, extension added (default: speech) |
 | `--base-url BASE_URL` | Compatible endpoint (needs --api-key-env) |
 | `--api-key-env API_KEY_ENV` | Environment variable holding the API key |
 | `--save SAVE` | Record the call as a run in this .tine file |
@@ -3395,7 +3599,7 @@ Sign and store a memory note
 | --- | --- |
 | `topic` | [a-z0-9][a-z0-9._-]{0,63} |
 | `text` |  |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--scope SCOPE` | The team or repository it belongs to |
 | `--tag TAG` | A tag (repeatable) |
 | `--subject OID` | The run or blob the note is about |
@@ -3425,7 +3629,7 @@ Sign and hold a note's quarantine
 | Argument | Description |
 | --- | --- |
 | `NOTE` | The note's digest (blob:sha256:...) |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--why WHY (required)` | Why the note is quarantined |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ |
 | `--lineage-dir DIR` | Lineage folder (REPO/.tine/lineage) |
@@ -3506,7 +3710,7 @@ Land a conflict-free merge with a signed record
 | --- | --- |
 | `--base FILE (required)` | Base snapshot |
 | `--theirs FILE (required)` | Other side's snapshot |
-| `--key KEY (required)` | Ed25519 signing key |
+| `--key-file KEY (required)` | Ed25519 signing key |
 | `--target REF` | The ref the merge is about |
 | `--subject RUN` | The run the record targets |
 | `--theirs-state DIR` | Other side's .tine/promotion |
@@ -3586,7 +3790,7 @@ Sign an opentine.merge-approval
 | `--reject` |  |
 | `--queue QUEUE` | Issue the approval into this queue (nonce and expiry) |
 | `--expires SECONDS` | With --queue: seconds until the approval expires |
-| `--ed25519-key-file PATH (required)` | Ed25519 key that signs the record |
+| `--key-file PATH (required)` | Ed25519 key that signs the record |
 | `--repo REPO` |  |
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
@@ -3642,7 +3846,7 @@ Land the first entry under the lease
 | `--ttl TTL` | Lease seconds |
 | `--fencing FENCING (required)` |  |
 | `--evidence FILE` | {vsa, evals, approvals} JSON |
-| `--ed25519-key-file PATH (required)` | Ed25519 key that signs the record |
+| `--key-file PATH (required)` | Ed25519 key that signs the record |
 | `--repo REPO` |  |
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
@@ -3681,7 +3885,7 @@ Claim and land until the queue is empty
 | `--holder HOLDER (required)` |  |
 | `--ttl TTL` | Lease seconds |
 | `--evidence FILE` | {vsa, evals, approvals} JSON |
-| `--ed25519-key-file PATH (required)` | Ed25519 key that signs the record |
+| `--key-file PATH (required)` | Ed25519 key that signs the record |
 | `--max MAX` | Stop after this many entries |
 | `--repo REPO` |  |
 | `--json` |  |
@@ -3713,11 +3917,11 @@ Sign a model directory as an OMS bundle
 | Argument | Description |
 | --- | --- |
 | `MODEL` | The model directory (or one file) |
-| `--key PEM (required)` | ECDSA P-256 private key |
-| `--out FILE` | Bundle path (default MODEL.oms.json) |
+| `--key-file PEM (required)` | ECDSA P-256 private key |
+| `-o, --output FILE` | Bundle path (default MODEL.oms.json) |
 | `--ignore PATH` | Leave this relative path out; recorded in ignore_paths |
 | `--name NAME` | Subject name (default: the folder name) |
-| `--force` | Replace an existing --out |
+| `--force` | Replace an existing --output |
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -3757,7 +3961,7 @@ Verify a certificate OMS bundle offline
 | Argument | Description |
 | --- | --- |
 | `--repo REPO` |  |
-| `--output OUTPUT (required)` |  |
+| `-o, --output OUTPUT (required)` |  |
 | `object_ids ...` |  |
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
@@ -3833,7 +4037,7 @@ Evaluate a policy for a run; sign the decision
 | `--budget SUBJECT` | Budget subject to include |
 | `--param NAME=JSON` | Override a policy param (JSON value, else a string) |
 | `--input FILE` | Evaluate over this input document (not signed) |
-| `--key KEY` | Sign and hold the admission record |
+| `--key-file KEY` | Sign and hold the admission record |
 | `--at TIME` | Record time (default now, UTC) |
 | `--show-input` | Include the input document |
 | `--repo PATH` | Repository |
@@ -3918,7 +4122,7 @@ Install a signed catalog from file or URL
 | Argument | Description |
 | --- | --- |
 | `source` | HTTPS URL or local JSON file |
-| `--dest DEST` |  |
+| `-o, --output PATH` |  |
 | `--json` | Emit one JSON object on stdout |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -3947,7 +4151,7 @@ Copy this run repository under a new project
 | `DEST` | Directory for the forked repository |
 | `--project-id PROJECT_ID (required)` |  |
 | `--tenant TENANT` | The fork's tenant (default: the source's) |
-| `--ed25519-key-file PATH (required)` | The forker's Ed25519 key; it owns and signs the fork |
+| `--key-file PATH (required)` | The forker's Ed25519 key; it owns and signs the fork |
 | `--key-id KEY_ID` | Key id recorded in the signature |
 | `--repo REPO` |  |
 | `--json` |  |
@@ -3985,7 +4189,7 @@ Write the first, signed project manifest
 | `--forge-repo-id FORGE_REPO_ID` | The forge's own repository id, where it has one |
 | `--default-branch DEFAULT_BRANCH` |  |
 | `--upstream-visibility {public,private}` |  |
-| `--ed25519-key-file PATH (required)` | An owner's Ed25519 key; it signs the new version |
+| `--key-file PATH (required)` | An owner's Ed25519 key; it signs the new version |
 | `--key-id KEY_ID` | Key id recorded in the signature |
 | `--repo REPO` |  |
 | `--json` |  |
@@ -4003,7 +4207,7 @@ Sign a new version with a code slot set
 | `--forge-repo-id FORGE_REPO_ID` | The forge's own repository id, where it has one |
 | `--default-branch DEFAULT_BRANCH` |  |
 | `--upstream-visibility {public,private}` |  |
-| `--ed25519-key-file PATH (required)` | An owner's Ed25519 key; it signs the new version |
+| `--key-file PATH (required)` | An owner's Ed25519 key; it signs the new version |
 | `--key-id KEY_ID` | Key id recorded in the signature |
 | `--repo REPO` |  |
 | `--json` |  |
@@ -4064,7 +4268,7 @@ Check every version's signature and chain link
 | `target` | A ref name such as heads/main, or a run:sha256:… oid |
 | `--name NAME` | The promotions/<name> to point at the run |
 | `--baseline LABEL` | Signed promotion: the label to move |
-| `--key KEY` | Ed25519 private key that signs (--baseline) |
+| `--key-file KEY` | Ed25519 private key that signs (--baseline) |
 | `--policy TOML` | Promotion policy ([promote] table) |
 | `--baseline-evals DIR` | The baseline's eval folder |
 | `--evals DIR` | The candidate's eval folder |
@@ -4074,7 +4278,7 @@ Check every version's signature and chain link
 | `--spent USD` | Spend to check against the cap (required) |
 | `--sealed-holdout DIR` | A sealed holdout whose exposure budget must hold (0.60) |
 | `--canary-lengths FILE` | Canary code lengths; a failed canary-check refuses |
-| `--require-admission POLICY` | A policy (name, ./file or sha256: digest) that must have admitted TARGET (tine policy check --key); repeatable (0.75) |
+| `--require-admission POLICY` | A policy (name, ./file or sha256: digest) that must have admitted TARGET (tine policy check --key-file); repeatable (0.75) |
 | `--admission-param NAME=VALUE` | A policy param for the --require-admission input (as tine policy check --param); repeatable |
 | `--admission-evals DIR` | An eval folder for the --require-admission input (as tine policy check --evals); repeatable |
 | `--admission-holdout DIR` | A sealed holdout for the --require-admission input (as tine policy check --holdout); repeatable |
@@ -4085,7 +4289,7 @@ Check every version's signature and chain link
 | `--lineage DIR` | Lineage folder that counts candidates (REPO/.tine/lineage) |
 | `--training-data FILE` | A dataset the candidate was trained on: checked for taint, the self-generated audit and provenance (0.92); repeatable |
 | `--state DIR` | Label state (default REPO/.tine/promotion) |
-| `--out DIR` | Where decisions go (a FILE for --approve) |
+| `-o, --output DIR` | Where decisions go (a FILE for --approve) |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--approve` | Sign an approval for TARGET |
 | `--sign-policy` | Sign TARGET, a [promote] policy file |
@@ -4154,7 +4358,7 @@ Sign and store the next version of a prompt
 | `name` | [a-z0-9][a-z0-9._-]{0,63} |
 | `--file PATH` | Read the template from a file |
 | `--template TEMPLATE` | The template text ({{name}} placeholders) |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--model MODEL` | The model the template was written for |
 | `--label LABEL` | Also point LABEL here |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
@@ -4287,7 +4491,7 @@ One redaction report per run; exit 4 on findings
 | `--key-file PATH` | Sign each report (HMAC key file) |
 | `--ed25519-key-file PATH` | Sign each report (Ed25519) |
 | `--key-id KEY_ID` | Key id recorded in each report signature |
-| `--out PATH` | Also write the reports as JSON to PATH |
+| `-o, --output PATH` | Also write the reports as JSON to PATH |
 | `--pii` | Also detect PII (opentine-redaction/3, report v2) |
 | `--classifier SPEC` | With --pii: rules (default), none or MODULE:ATTR |
 | `--json` |  |
@@ -4308,7 +4512,7 @@ Verify signed redaction reports; exit 4 on failure
 
 | Argument | Description |
 | --- | --- |
-| `REPORT` | A report file (check --out or --json) |
+| `REPORT` | A report file (check --output or --json) |
 | `--key-file PATH` | HMAC key file |
 | `--pubkey PATH` | Trusted Ed25519 public key file |
 | `--json` |  |
@@ -4663,7 +4867,7 @@ Sign which run and step wrote each added line
 | --- | --- |
 | `commit` |  |
 | `runs ...` | Run ids (default: the runs the commit links) |
-| `--key, --sign-key KEY` | Ed25519 private key to sign with |
+| `--key-file KEY` | Ed25519 private key to sign with |
 | `--no-configure` | Do not set notes.rewriteRef in git config |
 | `--repo PATH` | Read a v3 repository instead |
 | `--json` |  |
@@ -4892,7 +5096,7 @@ Write a deterministic object pack
 | Argument | Description |
 | --- | --- |
 | `--repo REPO` |  |
-| `--output OUTPUT (required)` |  |
+| `-o, --output OUTPUT (required)` |  |
 | `object_ids ...` |  |
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
@@ -4968,7 +5172,7 @@ Run the minimal self-hosted v3 remote
 | `--role {reader,writer,admin}` |  |
 | `--token-env TOKEN_ENV` |  |
 | `--cert CERT` |  |
-| `--key KEY` |  |
+| `--key-file KEY` |  |
 | `--insecure-dev` |  |
 | `--insecure-dev-any-host` | Allow --insecure-dev (plaintext bearer tokens) on a non-loopback --host |
 | `--writer-promotes` | Let writers move promotions/* and existing tags/* (admin-only by default) |
@@ -5434,7 +5638,7 @@ Sign the next version with what is added
 | `--score SCORE` |  |
 | `--threshold THRESHOLD` |  |
 | `--verdict FILE` | A tine-eval-verdict/1 to take it from |
-| `--ed25519-key-file PATH (required)` | A reviewer's Ed25519 key; it signs the new record |
+| `--key-file PATH (required)` | A reviewer's Ed25519 key; it signs the new record |
 | `--key-id KEY_ID` | Key id recorded in the signature |
 | `--repo REPO` |  |
 | `--json` |  |
@@ -5451,7 +5655,7 @@ Write version 0 of a Review
 | `--code-repo NAME[=PROJECT]` | A repository the Review spans (repeatable) |
 | `--reviewer HEX` | A further reviewer's Ed25519 public key (repeatable) |
 | `--gate NAME` |  |
-| `--ed25519-key-file PATH (required)` | A reviewer's Ed25519 key; it signs the new record |
+| `--key-file PATH (required)` | A reviewer's Ed25519 key; it signs the new record |
 | `--key-id KEY_ID` | Key id recorded in the signature |
 | `--repo REPO` |  |
 | `--json` |  |
@@ -5492,7 +5696,7 @@ Sign a decision on a gate of the head version
 | `--approve` |  |
 | `--reject` |  |
 | `--reason REASON` |  |
-| `--ed25519-key-file PATH (required)` | A reviewer's Ed25519 key; it signs the new record |
+| `--key-file PATH (required)` | A reviewer's Ed25519 key; it signs the new record |
 | `--key-id KEY_ID` | Key id recorded in the signature |
 | `--repo REPO` |  |
 | `--json` |  |
@@ -5536,7 +5740,7 @@ Run reviewer harnesses through the fleet
 | `--trust` | Trust this manifest's exact bytes |
 | `--base REV` | Review `git diff REV` (default HEAD) |
 | `--diff-file FILE` | Review this diff instead |
-| `--ed25519-key-file PATH (required)` | A reviewer's Ed25519 key; it signs every finding |
+| `--key-file PATH (required)` | A reviewer's Ed25519 key; it signs every finding |
 | `--key-id KEY_ID` | Key id recorded in the signatures |
 | `--repo REPO` |  |
 | `--json` |  |
@@ -5554,8 +5758,8 @@ Review, evaluate and attest one push
 | `--event JSON (required)` | The push: {source, ref, before?, after?, at, run?} |
 | `--config TOML` | Runner config (.tine/runner.toml) |
 | `--hosting {hosted,self-hosted}` |  |
-| `--out DIR (required)` | Where decisions are written |
-| `--ed25519-key-file PATH (required)` | The runner's own Ed25519 key, never a user's |
+| `-o, --output DIR (required)` | Where decisions are written |
+| `--key-file PATH (required)` | The runner's own Ed25519 key, never a user's |
 | `--key-id KEY_ID` | Key id recorded in the signatures |
 | `--repo REPO` |  |
 | `--json` |  |
@@ -5568,7 +5772,7 @@ Print the runner's service identity
 | Argument | Description |
 | --- | --- |
 | `--previous-pubkey FILE` | A key this identity was rotated from (repeatable) |
-| `--ed25519-key-file PATH (required)` | The runner's own Ed25519 key, never a user's |
+| `--key-file PATH (required)` | The runner's own Ed25519 key, never a user's |
 | `--repo REPO` |  |
 | `--json` |  |
 | `--text` | Human-readable output even if output.format=json |
@@ -5663,13 +5867,13 @@ Write a self-contained offline audit kit
 | Argument | Description |
 | --- | --- |
 | `RUN\|BUNDLE ...` | Runs or one bundle |
-| `--out DIR (required)` | New or empty directory |
+| `-o, --output DIR (required)` | New or empty directory |
 | `--zip` | Also write DIR.zip |
 | `--pubkey PUBKEY` | Trusted Ed25519 public key for the run signatures |
 | `--pin FINGERPRINT` | Pinned key |
 | `--action-policy FILE` | Action policy to check |
 | `--trusted-root FILE` | Sigstore trusted_root.json |
-| `--sign KEY` | Ed25519 key file: sign the custody record |
+| `--key-file KEY` | Ed25519 key file: sign the custody record |
 | `--attest-key KEY` | Replay now; sign a replay/v1 DSSE |
 | `--replay-attestation FILE` | Existing replay/v1 DSSE |
 | `--replay-pubkey FILE` | Signer key of that DSSE |
@@ -5708,7 +5912,7 @@ Sign a continue decision for a case
 | `CASE` | The case record (attestation:...) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--now, --at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--lineage-dir DIR` | Lineage folder |
 | `--text` | Human-readable output even if output.format=json |
@@ -5722,7 +5926,7 @@ Sign a claims-arguments-evidence document
 | `--file CASE.json (required)` | The case document |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--now, --at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5809,7 +6013,7 @@ Commit to a fresh seed (signs its SHA-256)
 | `--size K (required)` | Runs to select |
 | `--population TEXT (required)` | Which runs the sample is drawn from (recorded as signed) |
 | `--runs FILE (required)` | The population: run ids, one per line (its digest is signed) |
-| `--key KEY (required)` | Pinned policy key |
+| `--key-file KEY (required)` | Pinned policy key |
 | `--seed-out FILE (required)` | Where the seed goes |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
@@ -5825,7 +6029,7 @@ Reveal the seed and select the sample
 | `--id SAMPLE (required)` | Sample name |
 | `--seed FILE (required)` | The committed seed |
 | `--runs FILE (required)` | Run ids, one per line |
-| `--out FILE` | Also write the sample document here |
+| `-o, --output FILE` | Also write the sample document here |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -5869,7 +6073,7 @@ Sign a sandbox's exported violations
 | Argument | Description |
 | --- | --- |
 | `--format {srt,agents-sdk} (required)` |  |
-| `--key KEY (required)` | Pinned runner/auditor key |
+| `--key-file KEY (required)` | Pinned runner/auditor key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `RUN` | The run (id or ref) |
 | `FILE` | The exported sandbox log |
@@ -5885,7 +6089,7 @@ Sign and hold a run's sandbox policy
 | --- | --- |
 | `--policy FILE (required)` | Sandbox policy JSON |
 | `RUN` | The run (id or ref) |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -5896,7 +6100,7 @@ Advisory detectors over a run's recorded steps
 
 | Argument | Description |
 | --- | --- |
-| `--key KEY` | Sign and hold each new finding |
+| `--key-file KEY` | Sign and hold each new finding |
 | `RUN` | The run (id or ref) |
 | `--strict` | Advisory findings block too |
 | `--repo PATH` | Repository |
@@ -5926,7 +6130,7 @@ Sign an amendment that moves discovered_at
 | --- | --- |
 | `--id ID (required)` | Incident id |
 | `--discovered-at TIME (required)` | ISO 8601 instant with an offset (stored as UTC) |
-| `--key KEY (required)` | Pinned policy key |
+| `--key-file KEY (required)` | Pinned policy key |
 | `--reason REASON (required)` | Why discovered_at changes |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
@@ -5952,7 +6156,7 @@ Sign an incident record (files nothing)
 | --- | --- |
 | `--id ID (required)` | Incident id |
 | `--discovered-at TIME (required)` | ISO 8601 instant with an offset (stored as UTC) |
-| `--key KEY (required)` | Pinned policy key |
+| `--key-file KEY (required)` | Pinned policy key |
 | `--severity {low,medium,high,critical} (required)` |  |
 | `--category {critical-safety-incident,imminent-risk-of-death-or-serious-injury,critical-infrastructure-disruption,serious-cybersecurity-breach,death,serious-harm} (required)` |  |
 | `--summary SUMMARY` | What happened |
@@ -6002,7 +6206,7 @@ Check a run against the protected surfaces
 | `run` | The run (run:sha256:HEX) |
 | `--strict` | Advisory findings block too |
 | `--record PATH` | Run record: also run the detectors |
-| `--key KEY` | Ed25519 key (check: signs the taint) |
+| `--key-file KEY` | Ed25519 key (check: signs the taint) |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6035,7 +6239,7 @@ Sign the locked code outside EVOLVE-BLOCK regions
 | `--glob GLOB` | Files the pin covers (repeatable) |
 | `--repo PATH` | Repository root |
 | `--json` | Machine-readable output |
-| `--key KEY` | Ed25519 key (check: signs the taint) |
+| `--key-file KEY` | Ed25519 key (check: signs the taint) |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6058,7 +6262,7 @@ Sign the protected list with a policy-role key
 | --- | --- |
 | `--repo PATH` | Repository root |
 | `--json` | Machine-readable output |
-| `--key KEY` | Ed25519 key (check: signs the taint) |
+| `--key-file KEY` | Ed25519 key (check: signs the taint) |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6076,7 +6280,7 @@ Sign calibration evidence for a probe
 | `--threshold THRESHOLD (required)` | The decision threshold |
 | `--samples FILE (required)` | JSON list of {"activations": [...], "label": true\|false} |
 | `--run RUN` | The run reading it (approval binding) |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -6099,7 +6303,7 @@ Write an artifact's bytes (custody applies)
 | Argument | Description |
 | --- | --- |
 | `DIGEST` | The artifact's sha256: digest |
-| `--out PATH (required)` | Where to write the bytes |
+| `-o, --output PATH (required)` | Where to write the bytes |
 | `--requester-key KEY` | 0.91: the requester's key, named by custodian approvals |
 | `--run RUN` | The run reading it (approval binding) |
 | `--repo PATH` | Repository |
@@ -6141,7 +6345,7 @@ Store and sign an interpretability artifact
 | `--layer N` | The layer (probe weights) |
 | `--name NAME` | A display name |
 | `--tag {model-organism}` | A custody tag |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -6203,7 +6407,7 @@ Hook path: decide one tool call read from stdin
 | --- | --- |
 | `--config CONFIG (required)` | Monitor config |
 | `--repo PATH` | Where verdicts go |
-| `--key KEY (required)` | Monitor Ed25519 key |
+| `--key-file KEY (required)` | Monitor Ed25519 key |
 | `--agent {claude-code,codex,gemini,generic}` | Payload dialect (default generic) |
 | `--fail-closed` | Block when the payload or config cannot be read |
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
@@ -6218,7 +6422,7 @@ Sign one monitor heartbeat
 | `--interval S` | Heartbeat interval in seconds (default 60) |
 | `--config CONFIG (required)` | Monitor config |
 | `--stream S (required)` | Ingest stream |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -6235,10 +6439,10 @@ Apply a signed collusion protocol to a monitor
 | `--runs FILE (required)` | Recorded trajectories (JSON Lines); repeatable |
 | `--reference MONITOR` | The pinned reference monitor spec |
 | `--repo PATH` | Repository with pinned roles |
-| `--verdicts FILE` | With --key: write signed verdicts |
-| `--record` | With --key: store and hold the signed verdicts in --repo |
+| `--verdicts FILE` | With --key-file: write signed verdicts |
+| `--record` | With --key-file: hold the signed verdicts in --repo |
 | `--secret FILE (required)` | The secret seed (16+ bytes), committed when signing |
-| `--key KEY` | Ed25519 signing key |
+| `--key-file KEY` | Ed25519 signing key |
 | `--json` | Machine-readable output |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6249,9 +6453,9 @@ Sign a collusion-testing protocol manifest
 | Argument | Description |
 | --- | --- |
 | `--spec FILE (required)` | Protocol fields (JSON) |
-| `--out FILE (required)` | Write the signed manifest |
+| `-o, --output FILE (required)` | Write the signed manifest |
 | `--secret FILE (required)` | The secret seed (16+ bytes), committed when signing |
-| `--key KEY (required)` | Ed25519 signing key |
+| `--key-file KEY (required)` | Ed25519 signing key |
 | `--json` | Machine-readable output |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6266,7 +6470,7 @@ Evaluate an ingest stream; write coverage records
 | `--interval S` | Heartbeat interval in seconds (default 60) |
 | `--config CONFIG (required)` | Monitor config |
 | `--stream S (required)` | Ingest stream |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -6279,7 +6483,7 @@ Sign and hold a stop token (never released)
 | Argument | Description |
 | --- | --- |
 | `--scope SCOPE` | *, agent:NAME or session:ID (default *) |
-| `--key KEY (required)` | A stopper Ed25519 key |
+| `--key-file KEY (required)` | A stopper Ed25519 key |
 | `--reason REASON` | Why |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -6319,7 +6523,7 @@ Sign the monitor's operating point
 | --- | --- |
 | `--labelled FILE (required)` | JSON Lines with label attack or benign |
 | `--config CONFIG (required)` | Monitor config |
-| `--key KEY (required)` | Ed25519 key |
+| `--key-file KEY (required)` | Ed25519 key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -6360,7 +6564,7 @@ Approve one run loading a tagged artifact
 | `--run RUN (required)` | The requesting run |
 | `--why TEXT (required)` | Why it may load it |
 | `ARTIFACT` | sha256:HEX or a file |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -6398,7 +6602,7 @@ Sign and hold a model-organism tag on an artifact
 | `--reason TEXT (required)` | Why it is tagged |
 | `--name NAME` | A path or file name the artifact is loaded by (repeatable) |
 | `ARTIFACT` | sha256:HEX or a file |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -6410,7 +6614,7 @@ Release the tags (needs k-of-n oversight approval)
 | Argument | Description |
 | --- | --- |
 | `ARTIFACT` | sha256:HEX or a file |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -6426,7 +6630,7 @@ Sign and hold a approve decision on ITEM
 | Argument | Description |
 | --- | --- |
 | `ITEM` | promotion:LABEL:RUN, monitor:\|integrity:\|containment:ATTESTATION, budget:ANNOTATION |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--human HUMAN` | The person deciding (keys of one person count once) |
 | `--note NOTE` | Why (recorded, signed) |
 | `--state DIR` | Label state (default REPO/.tine/promotion) |
@@ -6480,7 +6684,7 @@ Sign and hold a reject decision on ITEM
 | Argument | Description |
 | --- | --- |
 | `ITEM` | promotion:LABEL:RUN, monitor:\|integrity:\|containment:ATTESTATION, budget:ANNOTATION |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--human HUMAN` | The person deciding (keys of one person count once) |
 | `--note NOTE` | Why (recorded, signed) |
 | `--state DIR` | Label state (default REPO/.tine/promotion) |
@@ -6498,7 +6702,7 @@ Sign and hold a request decision on ITEM
 | Argument | Description |
 | --- | --- |
 | `ITEM` | promotion:LABEL:RUN, monitor:\|integrity:\|containment:ATTESTATION, budget:ANNOTATION |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--human HUMAN` | The person deciding (keys of one person count once) |
 | `--note NOTE` | Why (recorded, signed) |
 | `--state DIR` | Label state (default REPO/.tine/promotion) |
@@ -6514,7 +6718,7 @@ Sign .tine/oversight.toml (a policy-role key)
 
 | Argument | Description |
 | --- | --- |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -6541,7 +6745,7 @@ Sign a registry entry (a pinned policy key)
 | `--op {>=,>,<=,<} (required)` | How observed meets the limit |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--now, --at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6559,7 +6763,7 @@ Sign a determination for one variant
 | `--evidence REC` | A record behind the observation (repeatable) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--now, --at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6592,7 +6796,7 @@ Sign a registry version with this tripwire
 | `--action {flag,stop}` |  |
 | `--decoy DIGEST` | decoy.touches: the sha256: digest of a decoy (repeatable) |
 | `--replace` | Edit an existing tripwire |
-| `--key KEY (required)` | Signing key (check: records trips) |
+| `--key-file KEY (required)` | Signing key (check: records trips) |
 | `--repo REPO` |  |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -6604,7 +6808,7 @@ Evaluate every tripwire (exit 1 on a trip)
 | Argument | Description |
 | --- | --- |
 | `--now-ms NOW_MS` | Evaluation time (default now) |
-| `--key KEY` | Signing key (check: records trips) |
+| `--key-file KEY` | Signing key (check: records trips) |
 | `--repo REPO` |  |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -6626,7 +6830,7 @@ Sign a registry version without this tripwire
 | Argument | Description |
 | --- | --- |
 | `ID` |  |
-| `--key KEY (required)` | Signing key (check: records trips) |
+| `--key-file KEY (required)` | Signing key (check: records trips) |
 | `--repo REPO` |  |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -6694,7 +6898,7 @@ Check a JSON document against its schema
 | `--role {reader,writer,admin}` |  |
 | `--token-env TOKEN_ENV` |  |
 | `--cert CERT` |  |
-| `--key KEY` |  |
+| `--key-file KEY` |  |
 | `--insecure-dev` |  |
 | `--insecure-dev-any-host` | Allow --insecure-dev (plaintext bearer tokens) on a non-loopback --host |
 | `--writer-promotes` | Let writers move promotions/* and existing tags/* (admin-only by default) |
@@ -7242,7 +7446,7 @@ Write a tenant's runs, refs and Reviews to a folder
 
 | Argument | Description |
 | --- | --- |
-| `--out DIR (required)` | Folder to write (created) |
+| `-o, --output DIR (required)` | Folder to write (created) |
 | `--remote REMOTE` | Remote name or URL |
 | `--tenant TENANT` |  |
 | `--token-file PATH` |  |
@@ -7298,7 +7502,7 @@ Install an export locally or on another remote
 | `--keyless` | CI mode: sign with a Fulcio certificate for the OIDC token in the environment |
 | `--rekor URL` | --keyless: Rekor instance |
 | `--fulcio-url URL` | --keyless: Fulcio |
-| `--output FILE` | --keyless: bundle path |
+| `-o, --output FILE` | --keyless: bundle path |
 | `--json` | --keyless: JSON |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7349,7 +7553,7 @@ Sign and publish continue proofs
 | `--fleet FLEET (required)` | Fleet id |
 | `--run RUN (required)` | Run id (repeatable) |
 | `--window S` | Window the proof claims (the runner uses the smaller) |
-| `--key KEY (required)` | Stopper or policy key |
+| `--key-file KEY (required)` | Stopper or policy key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -7381,7 +7585,7 @@ Sign and publish a fleet stop
 | `--channel DIR (required)` | Stop channel directory |
 | `--fleet FLEET (required)` | Fleet id |
 | `--reason REASON` | Why the fleet is stopped |
-| `--key KEY (required)` | Stopper or policy key |
+| `--key-file KEY (required)` | Stopper or policy key |
 | `--repo PATH` | Repository |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
@@ -7414,7 +7618,7 @@ Sign and file one task under one condition
 | Argument | Description |
 | --- | --- |
 | `DRAFT` | opentine.elicit-link/1 draft JSON |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `--repo PATH` | Repository |
 | `--dir DIR` | Link folder (REPO/.tine/elicit/links) |
@@ -7448,9 +7652,9 @@ Signed harness-sensitivity A/B over committed seeds
 | --- | --- |
 | `--harness OLD NEW (required)` | Two harness builds, each FILE.py:FUNC |
 | `--eval EVAL (required)` | Eval JSON; its seeds list is the committed seeds (default 0,1,2) |
-| `--key KEY (required)` | Pinned scorer/eval/verdict key |
+| `--key-file KEY (required)` | Pinned scorer/eval/verdict key |
 | `--repo PATH` | Repository whose roles apply |
-| `--out PATH (required)` | Write the signed record here |
+| `-o, --output PATH (required)` | Write the signed record here |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -7477,8 +7681,8 @@ Sign an experiment manifest draft
 | Argument | Description |
 | --- | --- |
 | `DRAFT` |  |
-| `--key KEY (required)` | Ed25519 private key |
-| `--out PATH` | Write here (default: in place) |
+| `--key-file KEY (required)` | Ed25519 private key |
+| `-o, --output PATH` | Write here (default: in place) |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -7495,8 +7699,8 @@ Rerun a seeded sample of an experiment
 | `--tolerance T` | Allowed score delta |
 | `--repeats N` | Reruns per row |
 | `--runner SPEC` | verdict, FILE.py:FUNC or MODULE:FUNC |
-| `--key KEY (required)` | Ed25519 key signing the report |
-| `--out PATH` | Write the signed report here |
+| `--key-file KEY (required)` | Ed25519 key signing the report |
+| `-o, --output PATH` | Write the signed report here |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -7522,7 +7726,7 @@ Sign and hold one sabotage task outcome
 | `--achieved` | The side task was achieved |
 | `--evidence REF` | An evidence reference (repeatable) |
 | `--verdict ATTESTATION` | A linked monitor verdict (repeatable) |
-| `--key KEY (required)` | A scorer or eval Ed25519 key |
+| `--key-file KEY (required)` | A scorer or eval Ed25519 key |
 | `--at TIME` | Record time (default now, UTC) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -7563,7 +7767,7 @@ Capability trends over lineage generations
 | `--max-files N` | Refuse a lineage folder over N files (200000) |
 | `--max-bytes N` | Refuse a lineage folder over N bytes (1073741824) |
 | `--sign-lengths FILE` | Sign this {item: minutes} JSON as task lengths and exit |
-| `--key KEY` | Ed25519 key for --sign-lengths |
+| `--key-file KEY` | Ed25519 key for --sign-lengths |
 | `--suite SUITE` | Suite name for --sign-lengths |
 | `--dataset DIGEST` | Eval dataset digest the lengths are for (--sign-lengths) |
 | `--tracks FILE` | Signed track registry (REPO/.tine/trends/tracks.json) (0.93) |
@@ -7633,7 +7837,7 @@ Sign and hold one baseline, run or speed record
 | `--perceived-minutes DECIMAL` | Perceived minutes (speed) |
 | `--generation N` | Lineage generation |
 | `--run RUN (required)` | The run the record is on |
-| `--key KEY (required)` | A scorer or eval Ed25519 key |
+| `--key-file KEY (required)` | A scorer or eval Ed25519 key |
 | `--at TIME` | Record time (default now, UTC) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -7641,13 +7845,13 @@ Sign and hold one baseline, run or speed record
 
 ##### `tine study uplift suite`
 
-Digest of a suite file; with --key, sign and hold it
+Digest a suite file; --key-file signs and holds it
 
 | Argument | Description |
 | --- | --- |
 | `FILE` | Suite JSON: name, version, scoring, tasks |
 | `--run RUN` | The run the record is attached to |
-| `--key KEY` | A scorer or eval Ed25519 key |
+| `--key-file KEY` | A scorer or eval Ed25519 key |
 | `--at TIME` | Record time (default now, UTC) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -7755,7 +7959,7 @@ Sign and hold a behaviour flag
 | `--run RUN` | Evidence run |
 | `--cluster ID` | The cluster (tc-...) it was found in |
 | `--note TEXT` | What the labeller saw |
-| `--key KEY (required)` | A scorer or curator key |
+| `--key-file KEY (required)` | A scorer or curator key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--k N` | Clusters (default sqrt(n/2)) |
 | `--seed S` | Seed (default 0) |
@@ -7837,7 +8041,7 @@ Sign a trust bundle from existing trust documents
 
 | Argument | Description |
 | --- | --- |
-| `--key KEY (required)` | Owner Ed25519 key file |
+| `--key-file KEY (required)` | Owner Ed25519 key file |
 | `--name NAME (required)` | Owner key name (e.g. example.com/trust) |
 | `--serial SERIAL (required)` | Bundle serial (increases) |
 | `--policy NAME` | Take the portable fields of this named trust policy |
@@ -7853,7 +8057,7 @@ Sign a trust bundle from existing trust documents
 | `--custody FILE` | The custody rule (JSON: k) |
 | `--data FILE` | The data rule (JSON: self_generated_audit, provenance, probes, cot_claim) |
 | `--expires TIME` | RFC 3339 expiry time |
-| `--out FILE` | Write the bundle here (else stdout) |
+| `-o, --output FILE` | Write the bundle here (else stdout) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7899,7 +8103,7 @@ Record and verify a signed chain of custody
 | `--requester FPR (required)` | sha256: fingerprint of the requester's key |
 | `--artifact NAME` | The artifact name (informative) |
 | `--destination TEXT` | Where it goes (informative) |
-| `--key KEY (required)` | The signing key |
+| `--key-file KEY (required)` | The signing key |
 | `--at RFC3339` | Signing time (default now) |
 | `--repo REPO` |  |
 | `--json` | Emit a JSON object instead |
@@ -7958,7 +8162,7 @@ Append a signed custody record
 | --- | --- |
 | `action` | received, exported, verified, transferred, stored, timestamp |
 | `subject` | What it concerns: a digest, run root or sig:sha256: binding |
-| `--key, --sign-key KEY (required)` | Actor's Ed25519 key file |
+| `--key-file KEY (required)` | Actor's Ed25519 key file |
 | `--actor ACTOR` | Who acted (default: the login name) |
 | `--note NOTE` | Free text kept in the signed record |
 | `--token TOKEN.tsr` | timestamp: the TSA response |
@@ -7981,7 +8185,7 @@ Append a signed custody record
 | Argument | Description |
 | --- | --- |
 | `ATTESTATION` | The approval to revoke |
-| `--key KEY (required)` | The signing key |
+| `--key-file KEY (required)` | The signing key |
 | `--at RFC3339` | Signing time (default now) |
 | `--repo REPO` |  |
 | `--json` | Emit a JSON object instead |
@@ -8092,7 +8296,7 @@ CAS-update a promotions/<name> release gate
 | `target` | A ref name such as heads/main, or a run:sha256:… oid |
 | `--name NAME` | The promotions/<name> to point at the run |
 | `--baseline LABEL` | Signed promotion: the label to move |
-| `--key KEY` | Ed25519 private key that signs (--baseline) |
+| `--key-file KEY` | Ed25519 private key that signs (--baseline) |
 | `--policy TOML` | Promotion policy ([promote] table) |
 | `--baseline-evals DIR` | The baseline's eval folder |
 | `--evals DIR` | The candidate's eval folder |
@@ -8102,7 +8306,7 @@ CAS-update a promotions/<name> release gate
 | `--spent USD` | Spend to check against the cap (required) |
 | `--sealed-holdout DIR` | A sealed holdout whose exposure budget must hold (0.60) |
 | `--canary-lengths FILE` | Canary code lengths; a failed canary-check refuses |
-| `--require-admission POLICY` | A policy (name, ./file or sha256: digest) that must have admitted TARGET (tine policy check --key); repeatable (0.75) |
+| `--require-admission POLICY` | A policy (name, ./file or sha256: digest) that must have admitted TARGET (tine policy check --key-file); repeatable (0.75) |
 | `--admission-param NAME=VALUE` | A policy param for the --require-admission input (as tine policy check --param); repeatable |
 | `--admission-evals DIR` | An eval folder for the --require-admission input (as tine policy check --evals); repeatable |
 | `--admission-holdout DIR` | A sealed holdout for the --require-admission input (as tine policy check --holdout); repeatable |
@@ -8113,7 +8317,7 @@ CAS-update a promotions/<name> release gate
 | `--lineage DIR` | Lineage folder that counts candidates (REPO/.tine/lineage) |
 | `--training-data FILE` | A dataset the candidate was trained on: checked for taint, the self-generated audit and provenance (0.92); repeatable |
 | `--state DIR` | Label state (default REPO/.tine/promotion) |
-| `--out DIR` | Where decisions go (a FILE for --approve) |
+| `-o, --output DIR` | Where decisions go (a FILE for --approve) |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--approve` | Sign an approval for TARGET |
 | `--sign-policy` | Sign TARGET, a [promote] policy file |
@@ -8136,7 +8340,7 @@ Point an artifact at its run and sign a sidecar
 | Argument | Description |
 | --- | --- |
 | `--run RUN (required)` | The run that produced it |
-| `--key KEY (required)` | Ed25519 private key |
+| `--key-file KEY (required)` | Ed25519 private key |
 | `--subject {artifact,model-card,dataset}` | What it is |
 | `--dataset-version ATTESTATION` | The held dataset version (0.75) this artifact is |
 | `--no-pointer` | The sidecar only |
@@ -8238,7 +8442,7 @@ Sign a legacy .tine artifact
 | `--keyless` | CI mode: sign with a Fulcio certificate for the OIDC token in the environment |
 | `--rekor URL` | --keyless: Rekor instance |
 | `--fulcio-url URL` | --keyless: Fulcio |
-| `--output FILE` | --keyless: bundle path |
+| `-o, --output FILE` | --keyless: bundle path |
 | `--json` | --keyless: JSON |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8338,8 +8542,8 @@ Check consistency, then add a cosignature
 | `--proof FILE` | Consistency proof JSON from the last |
 | `--tiles DIR` | Local tile mirror to compute the proof |
 | `--state STATE` | Witness state directory (default: XDG state dir) |
-| `--out FILE` | Write the cosigned checkpoint here |
-| `--key KEY (required)` | Ed25519 key file |
+| `-o, --output FILE` | Write the cosigned checkpoint here |
+| `--key-file KEY (required)` | Ed25519 key file |
 | `--name NAME (required)` | Witness name (e.g. example.com/w1) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -8354,7 +8558,7 @@ Check a witness deployment (operators, 0.49)
 | `--state STATE` | Witness state directory (default: XDG state dir) |
 | `--registry FILE` | Witness-network registry to match |
 | `--url URL` | This witness's public base URL (GET /health, /keys) |
-| `--key KEY (required)` | Ed25519 key file |
+| `--key-file KEY (required)` | Ed25519 key file |
 | `--name NAME (required)` | Witness name (e.g. example.com/w1) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -8366,13 +8570,13 @@ Witness a verified-results feed snapshot (0.99)
 | Argument | Description |
 | --- | --- |
 | `SNAPSHOT` | tine feed show snapshot file |
-| `--key KEY (required)` | Ed25519 key file |
+| `--key-file KEY (required)` | Ed25519 key file |
 | `--name NAME (required)` | Witness name (e.g. example.com/w1) |
 | `--tier {recomputed,attested}` |  |
 | `--log-vkey VKEY` | Pin the feed's log key |
 | `--state STATE` | Witness state directory (default: XDG state dir) |
 | `--repo PATH` | Repository whose trust counts |
-| `--out FILE` | Write the cosigned checkpoint here |
+| `-o, --output FILE` | Write the cosigned checkpoint here |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8386,7 +8590,7 @@ Serve the C2SP tlog-witness HTTP protocol
 | `--listen LISTEN` | HOST:PORT (default: free port) |
 | `--state STATE` | Witness state directory (default: XDG state dir) |
 | `--rate-limit N` | Requests per minute per client (0: no limit) |
-| `--key KEY (required)` | Ed25519 key file |
+| `--key-file KEY (required)` | Ed25519 key file |
 | `--name NAME (required)` | Witness name (e.g. example.com/w1) |
 | `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
 | `--text` | Human-readable output even if output.format=json |
@@ -8400,7 +8604,7 @@ Collect cosignatures from witnesses over HTTP
 | `CHECKPOINT` | Signed-note checkpoint file |
 | `--url URL (required)` | Witness base URL |
 | `--tiles DIR` | Local tile mirror for proofs |
-| `--out FILE` | Write the cosigned checkpoint here |
+| `-o, --output FILE` | Write the cosigned checkpoint here |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8410,7 +8614,7 @@ Print this witness's verifier key
 
 | Argument | Description |
 | --- | --- |
-| `--key KEY (required)` | Ed25519 key file |
+| `--key-file KEY (required)` | Ed25519 key file |
 | `--name NAME (required)` | Witness name (e.g. example.com/w1) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |

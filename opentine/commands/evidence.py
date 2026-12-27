@@ -1,11 +1,11 @@
-"""``tine export evidence RUN... --out DIR [--sign KEY]``: a portable evidence folder.
+"""``tine export evidence RUN... --output DIR [--key-file KEY]``: a portable evidence folder.
 
 Each run is verified offline (``tine verify --offline --locate`` with the given
 ``--pubkey``/``--pin``/``--action-policy``) and written beside its report,
 timeline, trust material and a chain-of-custody record; see
 :mod:`opentine._evidence_export` for the layout and what is deterministic.
 ``--attestation`` (one run only) and ``--trusted-root`` feed the attestation
-checks and are copied into ``trust/`` beside the key and policy. ``--sign``
+checks and are copied into ``trust/`` beside the key and policy. ``--key-file``
 takes an Ed25519 key file (``tine keygen``) and signs the custody record.
 ``--with-verifier`` (0.39) adds ``tine-verify.pyz`` and re-encodes zstd-coded
 runs in the archival form, so the folder verifies with nothing but Python.
@@ -95,11 +95,11 @@ def cmd_evidence(args: argparse.Namespace) -> None:
 
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
-        _fail(f"--out must be a new or empty directory: {out}")
+        _fail(f"--output must be a new or empty directory: {out}")
     try:
         key = ed25519_private_from_file(args.sign) if args.sign else None
     except (OSError, SignatureError, ValueError) as exc:
-        _fail(f"cannot read --sign key: {exc}")
+        _fail(f"cannot read --key-file: {exc}")
     sources: list[Path] = []
     for name in args.runs:
         path = _find_run(name)

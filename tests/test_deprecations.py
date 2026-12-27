@@ -70,7 +70,7 @@ def test_sign_key_is_an_alias_of_key_with_one_notice(capsys, monkeypatch):
     assert capsys.readouterr().err.count("--sign-key") == 1
 
 
-def test_every_sign_key_command_takes_key():
+def test_every_sign_key_command_takes_key_file():
     from opentine import cli
 
     parser = cli._build_parser()
@@ -80,10 +80,10 @@ def test_every_sign_key_command_takes_key():
         for action in current._actions:
             if isinstance(action, argparse._SubParsersAction):
                 stack.extend(action.choices.values())
-            elif "--sign-key" in action.option_strings and action.dest == "sign_key":
+            elif "--sign-key" in getattr(action, "hidden_names", ()):
                 seen += 1
-                if isinstance(action, _cli_deprecated.SignKeyAction):
-                    assert "--key" in action.option_strings
+                assert isinstance(action, _cli_deprecated.SignKeyAction)
+                assert "--key-file" in action.option_strings
     assert seen >= 6
 
 

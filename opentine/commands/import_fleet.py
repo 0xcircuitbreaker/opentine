@@ -29,7 +29,7 @@ def add_extra_args(parser: argparse.ArgumentParser) -> None:
 
 def check_fleet(args: argparse.Namespace) -> None:
     if getattr(args, "sign_key", None) and args.format != "git-ai":
-        fail("--sign-key signs imported Git AI notes: use it with --format git-ai.")
+        fail("--key-file signs imported Git AI notes: use it with --format git-ai.")
     if not getattr(args, "fleet", False):
         return
     if not args.repo or args.save:

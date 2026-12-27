@@ -1,6 +1,6 @@
 """``tine safety compliance sample commit|draw|verify``: seeded report samples (0.96).
 
-``commit --id S --size K --population TEXT --runs LIST --key KEY --seed-out FILE``
+``commit --id S --size K --population TEXT --runs LIST --key-file KEY --seed-out FILE``
 writes a fresh random seed to FILE (the caller keeps it private until the draw)
 and signs only its SHA-256 with the digest of the population LIST
 (:mod:`opentine._report_sample`). ``draw --id S --seed FILE --runs LIST``

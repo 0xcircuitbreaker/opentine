@@ -1,6 +1,6 @@
 """``tine safety audit-kit build|verify`` (0.49): the air-gapped audit kit.
 
-``build RUN... | BUNDLE --out DIR`` writes the kit described in
+``build RUN... | BUNDLE --output DIR`` writes the kit described in
 :mod:`opentine._audit_kit`; ``--zip`` also writes ``DIR.zip``. ``verify
 DIR|ZIP`` re-checks it with the network refused (:mod:`opentine._audit_kit_check`);
 ``--pyz`` also runs the kit's own ``tine-verify.pyz`` in a separate process.
@@ -109,7 +109,7 @@ def _build(args: argparse.Namespace) -> None:
 
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
-        fail(f"--out must be a new or empty directory: {out}", USAGE)
+        fail(f"--output must be a new or empty directory: {out}", USAGE)
     if args.attest_key and args.replay_attestation:
         fail("pass --attest-key (replay now) or --replay-attestation, not both", USAGE)
     if args.replay_attestation and not (args.replay_pubkey or args.pubkey):

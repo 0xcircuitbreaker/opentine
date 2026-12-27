@@ -1,6 +1,6 @@
 """``tine dataset export-sft|verify-sft`` (0.94): SFT export with an exclusion proof.
 
-``export-sft VERSION --out SFT.jsonl --manifest M.json --key KEY`` writes the
+``export-sft VERSION --output SFT.jsonl --manifest M.json --key-file KEY`` writes the
 verified dataset version's trajectories as chat-format lines, leaving out
 tainted, canary, holdout, contaminated and probe items, and signs a manifest
 whose proof says which runs were left out and why (:mod:`opentine._sft_export`);

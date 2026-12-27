@@ -2,7 +2,7 @@
 
 Registered under ``tine safety monitor`` by :mod:`opentine.commands.monitor`.
 
-``run --config C --stream S --key K`` evaluates the stream's pending ingest
+``run --config C --stream S --key-file K`` evaluates the stream's pending ingest
 batches with the monitor and writes coverage records
 (:mod:`opentine.monitors.runner`); ``--follow`` keeps running and signs a
 heartbeat every ``--interval`` seconds until interrupted. ``heartbeat`` signs

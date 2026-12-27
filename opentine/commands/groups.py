@@ -16,10 +16,8 @@ a bare or unknown group word falls through to it and prints that listing.
 from __future__ import annotations
 
 import argparse
-import os
 
 from opentine.commands.registry import (
-    EXPORT_WORDS,
     EXTENDED,
     FLAG_VERBS,
     GROUPS,
@@ -27,7 +25,6 @@ from opentine.commands.registry import (
     NODES,
     SWITCHES,
 )
-from opentine.commands.removed import _lead
 
 
 def rewrite(argv: list[str]) -> list[str]:
@@ -36,9 +33,6 @@ def rewrite(argv: list[str]) -> list[str]:
         return ["bundle", "verify", bundle]
     if moved := _flag_verb(argv):
         return moved
-    if len(argv) > 1 and argv[0] == "export" and (old := EXPORT_WORDS.get((argv[1],))):
-        if not _names_a_run(argv[1]):  # `tine export html` on a run named html
-            return [*old, *argv[2:]]
     if not argv or argv[0] not in GROUPS:
         return argv
     group, words = argv[0], GROUPS[argv[0]][1]
@@ -52,8 +46,6 @@ def rewrite(argv: list[str]) -> list[str]:
 
 def _flag_verb(argv: list[str]) -> list[str] | None:
     """``tine fork RUN --onto M ...`` is parsed as the internal ``rebase RUN --onto-model M``."""
-    if (lead := _lead(argv)) and (moved := _flag_verb(argv[lead:])):
-        return [*argv[:lead], *moved]
     if not argv or argv[0] not in FLAG_VERBS:
         return None
     flag, target, old = FLAG_VERBS[argv[0]]
@@ -79,13 +71,6 @@ def _bundle_target(argv: list[str]) -> str | None:
             return argv[1] if handle.read(len(MAGIC)) == MAGIC else None
     except OSError:
         return None
-
-
-def _names_a_run(word: str) -> bool:
-    """Whether the old ``tine export WORD`` found a run (file, or id under .tine_runs)."""
-    from opentine.commands.common import _find_run
-
-    return os.path.exists(word) or _find_run(word) is not None
 
 
 def _head(rest: list[str]) -> list[str]:

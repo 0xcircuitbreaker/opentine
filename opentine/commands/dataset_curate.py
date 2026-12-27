@@ -1,10 +1,10 @@
 """``tine dataset curate|justify|versions|verify-version|materialize`` (0.75).
 
-``curate --select EXPR --out NAME --key KEY`` signs a dataset version from the
+``curate --select EXPR --out NAME --key-file KEY`` signs a dataset version from the
 repository's runs (:mod:`opentine._dataset_version`): withdrawn runs and runs
 the taint filter names are left out; ``--include-tainted --justification ID``
 lets in the tainted runs a pinned curator or policy key justified.
-``justify NAME --run RUN... --reason TEXT --key KEY`` signs that justification.
+``justify NAME --run RUN... --reason TEXT --key-file KEY`` signs that justification.
 A contributor's ``tine dataset withdraw`` (:mod:`opentine.commands.dataset_contrib`)
 leaves the run out of later versions.
 ``versions [NAME]`` lists versions with their verification;

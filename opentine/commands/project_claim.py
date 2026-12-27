@@ -6,7 +6,7 @@
 project (``--missing`` checks the absence of one), and never reports a pass:
 the best answer is ``claimed by upstream (as mirrored)``.
 
-``fork DEST --project-id ID [--tenant T] --ed25519-key-file K`` copies this run
+``fork DEST --project-id ID [--tenant T] --key-file K`` copies this run
 repository (never code) into DEST under a new project whose ``forked_from`` is
 this one. ``verify --source PATH`` on a fork checks ``forked_from`` against the
 source repository's project history (:mod:`opentine._project_fork`).

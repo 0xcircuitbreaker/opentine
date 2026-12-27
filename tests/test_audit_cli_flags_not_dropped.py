@@ -199,7 +199,7 @@ def test_keygen_refuses_force_when_it_writes_no_file(workspace, monkeypatch, cap
     code, out = _invoke(monkeypatch, capsys, "keygen", "--force")
 
     assert code == 2
-    assert "--force has no effect without --out or --pub" in out
+    assert "--force has no effect without --output or --pub" in out
     assert "private (seed hex)" not in out, "a key was generated before the refusal"
     assert not list(workspace.glob("sweep*"))
 

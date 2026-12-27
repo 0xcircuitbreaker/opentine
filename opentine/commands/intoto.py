@@ -2,7 +2,7 @@
 
 Export writes a signed DSSE envelope (one ``.intoto.jsonl`` line) carrying an
 in-toto Statement about the run -- see :mod:`opentine.intoto`. It needs an
-Ed25519 key, ``--ed25519-key-file`` or ``--agent NAME``: an unsigned in-toto
+Ed25519 key, ``--key-file`` or ``--agent NAME``: an unsigned in-toto
 statement is a claim anyone can write, so none is produced.
 
 Verify checks such a file against a run, fail-closed: the signature must verify
@@ -63,13 +63,13 @@ def _fail(message: str, code: int = 1) -> NoReturn:
 def _signing_key(args: argparse.Namespace):
     key_file, agent = getattr(args, "ed25519_key_file", None), getattr(args, "agent", None)
     if key_file and agent:
-        _fail("--ed25519-key-file and --agent cannot be combined: one envelope, one key.", 2)
+        _fail("--key-file and --agent cannot be combined: one envelope, one key.", 2)
     if agent:
         from opentine._agent_keys import key_paths
 
         key_file = str(key_paths(agent)[0])
     if not key_file:
-        _fail("--format intoto needs a signing key: --ed25519-key-file PATH or --agent NAME.")
+        _fail("--format intoto needs a signing key: --key-file PATH or --agent NAME.")
     return ed25519_private_from_file(key_file)
 
 

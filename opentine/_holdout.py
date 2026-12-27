@@ -1,6 +1,6 @@
 """Sealed holdouts (0.60): a Merkle-root commitment and TINEAES-sealed items.
 
-``tine dataset seal ITEMS.jsonl --out DIR`` writes a folder that holds no item
+``tine dataset seal ITEMS.jsonl --output DIR`` writes a folder that holds no item
 in clear::
 
     DIR/commitment.json   signed attestation, claim opentine.holdout.commitment/1

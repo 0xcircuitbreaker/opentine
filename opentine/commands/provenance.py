@@ -1,6 +1,6 @@
 """``tine trust provenance embed|verify`` (0.84): provenance for produced artifacts.
 
-``embed ARTIFACT --run RUN --key KEY`` writes an in-file pointer to the run where
+``embed ARTIFACT --run RUN --key-file KEY`` writes an in-file pointer to the run where
 the format has a metadata slot (PNG text chunk, JPEG comment, PDF ``/Info``),
 optionally a C2PA manifest (``--c2pa-cert CHAIN --c2pa-key KEY``, the ``c2pa``
 extra), and a signed sidecar ``ARTIFACT.provenance.json`` that is also held as

@@ -1,6 +1,6 @@
 """``tine git attribute`` / ``tine git attribution`` and ``tine stats --ai-share``.
 
-``attribute COMMIT [RUNS...] [--sign-key KEY]`` writes the line attribution
+``attribute COMMIT [RUNS...] [--key-file KEY]`` writes the line attribution
 note (:mod:`opentine._line_attrib`) and, unless ``--no-configure``, adds
 ``notes.rewriteRef=refs/notes/tine`` to the repository's git config so the
 note follows the commit through ``rebase`` and ``commit --amend``.

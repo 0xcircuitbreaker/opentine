@@ -8,7 +8,7 @@
   attribution note, and prints the causal slice of the run that wrote it: the
   writing step and every step it descends from.
 * ``tine attach RUN COMMIT`` links a run captured after the fact: it writes the
-  run note and the line attribution note (signed with ``--sign-key``) and sets
+  run note and the line attribution note (signed with ``--key-file``) and sets
   ``notes.rewriteRef`` so the link survives ``commit --amend`` and rebase.
 """
 

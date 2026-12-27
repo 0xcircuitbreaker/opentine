@@ -1,9 +1,9 @@
 """``tine safety oversight policy|sign-policy|request|approve|reject|queue|fatigue`` (0.64).
 
 ``policy`` reports whether ``.tine/oversight.toml`` is pinned
-(:mod:`opentine._oversight_policy`); ``sign-policy --key`` writes
+(:mod:`opentine._oversight_policy`); ``sign-policy --key-file`` writes
 ``.tine/oversight.sig.json`` with a policy-role key; ``request``, ``approve``
-and ``reject ITEM --key`` write one signed, held decision annotation
+and ``reject ITEM --key-file`` write one signed, held decision annotation
 (:mod:`opentine._oversight`); ``queue`` lists every routed item and its k-of-n
 tally (:mod:`opentine._oversight_queue`), ``--from-objects`` rebuilding it from
 the annotation objects alone; ``tine ui --repo`` serves the same body.
