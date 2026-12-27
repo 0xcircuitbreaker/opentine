@@ -81,7 +81,8 @@ def cmd_task(args: argparse.Namespace) -> None:
         result = _run(args)
     except LeaseError as exc:
         if args.json:
-            body = {"error": {"code": exc.code, "message": str(exc)}, "command": "task"}
+            body = {"error": {"code": exc.code, "exit_code": 1, "message": str(exc)}}
+            body["command"] = "task"
             sys.stdout.write(json.dumps(body) + "\n")
             raise SystemExit(1) from exc
         raise error(exc, prefix="task: ") from exc

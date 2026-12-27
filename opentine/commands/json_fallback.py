@@ -25,6 +25,7 @@ import sys
 from collections.abc import Callable
 
 from opentine.commands import errors as _cli_errors
+from opentine.commands.json_stream import JsonLines, streams
 
 FALLBACK_DEST = "json_fallback"
 #: Agent-hook gates: stdin and stdout are the agent CLI's own hook protocol, so
@@ -142,7 +143,9 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
         run()
         return
     fallback = getattr(args, FALLBACK_DEST, False)
-    out, err, code, exited = io.StringIO(), _Tee(sys.stderr), 0, False
+    out = JsonLines(sys.stdout) if streams(args) else io.StringIO()
+    empty_ok = streams(args) or getattr(args, "json_lines", False)
+    err, code, exited = _Tee(sys.stderr), 0, False
     _cli_errors.last_error.update(message=None, extra=None, kind=None, reason=None)
     quiet = _cli_errors.set_quiet(True)  # 0.99.12: the error is JSON on stdout only
     try:
@@ -168,7 +171,7 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
         sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
     elif not code or _is_json(text):
         # Zero lines are a valid answer from a stream of JSON lines (`tine repo op watch`).
-        fine = code or _is_json(text) or (not text and getattr(args, "json_lines", False))
+        fine = code or _is_json(text) or (not text and empty_ok)
         sys.stdout.write(text if fine else not_json(args, text))
     else:
         sys.stderr.write(text)
