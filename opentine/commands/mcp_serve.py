@@ -4,7 +4,8 @@
 answers MCP requests until stdin closes (exit 0). It is the server of
 ``python -m opentine.mcp_server`` (:mod:`opentine.mcp_server`), started from the
 repository's root, so ``.tine_runs`` and relative paths mean the same whatever
-directory the client launched it in.
+directory the client launched it in. A ``.tine_runs`` that links out of the
+repository is another project's: every call is refused while it does.
 
 Only read tools are listed. ``--allow-writes`` adds the tools that fork, resume,
 evaluate and attest; the ``OPENTINE_MCP_ALLOW_WRITES`` variable of the older
@@ -24,6 +25,8 @@ from pathlib import Path
 from typing import Any
 
 from opentine.commands.errors import fail
+
+RUNS = ".tine_runs"
 
 
 def add_mcp_parser(sub: Any) -> None:
@@ -52,6 +55,7 @@ def _root(repo: str) -> Path:
 
 
 def cmd_mcp(args: argparse.Namespace) -> None:
+    from opentine.mcp.confine import own_runs_dir
     from opentine.mcp_server import create_server
 
     try:
@@ -61,7 +65,8 @@ def cmd_mcp(args: argparse.Namespace) -> None:
     os.chdir(root)
     try:
         with contextlib.redirect_stdout(sys.stderr):  # nothing but the protocol on stdout
-            server = create_server(".tine_runs", ".", read_only=not args.allow_writes)
+            server = create_server(RUNS, ".", read_only=not args.allow_writes,
+                                   check=lambda: own_runs_dir(root, RUNS))  # fmt: skip
     except RuntimeError as exc:
         fail(f"{exc} (pip install 'opentine[mcp]')", prefix="mcp serve: ", cause=exc)
     with contextlib.suppress(KeyboardInterrupt):

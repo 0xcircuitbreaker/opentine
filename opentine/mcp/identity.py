@@ -13,7 +13,7 @@ from __future__ import annotations
 import os
 import re
 import unicodedata
-from typing import Any
+from typing import Any, NoReturn
 
 from opentine.mcp.errors import Refused
 
@@ -28,7 +28,7 @@ CLAIM_REFUSED = "mcp.claim-refused"
 #: "opentine.merge-approval") are refused along with the exact kinds.
 _GATE_STEMS = ("approv", "promot", "admit", "admission")
 #: Fields whose value names the claim type: ``kind`` and the record conventions.
-_TYPE_FIELDS = ("kind", "convention")
+_TYPE_FIELDS = ("kind", "convention", "type")
 _PLAIN = re.compile(r"[a-z0-9._/ -]*")
 
 
@@ -48,32 +48,56 @@ def _skeleton(value: str) -> str:
     return unicodedata.normalize("NFKC", folded).strip()
 
 
+def _refuse(why: str) -> NoReturn:
+    raise Refused(f"{CLAIM_REFUSED}: {why}", CLAIM_REFUSED)
+
+
+def _check_keys(claim: dict[Any, Any]) -> None:
+    """Refuse a key that reads as another one where the claim is shown.
+
+    Output drops hidden characters from keys (``safety.visible``), so
+    ``kind<zero-width space>`` would be stored under a name no gate reads and
+    shown as ``kind``. That holds at every depth; at the top, where the type
+    fields are, a key must not be a look-alike of one either.
+    """
+    from opentine.mcp.safety import visible_text
+
+    todo: list[Any] = [claim]
+    while todo:
+        node = todo.pop()
+        if isinstance(node, dict):
+            if any(not isinstance(key, str) or visible_text(key) != key for key in node):
+                _refuse("a claim key holds a character that is not shown")
+        todo += node.values() if isinstance(node, dict) else node if isinstance(node, list) else ()
+    for key in claim:
+        skeleton = _skeleton(key)
+        if key not in _TYPE_FIELDS and (skeleton in _TYPE_FIELDS or not skeleton.isascii()):
+            _refuse("a top-level claim key must be ASCII and not another spelling of "
+                    + ", ".join(_TYPE_FIELDS))  # fmt: skip
+
+
 def refuse_gate_claims(claim: Any) -> None:
     """Refuse approval, promotion and admission claims (code ``mcp.claim-refused``).
 
-    The ``kind`` and ``convention`` fields are compared on a normalised skeleton;
-    a value that still holds anything but plain ASCII after normalisation is
-    refused too, since a confusable letter could make it read as a gate claim.
+    The type fields are compared on a normalised skeleton; a value that is not
+    text, or still holds anything but plain ASCII after normalisation, is refused
+    too, since a confusable letter could make it read as a gate claim.
     """
     if not isinstance(claim, dict):
         return
+    _check_keys(claim)
     for field in _TYPE_FIELDS:
-        value = claim.get(field)
-        if not isinstance(value, str):
+        if field not in claim:
             continue
+        value = claim[field]
+        if not isinstance(value, str):
+            _refuse(f"claim {field} must be text over MCP")
         skeleton = _skeleton(value)
         if _PLAIN.fullmatch(skeleton) is None:
-            raise Refused(
-                f"{CLAIM_REFUSED}: claim {field} must be plain ASCII "
-                "(letters, digits, '.', '_', '/', '-', space) over MCP",
-                CLAIM_REFUSED,
-            )
+            _refuse(f"claim {field} must be plain ASCII "
+                    "(letters, digits, '.', '_', '/', '-', space) over MCP")  # fmt: skip
         if skeleton in REFUSED_CLAIM_KINDS or any(stem in skeleton for stem in _GATE_STEMS):
-            raise Refused(
-                f"{CLAIM_REFUSED}: {skeleton} claims are operator-only "
-                "and cannot be written over MCP",
-                CLAIM_REFUSED,
-            )
+            _refuse(f"{skeleton} claims are operator-only and cannot be written over MCP")
 
 
 __all__ = [

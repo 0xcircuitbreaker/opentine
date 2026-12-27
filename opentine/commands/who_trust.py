@@ -44,7 +44,11 @@ def scope_paths(
         # Ids reach here from run content (a claimed parent_run): never a path.
         if any(mark in run_id for mark in ("/", "\\", "..")) or run_id.endswith(".tine"):
             raise KeyError(run_id)
-        path = _find_run(run_id) if index is None else index.source_file(run_id, _runs_dir())
+        path = (
+            _find_run(run_id)
+            if index is None
+            else index.source_file(run_id, _runs_dir(create=False))
+        )
         if path is None:
             raise KeyError(run_id)
         run = Run.load(path)
@@ -54,7 +58,7 @@ def scope_paths(
 
     local = Path(".tine")
     agents = local if local.is_dir() and not local.is_symlink() else None
-    return load, _runs_dir() / "manifests", agents
+    return load, _runs_dir(create=False) / "manifests", agents
 
 
 def resolver(args: argparse.Namespace, index: Any = None, **keys: Any) -> TrustResolver:

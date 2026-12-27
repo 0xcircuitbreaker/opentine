@@ -66,7 +66,18 @@
 - An MCP tool whose command failed (`Run not found`) was reported as a success
   holding an error object. It has `isError: true`.
 - The MCP server answers a line that is not a JSON-RPC message (`-32700`,
-  `-32600`) instead of dropping it.
+  `-32600`) instead of dropping it, a request whose id is `null` or no string or
+  integer included. Calls still running when stdin ends are answered.
+- MCP `recall` and `search_runs` do not open a search index that is a link, and
+  `code_graph` (also `tine code-graph`) leaves out files under a folder that
+  became a link out of the work tree.
+- MCP `attest_run` refuses an approval claim whose `kind` key is spelled with
+  hidden or look-alike characters, or whose `kind` is not text.
+- MCP `verify_run` answers `not_found` for a run that does not exist. It reported
+  a failed verification.
+- Looking a run up does not create `.tine_runs`.
+- `tine eval compare` names the malformed verdict in an eval folder. It printed a
+  Python error.
 - A group or `tine export` spelling after a root option (`tine --fips repo
   storage gc`, `tine --no-compress export slsa ...`) runs the command. It
   printed help, or looked for a run named `slsa`.

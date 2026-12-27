@@ -23,6 +23,7 @@ from typing import Any
 
 from opentine import _eval_verdict as verdicts
 from opentine._eval_dataset import dataset_digest, item_digest
+from opentine._eval_rows import by_item
 from opentine._eval_scorers import Scorer
 from opentine._utc import rfc3339_utc
 from opentine.kernel import canonical_json
@@ -215,8 +216,7 @@ def _judge_check(folder: Path, rows: list[Any]) -> list[dict[str, Any]]:
 def compare(left: Path, right: Path, *, public_key: bytes | None = None) -> dict[str, Any]:
     """Both evals verified, then item by item: regressions, fixes and score changes."""
     checks = [verify_eval(side, public_key=public_key) for side in (left, right)]
-    a = {row["item"]: row for row in read_verdicts(left)}
-    b = {row["item"]: row for row in read_verdicts(right)}
+    a, b = by_item(left, read_verdicts(left)), by_item(right, read_verdicts(right))
     regressed, fixed, changed = [], [], []
     for item in sorted(set(a) & set(b)):
         old, new = a[item], b[item]

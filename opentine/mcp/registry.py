@@ -30,6 +30,8 @@ class Param:
     #: ``run`` or ``folder``: a path must stay inside the repository (:mod:`opentine.mcp.confine`).
     confine: str = ""
     max_chars: int = 1024
+    #: A word the command would read as a verb of its own and not as this argument.
+    verb: str = ""
 
 
 @dataclass(frozen=True)
@@ -48,8 +50,12 @@ class ToolSpec:
     repo: bool = False
     #: The published schema of the payload, when not the one :attr:`argv`'s command names.
     schema: str = ""
-    #: Refuse until the query index exists: a read tool does not build one.
+    #: Reads the query index, which has to be this repository's own file.
     indexed: bool = False
+    #: Also refuse until that index exists: a read tool does not build one.
+    built: bool = False
+    #: ``run_id`` has to name a saved run: the command reports a missing one as a verdict.
+    saved: bool = False
 
 
 def _hand(name: str, writes: bool = False, operator_only: bool = False) -> ToolSpec:
@@ -96,6 +102,7 @@ CLI_TOOLS: tuple[ToolSpec, ...] = (
         argv=("verify",),
         params=(_RUN,),
         extra=("--offline",),
+        saved=True,
         schema="tine-verify-report-2",
     ),
     ToolSpec(
@@ -179,12 +186,13 @@ CLI_TOOLS: tuple[ToolSpec, ...] = (
         "authoritative; `stale` says when it lags the repository.",
         argv=("query",),
         params=(
-            Param("sql", required=True, max_chars=16_384),
+            Param("sql", required=True, max_chars=16_384, verb="index"),
             Param("limit", "--limit", int, default=100),
         ),
         extra=("--max-steps", QUERY_MAX_STEPS),
         repo=True,
         indexed=True,
+        built=True,
     ),
     ToolSpec(
         "query_index",
@@ -193,6 +201,7 @@ CLI_TOOLS: tuple[ToolSpec, ...] = (
         "it covers (`tine query index --json`).",
         argv=("query", "index"),
         repo=True,
+        indexed=True,
     ),
     _budget("status", "Policy in force, totals, remaining and findings"),
     _budget("ledger", "Every ledger entry in chain order, with totals"),

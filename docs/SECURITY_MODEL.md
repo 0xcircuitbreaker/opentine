@@ -825,8 +825,14 @@ chosen by whoever produced the run rather than by the operator.
 
 - **One repository.** A run or eval folder a client names must resolve, symlinks
   followed, inside the repository's work tree or its runs directory; anything
-  else is refused as `outside-repository`, whether or not it exists. `query`
-  reads the index an operator built, read-only, and never builds one.
+  else is refused as `outside-repository`, whether or not it exists. A path that
+  is outside as written is refused before the file system is asked about it. The
+  same refusal answers `query`, `query_index`, `recall` and `search_runs` when
+  their index is a link, and every call to `tine mcp serve` while `.tine_runs`
+  links out of the repository; `code_graph` leaves out files reached through a
+  link. `query` reads the index an operator built, read-only, and never builds
+  one. It ends after 5 seconds, or when its call is cancelled, and no value in it
+  may pass 100,000 bytes.
   `tine mcp serve` takes writes from its own `--allow-writes` flag only, not
   from `OPENTINE_MCP_ALLOW_WRITES`.
 - **Ref confinement.** MCP fork and resume may write only refs under
@@ -848,6 +854,8 @@ chosen by whoever produced the run rather than by the operator.
   evaluation score outside ±1e6 is refused by `attest_run` as by
   `evaluate_run`, and search ignores an unsigned score outside that bound
   whatever wrote it; only a well-formed signature block counts as signed.
+  `attest_run` refuses approval, promotion and admission claims, and a claim whose
+  keys would read as other keys once hidden characters are dropped from them.
 - **Bounded writes.** `fork_run` refuses a source over 32 MiB, a runs directory
   already holding 5,000 runs, or one already holding 1 GiB; `fork_run_v3` and
   `resume_run_v3` refuse a prompt or policy over 1 MiB and a model name over 256

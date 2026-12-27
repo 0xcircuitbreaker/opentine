@@ -23,7 +23,7 @@ def _index(rebuild: bool = False) -> RunIndex:
     guard, not a bug — but it reached the user as an interpreter traceback from an
     ordinary ``tine ls``, with nothing said about how to recover.
     """
-    opened = RunIndex.open(_runs_dir())
+    opened = RunIndex.open(_runs_dir(create=rebuild))
     try:
         return opened.reindex() if rebuild else opened.sync()
     except ValueError as exc:

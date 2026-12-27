@@ -16,23 +16,9 @@ from pathlib import Path
 from typing import Any
 
 from opentine.commands.text import BIDI_FORMATTING, INVISIBLE, plain_text
+from opentine.mcp.confine import MAX_MCP_RUN_BYTES as MAX_MCP_RUN_BYTES
+from opentine.mcp.confine import confined_run as confined_run
 from opentine.mcp.tasks import construct as construct  # 0.47: MCP tasks (SPEC 8.20)
-
-MAX_MCP_RUN_BYTES = 256 * 1024 * 1024
-
-
-def confined_run(root: Path, candidate: Path) -> Path | None:
-    """*candidate* resolved, if it is a ``.tine`` file inside *root* within the size cap."""
-    try:
-        resolved = candidate.resolve(strict=True)
-        resolved.relative_to(root)
-        if not resolved.is_file() or resolved.suffix != ".tine":
-            return None
-        if resolved.stat().st_size > MAX_MCP_RUN_BYTES:
-            raise ValueError("run artifact exceeds the MCP size limit")
-        return resolved
-    except (OSError, ValueError):
-        return None
 
 
 def clip(value: Any, limit: int = 240) -> str:
@@ -46,9 +32,11 @@ def clip(value: Any, limit: int = 240) -> str:
 #: tag characters, plus every control but newline and tab (C0, ESC, DEL, C1).
 _CONTROLS = {code for code in range(0x20) if code not in (0x09, 0x0A)} | {0x7F}
 _HIDDEN_ORDS = dict.fromkeys(BIDI_FORMATTING | INVISIBLE | _CONTROLS | set(range(0x80, 0xA0)))
+#: A lone surrogate cannot be written as UTF-8: the whole answer would fail.
+_HIDDEN_ORDS |= dict.fromkeys(range(0xD800, 0xE000), "\ufffd")
 
 
-def _clean(text: str) -> str:
+def visible_text(text: str) -> str:
     return text.translate(_HIDDEN_ORDS)
 
 
@@ -104,7 +92,7 @@ def visible(value: Any) -> Any:
         if isinstance(node, list):
             for index, item in enumerate(node):
                 if isinstance(item, str):
-                    cleaned = _clean(item)
+                    cleaned = visible_text(item)
                     if cleaned != item:
                         node[index], changed = cleaned, True
                 elif isinstance(item, (list, dict)):
@@ -112,13 +100,13 @@ def visible(value: Any) -> Any:
         else:
             for key in list(node):
                 item = node[key]
-                cleaned_key = _clean(key)
+                cleaned_key = visible_text(key)
                 if cleaned_key != key:
                     del node[key]
                     node[cleaned_key], changed = item, True
                     key = cleaned_key
                 if isinstance(item, str):
-                    cleaned = _clean(item)
+                    cleaned = visible_text(item)
                     if cleaned != item:
                         node[key], changed = cleaned, True
                 elif isinstance(item, (list, dict)):
@@ -246,4 +234,5 @@ __all__ = [
     "server_class",
     "total_bytes",
     "visible",
+    "visible_text",
 ]

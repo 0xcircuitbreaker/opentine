@@ -79,7 +79,7 @@ def register_action_tools(mcp: Any, runs_dir: str | Path, repo_path: str | Path)
 
             index, _ = open_repo(Repo.open(repo_path))
         else:
-            index, _ = open_runs_dir(Path(runs_dir))
+            index, _ = open_runs_dir(Path(runs_dir), fresh=not Path(runs_dir).is_dir())
         with index:
             matched = find(index, query)
             coverage = index.coverage()

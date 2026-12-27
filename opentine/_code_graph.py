@@ -144,10 +144,13 @@ def build(root: Path, only: list[str] | None = None) -> dict[str, Any]:
         prefixes = [p.strip("/") for p in only]
         names = [n for n in names if any(n == p or n.startswith(p + "/") for p in prefixes)]
     known = set(names)
+    here, folders = root.resolve(), {}
     out, edges, backends = [], [], set()
     for name in names:
         path = root / name
-        if path.is_symlink():  # never read outside the work tree
+        if path.parent not in folders:  # git lists pkg/a.py also when pkg became a link
+            folders[path.parent] = path.parent.resolve().is_relative_to(here)
+        if path.is_symlink() or not folders[path.parent]:  # never read outside the work tree
             continue
         try:
             raw = path.read_bytes() if path.stat().st_size <= MAX_FILE else None

@@ -1328,8 +1328,9 @@ args = ["mcp", "serve", "--repo", "/path/to/project"]
   they write names the server (`OPENTINE_MCP_IDENTITY`, default `opentine-mcp`),
   and none of them can approve, promote, move an existing ref or purge
   ([SECURITY_MODEL.md](SECURITY_MODEL.md#mcp-server)).
-- A run or folder a client names must be inside the repository. `query` needs an
-  index you built (`tine query index --rebuild`).
+- A run or folder a client names must be inside the repository, and so must
+  `.tine_runs`: a link out of it is refused. `query` needs an index you built
+  (`tine query index --rebuild`) and ends after 5 seconds.
 - Every tool has an `outputSchema`; the result is in `structuredContent`. A
   failed call has `isError: true` and one text block holding the `--json` error
   object, `{"error": {"code": "not_found", "exit_code": 3, ...}}`, with the
@@ -1339,7 +1340,8 @@ args = ["mcp", "serve", "--repo", "/path/to/project"]
   ([SCAFFOLD.md](SCAFFOLD.md#the-mcp-servers-protocol-versions)).
 
 `python -m opentine.mcp_server` is the same server for the current directory; it
-also takes `OPENTINE_MCP_ALLOW_WRITES=1` for `--allow-writes`.
+also takes `OPENTINE_MCP_ALLOW_WRITES=1` for `--allow-writes`, and follows a
+`.tine_runs` that is a link.
 
 ## Fan-out status and MCP tools (0.36)
 

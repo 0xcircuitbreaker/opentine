@@ -43,9 +43,7 @@ def _bounded_text(lines: list[str]) -> str:
 def find_run(run_id: str, runs_dir: str | Path = ".tine_runs") -> Path:
     """Find a run inside ``runs_dir`` by relative path, exact id, or id prefix."""
     root = Path(runs_dir).resolve()
-    direct = Path(run_id)
-    direct = direct if direct.is_absolute() else root / direct
-    for candidate in (direct, root / f"{run_id}.tine"):
+    for candidate in (root / run_id, root / f"{run_id}.tine"):
         if found := _confined_run(root, candidate):
             return found
     paths, truncated = _scan_runs(root)
@@ -54,7 +52,7 @@ def find_run(run_id: str, runs_dir: str | Path = ".tine_runs") -> Path:
     matches = [
         found
         for path in sorted(paths)
-        if path.stem.startswith(run_id) and (found := _confined_run(root, path))
+        if run_id and path.stem.startswith(run_id) and (found := _confined_run(root, path))
     ]
     if len(matches) > 1:
         raise UsageError(f"Ambiguous run id prefix: {_clip(run_id, 80)}")
@@ -204,11 +202,12 @@ def create_server(
     repo_path: str | Path = ".",
     *,
     read_only: bool | None = None,
+    check: Any = None,  # called before every tool and resource; it may refuse
 ):
     """Create an MCP server; read tools only unless ``read_only=False`` or opted in."""
     mcp = safe_errors(server := construct(server_class(), "opentine"))  # 0.47: + MCP tasks
     writes = writes_allowed() if read_only is None else not read_only  # opt-in only
-    mcp = ReadOnlyTools(mcp, allow_writes=writes)  # the registry's tools for this mode
+    mcp = ReadOnlyTools(mcp, allow_writes=writes, check=check)  # the registry's tools for this mode
 
     @mcp.tool()
     def list_runs() -> list[dict[str, Any]]:
