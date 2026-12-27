@@ -212,12 +212,8 @@ def cmd_fetch(args: argparse.Namespace, console) -> None:
 def cmd_push(args: argparse.Namespace, console) -> None:
     repo = Repo.open(args.repo)
     tracking = resolve_remote(repo, args)
-    # --all pushes every heads/* ref under its own name; otherwise the one --ref.
-    refs = (
-        sorted(name for name in repo.list_refs() if name.startswith("heads/"))
-        if getattr(args, "all", False)
-        else [args.ref]
-    )
+    refs = push_preview.selected_refs(repo, args)
+    many = push_preview.several(args)
     from opentine import _push_gate  # 0.45 pre-push redaction gate
 
     if push_preview.wants_manifest(args):
@@ -236,13 +232,13 @@ def cmd_push(args: argparse.Namespace, console) -> None:
             tenant=args.tenant,
             token=_token(args),
             ref=ref,
-            remote_ref=None if getattr(args, "all", False) else args.remote_ref,
+            remote_ref=None if many else args.remote_ref,
             allow_insecure=args.allow_insecure,
             force=getattr(args, "force", False),
             gate=gate,  # again on the exact pack negotiated with the server
         )
         results.append(result)
-    if getattr(args, "all", False):
+    if many:
         emit_all(results)
         return
     print(json.dumps(asdict(result), indent=2))

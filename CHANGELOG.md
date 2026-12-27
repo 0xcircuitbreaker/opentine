@@ -2,8 +2,23 @@
 
 ## Unreleased — Safer imports and eval results
 
+**`tine import --repo` no longer moves `heads/main`.** Each imported run is stored
+under a ref of its own, `runs/<id>`, and the output names it. To move `heads/main`
+with every import, as before:
+
+```bash
+tine import trace.json --repo . --ref heads/main --force
+```
+
 ### Added
 
+- `runs/<digest>` refs. `tine log --all`, `tine repo branch -a`, `tine query`,
+  `tine repo search`, `tine redact check`, `gc` and `prune` include them, and `tine
+  push --runs` pushes them (`--all` stays `heads/*`). OpenTine 0.99.18 and older skip
+  these refs, report them in `fsck`, keep their runs on `prune`, and refuse a
+  bundle that names one: for such a reader, import with `--ref heads/NAME`.
+- `tine import --json` lists the refs it wrote in `refs`, and says when the
+  session was stored before (`already_imported`).
 - A tombstone received by a bundle, a fetch or a pack is marked unverified.
   `tine fsck` lists it under `tombstones_unverified`, and `tine repo storage purge
   verify [OID] --pubkey KEY` (or `--key-file`) checks it and removes the mark. A
@@ -11,6 +26,15 @@
 
 ### Changed
 
+- `tine import --repo` stores a run under `runs/<id>`. Only a repository with no
+  `heads/main` gets one, at the first imported run. `--fleet` roots, format v4
+  and v5 files and `tine mcp-proxy --repo` follow the same rule; Entire
+  checkpoints, Inspect logs, hooks and `tine record --ref` keep their refs.
+  See [CAPTURE.md](docs/CAPTURE.md#where-an-import-is-stored).
+- `tine import --ref` refuses to replace a run the import does not continue,
+  unless `--force` is given. A session that only grew still moves the ref.
+- Importing a session that is stored already keeps the stored run. It added a
+  second copy, which every total counted again.
 - `tine rewind` refuses agent, editor and shell configuration (`.claude`,
   `.mcp.json`, `.vscode`, `.cursor`, `.envrc`, `*.code-workspace`, `.bashrc` and
   similar) at any depth: such a file can run a command or grant an agent

@@ -318,8 +318,11 @@ not the name `localhost` — or `--allow-insecure` says otherwise.
 Going the other way is one command as well:
 
 ```bash
-tine import spans.json --format otel-json --repo agent-history --ref heads/main
+tine import spans.json --format otel-json --repo agent-history
 ```
+
+The run is stored under a ref of its own, `runs/<id>`, which the command prints.
+`heads/main` stays on your run.
 
 [CAPTURE.md](CAPTURE.md) covers every ingestion on-ramp, including the ones that
 do not involve OpenTine at runtime at all.

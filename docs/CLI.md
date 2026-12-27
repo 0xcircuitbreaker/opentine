@@ -1590,7 +1590,7 @@ the push would send, and opens no connection: each ref as `old -> new` (the old
 side is the local `remotes/<name>/...` tracking ref from the last fetch, so the
 list is an upper bound if the remote has moved), the objects by kind with their
 stored bytes, and every run with the redaction ruleset it recorded (`null` for
-a run that recorded none). It honours `--ref`, `--all` and `--remote-ref`.
+a run that recorded none). It honours `--ref`, `--all`, `--runs` and `--remote-ref`.
 
 `--manifest PATH` writes the same document as canonical JSON (JCS) -- on a dry
 run, or beside a real push before it starts. `--key-file` (HMAC) or

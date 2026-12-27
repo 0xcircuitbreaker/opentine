@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine.commands.errors import fail
+from opentine.commands.import_place import print_refs
 
 _MARKS = (b'"tine-artifact/4"', b'"tine-artifact/5"')  # v5 is read as its v4 form
 
@@ -40,6 +41,7 @@ def sniff_v4(source: str) -> dict[str, Any] | None:
 def import_v4_file(args: argparse.Namespace) -> bool:
     """Handle a v4 *source*; ``False`` leaves it to the trace importers."""
     from opentine._artifact_v4_repo import install_v4
+    from opentine._import_target import ImportTarget
     from opentine.commands.common import BRAND, _terminal, console
     from opentine.repo import Repo
 
@@ -56,7 +58,10 @@ def import_v4_file(args: argparse.Namespace) -> bool:
             f"only{' (not ' + ', '.join(extra) + ')' if extra else ''}."
         )
     try:
-        result = install_v4(Repo.open(args.repo), data, ref=args.ref or "heads/main")
+        target = ImportTarget(args.ref, force=args.force)
+        target.check()
+        result = install_v4(Repo.open(args.repo), data, place=target.publish)
+        result |= {"ref": target.ref, "refs": target.refs}
     except (KeyError, OSError, RecursionError, ValueError) as exc:
         fail(f"Import failed: {exc}", cause=exc)
     if getattr(args, "json", False):
@@ -67,6 +72,7 @@ def import_v4_file(args: argparse.Namespace) -> bool:
         f"{result['root']} ({result['objects_written']} new of {result['objects']} objects, "
         f"annotations {result['annotations']}, {result['signatures']} new signature(s))"
     )
+    print_refs(args.repo, target)
     return True
 
 

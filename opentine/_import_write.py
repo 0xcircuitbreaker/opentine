@@ -14,9 +14,9 @@ from typing import Any
 
 from opentine import _agent_identity as identity
 from opentine._file_originals import KEY, hoist_events
-from opentine.repository._annotations import write_run_annotation
-from opentine.repository._protected_refs import refuse_protected
-from opentine.trace._run_state import publish_run
+from opentine._import_known import known_import
+from opentine._import_target import ImportTarget, as_target
+from opentine.repository._annotations import annotation_ref, write_run_annotation
 from opentine.trace.recorder import Recorder
 from opentine.trace.schema import TraceEvent
 
@@ -71,19 +71,27 @@ def annotate(repo: Any, run_id: str, metadata: dict[str, Any]) -> None:
 def record(
     repo: Any,
     events: list[TraceEvent],
-    ref: str,
+    ref: str | None | ImportTarget,
     capture: dict | None,
     source_format: str = "",
 ) -> str:
-    """Record *events* on *ref* and annotate the run; its final id."""
+    """Record *events* on *ref* and annotate the run; its final id.
+
+    A session already stored keeps the run it has (:mod:`opentine._import_known`).
+    """
+    target = as_target(ref)
     events, originals = hoist_events(events)  # file originals: run metadata, not steps
-    refuse_protected(ref)  # before any object is written
+    target.check()  # before any object is written
     # Built off-ref, then published in one rebasing CAS: parallel importers on
     # one ref all succeed and the reflog never shows a half-imported run (SEC-1).
     recorder = Recorder.start(repo, ref=None, capture=False)
     recorder.import_events(events, trusted_billing=True)  # distrusted + priced by the caller
     run_id = recorder.finalize()
-    publish_run(repo, ref, run_id)
+    known = known_import(repo, run_id, target.named)
+    run_id, target.reused = known or run_id, known is not None
+    target.publish(repo, run_id)
+    if known and repo.read_ref(annotation_ref(known)):
+        return known
     # A transcript is the agent's own, agent-writable account of itself.
     annotate(
         repo,

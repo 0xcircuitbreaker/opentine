@@ -54,7 +54,7 @@ def add_mcp_proxy_parser(sub: Any) -> None:
     proxy.add_argument("--save", metavar="PATH", help="Write the run here (updated as it grows)")
     proxy.add_argument("--force", action="store_true", help="Replace an existing --save file")
     proxy.add_argument("--repo", metavar="PATH", help="Also install the run into this repository")
-    proxy.add_argument("--ref", metavar="REF", help="Ref the --repo install advances")
+    proxy.add_argument("--ref", metavar="REF", help="Ref to install it at (default: runs/ID)")
     proxy.add_argument("--monitor", metavar="CONFIG", help="Monitor config (docs/MONITORS.md)")
     proxy.add_argument("--monitor-repo", metavar="PATH",
                        help="Repository the signed verdicts go to (default: --repo)")  # fmt: skip
@@ -224,12 +224,13 @@ def cmd_mcp_proxy(args: argparse.Namespace) -> None:
     if recorder.dropped:
         err.print(f"mcp-proxy: {recorder.dropped} message(s) not recorded (queue full)")
     if args.repo:
-        _install(output, args.repo, args.ref or "heads/main")
+        _install(output, args.repo, args.ref)
     raise SystemExit(code)
 
 
-def _install(output: Path, repo_path: str, ref: str) -> None:
+def _install(output: Path, repo_path: str, ref: str | None) -> None:
     from opentine._artifact_v4_repo import install_v4
+    from opentine._import_target import as_target
     from opentine.commands.import_v4 import sniff_v4
     from opentine.repo import Repo
 
@@ -237,11 +238,11 @@ def _install(output: Path, repo_path: str, ref: str) -> None:
         data = sniff_v4(str(output))
         if data is None:
             raise ValueError("the saved run is not a format v4 artifact")
-        result = install_v4(Repo.open(repo_path), data, ref=ref)
+        result = install_v4(Repo.open(repo_path), data, place=(at := as_target(ref)).publish)
     except (KeyError, OSError, RecursionError, ValueError) as exc:
         err.print(f"[red]mcp-proxy: install into {_terminal(repo_path)} failed:[/] {exc}")
         return
-    err.print(f"mcp-proxy: installed {result['root']} into {_terminal(repo_path)} at {ref}")
+    err.print(f"mcp-proxy: installed {result['root']} into {_terminal(repo_path)} at {at.ref}")
 
 
 COMMANDS = {"mcp-proxy": cmd_mcp_proxy}

@@ -26,8 +26,8 @@ Persistence — at least one target is required
 ``--save PATH``    write the imported run as a portable ``.tine`` artifact (format v4;
                    ``tine --format 2`` for the deprecated v2)
                    (refusing an existing destination unless ``--force``).
-``--repo PATH``    record it into an existing v3 repository, advancing
-                   ``--ref`` (default ``heads/main``).
+``--repo PATH``    record it into an existing v3 repository under ``runs/ID``, a ref of
+                   its own; ``--ref`` names another (:mod:`opentine._import_target`).
 
 Both may be given. With ``--save`` alone the run is built in a throwaway
 repository that is deleted afterwards, so importing never leaves a repository
@@ -53,6 +53,7 @@ import tempfile
 from pathlib import Path
 
 from opentine._import_billing import distrust_source_billing, mark_unpriced
+from opentine._import_target import ImportTarget
 from opentine._import_write import record
 from opentine._pricing_pass import price_events
 from opentine.commands.common import BRAND, _terminal, console
@@ -60,6 +61,7 @@ from opentine.commands.errors import USAGE, error, fail
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 from opentine.commands.import_entire_all import import_entire_all
 from opentine.commands.import_fleet import add_extra_args, check_fleet, import_fleet
+from opentine.commands.import_place import print_refs
 from opentine.commands.import_read import STDIN as STDIN  # re-exported: one spelling of "-"
 from opentine.commands.import_read import VENDOR_FORMATS, detect_and_read
 from opentine.commands.import_read import read_events as read_events  # re-exported entry point
@@ -83,7 +85,6 @@ IMPORT_FORMATS = (
     *TRANSCRIPT_FORMATS,
     *FRAMEWORK_FORMATS,
 )
-DEFAULT_REF = "heads/main"
 
 
 def add_import_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
@@ -111,10 +112,14 @@ def add_import_parser(subparsers: argparse._SubParsersAction) -> argparse.Argume
         "--ref",
         metavar="REF",
         default=None,
-        help=f"Ref the --repo import advances (default {DEFAULT_REF})",
+        help="Ref the --repo import moves (default: runs/ID, a ref of the run's own; "
+        "heads/main is not moved)",
     )
     parser.add_argument(
-        "--force", action="store_true", help="Replace an existing --save destination"
+        "--force",
+        action="store_true",
+        help="Replace an existing --save destination, or a --ref whose run the import "
+        "does not continue",
     )
     add_extra_args(parser)  # --fleet, --adapter
     parser.add_argument(
@@ -138,12 +143,12 @@ def _refuse_unusable_flags(args: argparse.Namespace) -> None:
         # different parser default on every other subcommand that declares it, and
         # FLAG_DEFAULTS holds one default per dest for the whole CLI.
         fail("--ref has no effect without --repo. A --save artifact is a file, not a ref.", USAGE)
-    if not args.save:
+    if not args.save and args.ref is None:
         refuse_unhonoured(
             args,
             ("force",),
-            mode="without --save",
-            hint="--force replaces an existing artifact; a repository import advances a ref.",
+            mode="without --save or --ref",
+            hint="--force replaces an existing artifact or a ref; runs/ID is never replaced.",
         )
 
 
@@ -181,7 +186,7 @@ def cmd_import(args: argparse.Namespace) -> None:
     output = Path(args.save) if args.save else None
     if output is not None:
         _require_output_slot(output, args.force)
-    ref = args.ref or DEFAULT_REF
+    target = ImportTarget(args.ref, force=args.force)
     repo_path = None
     capture = None
     try:
@@ -209,13 +214,12 @@ def cmd_import(args: argparse.Namespace) -> None:
             repo = Repo.open(args.repo)
             repo_path = repo.path
             if getattr(args, "fleet", False):
-                return import_fleet(args, repo, events, ref, capture, source_format)
-            run = _persist(repo, events, ref, output, capture, source_format)
+                return import_fleet(args, repo, events, target, capture, source_format)
+            run = _persist(repo, events, target, output, capture, source_format)
         else:
             with tempfile.TemporaryDirectory(prefix="tine-import-") as scratch:
-                run = _persist(
-                    Repo.init(Path(scratch) / "import"), events, ref, output, capture, source_format
-                )
+                spare = Repo.init(Path(scratch) / "import")
+                run = _persist(spare, events, None, output, capture, source_format)
     except (OSError, RecursionError, ValueError) as exc:
         raise _refused(exc) from exc
     if getattr(args, "json", False):
@@ -227,7 +231,9 @@ def cmd_import(args: argparse.Namespace) -> None:
             saved_to=output,
             repo=repo_path,
             # --ref is refused without --repo, so a --save-only import advanced none.
-            ref=ref if repo_path is not None else None,
+            ref=target.ref if repo_path is not None else None,
+            refs=target.refs,
+            already_imported=target.reused,
         )
         return
     console.print(
@@ -237,4 +243,4 @@ def cmd_import(args: argparse.Namespace) -> None:
     if output is not None:
         console.print(f"[{BRAND}]Saved:[/] {_terminal(output)}", soft_wrap=True)
     if repo_path is not None:
-        console.print(f"[{BRAND}]Repo:[/] {_terminal(repo_path)} ref={_terminal(ref)}")
+        print_refs(repo_path, target)
