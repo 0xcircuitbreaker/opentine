@@ -30,13 +30,11 @@ from opentine import _codec
 from opentine.kernel import KernelError
 from opentine.repository._gc import GC_LEVEL, gc_lock, pack_format
 from opentine.repository._gc_tidy import loose_entries
-from opentine.repository._holds import held_oids, holds_path
-from opentine.repository._objects import iter_typed_object_oids
 from opentine.repository._pack_write import load_pack, write_pack
 from opentine.repository._packs import pack_set
 from opentine.repository._paths import internal_path
 from opentine.repository._prune_quarantine import Quarantine, recover
-from opentine.repository._prune_roots import file_roots, git_roots, reachable
+from opentine.repository._prune_roots import all_roots, reachable
 from opentine.repository._storage import _PACK_FRESHEN
 
 #: The floor on how young an unreachable object may be and still be pruned. A
@@ -91,21 +89,12 @@ def _ages(repo) -> tuple[dict[str, float], dict[str, int], dict[str, set[str]]]:
     return ages, sizes, members
 
 
-def _roots(repo, git_links: bool) -> set[str]:
-    roots = file_roots(repo.path)
-    roots.update(held_oids(holds_path(repo)))  # scanned above too; this read fails closed
-    roots.update(iter_typed_object_oids(repo.path, {"annotation", "attestation"}, limit=10**8))
-    if git_links:
-        roots.update(git_roots(repo.worktree))
-    return roots
-
-
 def plan(
     repo, *, min_age: float = DEFAULT_MIN_AGE, git_links: bool = True, retained=None
 ) -> PrunePlan:
     """*retained* (0.39, ``RetentionPolicy.retained``) keeps an old object inside its window."""
     min_age = max(MIN_GRACE, float(min_age))
-    roots = _roots(repo, git_links)
+    roots = all_roots(repo, git_links=git_links)
     ages, sizes, _ = _ages(repo)
     kept = reachable(repo, roots)
     cutoff = time.time() - min_age
@@ -143,7 +132,7 @@ def prune(
                 quarantine.move_loose(oid)
             # Moved: from now on a writer's touch finds nothing and refuses its link.
             young = quarantine.young(result.cutoff) | touched
-            keep = quarantine.keep(_roots(repo, git_links) | young)
+            keep = quarantine.keep(all_roots(repo, git_links=git_links) | young)
         except BaseException:
             quarantine.restore_all()
             raise
