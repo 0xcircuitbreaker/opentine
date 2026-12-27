@@ -27,14 +27,14 @@ MIN_TOKENS, MAX_TOKENS, TOKEN_DENSITY = 200_000, 16_000_000, 4
 SURROGATE_BYTES = re.compile(rb"\\u[dD][89a-fA-F]|\xed[\xa0-\xbf]")
 REEXPORT = (
     "this file is zstd-compressed, which needs a native decoder this verifier does not "
-    "carry; re-export the evidence with `tine evidence export --with-verifier`, which "
+    "carry; re-export the evidence with `tine export evidence --with-verifier`, which "
     "writes every run in the stdlib-readable archival form (xz or zlib) beside "
     "tine-verify.pyz"
 )
 
 
 class ZstdRefused(ValueError):
-    """zstd-coded content: re-export it with ``tine evidence export --with-verifier``."""
+    """zstd-coded content: re-export it with ``tine export evidence --with-verifier``."""
 
 
 def _uvarint(data: bytes, offset: int) -> tuple[int, int]:

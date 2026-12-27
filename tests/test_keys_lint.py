@@ -1,4 +1,4 @@
-"""0.58: ``tine keys lint`` -- the optimizer key must not hold scorer, dataset or verdict keys.
+"""0.58: ``tine key lint`` -- the optimizer key must not hold scorer, dataset or verdict keys.
 
 Owner decision D12: ``fail:`` findings (key and policy facts) block;
 ``advisory:`` findings never block unless ``--strict`` asks.
@@ -36,7 +36,7 @@ def repo(tmp_path):
 def _lint(capsys, repo: Repo, *extra: str) -> tuple[int, dict]:
     code = 0
     try:
-        cli.main(["keys", "lint", "--repo", str(repo.path.parent), "--json", *extra])
+        cli.main(["key", "lint", "--repo", str(repo.path.parent), "--json", *extra])
     except SystemExit as exc:
         code = exc.code if isinstance(exc.code, int) else 0
     return code, json.loads(capsys.readouterr().out.strip().splitlines()[-1])

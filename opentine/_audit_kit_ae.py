@@ -139,7 +139,7 @@ Built by tine {summary["tine_version"]} from {summary["source"]["kind"]}
 | `REPORT.md`, `report.html` | the verification report recorded at build time |
 | `tine-verify.pyz` | the stdlib-only Python verifier (`python -I -S tine-verify.pyz evidence`) |
 | `verify.html` | the TypeScript verifier as one offline page, with the runs embedded |
-| `evidence/` | `tine evidence export --with-verifier`: runs, verify report, custody, trust |
+| `evidence/` | `tine export evidence --with-verifier`: runs, verify report, custody, trust |
 | `crate/` | the Provenance Run Crate of each run (RO-Crate, Workflow Run Crate 0.5) |
 | `attestations/` | the in-toto `replay/v1` attestation and its signer key, when present |
 | `trust/witnesses.json` | the pinned witness set and log keys |

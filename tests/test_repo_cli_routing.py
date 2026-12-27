@@ -33,13 +33,13 @@ def _parser_choices() -> set[str]:
 
 
 def test_legacy_and_repo_command_tables_are_disjoint() -> None:
-    overlap = set(cli.LEGACY_COMMANDS) & set(REPO_COMMANDS)
+    overlap = set(cli.FILE_COMMANDS) & set(REPO_COMMANDS)
     assert overlap == set(), f"a command is routed twice: {sorted(overlap)}"
 
 
 def test_every_parser_choice_is_routed_by_exactly_one_table() -> None:
     choices = _parser_choices()
-    routed = set(cli.LEGACY_COMMANDS) | set(REPO_COMMANDS)
+    routed = set(cli.FILE_COMMANDS) | set(REPO_COMMANDS)
     assert choices - routed == set(), "parser advertises a command nothing dispatches"
     assert routed - choices == set(), "a dispatch table routes a command the parser rejects"
 
@@ -124,8 +124,8 @@ _EXPECTED = '{\n  "ok": true,\n  "detail": "x",\n  "count": 2\n}\n'
     ("verb", "method", "extra"),
     [
         ("fsck", "fsck", []),
-        ("object", "inspect", ["deadbeef"]),
-        ("migrate-v3", "migrate_v2", ["source.tine"]),
+        ("repo object", "inspect", ["deadbeef"]),
+        ("repo migrate --to-v3", "migrate_v2", ["source.tine"]),
         ("fetch", "fetch", ["https://example.invalid"]),
         ("push", "push", ["https://example.invalid"]),
     ],
@@ -135,9 +135,9 @@ def test_json_repo_verbs_print_byte_identical_stdout(
 ):
     repo_path = tmp_path / "repo"
     Repo.init(repo_path)
-    payload = asdict(_Stub()) if verb == "object" else _Stub()
+    payload = asdict(_Stub()) if verb == "repo object" else _Stub()
     monkeypatch.setattr(Repo, method, lambda self, *args, **kwargs: payload)
-    cli.main([verb, *extra, "--repo", str(repo_path)])
+    cli.main([*verb.split(), *extra, "--repo", str(repo_path)])
     assert capsys.readouterr().out == _EXPECTED
 
 

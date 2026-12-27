@@ -1,4 +1,4 @@
-"""``tine plugin export DIR --repo PATH``: build the opentine Claude Code plugin.
+"""``tine plugins export DIR --repo PATH``: build the opentine Claude Code plugin.
 
 Writes the bundle (:mod:`opentine._plugin_bundle`) into a directory you name --
 never into ``~/.claude`` or ``$CLAUDE_CONFIG_DIR`` -- for ``claude --plugin-dir

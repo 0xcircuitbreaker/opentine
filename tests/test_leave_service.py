@@ -3,9 +3,9 @@
 Everything a tenant holds on one ``tine serve`` -- runs and their refs,
 attestations and annotations, tombstones of purged blobs, Reviews with their
 signed gate decisions, the project manifest chain, share metadata and the
-transparency log -- is exported with ``tine tenant export`` (formats frozen at
+transparency log -- is exported with ``tine share tenant export`` (formats frozen at
 0.48 only), imported into a fresh ``tine serve`` and from there into a plain
-local repository with ``tine tenant import``, and ``tine verify . --offline
+local repository with ``tine share tenant import``, and ``tine verify . --offline
 --json`` prints the same bytes for both servers' copies. CI runs this file in
 its own job on every push to main, so every release is cut from a tree where
 it passed (ROADMAP 0.50).
@@ -138,13 +138,13 @@ def _seed_tenant(services, tmp_path, monkeypatch, capsys) -> tuple[list[str], st
           "--url", "https://github.com/acme/app", "--forge-repo-id", "R_1", *author,
           "--repo", work, "--json")  # fmt: skip
     _json(monkeypatch, capsys, "project", "push", *remote, "--repo", work, "--json")
-    _json(monkeypatch, capsys, "share", "create", runs[0], "--ttl", "1h", *remote,
+    _json(monkeypatch, capsys, "share", "link", "create", runs[0], "--ttl", "1h", *remote,
           "--repo", work, "--json")  # fmt: skip
     return runs, blob
 
 
 def _export(monkeypatch, capsys, services, side: str, out: Path) -> dict:
-    return _json(monkeypatch, capsys, "tenant", "export", "--remote", services[side],
+    return _json(monkeypatch, capsys, "share", "tenant", "export", "--remote", services[side],
                  *services["flags"], "--out", str(out), "--json")  # fmt: skip
 
 
@@ -182,7 +182,7 @@ def test_leave_the_hosted_service_and_verify_byte_identically(
     assert "tine_share_" not in shares  # metadata only: a token never leaves the server
 
     # Into a fresh tine serve, then out again: the same bundle and Review bytes.
-    moved = _json(monkeypatch, capsys, "tenant", "import", str(tmp_path / "out-old"),
+    moved = _json(monkeypatch, capsys, "share", "tenant", "import", str(tmp_path / "out-old"),
                   "--remote", services["new"], *services["flags"], "--json")  # fmt: skip
     assert moved["refs"] == exported["refs"] and moved["reviews"] == ["leave"]
     assert services["new_app"].service.objects.tombstoned("acme", blob)
@@ -199,7 +199,8 @@ def test_leave_the_hosted_service_and_verify_byte_identically(
     for side in ("old", "new"):
         target = tmp_path / f"local-{side}"
         Repo.init(target)
-        local = _json(monkeypatch, capsys, "tenant", "import", str(tmp_path / f"out-{side}"),
+        local = _json(monkeypatch, capsys, "share", "tenant", "import",
+                      str(tmp_path / f"out-{side}"),
                       "--repo", target.as_posix(), "--json")  # fmt: skip
         assert local["refs"] == exported["refs"] and local["reviews"] == ["leave"]
         repo = Repo.open(target)
@@ -239,13 +240,15 @@ def test_import_refuses_to_move_a_ref_or_read_a_missing_folder(
     run.add_step(StepKind.done, {"text": "other"})
     target.put_run(run, ref="heads/alpha")
     where = ("--repo", (tmp_path / "taken").as_posix())
-    code, _ = _tine(monkeypatch, capsys, "tenant", "import", str(tmp_path / "out"), *where)
+    code, _ = _tine(monkeypatch, capsys, "share", "tenant", "import", str(tmp_path / "out"), *where)
     assert code != 0
     assert Repo.open(tmp_path / "taken").read_ref("heads/beta") is None  # all or nothing
-    code, _ = _tine(monkeypatch, capsys, "tenant", "import", str(tmp_path / "missing"), *where)
+    code, _ = _tine(
+        monkeypatch, capsys, "share", "tenant", "import", str(tmp_path / "missing"), *where
+    )
     assert code != 0
     before = _files(tmp_path / "taken")
-    code, _ = _tine(monkeypatch, capsys, "tenant", "import", str(tmp_path / "out"), *where)
+    code, _ = _tine(monkeypatch, capsys, "share", "tenant", "import", str(tmp_path / "out"), *where)
     assert code != 0 and _files(tmp_path / "taken") == before  # refused: no objects written
 
 
@@ -257,6 +260,6 @@ def test_export_refuses_a_folder_that_is_not_empty(services, tmp_path, monkeypat
     out = tmp_path / "used"
     (out / "reviews").mkdir(parents=True)
     (out / "reviews" / "stale.json").write_text("{}", "utf-8")
-    code, _ = _tine(monkeypatch, capsys, "tenant", "export", "--remote", services["old"],
+    code, _ = _tine(monkeypatch, capsys, "share", "tenant", "export", "--remote", services["old"],
                     *services["flags"], "--out", str(out))  # fmt: skip
     assert code != 0 and _files(out) == {"reviews/stale.json"}

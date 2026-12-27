@@ -5,7 +5,7 @@ line is ``— <key name> <base64(key id || Ed25519 signature)>``, where the key 
 is the first four bytes of ``SHA-256(name || 0x0A || 0x01 || public key)``. A log
 signs with its own Ed25519 key (``key``, mode 0600, from the shared signing-key
 code); ``vkey`` holds the verifier key in signed-note's ``name+hash+key`` form, so
-a reader can pin it out of band (``tine op verify --vkey``). Verification is
+a reader can pin it out of band (``tine repo op verify --vkey``). Verification is
 local file reads only: it never touches the network.
 """
 

@@ -1,9 +1,10 @@
 """Which ``tine`` verbs ``tine --help`` shows (porcelain, then groups); the rest is advanced.
 
-0.16 "Simplify" narrows the everyday surface to a dozen verbs without moving or
-renaming any command: every verb stays parseable and reaches the same handler
-(pinned by tests/cli_compat_table.py). The ``repo``, ``share``, ``trust`` and
-``agent`` groups stand in for the verbs they contain (see ``GROUPS``).
+0.16 "Simplify" narrowed the everyday surface to a dozen verbs; the group
+spellings reach the old verbs' handlers (pinned by tests/cli_compat_table.py),
+and the deprecated old spellings were removed in 0.99.16 (``removed.REMOVED``).
+The ``repo``, ``share``, ``trust`` and ``agent`` groups stand in for the verbs
+they contain (see ``GROUPS``).
 """
 
 from __future__ import annotations
@@ -31,10 +32,6 @@ VISIBLE_COMMANDS: frozenset[str] = frozenset((*PORCELAIN, *HELP_GROUPS, *OTHER_T
 # own schemas, but only ``tine help --all`` lists them (not folded, not deprecated).
 PLUMBING: tuple[str, ...] = ("show", "diff", "fork", "resume", "search", "log", "verify")
 HIDDEN: frozenset[tuple[str, ...]] = frozenset(("repo", v) for v in PLUMBING)
-
-# Old spelling -> new argv prefix. Empty until a later phase renames something.
-ALIASES: dict[str, tuple[str, ...]] = {}
-
 
 # Noun groups: ``tine GROUP WORDS... REST`` is re-parsed as ``tine VERB... REST`` (see
 # opentine/commands/groups.py), so both spellings reach one handler with one Namespace.
@@ -71,9 +68,7 @@ GROUPS: dict[str, tuple[str, dict[tuple[str, ...], tuple[str, ...]]]] = {
         {
             **{(v,): (v,) for v in ("push", "fetch", "pull", "clone", "remote", "bundle")},
             ("archive",): ("archive",),
-            # 0.46: share links on a remote (caps.share), ``tine share-link ACTION``.
-            **{(v,): ("share-link", v) for v in ("create", "revoke", "list")},
-            # CLI layout batch 1: ``tine share link ACTION`` is the canonical spelling.
+            # CLI layout batch 1: ``tine share link ACTION`` (``share create`` removed 0.99.16).
             **{("link", v): ("share-link", v) for v in ("create", "revoke", "list")},
             **{(v,): (v,) for v in ("publish", "tenant")},  # CLI layout batch 3
         },
@@ -82,7 +77,7 @@ GROUPS: dict[str, tuple[str, dict[tuple[str, ...], tuple[str, ...]]]] = {
         "Sign, attest, timestamp, witness and verify what was recorded "
         "(`trust policy` = signature trust policy; `tine policy` = admission policy file)",
         {
-            **{(v,): (v,) for v in ("sign", "keygen", "attest", "evaluate", "promote")},
+            **{(v,): (v,) for v in ("sign", "attest", "promote")},
             ("verify-tag",): ("verify-tag",),
             # CLI layout batch 3 (0.99.10); top-level `custody` stays permanent (gate hook).
             **{(v,): (v,) for v in ("timestamp", "witness", "scitt", "keyless", "custody")},
@@ -126,7 +121,7 @@ EXPORT_WORDS: dict[tuple[str, ...], tuple[str, ...]] = {
 EXTENDED: frozenset[str] = frozenset({"agent", "key", "plugins", "pricing", "hub", "eval"})
 
 # A flag that swaps the target verb and renames itself: ``tine fork RUN --onto M`` is
-# ``tine rebase RUN --onto-model M`` (CLI layout batch 3; same parser, same handler).
+# parsed by the internal ``rebase`` parser as ``--onto-model M`` (CLI layout batch 3).
 FLAG_VERBS: dict[str, tuple[str, tuple[str, ...], str]] = {
     "fork": ("--onto", ("rebase",), "--onto-model"),
 }
@@ -147,25 +142,15 @@ NODES: dict[tuple[str, ...], str] = {
     ("hub", "export"): "Federated verdicts as HF/EEE rows",
 }
 
-# Old top-level verb -> its new spelling. A verb listed here prints a one-line
-# stderr notice when spelled the old way (OPENTINE_NO_DEPRECATION=1 silences it).
-# Empty in 0.16; 0.85 names the canonical noun for keys, plugins and pricing (the
-# old spellings keep working, docs/DEPRECATION.md has the removal versions).
-DEPRECATED: dict[str, str] = {
-    "keys": "tine key lint",
-    "plugin": "tine plugins export",
-    "price": "tine pricing reprice",
-}
-
 
 def advanced(all_commands) -> list[str]:
-    """Every parseable verb ``tine --help`` does not list, sorted."""
-    return sorted(set(all_commands) - VISIBLE_COMMANDS)
+    """Every typable verb ``tine --help`` does not list, sorted (not removed ones)."""
+    from opentine.commands.removed import INTERNAL
+
+    return sorted(set(all_commands) - VISIBLE_COMMANDS - INTERNAL)
 
 
 __all__ = [
-    "ALIASES",
-    "DEPRECATED",
     "EXPORT_WORDS",
     "EXTENDED",
     "FLAG_VERBS",

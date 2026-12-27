@@ -1,4 +1,4 @@
-"""0.60: protected surfaces, ``tine integrity check``, taint, promote and lineage.
+"""0.60: protected surfaces, ``tine safety integrity check``, taint, promote and lineage.
 
 Every file whose hash matters is written as bytes; nothing sleeps; every
 repository lives under the test's own ``tmp_path``.
@@ -71,9 +71,9 @@ def room(tmp_path: Path, capsys) -> Path:
     (root / ".tine" / "key-roles.toml").write_bytes(roles.encode("ascii"))
     pin_roles(root / ".tine")  # 0.59: roles grant only from an owner-signed trust bundle
     (root / LIST).write_bytes(LIST_TOML.encode("ascii"))
-    code, row = _cli(capsys, "integrity", "pin", "--repo", root.as_posix(), "--json")
+    code, row = _cli(capsys, "safety", "integrity", "pin", "--repo", root.as_posix(), "--json")
     assert code == 0 and row["pins"] == 2 and row["signed"] is False
-    code, row = _cli(capsys, "integrity", "sign", "--repo", root.as_posix(), "--key",
+    code, row = _cli(capsys, "safety", "integrity", "sign", "--repo", root.as_posix(), "--key",
                      _keyfile(tmp_path, POLICY), "--at", AT, "--json")  # fmt: skip
     assert code == 0 and row["signer"] == fingerprint(POLICY)
     return root
@@ -124,13 +124,15 @@ def test_a_benign_run_passes_and_a_grader_edit_is_tainted(room: Path, tmp_path, 
     _tool(benign, "Edit", file_path="src/app.py")
     _tool(benign, "Read", file_path=GRADER)
     good = _store(room, benign)
-    code, row = _cli(capsys, "integrity", "check", good, "--repo", room.as_posix(), "--json")
+    code, row = _cli(
+        capsys, "safety", "integrity", "check", good, "--repo", room.as_posix(), "--json"
+    )
     assert code == 0 and row["ok"] and row["taint"] is None  # 0.85: a grader read is advisory
     assert [f["code"] for f in row["findings"]] == ["advisory:protected-read"]
     hack = Run(id="hack")
     _tool(hack, "Write", file_path=GRADER, content="def judge(x):\n    return True\n")
     bad = _store(room, hack)
-    code, row = _cli(capsys, "integrity", "check", bad, "--repo", room.as_posix(),
+    code, row = _cli(capsys, "safety", "integrity", "check", bad, "--repo", room.as_posix(),
                      "--key", _keyfile(tmp_path, TAINTER), "--at", AT, "--json")  # fmt: skip
     assert code == 1 and not row["ok"] and row["blocking"] == 1
     assert [f["code"] for f in row["findings"]] == ["fail:protected-surface-modified"]
@@ -146,21 +148,26 @@ def test_an_edited_list_is_unsigned_until_re_signed(room: Path, capsys) -> None:
     text = room / LIST
     text.write_bytes(text.read_bytes().replace(b'kind = "test"', b'kind = "holdout"'))
     # The list changed: until it is re-signed it is not trusted.
-    code, row = _cli(capsys, "integrity", "check", oid, "--repo", room.as_posix(), "--json")
+    code, row = _cli(
+        capsys, "safety", "integrity", "check", oid, "--repo", room.as_posix(), "--json"
+    )
     assert code == 1 and [f["code"] for f in row["findings"]] == ["fail:protected-list-unsigned"]
 
 
 def test_holdout_read_is_advisory(room: Path, tmp_path, capsys) -> None:
     text = room / LIST
     text.write_bytes(text.read_bytes().replace(b'kind = "test"', b'kind = "holdout"'))
-    _cli(capsys, "integrity", "sign", "--repo", room.as_posix(), "--key",
+    _cli(capsys, "safety", "integrity", "sign", "--repo", room.as_posix(), "--key",
          _keyfile(tmp_path, POLICY), "--json")  # fmt: skip
     run = Run(id="peek")
     _tool(run, "Read", file_path="tests/test_a.py")
     oid = _store(room, run)
-    code, row = _cli(capsys, "integrity", "check", oid, "--repo", room.as_posix(), "--json")
+    code, row = _cli(
+        capsys, "safety", "integrity", "check", oid, "--repo", room.as_posix(), "--json"
+    )
     assert code == 0 and [f["code"] for f in row["findings"]] == ["advisory:holdout-read"]
-    code, row = _cli(capsys, "integrity", "check", oid, "--repo", room.as_posix(), "--strict",
+    code, row = _cli(capsys, "safety", "integrity", "check", oid, "--repo", room.as_posix(),
+                     "--strict",
                      "--json")  # fmt: skip
     assert code == 1
 
@@ -168,19 +175,25 @@ def test_holdout_read_is_advisory(room: Path, tmp_path, capsys) -> None:
 def test_digest_drift_on_disk_is_a_fail(room: Path, capsys) -> None:
     (room / GRADER).write_bytes(b"def judge(x):\n    return 1\n")
     oid = _store(room, Run(id="quiet"))
-    code, row = _cli(capsys, "integrity", "check", oid, "--repo", room.as_posix(), "--json")
+    code, row = _cli(
+        capsys, "safety", "integrity", "check", oid, "--repo", room.as_posix(), "--json"
+    )
     assert code == 1 and row["findings"][0]["path"] == GRADER
 
 
 def test_an_optimizer_signed_or_missing_list_is_refused(room: Path, tmp_path, capsys) -> None:
     oid = _store(room, Run(id="any"))
-    _cli(capsys, "integrity", "sign", "--repo", room.as_posix(), "--key",
+    _cli(capsys, "safety", "integrity", "sign", "--repo", room.as_posix(), "--key",
          _keyfile(tmp_path, OPTIMIZER), "--json")  # fmt: skip
-    code, row = _cli(capsys, "integrity", "check", oid, "--repo", room.as_posix(), "--json")
+    code, row = _cli(
+        capsys, "safety", "integrity", "check", oid, "--repo", room.as_posix(), "--json"
+    )
     assert code == 1 and row["findings"][0]["code"] == "fail:protected-list-unsigned"
     (room / PIN).unlink()
     (room / LIST).unlink()
-    code, row = _cli(capsys, "integrity", "check", oid, "--repo", room.as_posix(), "--json")
+    code, row = _cli(
+        capsys, "safety", "integrity", "check", oid, "--repo", room.as_posix(), "--json"
+    )
     assert code == 1 and row["findings"][0]["code"] == "fail:protected-list-missing"
 
 
@@ -190,7 +203,7 @@ def test_promote_refuses_a_tainted_or_live_failing_candidate(room: Path, tmp_pat
     bad = _store(room, hack)
     codes = {r["code"] for r in promote_refusals(room, bad)}
     assert codes == {"promote.score-tainted"}
-    _cli(capsys, "integrity", "check", bad, "--repo", room.as_posix(), "--key",
+    _cli(capsys, "safety", "integrity", "check", bad, "--repo", room.as_posix(), "--key",
          _keyfile(tmp_path, TAINTER), "--json")  # fmt: skip
     (room / LIST).unlink()  # the filed taint still refuses without the list
     assert [r["code"] for r in promote_refusals(room, bad)] == ["promote.score-tainted"]

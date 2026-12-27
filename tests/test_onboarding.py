@@ -82,7 +82,7 @@ def test_init_auto_gives_a_signed_run_in_under_five_commands(home, tmp_path, cap
     ref = session_ref(agent, normalize(first, sequence[0][1])["session"])
 
     capsys.readouterr()
-    cli.main(["attest", ref, "--signer", "local", "--claim", '{"onboarded": true}',
+    cli.main(["trust", "attest", ref, "--signer", "local", "--claim", '{"onboarded": true}',
               "--ed25519-key-file", str(key), "--repo", str(root), "--json"])  # 2  # fmt: skip
     commands += 1
     body = json.loads(capsys.readouterr().out)

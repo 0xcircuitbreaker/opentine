@@ -9,7 +9,7 @@ within a major version fields are added, never renamed or removed; a failure
 that stops the command producing a result is a human message on stderr and a
 non-zero exit, never a JSON object.
 
-``tine repo-show REF --json``
+``tine repo show REF --json``
     ``command``        ``"repo-show"``
     ``repo``           str — repository the run was read from
     ``ref``            str — the ref or run oid as the caller spelled it
@@ -22,7 +22,7 @@ non-zero exit, never a JSON object.
     ``steps``          array — the ``tine show --json`` step shape, again minus
                        ``short_id``; ``id`` is the event's v3 oid
 
-``tine context EVENT --json``
+``tine repo context EVENT --json``
     ``command``  ``"context"``
     ``repo``     str
     ``event``    str — the event oid the slice was requested for
@@ -30,14 +30,14 @@ non-zero exit, never a JSON object.
     ``count``    int — number of entries
     ``entries``  array — oldest first: ``oid``, ``object_type``, ``kind``
 
-``tine repo-log REF --json``
+``tine repo log REF --json``
     ``command``  ``"repo-log"``
     ``repo``     str
     ``ref``      str
     ``count``    int
     ``entries``  array — ``oid``, ``object_type``, ``kind``
 
-``tine repo-diff LEFT RIGHT --json``
+``tine repo diff LEFT RIGHT --json``
     ``command``         ``"repo-diff"``
     ``repo``            str
     ``left``/``right``  str — the ref or oid as the caller spelled it
@@ -49,7 +49,7 @@ non-zero exit, never a JSON object.
     ``only_left``, ``only_right``, ``changed``, ``summary``. The envelope keys
     are written last, so a future engine field can never shadow one of them.
 
-``tine repo-search [QUERY] --json``
+``tine repo search [QUERY] --json``
     ``command``           ``"repo-search"`` — a distinct schema from the legacy
                           index-backed ``"search"``, which emits ``runs``
     ``repo``              str
@@ -63,7 +63,7 @@ non-zero exit, never a JSON object.
                           ``cost``, ``latency``, ``models``, ``matched_text``
 
 ``entries`` carries no payload in either verb, exactly like the human line:
-event payloads are unbounded recorded content, and ``tine object OID`` is the
+event payloads are unbounded recorded content, and ``tine repo object OID`` is the
 verb that resolves one. The full contract table lives in docs/REPOSITORY.md.
 
 Mutating verbs: --json is a receipt, never a plan
@@ -78,7 +78,7 @@ to parse an object to learn whether the repository changed: stdout is empty on
 failure. Their builders live next to the verbs in ``_repo_cli_write.py``, but
 they go through the same ``emit`` and follow every rule above.
 
-``tine attest TARGET --json``
+``tine trust attest TARGET --json``
     ``command`` ``"attest"``; ``repo``; ``target`` str — as the caller spelled
     it; ``run_id`` str — the ``run:sha256:…`` oid it resolved to;
     ``attestation_id`` str — the new ``attestation:sha256:…`` oid; ``signer``
@@ -95,7 +95,7 @@ they go through the same ``emit`` and follow every rule above.
     to ``{"kind": "evaluation", "scores": …}``, the one shape ``repo-search``
     and ``repo-diff``'s ``summary.evaluations`` read back.
 
-``tine repo-verify TARGET --json`` (a *read* verb: emitted whether or not the
+``tine repo verify TARGET --json`` (a *read* verb: emitted whether or not the
 check passed — ``ok`` and the exit code carry that; only a refusal is
 stderr-and-exit-1 with no JSON)
     ``command`` ``"repo-verify"``; ``repo``; ``target``; ``target_id`` str — the

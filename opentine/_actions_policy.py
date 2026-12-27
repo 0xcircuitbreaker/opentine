@@ -16,7 +16,7 @@ A policy file (TOML, or JSON) is a list of rules::
     host = "*.internal.example"
 
 Every matcher is an action-query filter (see :mod:`opentine._actions_query`);
-all of a rule's matchers must hold for an action to violate it. ``tine audit
+all of a rule's matchers must hold for an action to violate it. ``tine agent audit
 --policy FILE`` exits 1 when a ``deny`` rule matches (or any rule, with
 ``--strict``), so a CI step can gate on what agents did.
 """

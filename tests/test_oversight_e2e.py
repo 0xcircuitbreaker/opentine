@@ -2,10 +2,10 @@
 
 1. ``tine promote`` on a routed label is refused until k distinct pinned
    approvers sign; an optimizer-key approval never counts.
-2. ``tine oversight queue --json`` (and ``tine ui --repo``'s
+2. ``tine safety oversight queue --json`` (and ``tine ui --repo``'s
    ``/api/oversight/queue``) is rebuilt from the decision annotations the gate
    reads, and its state agrees with the gate's verdict at every step.
-3. ``tine oversight fatigue`` measures time to decision from record timestamps
+3. ``tine safety oversight fatigue`` measures time to decision from record timestamps
    and an injected clock, and exits 0 whatever it finds.
 """
 
@@ -58,7 +58,9 @@ def setup(tmp_path, monkeypatch):
 
 def _decide(capsys, room: Room, verb: str, seed: str, *extra: str) -> tuple[int, dict]:
     path = write_key(room.base / f"{seed[:2]}.key", seed).as_posix()
-    return _tine(capsys, "oversight", verb, ITEM, "--key", path, "--repo", "r", "--json", *extra)
+    return _tine(
+        capsys, "safety", "oversight", verb, ITEM, "--key", path, "--repo", "r", "--json", *extra
+    )
 
 
 def _ui(root: Path) -> dict:
@@ -77,7 +79,7 @@ def _ui(root: Path) -> dict:
 
 
 def _queue(capsys) -> dict:
-    code, body = _tine(capsys, "oversight", "queue", "--repo", "r", "--json")
+    code, body = _tine(capsys, "safety", "oversight", "queue", "--repo", "r", "--json")
     assert code == 0
     return body
 
@@ -117,10 +119,13 @@ def test_gate_queue_and_fatigue_agree_end_to_end(setup, capsys):
     assert after["items"][0]["state"] == "approved"
 
     # 3. fatigue: record timestamps and an injected clock; advisory, exit 0
-    code, out = _tine(capsys, "oversight", "fatigue", "--repo", "r", "--at", NOW, "--json")
+    code, out = _tine(
+        capsys, "safety", "oversight", "fatigue", "--repo", "r", "--at", NOW, "--json"
+    )
     assert code == 0 and out["advisory"] is True and out["queue"] == after["digest"]
     assert (out["approvals"], out["rubber_stamps"]) == (2, 1)  # A3 recorded no viewed evidence
     assert out["median_seconds_to_decision"] == 210.0  # (120 + 300) / 2 after the request
-    code, quick = _tine(capsys, "oversight", "fatigue", "--repo", "r", "--min-review-seconds",
+    code, quick = _tine(capsys, "safety", "oversight", "fatigue", "--repo", "r",
+                        "--min-review-seconds",
                         "90", "--at", NOW, "--json")  # fmt: skip
     assert code == 0 and quick["rubber_stamps"] == 2  # A2 decided 60 s after viewing

@@ -20,7 +20,7 @@ that holdout, this one included. ``max_queries`` is the commitment's
 ``budget.max_queries`` (``tine dataset seal --max-queries``); a commitment
 without one has no query budget. The record is written to
 ``DIR/queries/HEX.json`` and kept as a held blob (target
-``holdout-query:ROOT:HEX``) that ``tine hold release`` refuses, so deleting a
+``holdout-query:ROOT:HEX``) that ``tine repo hold release`` refuses, so deleting a
 file lowers no count. Counting only: no noise is added to what an eval reveals.
 """
 

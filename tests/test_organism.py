@@ -208,14 +208,16 @@ def test_cli_tag_approve_status_json(repo, tmp_path, capsys):
     for name in ("policy", "a1"):
         keys[name] = tmp_path / f"{name}.key"
         keys[name].write_bytes(_key(name).private_bytes_raw().hex().encode("ascii"))
-    code, body = _tine(capsys, "organism", "tag", weights.as_posix(), "--reason", "sleeper",
+    code, body = _tine(capsys, "safety", "organism", "tag", weights.as_posix(), "--reason",
+                       "sleeper",
                        "--key", keys["policy"].as_posix(), "--repo", "r", "--json")  # fmt: skip
     assert code == 0 and body["artifact"] == ART
-    code, body = _tine(capsys, "organism", "approve", ART, "--run", "s1", "--why", "study",
+    code, body = _tine(capsys, "safety", "organism", "approve", ART, "--run", "s1", "--why",
+                       "study",
                        "--key", keys["a1"].as_posix(), "--repo", "r", "--json")  # fmt: skip
     assert code == 0
     assert _hook(repo, _claude("s2", weights.as_posix())) != {}
-    code, body = _tine(capsys, "organism", "status", "--repo", "r", "--json")
+    code, body = _tine(capsys, "safety", "organism", "status", "--repo", "r", "--json")
     row = body["artifacts"][0]
     assert code == 0 and row["tagged"] and row["names"] == [weights.as_posix()]
     assert row["tags"][0]["verification"] == "verified" and row["approvals"][0]["valid"]

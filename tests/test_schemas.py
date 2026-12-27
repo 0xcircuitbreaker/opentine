@@ -20,6 +20,7 @@ import pytest
 from opentine import _jsonschema, cli
 from opentine import schemas as _schemas
 from opentine._lineage import variant_id
+from opentine.commands.removed import INTERNAL
 from opentine.core import Run, RunStatus, StepKind
 from tests.monitor_fixture import SPEC, record_online, trajectories
 
@@ -58,7 +59,9 @@ def room(monkeypatch, tmp_path: Path) -> Path:
     vectors = json.loads(REPORT_VECTORS.read_text("utf-8"))["cases"]
     signed = next(case["report"] for case in vectors if case["id"].endswith("ed25519"))
     (tmp_path / "report.json").write_text(json.dumps(signed), encoding="utf-8")
-    (tmp_path / "purge.key").write_text("ab" * 32, encoding="utf-8")  # 0.46: tine purge
+    (tmp_path / "purge.key").write_text(
+        "ab" * 32, encoding="utf-8"
+    )  # 0.46: tine repo storage purge
     (tmp_path / "lengths.json").write_bytes(b'{"lengths": []}\n')  # 0.60: canary-check
     (tmp_path / "monitor.json").write_bytes(json.dumps(SPEC).encode("utf-8"))  # 0.63
     (tmp_path / "runs.jsonl").write_bytes(record_online(trajectories(20)))
@@ -75,7 +78,7 @@ def room(monkeypatch, tmp_path: Path) -> Path:
     (tmp_path / "evals.toml").write_text(
         '[[eval]]\nname = "smoke"\ndataset = "d.jsonl"\nscorer = "exact"\n', encoding="utf-8"
     )
-    if shutil.which("git"):  # 0.47: tine experts blames a committed tree
+    if shutil.which("git"):  # 0.47: tine agent experts blames a committed tree
         for role in ("AUTHOR", "COMMITTER"):
             monkeypatch.setenv(f"GIT_{role}_NAME", "schema")
             monkeypatch.setenv(f"GIT_{role}_EMAIL", "schema@example.invalid")
@@ -126,9 +129,9 @@ DRIVEN = (
     (("ls", "--json"), "tine-cli-runs-1"),
     (("search", "mock", "--json"), "tine-cli-runs-1"),
     (("blame", "x.py", "--json"), "tine-blame-1"),
-    (("repo-show", "heads/main", "--repo", "repo", "--json"), "tine-repo-show-1"),
-    (("repo-search", "--repo", "repo", "--json"), "tine-search-results-1"),
-    (("repo-log", "heads/main", "--repo", "repo", "--json"), "tine-cli-envelope-1"),
+    (("repo", "show", "heads/main", "--repo", "repo", "--json"), "tine-repo-show-1"),
+    (("repo", "search", "--repo", "repo", "--json"), "tine-search-results-1"),
+    (("repo", "log", "heads/main", "--repo", "repo", "--json"), "tine-cli-envelope-1"),
     (("pricing", "list", "--json"), "tine-cli-envelope-1"),
     (("schema", "list", "--json"), "tine-cli-envelope-1"),
     (("help", "--json"), "tine-help-1"),
@@ -156,6 +159,8 @@ DRIVEN = (
     (("redact", "check", "--repo", "repo", "--run", "no-such", "--json"), "tine-cli-envelope-1"),
     (
         (
+            "repo",
+            "storage",
             "purge",
             PURGED,
             "--reason",
@@ -168,7 +173,7 @@ DRIVEN = (
         ),
         "tine-cli-purge-1",
     ),
-    (("purge", "--list", "--repo", "repo", "--json"), "tine-cli-purge-list-1"),
+    (("repo", "storage", "purge", "--list", "--repo", "repo", "--json"), "tine-cli-purge-list-1"),
     (
         ("hook", "resume", "--agent", "codex", "--session", "s1", "--message", "go", "--dry-run"),
         "tine-cli-hook-resume-1",
@@ -286,24 +291,27 @@ DRIVEN = (
         "tine-cli-promote-1",
     ),  # fmt: skip
     (("plugins", "list", "--json"), "tine-cli-plugins-1"),
-    (("experts", "code", "--json"), "tine-experts-1"),
+    (("agent", "experts", "code", "--json"), "tine-experts-1"),
     (
         ("forge", "publish", "--forge", "gitlab", "--forge-repo-id", "4321", "--code", "code")
         + ("--repo", "repo", "--dry-run", "--json"),
         "tine-cli-forge-1",
     ),
     (("code-graph", "--repo", "repo", "--json"), "tine-graph-1"),  # 0.48
-    (("compliance", "list", "--json"), "tine-cli-compliance-list-1"),  # 0.48
+    (("safety", "compliance", "list", "--json"), "tine-cli-compliance-list-1"),  # 0.48
     (("alert", "list", "--repo", "repo", "--json"), "tine-cli-alert-1"),  # 0.49
     (("gc", "--sweep-expired", "--state", "remote", "--json"), "tine-cli-gc-1"),  # 0.52
     (
-        ("compliance", "check", "run.tine", "--profile", "eu-ai-act", "--json"),
+        ("safety", "compliance", "check", "run.tine", "--profile", "eu-ai-act", "--json"),
         "tine-cli-compliance-check-1",
     ),  # fmt: skip
-    (("audit-kit", "build", "run.tine", "--out", "kit", "--json"), "tine-cli-audit-kit-build-1"),
-    (("audit-kit", "verify", "kit", "--json"), "tine-cli-audit-kit-verify-1"),  # 0.49
     (
-        ("publish", "zenodo", "heads/main", "--creator", "Doe, Jane", "--repo", "repo")
+        ("safety", "audit-kit", "build", "run.tine", "--out", "kit", "--json"),
+        "tine-cli-audit-kit-build-1",
+    ),
+    (("safety", "audit-kit", "verify", "kit", "--json"), "tine-cli-audit-kit-verify-1"),  # 0.49
+    (
+        ("share", "publish", "zenodo", "heads/main", "--creator", "Doe, Jane", "--repo", "repo")
         + ("--dry-run", "--json"),
         "tine-cli-publish-1",
     ),  # 0.49
@@ -318,26 +326,32 @@ DRIVEN = (
         "tine-cli-serve-token-1",
     ),  # 0.52
     (("serve", "token", "list", "--root", "remote", "--json"), "tine-cli-serve-token-1"),
-    (("keys", "lint", "--repo", "repo", "--json"), "tine-cli-keys-lint-1"),  # 0.58
+    (("key", "lint", "--repo", "repo", "--json"), "tine-cli-keys-lint-1"),  # 0.58
     (("loop", "status", "opt", "--repo", "repo", "--json"), "tine-cli-loop-1"),  # 0.58
-    (("monitor", "stops", "--repo", "repo", "--json"), "tine-cli-monitor-1"),  # 0.63
-    (("oversight", "queue", "--repo", "repo", "--json"), "tine-cli-oversight-1"),  # 0.64
+    (("safety", "monitor", "stops", "--repo", "repo", "--json"), "tine-cli-monitor-1"),  # 0.63
+    (("safety", "oversight", "queue", "--repo", "repo", "--json"), "tine-cli-oversight-1"),  # 0.64
     (("budget", "status", "loop:opt", "--repo", "repo", "--json"), "tine-cli-budget-1"),  # 0.69
-    (("trends", "--repo", "repo", "--json"), "tine-cli-trends-1"),  # 0.72
+    (("study", "trends", "--repo", "repo", "--json"), "tine-cli-trends-1"),  # 0.72
     (("ingest", "verify", "rl", "--repo", "repo", "--json"), "tine-cli-ingest-1"),  # 0.77
-    (("containment", "check", "heads/main", "--repo", "repo", "--json"), "tine-cli-containment-1"),
     (
-        ("containment", "violations", "heads/main", "--repo", "repo", "--json"),
+        ("safety", "containment", "check", "heads/main", "--repo", "repo", "--json"),
+        "tine-cli-containment-1",
+    ),
+    (
+        ("safety", "containment", "violations", "heads/main", "--repo", "repo", "--json"),
         "tine-cli-containment-1",
     ),  # 0.97
     (("custody", "check", "ckpt", "--repo", "repo", "--json"), "tine-cli-custody-weights-1"),
-    (("organism", "status", "--repo", "repo", "--json"), "tine-cli-organism-1"),  # 0.72
-    (("interp", "list", "--repo", "repo", "--json"), "tine-cli-interp-1"),  # 0.83
-    (("provenance", "verify", "a.png", "--repo", "repo", "--json"), "tine-cli-provenance-1"),
+    (("safety", "organism", "status", "--repo", "repo", "--json"), "tine-cli-organism-1"),  # 0.72
+    (("safety", "interp", "list", "--repo", "repo", "--json"), "tine-cli-interp-1"),  # 0.83
+    (
+        ("trust", "provenance", "verify", "a.png", "--repo", "repo", "--json"),
+        "tine-cli-provenance-1",
+    ),
     (("transcripts", "flags", "--repo", "repo", "--json"), "tine-cli-transcripts-1"),  # 0.74
-    (("auditor", "check", "--repo", "repo", "--json"), "tine-cli-auditor-1"),  # 0.65
-    (("sabotage", "report", "--repo", "repo", "--json"), "tine-cli-sabotage-1"),  # 0.68
-    (("uplift", "suite", "suite.json", "--json"), "tine-cli-uplift-1"),  # 0.73
+    (("eval", "auditor", "check", "--repo", "repo", "--json"), "tine-cli-auditor-1"),  # 0.65
+    (("study", "sabotage", "report", "--repo", "repo", "--json"), "tine-cli-sabotage-1"),  # 0.68
+    (("study", "uplift", "suite", "suite.json", "--json"), "tine-cli-uplift-1"),  # 0.73
     (("policy", "list", "--json"), "tine-cli-policy-1"),  # 0.75 (release 0.74.0)
     (("query", "SELECT oid FROM runs", "--repo", "repo", "--json"), "tine-cli-query-1"),  # 0.65
     (("query", "index", "--repo", "repo", "--json"), "tine-cli-query-1"),  # 0.65
@@ -359,7 +373,17 @@ DRIVEN = (
         "tine-cli-dataset-contrib-1",
     ),  # 0.78
     (
-        ("keyless", "verify", "b.json", "--fulcio-root", "f.pem", "--rekor-key", "r.pem", "--json"),
+        (
+            "trust",
+            "keyless",
+            "verify",
+            "b.json",
+            "--fulcio-root",
+            "f.pem",
+            "--rekor-key",
+            "r.pem",
+            "--json",
+        ),
         "tine-cli-keyless-1",
     ),  # 0.74
     (("export", "oms", "sign", "m", "--key", "oms.key", "--json"), "tine-cli-oms-1"),  # 0.95
@@ -369,15 +393,18 @@ DRIVEN = (
         + ("--cert-identity", "a@b.test", "--json"),
         "tine-cli-oms-1",
     ),
-    (("experiment", "sign", "exp.json", "--key", "purge.key", "--json"), "tine-cli-experiment-1"),
-    (("experiment", "check", "exp.json", "--json"), "tine-cli-experiment-1"),  # 0.67
-    (("elicit", "report", "--repo", "repo", "--json"), "tine-cli-elicit-1"),  # 0.68
+    (
+        ("study", "experiment", "sign", "exp.json", "--key", "purge.key", "--json"),
+        "tine-cli-experiment-1",
+    ),
+    (("study", "experiment", "check", "exp.json", "--json"), "tine-cli-experiment-1"),  # 0.67
+    (("study", "elicit", "report", "--repo", "repo", "--json"), "tine-cli-elicit-1"),  # 0.68
     (("merge-history", "snapshot", "--repo", "repo", "--json"), "tine-cli-merge-history-1"),
     (
-        ("reproduce", "exp.json", "--sample", "1", "--key", "purge.key", "--json"),
+        ("study", "reproduce", "exp.json", "--sample", "1", "--key", "purge.key", "--json"),
         "tine-cli-reproduce-1",
     ),  # fmt: skip
-    (("oversight", "policy", "--repo", "repo", "--json"), "tine-cli-oversight-1"),  # 0.64
+    (("safety", "oversight", "policy", "--repo", "repo", "--json"), "tine-cli-oversight-1"),  # 0.64
     (("eval", "lint", "sc.py", "--json"), "tine-cli-eval-lint-1"),  # 0.85
     (
         (
@@ -416,7 +443,16 @@ DRIVEN = (
         "tine-cli-eval-rescore-1",
     ),  # 0.85
     (
-        ("oversight", "fatigue", "--repo", "repo", "--at", "2026-12-03T10:00:00Z", "--json"),
+        (
+            "safety",
+            "oversight",
+            "fatigue",
+            "--repo",
+            "repo",
+            "--at",
+            "2026-12-03T10:00:00Z",
+            "--json",
+        ),
         "tine-cli-oversight-1",
     ),  # 0.64
     (("lineage", "graph", "--repo", "repo", "--format", "json"), "tine-cli-lineage-1"),  # 0.59
@@ -440,7 +476,7 @@ DRIVEN = (
         "tine-cli-lineage-1",
     ),  # 0.98
     (
-        ("integrity", "check", "run:sha256:" + "a" * 64, "--repo", "repo", "--json"),
+        ("safety", "integrity", "check", "run:sha256:" + "a" * 64, "--repo", "repo", "--json"),
         "tine-cli-integrity-1",
     ),  # 0.60
     (
@@ -454,7 +490,7 @@ DRIVEN = (
         + ("--key", "purge.key", "--repo", "repo", "--json"),
         "tine-cli-canary-1",
     ),  # 0.60
-    (("integrity", "scan", "--repo", "repo", "--json"), "tine-cli-integrity-1"),
+    (("safety", "integrity", "scan", "--repo", "repo", "--json"), "tine-cli-integrity-1"),
     (("dataset", "canary-list", "--repo", "repo", "--json"), "tine-cli-canary-1"),
     # 0.60: an unsigned lengths file is refused (canary.unsigned); test_061 validates the success.
     (
@@ -471,19 +507,22 @@ DRIVEN = (
         "tine-cli-canary-1",
     ),
     (
-        ("monitor", "backtest", "monitor.json", "--runs", "runs.jsonl", "--json"),
+        ("safety", "monitor", "backtest", "monitor.json", "--runs", "runs.jsonl", "--json"),
         "tine-cli-monitor-1",
     ),
     (
-        ("monitor", "collusion", "monitor.json", "--runs", "runs.jsonl", "--json"),
+        ("safety", "monitor", "collusion", "monitor.json", "--runs", "runs.jsonl", "--json"),
         "tine-cli-monitor-1",
     ),
     (
-        ("inspect", "import", (INSPECT / "gsm8k.json").as_posix(), "--repo", "repo")
+        ("eval", "inspect", "import", (INSPECT / "gsm8k.json").as_posix(), "--repo", "repo")
         + ("--key", "purge.key", "--evals", "ev", "--json"),
         "tine-cli-inspect-1",
     ),  # 0.64
-    (("inspect", "verify", (INSPECT / "boolq.json").as_posix(), "--json"), "tine-cli-inspect-1"),
+    (
+        ("eval", "inspect", "verify", (INSPECT / "boolq.json").as_posix(), "--json"),
+        "tine-cli-inspect-1",
+    ),
     (
         ("bom", "export", BOM_VARIANT, "--format", "cyclonedx", "--repo", "repo")
         + ("--out", "bom.json", "--json"),
@@ -491,12 +530,26 @@ DRIVEN = (
     ),  # 0.78: exports the root variant the pre-step records
     (("agent", "scaffold", "--root", ".", "--json"), "tine-cli-scaffold-1"),  # 0.88
     (("agent", "scaffold-diff", "sa.json", "sa.json", "--json"), "tine-cli-scaffold-1"),
-    (("judge", "injection", "repo/d.jsonl", "--json"), "tine-cli-judge-1"),  # 0.89
+    (("eval", "judge", "injection", "repo/d.jsonl", "--json"), "tine-cli-judge-1"),  # 0.89
     (
-        ("judge", "agreement", "--queue", "q", "--repo", "lq", "--resamples", "20", "--json"),
+        (
+            "eval",
+            "judge",
+            "agreement",
+            "--queue",
+            "q",
+            "--repo",
+            "lq",
+            "--resamples",
+            "20",
+            "--json",
+        ),
         "tine-cli-judge-1",
     ),
-    (("label", "next", "q", "--repo", "lq", "--reviewer", _R1, "--json"), "tine-cli-label-1"),
+    (
+        ("eval", "label", "next", "q", "--repo", "lq", "--reviewer", _R1, "--json"),
+        "tine-cli-label-1",
+    ),
     (
         ("stop", "init", "--channel", "ch", "--fleet", "f", "--repo", "repo", "--json"),
         "tine-cli-stop-1",
@@ -537,7 +590,7 @@ DRIVEN = (
         ),
         "tine-cli-stop-1",
     ),
-    (("tripwire", "list", "--repo", "repo", "--json"), "tine-cli-tripwire-1"),  # 0.91
+    (("safety", "tripwire", "list", "--repo", "repo", "--json"), "tine-cli-tripwire-1"),  # 0.91
     (
         ("dataset", "status", "repo/d.jsonl", "--repo", "repo", "--json"),
         "tine-cli-dataset-lineage-1",
@@ -547,19 +600,22 @@ DRIVEN = (
     (("incident", "rules", "--json"), "tine-cli-incident-1"),  # 0.96
     (("incident", "list", "--repo", "repo", "--json"), "tine-cli-incident-1"),  # 0.96
     (
-        ("compliance", "sample", "verify", "s.json", "--repo", "repo", "--json"),
+        ("safety", "compliance", "sample", "verify", "s.json", "--repo", "repo", "--json"),
         "tine-cli-report-sample-1",
     ),  # 0.96: an empty document, refused with its problems
-    (("exports", "upstream", "--list", "--repo", "repo", "--json"), "tine-cli-exports-1"),  # 0.95
+    (("export", "upstream", "--list", "--repo", "repo", "--json"), "tine-cli-exports-1"),  # 0.95
     (("feedback", "list", "--repo", "repo", "--json"), "tine-cli-feedback-1"),  # 0.94
     (("ingest", "rule", "list", "--repo", "repo", "--json"), "tine-cli-ingest-rule-1"),  # 0.94
     (
         ("dataset", "verify-sft", "repo/d.jsonl", "--sft", "repo/d.jsonl", "--json"),
         "tine-cli-dataset-sft-1",
     ),  # 0.94  # fmt: skip
-    (("tripwire", "check", "--now-ms", "0", "--repo", "repo", "--json"), "tine-cli-tripwire-1"),
-    (("case", "list", "--repo", "repo", "--json"), "tine-cli-case-1"),  # 0.96
-    (("threshold", "list", "--repo", "repo", "--json"), "tine-cli-threshold-1"),  # 0.96
+    (
+        ("safety", "tripwire", "check", "--now-ms", "0", "--repo", "repo", "--json"),
+        "tine-cli-tripwire-1",
+    ),
+    (("safety", "case", "list", "--repo", "repo", "--json"), "tine-cli-case-1"),  # 0.96
+    (("safety", "threshold", "list", "--repo", "repo", "--json"), "tine-cli-threshold-1"),  # 0.96
     (("hub", "records", "--repo", "repo", "--json"), "tine-cli-hub-1"),  # 0.99
     (
         ("lineage", "resume-check", "--from", "gepa", GEPA_RUN, "--run", GOLDEN_RUN)
@@ -597,14 +653,12 @@ DRIVEN = (
         "tine-cli-feed-ops-1",
     ),  # 0.99
     (
-        ("witness", "feed", "feed.json", "--key", "purge.key", "--name", "example.com/w")
+        ("trust", "witness", "feed", "feed.json", "--key", "purge.key", "--name", "example.com/w")
         + ("--tier", "attested", "--state", "wstate", "--repo", "repo", "--json"),
         "tine-cli-feed-ops-1",
     ),  # 0.99
-    (("feed", "hub", "--repo", "repo", "--json"), "tine-cli-feed-hub-1"),  # 0.99
     (("hub", "verdicts", "--repo", "repo", "--json"), "tine-cli-hub-verdicts-1"),  # 0.99.10
     (("hub", "export", "--format", "eee", "--repo", "repo", "--json"), "tine-cli-hub-verdicts-1"),
-    (("feed", "export", "--format", "eee", "--repo", "repo", "--json"), "tine-cli-feed-hub-1"),
     (("init", "fresh", "--json"), "tine-cli-init-1"),  # 0.99.12: off the fallback wrapper
     (("clone", "https://tine.example/r", "cloned", "--json"), "tine-cli-clone-1"),
     (
@@ -626,12 +680,22 @@ DRIVEN_MIXED = next(a for a, e in DRIVEN if e == "tine-cli-replay-mixed-1")
 
 @pytest.mark.parametrize(("argv", "expected"), DRIVEN, ids=[" ".join(a) for a, _ in DRIVEN])
 def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, expected):
-    if argv[0] in ("experts", "forge") and shutil.which("git") is None:
-        pytest.skip("tine experts blames with git")
-    if argv[:2] == ("audit-kit", "verify"):  # 0.49: verify needs a kit to check
-        _tine(monkeypatch, capsys, "audit-kit", "build", "run.tine", "--out", "kit", "--json")
-    if argv[0] == "reproduce":  # 0.67: reproduce reads a signed manifest
-        _tine(monkeypatch, capsys, "experiment", "sign", "exp.json", "--key", "purge.key")
+    if (argv[0] == "forge" or argv[:2] == ("agent", "experts")) and shutil.which("git") is None:
+        pytest.skip("tine agent experts blames with git")
+    if argv[:3] == ("safety", "audit-kit", "verify"):  # 0.49: verify needs a kit to check
+        _tine(
+            monkeypatch,
+            capsys,
+            "safety",
+            "audit-kit",
+            "build",
+            "run.tine",
+            "--out",
+            "kit",
+            "--json",
+        )
+    if argv[:2] == ("study", "reproduce"):  # 0.67: reproduce reads a signed manifest
+        _tine(monkeypatch, capsys, "study", "experiment", "sign", "exp.json", "--key", "purge.key")
     if argv[:2] == ("eval", "compare"):  # 0.58: two eval folders to compare
         for side in ("ea", "eb"):
             _tine(monkeypatch, capsys, "eval", "run", "repo/d.jsonl", "--scorer", "exact",
@@ -647,7 +711,11 @@ def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, exp
     if argv[:2] == ("agent", "scaffold-diff"):  # 0.88: a manifest to compare
         _code, out = _tine(monkeypatch, capsys, "agent", "scaffold", "--json")
         (room / "sa.json").write_bytes(out.encode("utf-8"))
-    if argv[0] == "label" or argv[:2] == ("judge", "agreement"):  # 0.89: a pinned queue
+    if argv[:2] == ("eval", "label") or argv[:3] == (
+        "eval",
+        "judge",
+        "agreement",
+    ):  # 0.89: a pinned queue
         from tests.label_helpers import pin, queue
 
         (room / "lq").mkdir()
@@ -696,7 +764,7 @@ def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, exp
         (room / "f.pem").write_bytes(FakeFulcio().roots_pem())
         (room / "r.pem").write_bytes(FakeLog().public_pem())
         (room / "b.json").write_bytes(b"{}\n")
-    if argv[:2] == ("keyless", "verify"):  # 0.74: trust material, and a bundle with no cert
+    if argv[:3] == ("trust", "keyless", "verify"):  # 0.74: trust material, a bundle with no cert
         from tests._sigstore_fakes import FakeFulcio, FakeLog
 
         (room / "f.pem").write_bytes(FakeFulcio().roots_pem())
@@ -708,9 +776,9 @@ def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, exp
         incident(room / "mixed-src.tine")
         if argv[1] == "mixed.tine":
             _tine(monkeypatch, capsys, *DRIVEN_MIXED[:-1])
-    if argv[:2] == ("compliance", "sample"):  # 0.96: a document to recompute
+    if argv[:3] == ("safety", "compliance", "sample"):  # 0.96: a document to recompute
         (room / "s.json").write_bytes(b"{}\n")
-    if argv[0] == "feed" or argv[:2] == ("witness", "feed"):  # 0.99: a published feed
+    if argv[0] == "feed" or argv[:3] == ("trust", "witness", "feed"):  # 0.99: a published feed
         from tests.feed_helpers import published
 
         published(room / "repo", room / "feed.json")
@@ -734,9 +802,24 @@ def test_every_driven_json_output_validates(monkeypatch, capsys, room, argv, exp
     assert reference in (None, []), reference
 
 
+# Frozen schemas no command emits since 0.99.16 removed the only argv that printed
+# them (docs/DEPRECATION.md §5.3); the files stay published, byte for byte.
+ORPHANED = {"tine-cli-feed-hub-1"}  # `tine feed hub|report|export`
+
+
 def test_every_command_schema_is_driven():
     driven = {expected for _argv, expected in DRIVEN}
-    assert set(_schemas.COMMAND_SCHEMAS.values()) <= driven
+    assert set(_schemas.COMMAND_SCHEMAS.values()) - ORPHANED <= driven
+    assert ORPHANED.isdisjoint(driven)
+
+
+def test_an_orphaned_schema_still_validates_documents_already_written(monkeypatch, capsys, room):
+    """A tine-cli-feed-hub/1 document written before 0.99.16 still validates."""
+    _code, out = _tine(monkeypatch, capsys, "hub", "verdicts", "--repo", "repo", "--json")
+    new = json.loads(out)
+    new.pop("refused", None)
+    old = {**new, "command": "feed hub", "schema": "tine-cli-feed-hub/1"}
+    assert _schemas.validate(old, "tine-cli-feed-hub-1")[1] == []
 
 
 def test_every_schema_is_well_formed_and_in_the_subset():
@@ -853,7 +936,8 @@ def test_help_json_lists_every_command_and_flag(monkeypatch, capsys, room):
     _code, out = _tine(monkeypatch, capsys, "help", "--json")
     tree = json.loads(out)
     names = {c["name"] for c in tree["commands"]}
-    assert set(cli.LEGACY_COMMANDS) | set(cli.REPO_COMMANDS) <= names
+    assert (set(cli.FILE_COMMANDS) | set(cli.REPO_COMMANDS)) - INTERNAL <= names
+    assert INTERNAL.isdisjoint(names)  # removed in 0.99.16: internal rewrite targets only
     verify = next(c for c in tree["commands"] if c["name"] == "verify")
     assert not verify["advanced"] and any("--offline" in f["flags"] for f in verify["flags"])
     schema = next(c for c in tree["commands"] if c["name"] == "schema")

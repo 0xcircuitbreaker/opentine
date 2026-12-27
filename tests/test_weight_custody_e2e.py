@@ -6,8 +6,8 @@
    location are custody gaps: ``tine custody check`` exits 1 and the event behind
    each ``fail:`` finding is an item of the oversight queue (source ``custody``).
 3. ``tine custody gate`` denies an unapproved load of the tagged artifact; the
-   refusal is held (``tine hold release`` refuses it) and queued for review, as is
-   a refused ``tine organism gate`` access.
+   refusal is held (``tine repo hold release`` refuses it) and queued for review, as is
+   a refused ``tine safety organism gate`` access.
 4. ``tine query`` shows every custody event and organism record, and ``--verify``
    marks pinned signers verified.
 5. An optimizer-signed approval opens nothing; a pinned policy approval does.

@@ -12,7 +12,7 @@ source, recomputed from held records on every read (nothing new is trusted):
   ``outcome`` is ``refused``.
 
 A refusal entry is a held blob (hold ``custody:weights-refused:NAME``) that
-``tine hold release`` refuses; it is a convention, not an object kind. Approving
+``tine repo hold release`` refuses; it is a convention, not an object kind. Approving
 a custody item records a reviewer's decision; it never allows a load (the gates
 read only custody approvals and organism approvals).
 """

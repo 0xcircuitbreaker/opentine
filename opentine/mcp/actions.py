@@ -1,6 +1,6 @@
 """MCP ``find_actions``: which agents did what, for a model client.
 
-The same action index and query as ``tine who``. Every argument is bounded,
+The same action index and query as ``tine agent who``. Every argument is bounded,
 every filter is a bound SQL parameter, and the result goes through the shared
 ``visible()`` sanitizer (via ``safe_errors``) like every other tool result.
 """

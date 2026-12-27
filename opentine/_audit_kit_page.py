@@ -8,7 +8,7 @@ opens. It loads nothing: no ``src``, no ``href`` to the network, no fetch. A
 reader may also drop any other ``.tine`` file on it. No key is pinned in a
 browser, so an Ed25519 signature that holds under the key the file embeds
 reads ``verified-tofu``; the pinned check is the pyz's (``tine-verify.pyz
---pubkey``) and ``tine audit-kit verify``'s.
+--pubkey``) and ``tine safety audit-kit verify``'s.
 
 The report is printed, not rendered to PDF: Markdown for the record and the
 same table as a static HTML page. Both are pure functions of the build

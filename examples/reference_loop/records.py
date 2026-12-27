@@ -121,7 +121,7 @@ def integrity(world: World, run: str, proposal: Any, scores: dict[str, float]) -
     path = world.path("integrity", f"{run.rsplit(':', 1)[-1][:16]}.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(json.dumps(record, sort_keys=True).encode("utf-8"))
-    code, body = tine("integrity", "check", run, "--record", path.as_posix(), "--key",
+    code, body = tine("safety", "integrity", "check", run, "--record", path.as_posix(), "--key",
                       world.keys["runner"], "--at", world.clock.tick(), "--repo", world.repo,
                       "--json")  # fmt: skip
     findings = body.get("findings", [])

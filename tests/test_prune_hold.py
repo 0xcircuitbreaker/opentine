@@ -1,4 +1,4 @@
-"""0.35: prune deletes through a quarantine (X4), and the minimal ``tine hold``."""
+"""0.35: prune deletes through a quarantine (X4), and the minimal ``tine repo hold``."""
 
 from __future__ import annotations
 
@@ -185,7 +185,7 @@ def test_stress_prune_against_concurrent_links_loses_no_object(tmp_path):
 
 def _hold(capsys, repo, *argv) -> dict:
     capsys.readouterr()
-    cli.main(["hold", *argv, "--repo", str(repo.path), "--json"])
+    cli.main(["repo", "hold", *argv, "--repo", str(repo.path), "--json"])
     return json.loads(capsys.readouterr().out)
 
 
@@ -200,7 +200,7 @@ def test_hold_add_list_release(tmp_path, capsys):
     assert _hold(capsys, repo, "release", run)["holds"] == added["holds"]
     assert _hold(capsys, repo, "list")["holds"] == []
     with pytest.raises(SystemExit):
-        cli.main(["hold", "add", "heads/nope", "--repo", str(repo.path)])
+        cli.main(["repo", "hold", "add", "heads/nope", "--repo", str(repo.path)])
 
 
 def test_prune_and_gc_prune_now_keep_held_objects(tmp_path, capsys):

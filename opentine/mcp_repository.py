@@ -132,7 +132,7 @@ def register_repository_tools(
 
         ``score_signed`` says whether a run's score came from a *signed*
         evaluation; ``signed_only`` ignores unsigned ones. Signed is not
-        verified -- check it with ``tine repo-verify`` and a trusted key.
+        verified -- check it with ``tine repo verify`` and a trusted key.
         """
         return visible(
             [

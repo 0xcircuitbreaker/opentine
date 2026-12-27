@@ -2,7 +2,7 @@
 
 Split out of :mod:`opentine._pricing_pass` so the pass itself stays a rollup.
 Everything here answers the same question from two carriers of the same record
--- a ``Step`` and a ``TraceEvent`` -- so ``tine price`` and ``tine import
+-- a ``Step`` and a ``TraceEvent`` -- so ``tine pricing reprice`` and ``tine import
 --price`` keep sharing one pricing path.
 """
 
@@ -42,7 +42,7 @@ def read_record(step: Any) -> tuple[str, str, str, dict[str, Any], str]:
 
 #: Kinds the runtime gives a model call by what it answered: the final answer is
 #: ``done``, text beside tool calls is ``think``, a refusal or a failed call is
-#: ``error``. Each is still one billed call, so ``tine price`` must not skip it
+#: ``error``. Each is still one billed call, so ``tine pricing reprice`` must not skip it
 #: (it used to: a ``tine run --model`` run, one ``done`` step, priced at $0).
 CALL_KINDS = frozenset({"done", "think", "error"})
 

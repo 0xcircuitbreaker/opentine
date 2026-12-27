@@ -1,4 +1,4 @@
-"""``tine who``, ``tine actions``, ``tine touched`` and ``tine audit``.
+"""``tine agent who``, ``tine agent actions``, ``tine agent touched`` and ``tine agent audit``.
 
 Which agents did what: every command reads the action index (see
 :mod:`opentine._actions_db`), which it brings up to date first. Without

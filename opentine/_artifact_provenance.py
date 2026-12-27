@@ -1,6 +1,6 @@
 """Signed provenance sidecars for produced artifacts (0.84).
 
-``tine provenance embed ARTIFACT --run RUN --key KEY`` writes
+``tine trust provenance embed ARTIFACT --run RUN --key KEY`` writes
 ``ARTIFACT.provenance.json``, a signed file convention (not an object kind)::
 
     {"convention": "opentine.artifact-provenance/1", "subject": "artifact" |

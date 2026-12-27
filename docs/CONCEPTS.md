@@ -62,18 +62,18 @@ These are deliberately separate, and they never share state.
 | On disk | one `*.tine` file (format v2) | a `.tine/` directory (v3 objects) |
 | Holds | one run graph | many runs, refs, reflogs, packs, indexes |
 | Index | `.tine_runs/index.json` | repository indexes, rebuilt by `fsck` |
-| Verbs | `show`, `verify`, `sign`, `fork`, `replay`, `diff`, `resume`, `ls`, `search`, `stats`, `tag` | `init`, `repo-show`, `repo-log`, `repo-diff`, `repo-search`, `context`, `repo-fork`, `repo-resume`, `attest`, `evaluate`, `promote`, `object`, `pack`, `fsck`, `fetch`, `push`, `clone` |
+| Verbs | `show`, `verify`, `sign`, `fork`, `replay`, `diff`, `resume`, `ls`, `search`, `stats`, `tag` | `init`, `repo show`, `repo log`, `repo diff`, `repo search`, `context`, `repo fork`, `repo resume`, `attest`, `evaluate`, `promote`, `object`, `pack`, `fsck`, `fetch`, `push`, `clone` |
 | Authenticity | Ed25519 / HMAC signature over the artifact | attestations over content-addressed objects |
 | Good for | mailing a run, attaching to a bug, archiving | history, branching, release gates, sync |
 
-A v2 artifact reaches the v3 side only through `tine migrate-v3`, which keeps
+A v2 artifact reaches the v3 side only through `tine repo migrate --to-v3`, which keeps
 the original artifact byte-exact as a legacy blob, records its original
 integrity/signature verdict, and stores an old→new id map. A legacy signature
 stays scoped to the legacy blob; it is never presented as a signature over the
 new v3 objects.
 
 Where both families need the same word, the v3 verb takes a `repo-` prefix —
-`show`/`repo-show`, `fork`/`repo-fork`. The prefix is a collision marker, not a
+`show`/`repo show`, `fork`/`repo fork`. The prefix is a collision marker, not a
 namespace, which is why `context`, `attest`, `evaluate`, and `promote` are bare.
 See [REPOSITORY.md](REPOSITORY.md#verb-names-the-repo--prefix-rule).
 
@@ -120,8 +120,8 @@ ref*, so moving an existing promotion requires `--expected-old`, and there is no
 
 `promotions/*` and `tags/*` are **protected namespaces** (0.99.11): only
 `tine promote` writes `promotions/*` and only `tine tag` writes `tags/*`. Every
-other writer -- `tine reset`, `rebase`/`cherry-pick --ref`, `repo-fork`,
-`repo-resume`, imports, merges, `tine merge-queue` (a queue cannot target
+other writer -- `tine reset`, `rebase`/`cherry-pick --ref`, `repo fork`,
+`repo resume`, imports, merges, `tine merge-queue` (a queue cannot target
 them), `tine undo` (an op that moved one is never undone, even with `--force`;
 move the gate forward with `tine promote` instead) and the library's
 `put_run`/`fork`/`Recorder` with a `ref` -- refuses them with `promote.protected-ref`, leaving the ref and
@@ -157,7 +157,7 @@ re-run from step 0.
 
 - `tine fork <run> --from-step N` branches a **file** and writes a new artifact.
   `--from-step` takes a decimal index, a full step id, or a unique prefix.
-- `tine repo-fork <ref-or-oid> --from-event <oid> --ref <REF>` branches a **run
+- `tine repo fork <ref-or-oid> --from-event <oid> --ref <REF>` branches a **run
   object** and moves a repository ref. `--ref` is required and has no default:
   the ref you write is always your decision.
 
@@ -198,7 +198,7 @@ taken as a string.
   and both carry an `op`). The edit is part of the fork intent, so it is bound
   into the fork id and `verify_fork_id` still holds. A fork without edits has
   exactly the identity record it had before 0.28.
-- **Repositories (0.33).** With `--ref` (or `tine repo-fork ... --from-event`)
+- **Repositories (0.33).** With `--ref` (or `tine repo fork ... --from-event`)
   the same flags edit the fork-point event of a v3 or v4 repository run. The
   edited event replaces the original in the fork's events, roots, tips and refs,
   and the same change record is stored as `fork_overrides.edit` in the run

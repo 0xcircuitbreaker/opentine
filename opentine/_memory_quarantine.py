@@ -8,7 +8,7 @@ MCP ``recall`` stop serving the note at once.
 A loop that can delete a ref could delete the quarantine and serve the note
 again, so (as 0.57 does for loop stops and 0.59 for taints) the signed record
 is also kept as a held ``blob`` whose hold target starts with
-``memory-quarantine:``; ``tine hold release`` refuses it. Readers take the
+``memory-quarantine:``; ``tine repo hold release`` refuses it. Readers take the
 union of the ``memory/`` refs and the held copies; an unreadable holds file
 raises (fail closed).
 

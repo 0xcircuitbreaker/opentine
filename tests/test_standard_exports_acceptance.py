@@ -45,7 +45,7 @@ def test_the_standard_exports_acceptance_path(tmp_path, monkeypatch, capsys):
                  "model.cert.oms.json", "trusted_root.json"):  # fmt: skip
         shutil.copyfile(DATA / name, tmp_path / name)
     shutil.copytree(DATA / "model", tmp_path / "model")
-    pin = ("exports", "upstream", "--role", "grader", "--subject", "grader.bin", "--provenance",
+    pin = ("export", "upstream", "--role", "grader", "--subject", "grader.bin", "--provenance",
            "grader.provenance.json", "--policy", "upstream-policy.json", "--repo", "r")  # fmt: skip
 
     # upstream SLSA at pin time: verified, held; a missing policy fails closed under rsi
@@ -58,7 +58,7 @@ def test_the_standard_exports_acceptance_path(tmp_path, monkeypatch, capsys):
     # SLSA provenance for the run: pinned runner builder, eval and upstream pin listed
     run_file(tmp_path, parent="base-run")
     an_eval(tmp_path / "ev", "run")
-    slsa = ("exports", "slsa", "run.tine", "--repo", "r", "--eval", "ev", "--upstream-pin", record)
+    slsa = ("export", "slsa", "run.tine", "--repo", "r", "--eval", "ev", "--upstream-pin", record)
     code, _row_out = _row(capsys, *slsa, "--key", "runner.key", "--output", "run.slsa.jsonl")
     assert code == 0
     statement = statement_of((tmp_path / "run.slsa.jsonl").read_text(encoding="utf-8"))
@@ -70,11 +70,11 @@ def test_the_standard_exports_acceptance_path(tmp_path, monkeypatch, capsys):
     assert code == 1 and row["reason"] == "slsa.builder-optimizer"
 
     # in-toto test-result and SVR from the recorded verdicts and promotion
-    code, _ = _row(capsys, "exports", "test-result", "ev", "--repo", "r", "--key", "scorer.key",
+    code, _ = _row(capsys, "export", "test-result", "ev", "--repo", "r", "--key", "scorer.key",
                    "--output", "tr.jsonl")  # fmt: skip
     tr = statement_of((tmp_path / "tr.jsonl").read_text(encoding="utf-8"))
     assert code == 0 and tr["predicate"]["result"] == "PASSED"
-    code, row = _row(capsys, "exports", "test-result", "ev", "--repo", "r", "--verify", "tr.jsonl")
+    code, row = _row(capsys, "export", "test-result", "ev", "--repo", "r", "--verify", "tr.jsonl")
     assert code == 0
     promoted = an_eval(tmp_path / "pev", RUN_A)
     found = results.outcome(promoted)
@@ -87,7 +87,7 @@ def test_the_standard_exports_acceptance_path(tmp_path, monkeypatch, capsys):
     }
     decision = _decision(key("scorer"), RUN_A, claim, AT)
     (tmp_path / "decision.json").write_bytes(json.dumps(decision).encode("utf-8"))
-    code, out, err = tine(capsys, "exports", "svr", "decision.json", "--eval", "pev", "--key",
+    code, out, err = tine(capsys, "export", "svr", "decision.json", "--eval", "pev", "--key",
                           "scorer.key", "--repo", "r")  # fmt: skip
     assert code == 0, err
     assert "opentine.promoted:labels/prod" in statement_of(out)["predicate"]["properties"]

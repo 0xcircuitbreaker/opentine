@@ -4,6 +4,12 @@ The rows live in tests/cli_compat_table.py (append-only). Each argv goes through
 ``cli.parse`` + ``cli.resolve`` — exactly what ``cli.main`` does before calling the
 handler — so alias expansion and the plain-verb -> ``repo-*`` rewrites are covered,
 but no handler runs.
+
+0.99.16 removed the deprecated spellings (docs/DEPRECATION.md §5.3). The rows that
+pin one stay byte-identical; for them this test asserts both halves of the
+removal: the argv as pinned fails with exit 2 naming the canonical spelling, and
+the same argv spelled the canonical way reaches the pinned handler with the
+pinned args, so no capability was lost with the spelling.
 """
 
 from __future__ import annotations
@@ -14,7 +20,8 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, StepKind, cli
-from opentine.commands.registry import ALIASES, VISIBLE_COMMANDS
+from opentine.commands.registry import VISIBLE_COMMANDS
+from opentine.commands.removed import match, message
 from opentine.repository import Repo
 
 from .cli_compat_table import ROWS
@@ -48,10 +55,33 @@ def _resolve(argv: list[str]):
     return name, via_repo, args
 
 
+def canonical_argv(argv: list[str]) -> tuple[list[str], dict]:
+    """*argv* with its removed spelling replaced by the canonical one (test-only).
+
+    Returns the attrs that legitimately differ: ``remote rm`` sets
+    ``remote_action="remove"``. ``rebase --onto-model`` is ``fork --onto``.
+    """
+    old, new = match(argv)
+    lead = next(i for i in range(len(argv)) if tuple(argv[i : i + len(old)]) == old)
+    rest = argv[lead + len(old) :]
+    if old == ("rebase",):
+        return [*argv[:lead], "fork", *("--onto" if a == "--onto-model" else a for a in rest)], {}
+    changed = {"remote_action": "remove"} if old == ("remote", "rm") else {}
+    return [*argv[:lead], *new, *rest], changed
+
+
 @pytest.mark.parametrize("row", ROWS, ids=[row[0] for row in ROWS])
-def test_old_invocation_reaches_the_same_handler(row, request) -> None:
+def test_old_invocation_reaches_the_same_handler(row, request, capsys) -> None:
     _id, where, argv, handler, via_repo, attrs = row
     request.getfixturevalue(where)
+    attrs = dict(attrs)
+    if found := match(argv):  # removed in 0.99.16: refused, and the new spelling works
+        with pytest.raises(SystemExit) as refused:
+            cli.parse(list(argv))
+        assert refused.value.code == 2
+        assert message(*found) in capsys.readouterr().err
+        argv, changed = canonical_argv(list(argv))
+        attrs.update(changed)
     got, got_via, args = _resolve(list(argv))
     assert (got, got_via) == (handler, via_repo)
     assert {key: getattr(args, key) for key in attrs} == attrs
@@ -82,20 +112,15 @@ def test_registry_names_only_real_verbs() -> None:
     parser = cli._build_parser()
     sub = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
     assert VISIBLE_COMMANDS <= set(sub.choices)
-    assert set(ALIASES).isdisjoint(sub.choices)
 
 
 def test_builtin_help_beats_a_porcelain_alias(v3) -> None:
     assert _resolve(["help"])[0] == "opentine.commands.help:cmd_help"
 
 
-def test_bare_exports_fails_exactly_like_bare_export(plain, capsys):
-    """The deprecated ``exports`` with no verb goes through the ``export`` parser."""
-    outputs = []
-    for verb in ("exports", "export"):
-        with pytest.raises(SystemExit) as raised:
-            cli.main([verb])
-        err = capsys.readouterr().err
-        outputs.append((raised.value.code, err[err.index("usage:") :]))
-    assert outputs[0] == outputs[1]
-    assert outputs[0][0] == 2
+def test_bare_exports_is_refused_and_names_export(plain, capsys):
+    """The removed ``exports`` with no verb is a usage error naming ``tine export``."""
+    with pytest.raises(SystemExit) as raised:
+        cli.main(["exports"])
+    assert raised.value.code == 2
+    assert "use `tine export`" in capsys.readouterr().err

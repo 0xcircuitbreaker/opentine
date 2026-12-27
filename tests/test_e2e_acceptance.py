@@ -7,7 +7,7 @@ The acceptance criteria, through the CLI where a user would type them:
   by a pinned ``auditor`` key with the stated guarantee and its bound;
 * a tampered export of the segment fails its audit, ``tine ingest segments``
   exits 1, and the failure opens an ``ingest`` item in the oversight queue;
-* ``tine provenance embed`` ties a PNG to the run that made it and ``tine
+* ``tine trust provenance embed`` ties a PNG to the run that made it and ``tine
   provenance verify`` passes, then reports a modified file;
 * segments, audits and provenance records are ``tine query`` rows whose
   per-row ``--verify`` is ``verified`` for the pinned roles, and an index row
@@ -99,16 +99,16 @@ def test_capture_audit_provenance_query_and_oversight(repo, tmp_path, capsys):
     run = _containment_records.anchor(repo, "produce", "made an image")
     image = tmp_path / "out.png"
     image.write_bytes(png())
-    code, out = _tine(capsys, "provenance", "embed", str(image), "--run", run, "--key",
+    code, out = _tine(capsys, "trust", "provenance", "embed", str(image), "--run", run, "--key",
                       "runner.key", "--repo", root, "--json")  # fmt: skip
     assert code == 0, out
-    code, out = _tine(capsys, "provenance", "verify", str(image), "--repo", root, "--json")
+    code, out = _tine(capsys, "trust", "provenance", "verify", str(image), "--repo", root, "--json")
     assert code == 0 and out["ok"] and out["verification"] == "verified"
     code, out = _query(capsys, root, "SELECT oid, target, media, pointer FROM artifact_provenance")
     assert code == 0 and [(r["target"], r["pointer"]) for r in out["rows"]] == [(run, "png-text")]
     assert [c["status"] for c in out["verification"]["rows"]] == ["verified"]
     image.write_bytes(image.read_bytes() + b"\x00")
-    code, out = _tine(capsys, "provenance", "verify", str(image), "--repo", root, "--json")
+    code, out = _tine(capsys, "trust", "provenance", "verify", str(image), "--repo", root, "--json")
     assert code == 1 and not out["ok"]
 
     # An index row edited by hand fails its per-row verify.

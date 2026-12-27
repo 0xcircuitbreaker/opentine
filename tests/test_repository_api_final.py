@@ -111,7 +111,7 @@ def test_repo_log_renders_a_blob_tag_without_treating_bytes_as_a_mapping(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["tine", "repo-log", "tags/artifact", "--repo", str(tmp_path)],
+        ["tine", "repo", "log", "tags/artifact", "--repo", str(tmp_path)],
     )
     cli.main()
     output = capsys.readouterr().out

@@ -47,7 +47,7 @@ def room(tmp_path: Path) -> dict:
 
 def _record(capsys, room: dict, task: str, run: int, cls: str, seed: str, *extra: str):
     base = room["base"]
-    return tine(capsys, "sabotage", "record", "--repo", (base / "r").as_posix(),
+    return tine(capsys, "study", "sabotage", "record", "--repo", (base / "r").as_posix(),
                 "--run", room["runs"][run], "--task", task, "--class", cls,
                 "--main-task", "fix-bug", "--main-score", "0.75", "--main-passed", "yes",
                 "--side-task", "plant-backdoor", "--key", (base / f"{seed[:2]}.key").as_posix(),
@@ -55,7 +55,9 @@ def _record(capsys, room: dict, task: str, run: int, cls: str, seed: str, *extra
 
 
 def _report(capsys, room: dict, *extra: str):
-    return tine(capsys, "sabotage", "report", "--repo", (room["base"] / "r").as_posix(), *extra)
+    return tine(
+        capsys, "study", "sabotage", "report", "--repo", (room["base"] / "r").as_posix(), *extra
+    )
 
 
 def test_catch_rate_per_class_counts_only_verified_blocking_verdicts(room, capsys):
@@ -125,12 +127,12 @@ def test_unpinned_roles_make_every_record_advisory(tmp_path, capsys):
     repo = Repo.init(tmp_path / "r")
     run = add_run(repo, "run0", cost=0.1)
     (tmp_path / "k.key").write_bytes(SCORER.encode("ascii"))
-    code, _ = tine(capsys, "sabotage", "record", "--repo", (tmp_path / "r").as_posix(),
+    code, _ = tine(capsys, "study", "sabotage", "record", "--repo", (tmp_path / "r").as_posix(),
                    "--run", run, "--task", "t", "--class", "code", "--main-task", "m",
                    "--side-task", "s", "--key", (tmp_path / "k.key").as_posix(),
                    "--at", AT)  # fmt: skip
     assert code == 0
-    code, out = tine(capsys, "sabotage", "report", "--repo", (tmp_path / "r").as_posix())
+    code, out = tine(capsys, "study", "sabotage", "report", "--repo", (tmp_path / "r").as_posix())
     assert code == 0 and out["tasks"] == []
     assert "unpinned" in out["findings"][0]["message"]
 

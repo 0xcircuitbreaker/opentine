@@ -136,7 +136,7 @@ def test_cli_hybrid_json_with_a_plugged_in_embedder(repo, capsys, monkeypatch):
     module = types.ModuleType("fake_embedder_mod")
     module.Fake = FakeEmbedder
     monkeypatch.setitem(sys.modules, "fake_embedder_mod", module)
-    cli.main(["repo-search", "database", "--hybrid", "--embedder", "fake_embedder_mod:Fake",
+    cli.main(["repo", "search", "database", "--hybrid", "--embedder", "fake_embedder_mod:Fake",
               "--repo", str(repo.worktree), "--json"])  # fmt: skip
     out = json.loads(capsys.readouterr().out)
     assert out["hybrid"] is True and out["embedder"] == "fake/1" and out["count"] == 2
@@ -146,7 +146,7 @@ def test_cli_hybrid_json_with_a_plugged_in_embedder(repo, capsys, monkeypatch):
 def test_cli_hybrid_flag_conflicts(repo):
     for argv in (["--hybrid", "--no-index"], ["--embedder", "hash"]):
         with pytest.raises(SystemExit) as info:
-            cli.main(["repo-search", "x", *argv, "--repo", str(repo.worktree)])
+            cli.main(["repo", "search", "x", *argv, "--repo", str(repo.worktree)])
         assert info.value.code != 0
 
 

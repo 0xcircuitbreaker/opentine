@@ -90,8 +90,11 @@ def test_oci_backend_runs_in_a_container_without_network(ws):
     policy = ShellPolicy(
         enabled=True, executables=("touch",), cwd_root=str(ws), sandbox="oci", sandbox_image=image
     )
-    shell.run("touch inside", policy=policy)
-    assert (ws / "inside").exists()
+    out = shell.run("touch inside", policy=policy)
+    # shell.run returns the container's combined stdout/stderr, or "Error: ..." on a
+    # failure: show it, so a failed release gate says why the container did not run.
+    assert not out.startswith("Error:"), f"container failed; output:\n{out}"
+    assert (ws / "inside").exists(), f"`touch inside` left no file; container output:\n{out}"
 
 
 def test_oci_argv_mounts_root_and_drops_network(tmp_path):

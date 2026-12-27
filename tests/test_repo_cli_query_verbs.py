@@ -62,7 +62,7 @@ def golden_repo(request, tmp_path: Path) -> Path:
 
 
 def test_repo_diff_renders_every_released_repository(golden_repo, capsys):
-    _invoke("repo-diff", "heads/main", "heads/experiment", "--repo", str(golden_repo))
+    _invoke("repo", "diff", "heads/main", "heads/experiment", "--repo", str(golden_repo))
     out = capsys.readouterr().out
     # Every released fixture forks heads/experiment off heads/main, so the shape is
     # fixed: two shared events, two the mainline kept, none unique to the fork.
@@ -75,7 +75,7 @@ def test_repo_diff_renders_every_released_repository(golden_repo, capsys):
 def test_repo_diff_json_over_every_released_repository(golden_repo, capsys):
     repo = Repo.open(golden_repo)
     _invoke(
-        "repo-diff", "heads/main", "heads/experiment", "--repo", str(golden_repo), "--json"
+        "repo", "diff", "heads/main", "heads/experiment", "--repo", str(golden_repo), "--json"
     )  # fmt: skip
     payload = _json_out(capsys)
     assert payload["command"] == "repo-diff"
@@ -104,7 +104,7 @@ def test_repo_diff_json_matches_the_mcp_semantic_diff_tool(golden_repo, capsys):
 
     engine = asdict(Repo.open(golden_repo).diff("heads/main", "heads/experiment"))
     _invoke(
-        "repo-diff", "heads/main", "heads/experiment", "--repo", str(golden_repo), "--json"
+        "repo", "diff", "heads/main", "heads/experiment", "--repo", str(golden_repo), "--json"
     )  # fmt: skip
     payload = _json_out(capsys)
     assert payload["common_events"] == list(engine["common_events"])
@@ -115,14 +115,14 @@ def test_repo_diff_json_matches_the_mcp_semantic_diff_tool(golden_repo, capsys):
 def test_repo_diff_accepts_run_oids_as_well_as_refs(golden_repo, capsys):
     repo = Repo.open(golden_repo)
     left, right = repo.read_ref("heads/main"), repo.read_ref("heads/experiment")
-    _invoke("repo-diff", left, right, "--repo", str(golden_repo), "--json")
+    _invoke("repo", "diff", left, right, "--repo", str(golden_repo), "--json")
     payload = _json_out(capsys)
     assert payload["left"] == payload["left_id"] == left
     assert payload["right"] == payload["right_id"] == right
 
 
 def test_repo_diff_of_a_run_against_itself_is_identical(golden_repo, capsys):
-    _invoke("repo-diff", "heads/main", "heads/main", "--repo", str(golden_repo), "--json")
+    _invoke("repo", "diff", "heads/main", "heads/main", "--repo", str(golden_repo), "--json")
     payload = _json_out(capsys)
     assert payload["identical"] is True
     assert payload["only_left"] == payload["only_right"] == payload["changed"] == []
@@ -132,12 +132,12 @@ def test_repo_diff_of_a_run_against_itself_is_identical(golden_repo, capsys):
 
 
 def test_exit_code_is_zero_when_the_runs_are_identical(golden_repo, capsys):
-    _invoke("repo-diff", "heads/main", "heads/main", "--repo", str(golden_repo), "--exit-code")
+    _invoke("repo", "diff", "heads/main", "heads/main", "--repo", str(golden_repo), "--exit-code")
     assert "Diff: run:" in capsys.readouterr().out
 
 
 def test_exit_code_is_one_when_the_runs_differ(golden_repo, capsys):
-    argv = ("repo-diff", "heads/main", "heads/experiment", "--repo", str(golden_repo))
+    argv = ("repo", "diff", "heads/main", "heads/experiment", "--repo", str(golden_repo))
 
     with pytest.raises(SystemExit) as exited:
         _invoke(*argv, "--exit-code")
@@ -150,14 +150,15 @@ def test_exit_code_is_one_when_the_runs_differ(golden_repo, capsys):
 def test_a_differing_diff_exits_0_without_the_flag(golden_repo, capsys):
     # The default invocation must stay a plain read verb: only --exit-code may
     # turn a successful comparison into a non-zero status.
-    _invoke("repo-diff", "heads/main", "heads/experiment", "--repo", str(golden_repo))
+    _invoke("repo", "diff", "heads/main", "heads/experiment", "--repo", str(golden_repo))
     assert "only left" in capsys.readouterr().out
 
 
 def test_exit_code_still_emits_the_json_object(golden_repo, capsys):
     with pytest.raises(SystemExit) as exited:
         _invoke(
-            "repo-diff",
+            "repo",
+            "diff",
             "heads/main",
             "heads/experiment",
             "--repo",
@@ -176,15 +177,15 @@ def test_repo_diff_never_exits_2_on_an_engine_refusal(tmp_path, capsys):
     Repo.init(tmp_path / "repo")
 
     with pytest.raises(SystemExit) as exited:
-        _invoke("repo-diff", "heads/main", "heads/main", "--repo", str(tmp_path / "repo"))
+        _invoke("repo", "diff", "heads/main", "heads/main", "--repo", str(tmp_path / "repo"))
 
     assert exited.value.code == 3  # not_found, still never 2
-    assert capsys.readouterr().err.startswith("tine repo-diff: ")
+    assert capsys.readouterr().err.startswith("tine repo diff: ")
 
 
 def test_a_usage_error_is_still_argparse_status_2(capsys):
     with pytest.raises(SystemExit) as exited:
-        _invoke("repo-diff", "only-one-side")
+        _invoke("repo", "diff", "only-one-side")
     assert exited.value.code == 2
 
 
@@ -192,14 +193,14 @@ def test_a_usage_error_is_still_argparse_status_2(capsys):
 
 
 def test_repo_search_renders_every_released_repository(golden_repo, capsys):
-    _invoke("repo-search", "--repo", str(golden_repo))
+    _invoke("repo", "search", "--repo", str(golden_repo))
     out = capsys.readouterr().out
     assert "repo search: 1 run(s)" in out and "repo-search:" not in out
     assert "completed" in out and "run:" in out
 
 
 def test_repo_search_json_mirrors_the_mcp_defaults(golden_repo, capsys):
-    _invoke("repo-search", "--repo", str(golden_repo), "--json")
+    _invoke("repo", "search", "--repo", str(golden_repo), "--json")
     payload = _json_out(capsys)
     assert payload["command"] == "repo-search"  # not the legacy index "search" schema
     assert "runs" not in payload
@@ -224,7 +225,7 @@ def test_repo_search_json_matches_the_mcp_search_runs_tool(golden_repo, capsys):
     from dataclasses import asdict
 
     engine = [asdict(result) for result in Repo.open(golden_repo).search("")]
-    _invoke("repo-search", "--repo", str(golden_repo), "--json")
+    _invoke("repo", "search", "--repo", str(golden_repo), "--json")
     results = _json_out(capsys)["results"]
     assert [row["run_id"] for row in results] == [row["run_id"] for row in engine]
     assert [row["models"] for row in results] == [list(row["models"]) for row in engine]
@@ -233,7 +234,7 @@ def test_repo_search_json_matches_the_mcp_search_runs_tool(golden_repo, capsys):
 def test_include_unsuccessful_flips_successful_only(golden_repo, capsys):
     # Every released fixture keeps heads/experiment at status "running", so the
     # flag is the difference between one row and two on all three of them.
-    _invoke("repo-search", "--repo", str(golden_repo), "--include-unsuccessful", "--json")
+    _invoke("repo", "search", "--repo", str(golden_repo), "--include-unsuccessful", "--json")
     payload = _json_out(capsys)
     assert payload["successful_only"] is False
     assert payload["count"] == 2
@@ -242,22 +243,22 @@ def test_include_unsuccessful_flips_successful_only(golden_repo, capsys):
 
 def test_limit_bounds_the_result_set(golden_repo, capsys):
     repo = str(golden_repo)
-    _invoke("repo-search", "--repo", repo, "--include-unsuccessful", "--limit", "1", "--json")
+    _invoke("repo", "search", "--repo", repo, "--include-unsuccessful", "--limit", "1", "--json")
     payload = _json_out(capsys)
     assert payload["limit"] == 1 and payload["count"] == 1
 
 
 def test_model_filter_is_a_substring_match(golden_repo, capsys):
-    _invoke("repo-search", "--repo", str(golden_repo), "--model", "anthropic", "--json")
+    _invoke("repo", "search", "--repo", str(golden_repo), "--model", "anthropic", "--json")
     assert _json_out(capsys)["count"] == 1
-    _invoke("repo-search", "--repo", str(golden_repo), "--model", "no-such-vendor", "--json")
+    _invoke("repo", "search", "--repo", str(golden_repo), "--model", "no-such-vendor", "--json")
     assert _json_out(capsys)["count"] == 0
 
 
 def test_min_score_filters_unevaluated_runs(golden_repo, capsys):
     # The fixtures carry no evaluation attestations, so every run scores None and
     # any --min-score removes them all; the flag must reach the engine to do that.
-    _invoke("repo-search", "--repo", str(golden_repo), "--min-score", "0.5", "--json")
+    _invoke("repo", "search", "--repo", str(golden_repo), "--min-score", "0.5", "--json")
     payload = _json_out(capsys)
     assert payload["min_score"] == 0.5 and payload["count"] == 0
 
@@ -299,7 +300,7 @@ def test_repo_search_cannot_be_injected_by_matched_text(tmp_path, capsys):
     # model read, echoed onto the operator's terminal.
     _hostile_repo(tmp_path / "repo", text=f"needle {HOSTILE}")
 
-    _invoke("repo-search", "needle", "--repo", str(tmp_path / "repo"))
+    _invoke("repo", "search", "needle", "--repo", str(tmp_path / "repo"))
 
     out = capsys.readouterr().out
     assert not CONTROL & set(out), "matched blob text emitted a terminal control byte"
@@ -321,7 +322,7 @@ def test_repo_diff_cannot_be_injected_by_recorded_content(tmp_path, capsys):
     )
     repo.update_ref("experiments/hostile", other)
 
-    _invoke("repo-diff", "heads/main", "experiments/hostile", "--repo", str(repo_path))
+    _invoke("repo", "diff", "heads/main", "experiments/hostile", "--repo", str(repo_path))
 
     out = capsys.readouterr().out
     assert not CONTROL & set(out)
@@ -331,7 +332,7 @@ def test_repo_diff_cannot_be_injected_by_recorded_content(tmp_path, capsys):
 def test_hostile_content_survives_json_without_escaping(tmp_path, capsys):
     # --json is not a terminal: a consumer must see the bytes exactly as recorded.
     _hostile_repo(tmp_path / "repo", text=f"needle {HOSTILE}")
-    _invoke("repo-search", "needle", "--repo", str(tmp_path / "repo"), "--json")
+    _invoke("repo", "search", "needle", "--repo", str(tmp_path / "repo"), "--json")
     result = _json_out(capsys)["results"][0]
     # models is a payload string, verbatim; matched_text is the *blob* prefix, so
     # it carries whatever canonical JSON escaping the recorder wrote. What matters
@@ -346,7 +347,7 @@ def test_hostile_content_survives_json_without_escaping(tmp_path, capsys):
 def test_a_hostile_query_cannot_inject_through_the_search_title(tmp_path, capsys):
     Repo.init(tmp_path / "repo")
 
-    _invoke("repo-search", HOSTILE, "--repo", str(tmp_path / "repo"))
+    _invoke("repo", "search", HOSTILE, "--repo", str(tmp_path / "repo"))
 
     assert not CONTROL & set(capsys.readouterr().out)
 
@@ -357,13 +358,13 @@ def test_a_hostile_query_cannot_inject_through_the_search_title(tmp_path, capsys
 @pytest.mark.parametrize(
     ("argv", "message"),
     [
-        (("repo-diff", "heads/nope", "heads/nope"), "no such ref or object"),
-        (("repo-diff", "not-an-oid", "not-an-oid"), "invalid ref name"),
+        (("repo", "diff", "heads/nope", "heads/nope"), "no such ref or object"),
+        (("repo", "diff", "not-an-oid", "not-an-oid"), "invalid ref name"),
         # Resolvable as an oid, but not a run: the engine's own type refusal.
-        (("repo-diff", "blob:sha256:" + "0" * 64, "blob:sha256:" + "1" * 64), "requires a run"),
-        (("repo-search", "--limit", "0"), "search limit must be between 1 and 1000"),
-        (("repo-search", "--limit", "1001"), "search limit must be between 1 and 1000"),
-        (("repo-search", "x" * 4097), "4096-character limit"),
+        (("repo", "diff", "blob:sha256:" + "0" * 64, "blob:sha256:" + "1" * 64), "requires a run"),
+        (("repo", "search", "--limit", "0"), "search limit must be between 1 and 1000"),
+        (("repo", "search", "--limit", "1001"), "search limit must be between 1 and 1000"),
+        (("repo", "search", "x" * 4097), "4096-character limit"),
     ],
 )
 def test_engine_refusals_surface_through_the_existing_envelope(tmp_path, capsys, argv, message):
@@ -376,7 +377,7 @@ def test_engine_refusals_surface_through_the_existing_envelope(tmp_path, capsys,
     expected = {"no such ref or object": 3, "invalid ref name": 2}.get(message, 1)
     assert exited.value.code == expected
     err = capsys.readouterr().err
-    assert err.startswith(f"tine {argv[0]}: ") and message in err
+    assert err.startswith(f"tine {argv[0]} {argv[1]}: ") and message in err
     assert "Traceback" not in err and err.count("\n") == 1
 
 
@@ -392,17 +393,17 @@ def test_a_search_aggregate_limit_refuses_cleanly(monkeypatch, tmp_path, capsys)
     monkeypatch.setattr(search_engine, "MAX_SEARCH_TEXT_TOTAL", 1)
 
     with pytest.raises(SystemExit) as exited:
-        _invoke("repo-search", "needle", "--repo", str(tmp_path / "repo"))
+        _invoke("repo", "search", "needle", "--repo", str(tmp_path / "repo"))
 
     assert exited.value.code == 1
     err = capsys.readouterr().err
-    assert err.startswith("tine repo-search: ")
+    assert err.startswith("tine repo search: ")
     assert "aggregate text limit" in err
     assert "Traceback" not in err and err.count("\n") == 1
 
 
 def test_search_over_an_empty_repository_is_an_empty_table(tmp_path, capsys):
     Repo.init(tmp_path / "repo")
-    _invoke("repo-search", "--repo", str(tmp_path / "repo"), "--json")
+    _invoke("repo", "search", "--repo", str(tmp_path / "repo"), "--json")
     payload = _json_out(capsys)
     assert payload["count"] == 0 and payload["results"] == []

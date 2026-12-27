@@ -18,7 +18,7 @@ closed). On reading, a flag is ``verified`` only when its Ed25519 signature
 holds, the payload ``signer`` is the key that signed (``used_key_fingerprint``),
 the claim's ``labeller`` is that signer and the signer still holds a pinned
 ``scorer`` or ``curator`` role and not ``optimizer``. Every flag is kept by a
-``tine hold`` row whose target starts ``transcript-flag:``, which ``tine hold
+``tine repo hold`` row whose target starts ``transcript-flag:``, which ``tine repo hold
 release`` refuses, so a loop cannot delete the record that flagged it.
 No object kind and no ``tine verify`` code is added (docs/TRANSCRIPT_FLAGS.md).
 """

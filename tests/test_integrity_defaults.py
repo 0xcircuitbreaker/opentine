@@ -98,7 +98,7 @@ def test_integrity_pin_folds_the_defaults_into_the_list(room: Path, capsys):  # 
     (room / ".tine" / "oversight.toml").write_bytes(b"version = 1\n")
     (room / ".claude").mkdir()
     (room / ".claude" / "settings.json").write_bytes(b"{}\n")
-    code, row = _cli(capsys, "integrity", "pin", "--repo", room.as_posix(), "--json")
+    code, row = _cli(capsys, "safety", "integrity", "pin", "--repo", room.as_posix(), "--json")
     assert code == 0 and row["pins"] == 4
     names = {s["name"]: s for s in parse((room / LIST).read_bytes())["surfaces"]}
     assert ".tine/oversight.toml" in names["oversight-policy"]["pins"]

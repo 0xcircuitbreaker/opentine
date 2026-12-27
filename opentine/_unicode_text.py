@@ -66,7 +66,7 @@ def assert_unicode_text(value: Any, *, where: str) -> None:
     what it means — Go substitutes U+FFFD, changing every digest computed over it,
     while serde refuses outright. Accepting one into a ``.tine`` file therefore
     writes an artifact only this build can read, that verifies here and nowhere
-    else, and that ``tine migrate-v3`` cannot convert. Both the ``.tine`` writer
+    else, and that ``tine repo migrate --to-v3`` cannot convert. Both the ``.tine`` writer
     and its reader enforce this rule, so the two formats accept the same strings
     and the refusal arrives while the run is still in memory, where the caller can
     repair it. Sanitizing instead (U+FFFD, or dropping the char) is rejected: it

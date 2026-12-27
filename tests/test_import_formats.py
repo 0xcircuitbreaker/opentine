@@ -866,7 +866,7 @@ def _codex_local_log(tmp_path, **billing):
 
 def _price_json(capsys, path):
     capsys.readouterr()
-    assert cli.main(["price", "--json", str(path)]) in (0, None)
+    assert cli.main(["pricing", "reprice", "--json", str(path)]) in (0, None)
     return json.loads(capsys.readouterr().out)
 
 

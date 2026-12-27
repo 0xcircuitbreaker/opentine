@@ -165,7 +165,7 @@ def render_run(run: Any, *, cost: str) -> str:
         f"<title>tine run {_e(short_id(run.id))}</title><style>{_CSS}</style></head>"
         f"<body><main><h1>Run <code>{_e(run.id)}</code></h1><dl>{header}</dl>{prompts}"
         f"<h2>Steps</h2><ol>{steps or '<li>No steps.</li>'}</ol>"
-        '<p class="meta">Written by tine view.</p></main></body></html>\n'
+        '<p class="meta">Written by tine export html.</p></main></body></html>\n'
     )
 
 

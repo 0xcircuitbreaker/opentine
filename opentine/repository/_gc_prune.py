@@ -17,7 +17,7 @@ Safety rules (each one has a test):
 * victims are moved into a quarantine first; then ages and reachability are
   checked again and anything young, re-touched or newly reachable is restored
   (``_prune_quarantine``, 0.35);
-* held objects (``tine hold``) and everything they reach are roots.
+* held objects (``tine repo hold``) and everything they reach are roots.
 """
 
 from __future__ import annotations

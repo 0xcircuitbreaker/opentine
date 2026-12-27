@@ -8,7 +8,7 @@ A token for ``run.tine`` lives in ``run.tine.timestamps.json``:
 canonical JSON, at most :data:`MAX_ENTRIES` entries. ``bound`` is the run's
 digest exactly as ``tine verify`` recomputes it -- ``sha256:<hex>`` for a v2/v3
 file, the root oid ``run:sha256:<hex>`` for v4 -- and the token's
-messageImprint is the hash of those UTF-8 bytes. ``tine timestamp data RUN``
+messageImprint is the hash of those UTF-8 bytes. ``tine trust timestamp data RUN``
 prints them so a TSA query can be built (``openssl ts -query -data``);
 fetching the token is the user's job, and opentine never contacts a TSA.
 

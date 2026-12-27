@@ -73,7 +73,7 @@ def env(tmp_path):
 
 
 def _verify(capsys, repo_dir: Path, *runs: Path):
-    argv = ["monitor", "verify", "--repo", repo_dir.as_posix(), "--json"]
+    argv = ["safety", "monitor", "verify", "--repo", repo_dir.as_posix(), "--json"]
     for run in runs:
         argv += ["--run", run.as_posix()]
     code = 0

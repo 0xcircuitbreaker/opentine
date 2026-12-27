@@ -1,4 +1,4 @@
-"""0.52: ``tine tenant import --remote`` is all or nothing.
+"""0.52: ``tine share tenant import --remote`` is all or nothing.
 
 One export (two runs, an attestation, a purged blob's tombstone, a Review with
 a gate decision, a project manifest) is imported into a fresh ``tine serve``

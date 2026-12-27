@@ -107,7 +107,8 @@ def test_classify_keeps_abstains_and_errors_apart(room, monkeypatch, capsys):
 
     fake_models(monkeypatch, {"ollama:a": reply})
     base = room["base"]
-    code, out = tine(capsys, "judge", "classify", "--judge", "ollama:a", "--labels", "pass,fail",
+    code, out = tine(capsys, "eval", "judge", "classify", "--judge", "ollama:a", "--labels",
+                     "pass,fail",
                      "--items", (base / "items.jsonl").as_posix(), "--runs-dir",
                      (base / "runs").as_posix(), "--out", (base / "o.jsonl").as_posix(),
                      "--key", keyfile(room, SCORER), "--repo", (base / "r").as_posix(),
@@ -131,7 +132,7 @@ def test_classify_keeps_abstains_and_errors_apart(room, monkeypatch, capsys):
 def test_classify_signs_outcomes_only_with_a_pinned_scorer(room, monkeypatch, capsys):
     fake = fake_models(monkeypatch, {"ollama:a": lambda _t: "LABEL: pass"})
     base = room["base"]
-    argv = ["judge", "classify", "--judge", "ollama:a", "--labels", "pass,fail", "--items",
+    argv = ["eval", "judge", "classify", "--judge", "ollama:a", "--labels", "pass,fail", "--items",
             (base / "items.jsonl").as_posix(), "--runs-dir", (base / "runs").as_posix(),
             "--out", (base / "o.jsonl").as_posix(), "--repo", (base / "r").as_posix()]  # fmt: skip
     for extra in ([], ["--key", keyfile(room, OPTIMIZER)], ["--key", keyfile(room, REV1)]):

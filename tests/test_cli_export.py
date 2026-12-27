@@ -515,7 +515,7 @@ def test_an_unreadable_artifact_is_a_refusal_not_a_traceback(workspace, monkeypa
 
 
 def test_export_is_routed_and_leaves_the_artifact_untouched(workspace, monkeypatch, capsys):
-    assert "export" in cli.LEGACY_COMMANDS
+    assert "export" in cli.FILE_COMMANDS
     before = (workspace / "source.tine").read_bytes()
 
     _invoke(monkeypatch, capsys, "export", "source.tine")

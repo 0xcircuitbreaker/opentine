@@ -133,19 +133,19 @@ legacy verb already owns the plain name, which is why `context`, `attest`,
 
 | Legacy verb (`.tine` file + `.tine_runs` index) | v3 verb (`.tine` repository) | MCP tool |
 | --- | --- | --- |
-| `tine show <run>` | `tine repo-show <ref-or-oid>` | — (`inspect_object` is `tine repo object`) |
-| `tine search <query>` | `tine repo-search [query]` | `search_runs` |
-| `tine diff <a> <b>` | `tine repo-diff <a> <b>` | `semantic_diff` |
-| `tine fork <run> --from-step N` | `tine repo-fork <ref-or-oid> --from-event OID` | `fork_run_v3` |
-| `tine resume <run>` | `tine repo-resume <ref-or-oid>` | `resume_run_v3` |
+| `tine show <run>` | `tine repo show <ref-or-oid>` | — (`inspect_object` is `tine repo object`) |
+| `tine search <query>` | `tine repo search [query]` | `search_runs` |
+| `tine diff <a> <b>` | `tine repo diff <a> <b>` | `semantic_diff` |
+| `tine fork <run> --from-step N` | `tine repo fork <ref-or-oid> --from-event OID` | `fork_run_v3` |
+| `tine resume <run>` | `tine repo resume <ref-or-oid>` | `resume_run_v3` |
 
-`repo-log` is the one prefix without a collision: `log` was never a legacy verb,
-but `repo-log` shipped in 0.3.0 and renaming a released verb is a breaking
+`repo log` is the one prefix without a collision: `log` was never a legacy verb,
+but `repo log` shipped in 0.3.0 and renaming a released verb is a breaking
 change, so it is grandfathered. tests/test_repo_cli_parity.py asserts the rule
 and pins that single exception, so a second one cannot appear by accident.
 
 The two families never share state. `tine fork` branches a run *file* and writes
-`.tine_runs/<run-id>.tine`; `tine repo-fork` branches a run *object* and moves a
+`.tine_runs/<run-id>.tine`; `tine repo fork` branches a run *object* and moves a
 repository ref. A v2 artifact reaches the v3 side only through `tine repo migrate --to-v3`.
 
 ## Read verbs and their `--json` contract
@@ -154,19 +154,19 @@ Five read verbs expose repository engines on the command line. Each renders for
 a human by default and emits exactly one JSON object with `--json`:
 
 ```bash
-tine repo-show heads/main --repo . [--json]      # a whole run, as a step tree
+tine repo show heads/main --repo . [--json]      # a whole run, as a step tree
 tine repo context <event-oid> --repo . [--depth N]    # only that event's ancestors
-tine repo-log [ref] --repo . [--limit N]         # the event ancestry, one per line
-tine repo-diff <left> <right> --repo .           # the semantic diff of two runs
-tine repo-search [query] --repo . [--limit N]    # completed runs, by content
+tine repo log [ref] --repo . [--limit N]         # the event ancestry, one per line
+tine repo diff <left> <right> --repo .           # the semantic diff of two runs
+tine repo search [query] --repo . [--limit N]    # completed runs, by content
 ```
 
-`repo-show` accepts a ref name or a `run:sha256:…` oid; `context` requires an
+`repo show` accepts a ref name or a `run:sha256:…` oid; `context` requires an
 `event:sha256:…` oid and defaults to `--depth 8`, the same default the MCP
 `context_slice` tool uses, so an operator reproducing what an agent saw gets the
 same slice. Every one of the five is read-only and never writes a ref.
 
-`repo-diff` takes a ref name or a run oid on either side, resolves each once, and
+`repo diff` takes a ref name or a run oid on either side, resolves each once, and
 compares the resolved objects, so the `left_id`/`right_id` it reports are exactly
 what was diffed. It is the `semantic_diff` MCP tool, so the human table and the
 JSON carry the same divergence sets and the same five summary dimensions.
@@ -177,7 +177,7 @@ With `--exit-code` it follows `git diff`: **0** when the runs are identical,
 A usage error is argparse's **2**, which the verb itself never emits, so a script
 can distinguish "the runs differ" from "you typed the command wrong".
 
-`repo-search` mirrors the MCP `search_runs` tool exactly: it defaults to
+`repo search` mirrors the MCP `search_runs` tool exactly: it defaults to
 `successful_only` (completed runs only, flipped by `--include-unsuccessful`) and
 to `--limit 20`, with `--min-score` and `--model` as the same optional filters.
 An empty query lists candidate runs; a query is matched case-insensitively
@@ -190,7 +190,7 @@ unsigned ones — any MCP client can write an unsigned evaluation, and through
 0.9.0 one injected score decided the rank. Each result carries `score_signed`,
 and `--signed-only` (`signed_only=` in the library and in `search_runs`) ignores
 unsigned evaluations entirely. *Signed* means a signature block is present, not
-that it verified; check it with `tine repo-verify` and a trusted key.
+that it verified; check it with `tine repo verify` and a trusted key.
 
 Search is a **bounded scan, not an index**. It walks up to
 `MAX_SEARCH_OBJECTS` = 100,000 repository objects per invocation and reads blob
@@ -198,10 +198,10 @@ text under further aggregate byte budgets, so its latency grows with repository
 size and it is deliberately not on any write path. `--limit` bounds the *result
 set*, not the scan — it is what keeps output readable, not what makes the command
 fast. Exceeding any of the scan budgets is a refusal, printed as a single
-`tine repo-search: <message>` line with exit 1, never a partial result presented
+`tine repo search: <message>` line with exit 1, never a partial result presented
 as a complete one.
 
-**The derived index (0.44).** `tine repo-search --rebuild-index` writes an
+**The derived index (0.44).** `tine repo search --rebuild-index` writes an
 SQLite FTS5 index to `.tine/index/search.sqlite` (format `opentine-search/1`)
 holding each run's stored prompts and completions, tool names and arguments,
 file paths named in those arguments, and run metadata (status, models, tags,
@@ -209,7 +209,7 @@ annotation metadata). It is derived and never authoritative: it copies only what
 the store holds, after redaction; deleting it loses nothing. Once it exists,
 `put_run` and every pack import (push, fetch, bundle import) update it; if an
 update fails the file is removed and search scans again. While it is present
-`repo-search` (and `tine search --repo`, and MCP `search_runs` and `recall`)
+`repo search` (and `tine search --repo`, and MCP `search_runs` and `recall`)
 answer from it: every query word must occur (case- and diacritic-insensitive
 tokens, not a substring match), results rank by BM25, an empty query lists runs
 newest first, and the 10,000-candidate cap does not apply. Evaluation scores are
@@ -229,7 +229,7 @@ single `tine <verb>: <message>` line on stderr and exit 1, not JSON.
 
 ### The five plumbing verbs have no `--json` flag
 
-`fsck`, `object`, `migrate-v3`, `fetch`, and `push` print **bare JSON
+`fsck`, `object`, `repo migrate --to-v3`, `fetch`, and `push` print **bare JSON
 unconditionally** and deliberately take no `--json` flag. They are plumbing: a
 consistency report, an object dump, a migration receipt, and two transport
 receipts. None of them has a rich human rendering that `--json` would replace,
@@ -242,7 +242,7 @@ and the human rendering is the default.
 
 | Verb | Key | Type | Meaning |
 | --- | --- | --- | --- |
-| `repo-show` | `command` | str | `"repo-show"` |
+| `repo show` | `command` | str | `"repo-show"` |
 | | `repo` | str | repository the run was read from |
 | | `ref` | str | the ref or run oid as the caller spelled it |
 | | `run_object_id` | str | the `run:sha256:…` oid `ref` resolved to |
@@ -254,12 +254,12 @@ and the human rendering is the default.
 | | `depth` | int | causal depth requested |
 | | `count` | int | number of entries |
 | | `entries` | array | oldest first: `oid`, `object_type`, `kind` |
-| `repo-log` | `command` | str | `"repo-log"` |
+| `repo log` | `command` | str | `"repo-log"` |
 | | `repo` | str | repository the ancestry was read from |
 | | `ref` | str | the ref or oid the walk started at |
 | | `count` | int | number of entries |
 | | `entries` | array | `oid`, `object_type`, `kind` |
-| `repo-diff` | `command` | str | `"repo-diff"` |
+| `repo diff` | `command` | str | `"repo-diff"` |
 | | `repo` | str | repository the runs were read from |
 | | `left`, `right` | str | each side as the caller spelled it |
 | | `left_id`, `right_id` | str | the `run:sha256:…` oid each side resolved to |
@@ -268,7 +268,7 @@ and the human rendering is the default.
 | | `only_left`, `only_right` | array | event oids unique to one side |
 | | `changed` | array | position-aligned divergent pairs: `index`, `before`, `after`, `fields` |
 | | `summary` | object | `cost`, `latency`, `artifacts`, `evaluations`, `tool_path`, each `{left, right}` |
-| `repo-search` | `command` | str | `"repo-search"` — distinct from the legacy index-backed `"search"`, which emits `runs` |
+| `repo search` | `command` | str | `"repo-search"` — distinct from the legacy index-backed `"search"`, which emits `runs` |
 | | `repo` | str | repository searched |
 | | `query` | str | the query, empty when none was given |
 | | `successful_only` | bool | false only with `--include-unsuccessful` |
@@ -277,7 +277,7 @@ and the human rendering is the default.
 | | `count` | int | rows in `results`, never more than `limit` |
 | | `results` | array | `run_id`, `status`, `score` (null when unevaluated), `cost`, `latency`, `models`, `matched_text` |
 
-`repo-diff` emits every `SemanticDiff` field verbatim and adds only the envelope
+`repo diff` emits every `SemanticDiff` field verbatim and adds only the envelope
 keys above, so a new engine field appears in the JSON without a schema change.
 
 ## Write verbs
@@ -294,7 +294,7 @@ tine trust attest <run-ref-or-oid> --signer NAME (--claim JSON | --claim-file PA
 tine eval score <run-ref-or-oid> --evaluator NAME --score NAME=VALUE... \
     [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] [--key-id ID] [--json]
 tine trust promote <run-ref-or-oid> --name NAME [--expected-old OID] [--json]
-tine repo-verify <attestation-oid | run-ref-or-oid> \
+tine repo verify <attestation-oid | run-ref-or-oid> \
     [--key-env VAR | --key-file PATH | --pubkey PATH | --trust-embedded-key] \
     [--pin FINGERPRINT]... [--require-signature] [--signer NAME]... [--claim JSON] \
     [--repo .] [--json]
@@ -311,8 +311,8 @@ refused before anything is written.
 
 `attest` stores the claim verbatim inside a content-addressed attestation. The
 claim must parse to a JSON **object**; a list, number, or string is refused,
-because every reader — the association scan behind `repo-diff`'s
-`summary.evaluations`, and `repo-search`'s score scan — reads a claim as a
+because every reader — the association scan behind `repo diff`'s
+`summary.evaluations`, and `repo search`'s score scan — reads a claim as a
 mapping. `--evidence` may be repeated and each value must be an existing object.
 
 `evaluate` is `attest` with the claim fixed to
@@ -334,7 +334,7 @@ would be the lie signing exists to remove. The signed view, the verdicts, and
 what a signature does and does not prove are in
 [docs/SECURITY_MODEL.md](SECURITY_MODEL.md#attestation-signing-tine-attest1).
 
-`tine repo-verify` reads it back. It takes an `attestation:sha256:…` oid, or a run
+`tine repo verify` reads it back. It takes an `attestation:sha256:…` oid, or a run
 ref/oid — in which case it checks **every** attestation targeting that run, which
 is the release question ("is this approved, and by whom?") a promotion gate
 scripts. It reports `tine verify`'s own verdicts (`verified`, `verified-tofu`,
@@ -394,7 +394,7 @@ argparse's 2, which these verbs never emit themselves.
 | | `ref` | str | always `"promotions/<name>"` |
 | | `expected_old` | str or null | the compare-and-swap value as given |
 | | `created` | bool | true exactly when `expected_old` was null |
-| `repo-verify` | `command` | str | `"repo-verify"` |
+| `repo verify` | `command` | str | `"repo-verify"` |
 | | `repo`, `target` | str | as above |
 | | `target_id` | str | the attestation or run oid `target` resolved to |
 | | `require_signature` | bool | whether `--require-signature` was passed |
@@ -406,7 +406,7 @@ argparse's 2, which these verbs never emit themselves.
 | | `ok` | bool | the exit predicate: unscoped, every row passed and not `--require-signature` with nothing to check; scoped, at least one selected row passed |
 | | `attestations` | array | per attestation: `attestation_id`, `target_id`, `signer` (the claimed label; bound only when `state` is verified), `state`, `ok`, `algorithm`, `key_id`, `signed_at`, `scheme`, `reason`, `claim` and `selected` (0.9.1) |
 
-`repo-verify` is a read verb, so unlike the three above its `--json` object is
+`repo verify` is a read verb, so unlike the three above its `--json` object is
 emitted whether or not the check passed — `ok` and the exit code carry that. Only
 a refusal (an unresolvable target, an unreadable key, two key flags) stays a
 single stderr line with no JSON.
@@ -423,18 +423,18 @@ Two more verbs branch a run graph. They are the CLI twins of the MCP
 the same content-addressed object the tool writes.
 
 ```bash
-tine repo-fork <run-ref-or-oid> --from-event OID --ref REF \
+tine repo fork <run-ref-or-oid> --from-event OID --ref REF \
     [--model M] [--prompt P] [--policy JSON] [--repo .] [--json]
-tine repo-resume <run-ref-or-oid> --ref REF [--repo .] [--json]
+tine repo resume <run-ref-or-oid> --ref REF [--repo .] [--json]
 ```
 
-`repo-fork` rebuilds a run from the causal closure of `--from-event`, so the
+`repo fork` rebuilds a run from the causal closure of `--from-event`, so the
 forked run contains that event and its ancestors and nothing later. `--model`,
 `--prompt`, and `--policy` are the three overrides `fork_run_v3` accepts;
 `--policy` must parse to a JSON object, and an omitted flag is identical to an
 absent override key, not to a null one.
 
-`repo-resume` is the same fork taken at the run's **last verified tip** with
+`repo resume` is the same fork taken at the run's **last verified tip** with
 `overrides={"resume": True}`, which is what makes the new run `status:
 "running"` instead of a plain branch. A run with no event tip cannot be resumed
 and is refused by name rather than crashing on an empty tip list.
@@ -448,7 +448,7 @@ refused before anything is written.
 `--ref` must be given on both verbs and there is deliberately **no default**.
 A fork's ref update is an unconditional overwrite — it compare-and-swaps against
 the value it just read — so a defaulted destination would mean a bare
-`tine repo-fork RUN` silently advancing whatever ref the default named. Every
+`tine repo fork RUN` silently advancing whatever ref the default named. Every
 fork destination is an explicit operator choice.
 
 The CLI is also deliberately **not** confined to `experiments/*`. That
@@ -463,12 +463,12 @@ The CLI still validates the ref name (canonicalizing it *before* the write, so a
 malformed ref is refused rather than reported after the object exists).
 
 Their `--json` object is a **receipt**, emitted only after the write succeeded;
-a refusal is one `tine repo-fork: <message>` / `tine repo-resume: <message>`
+a refusal is one `tine repo fork: <message>` / `tine repo resume: <message>`
 line on stderr with exit 1 and no JSON on stdout.
 
 | Verb | Key | Type | Meaning |
 | --- | --- | --- | --- |
-| `repo-fork` | `command` | str | `"repo-fork"` |
+| `repo fork` | `command` | str | `"repo-fork"` |
 | | `repo` | str | repository written to |
 | | `target` | str | the ref or oid as the caller spelled it |
 | | `source_run_id` | str | the `run:sha256:…` oid `target` resolved to |
@@ -477,7 +477,7 @@ line on stderr with exit 1 and no JSON on stdout.
 | | `run_id` | str | the new `run:sha256:…` oid |
 | | `overrides` | object | only the overrides actually given: `model`, `prompt`, `policy` |
 | | `resumed` | bool | always `false` |
-| `repo-resume` | `command` | str | `"repo-resume"` |
+| `repo resume` | `command` | str | `"repo-resume"` |
 | | `repo`, `target`, `source_run_id`, `ref`, `run_id` | str | as above |
 | | `from_event` | str | the tip the resume forked from |
 | | `overrides` | object | always `{"resume": true}` |
@@ -561,7 +561,7 @@ walks only parent and causal links needed for an event. Forking can replace
 model, prompt, or policy from the last good event. Evaluations and approvals
 are content-addressed, tamper-evident attestations; the `signer` is self-asserted
 unless the attestation is signed at `tine-attest/1`, which an operator does with
-`tine trust attest --key-file …` and checks with `tine repo-verify`. Promotion is a CAS
+`tine trust attest --key-file …` and checks with `tine repo verify`. Promotion is a CAS
 ref update.
 
 When an MCP server starts inside a repository, it adds `search_runs`,
@@ -589,20 +589,20 @@ mapped to a tool nor listed as deliberately CLI-only.
 
 | MCP tool | CLI verb |
 | --- | --- |
-| `search_runs` | `tine repo-search` |
+| `search_runs` | `tine repo search` |
 | `inspect_object` | `tine repo object` |
 | `context_slice` | `tine repo context` |
-| `semantic_diff` | `tine repo-diff` |
-| `fork_run_v3` | `tine repo-fork` |
-| `resume_run_v3` | `tine repo-resume` |
+| `semantic_diff` | `tine repo diff` |
+| `fork_run_v3` | `tine repo fork` |
+| `resume_run_v3` | `tine repo resume` |
 | `evaluate_run` | `tine eval score` |
 | `attest_run` | `tine trust attest` |
 | `promote_run` | `tine trust promote` |
 
-The CLI-only verbs are `init`, `fsck`, `pack`, `migrate-v3`, `fetch`, `push`,
+The CLI-only verbs are `init`, `fsck`, `pack`, `repo migrate --to-v3`, `fetch`, `push`,
 and `clone` — repository administration and transport, each handing out a
 filesystem path, a network endpoint, or a credential that has no business being
-driven by run content — plus `repo-show` and `repo-log`, which render a run tree
+driven by run content — plus `repo show` and `repo log`, which render a run tree
 and an event ancestry for a *terminal*; a model reads the same objects through
 `inspect_object` and `context_slice`.
 
@@ -611,7 +611,7 @@ so making the surfaces agree turns CI red and forces the argument to be re-made.
 
 1. **`promote` is unconditional on the CLI, opt-in over MCP.** No flag, no
    environment variable. The reasoning is the paragraph above.
-2. **`repo-fork` / `repo-resume` are not confined to `experiments/*`.** The
+2. **`repo fork` / `repo resume` are not confined to `experiments/*`.** The
    namespace confinement is an MCP-boundary control against model-chosen refs;
    see the lineage-verb section.
 3. **CLI `--json` receipts are a superset of the MCP return.** `fork_run_v3`
@@ -620,7 +620,7 @@ so making the surfaces agree turns CI red and forces the argument to be re-made.
    Shared keys always carry the same values.
 4. **The CLI refuses non-finite evaluation scores; MCP passes them through.**
    `tine eval score --score q=nan` is refused at the argument door, naming the
-   flag, before any engine call, because `repo-search` averages scores.
+   flag, before any engine call, because `repo search` averages scores.
    `evaluate_run` takes an already-typed `dict[str, float]` and adds no check of
    its own, so the value travels into `canonical_json` and is refused there as a
    kernel error about JSON encoding. Nothing non-finite is stored either way —

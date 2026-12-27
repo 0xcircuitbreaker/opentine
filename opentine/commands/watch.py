@@ -1,4 +1,5 @@
-"""``tine watch [REMOTE|REPO]``: tail a remote's event stream or a repository's op log (0.45.1).
+"""``tine repo op watch [REMOTE|REPO]``: tail a remote's event stream or a repository's
+op log (0.45.1).
 
 A URL or a configured remote name reads ``GET /v1/tenants/<t>/events`` (SSE)
 and reconnects with ``Last-Event-ID`` when the server closes the stream; a
@@ -26,8 +27,8 @@ MAX_LINE = 1 << 20
 
 
 def add_watch_parser(sub: argparse._SubParsersAction) -> None:
-    add_share_parsers(sub)  # 0.46: tine share create|revoke|list, tine open
-    add_tenant_parsers(sub)  # 0.50: tine tenant export|import
+    add_share_parsers(sub)  # 0.46: tine share link create|revoke|list, tine open
+    add_tenant_parsers(sub)  # 0.50: tine share tenant export|import
     watch = sub.add_parser("watch", help="Tail a remote's events (SSE) or a repository's op log")
     watch.add_argument("target", nargs="?", help="Remote URL or name, or a repository path")
     watch.add_argument("--repo", default=".", help="Repository whose remotes name TARGET")
@@ -90,7 +91,9 @@ def _alert(args, event: dict[str, Any]) -> None:
     )
     for item in results:
         outcomes = ", ".join(f"{r['sink']} {r['outcome']}" for r in item["deliveries"])
-        print(f"tine watch: alert {item['rule']} ({item['on']}): {outcomes}", file=sys.stderr)
+        print(
+            f"tine repo op watch: alert {item['rule']} ({item['on']}): {outcomes}", file=sys.stderr
+        )
 
 
 def _emit(args, event: dict[str, Any] | None) -> None:
@@ -134,7 +137,7 @@ def _watch_remote(args, base: str, tenant: str, token) -> None:
             failures += 1
             if args.once or failures > 5:
                 raise
-            print(f"tine watch: {_terminal(exc)}; reconnecting", file=sys.stderr)
+            print(f"tine repo op watch: {_terminal(exc)}; reconnecting", file=sys.stderr)
             time.sleep(min(30.0, 2.0**failures))
         if args.once:
             return
@@ -176,7 +179,9 @@ def cmd_watch(args: argparse.Namespace) -> None:
     from opentine.repository._http import split_remote
 
     if args.interval <= 0 or args.timeout <= 0 or (args.max_events or 1) < 1:
-        fail("--interval, --timeout and --max-events must be positive", prefix="tine watch: ")
+        fail(
+            "--interval, --timeout and --max-events must be positive", prefix="tine repo op watch: "
+        )
     target = args.target
     try:
         if target and "://" not in target:
@@ -201,7 +206,7 @@ def cmd_watch(args: argparse.Namespace) -> None:
         return
     except (KeyError, OSError, ValueError, httpx.HTTPError) as exc:
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
-        fail(message, prefix="tine watch: ")
+        fail(message, prefix="tine repo op watch: ")
 
 
 WATCH_COMMANDS = {"watch": cmd_watch, **SHARE_COMMANDS, **TENANT_COMMANDS}

@@ -45,7 +45,7 @@ def build(out: Path) -> int:
         witness_vkey(name, Ed25519PrivateKey.generate().public_key().public_bytes_raw())
         for name in ("witness-a", "witness-b")
     ]
-    argv = ["audit-kit", "build", str(room / "run.tine"), "--out", str(out), "--zip",
+    argv = ["safety", "audit-kit", "build", str(room / "run.tine"), "--out", str(out), "--zip",
             "--pubkey", str(room / "k.pub"), "--attest-key", str(room / "k"),
             "--witness", vkeys[0], "--witness", vkeys[1], "--quorum", "2-of-2",
             "--operator", "ci"]  # fmt: skip
@@ -71,7 +71,17 @@ def verify(kit: Path) -> int:
         if not target.exists():
             continue
         try:
-            cli.main(["audit-kit", "verify", str(target), "--pyz", "--pubkey", str(_anchor(kit))])
+            cli.main(
+                [
+                    "safety",
+                    "audit-kit",
+                    "verify",
+                    str(target),
+                    "--pyz",
+                    "--pubkey",
+                    str(_anchor(kit)),
+                ]
+            )
         except SystemExit as exc:
             if exc.code:
                 return int(exc.code)

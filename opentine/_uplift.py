@@ -2,7 +2,7 @@
 claim conventions.
 
 Each record is an **attestation** (an existing object kind) on a run, held by a
-``tine hold`` row whose target is ``uplift:SUITE`` (the suite digest's hex) and
+``tine repo hold`` row whose target is ``uplift:SUITE`` (the suite digest's hex) and
 that is never released, so a loop cannot delete a result it dislikes::
 
     suite:  {"convention": "opentine.uplift-suite/1", "digest": "sha256:..",

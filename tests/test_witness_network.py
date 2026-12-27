@@ -1,6 +1,6 @@
 """0.49: the witness-network registry, the hosted-log 2-of-3 policy and ``witness doctor``.
 
-The policy test runs three real ``tine witness serve`` processes on loopback,
+The policy test runs three real ``tine trust witness serve`` processes on loopback,
 the shape a hosted log's required witness set takes; operating the public
 witnesses themselves is recorded as outstanding in docs/witness/OPERATING.md.
 """
@@ -116,7 +116,14 @@ def test_any_listed_key_counts_once_per_witness(network):
 def _serve(tmp_path: Path, name: str, log_vkey: str) -> tuple[subprocess.Popen, str, str]:
     key = _key(tmp_path / f"{name}.key")
     state = (tmp_path / f"{name}.state").as_posix()
-    argv = [sys.executable, "-c", "from opentine.cli import main; main()", "witness", "serve"]
+    argv = [
+        sys.executable,
+        "-c",
+        "from opentine.cli import main; main()",
+        "trust",
+        "witness",
+        "serve",
+    ]
     argv += ["--key", key, "--name", name, "--log-vkey", log_vkey, "--state", state]
     process = subprocess.Popen(argv, stdout=subprocess.PIPE, text=True)
     line = process.stdout.readline().strip()
@@ -128,7 +135,7 @@ def _serve(tmp_path: Path, name: str, log_vkey: str) -> tuple[subprocess.Popen, 
 def _submit(tmp_path: Path, tiles: Path, urls: list[str], tag: str) -> tuple[int, Path]:
     cp, out = tmp_path / f"cp-{tag}", tmp_path / f"cosigned-{tag}"
     cp.write_bytes((tiles / "checkpoint").read_bytes())
-    argv = ["witness", "submit", str(cp), "--tiles", str(tiles), "--out", str(out)]
+    argv = ["trust", "witness", "submit", str(cp), "--tiles", str(tiles), "--out", str(out)]
     return _code([*argv, *(a for u in urls for a in ("--url", u))]), out
 
 
@@ -229,7 +236,7 @@ def test_witness_doctor_passes_a_good_deployment_and_names_each_failure(tmp_path
         ]
         doc = _registry(log_vkey, [(name, running.url, [_vkey(name, key)]), *others])
         (tmp_path / "network.json").write_text(json.dumps(doc), encoding="utf-8")
-        argv = ["witness", "doctor", "--key", path, "--name", name, "--log-vkey", log_vkey,
+        argv = ["trust", "witness", "doctor", "--key", path, "--name", name, "--log-vkey", log_vkey,
                 "--state", str(state), "--registry", str(tmp_path / "network.json"),
                 "--url", running.url, "--json"]  # fmt: skip
         capsys.readouterr()
@@ -254,7 +261,8 @@ def test_witness_doctor_passes_a_good_deployment_and_names_each_failure(tmp_path
         assert {"registry", "keys-served"} <= failed
     if os.name != "nt":
         Path(path).chmod(0o644)
-        assert _code(["witness", "doctor", "--key", path, "--name", name, "--log-vkey", log_vkey,
+        assert _code(["trust", "witness", "doctor", "--key", path, "--name", name, "--log-vkey",
+                      log_vkey,
                       "--state", str(state), "--json"]) == 4  # fmt: skip
         checks = json.loads(capsys.readouterr().out)["checks"]
         assert [c["ok"] for c in checks if c["check"] == "key-files"] == [False]

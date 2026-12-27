@@ -1,4 +1,4 @@
-"""An evidence folder (``tine evidence export``): manifest, custody and every run.
+"""An evidence folder (``tine export evidence``): manifest, custody and every run.
 
 The checks and reason codes are ``docs/conformance/minimal_verifier.py``'s:
 ``MANIFEST.sha256`` lists every file but itself and ``custody.jsonl``;

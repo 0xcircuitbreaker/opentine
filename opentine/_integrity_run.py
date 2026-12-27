@@ -16,7 +16,7 @@
   ``protected_sha256``), filed as ``.tine/integrity/taints/HEX.json``.
   Any taint whose signature verifies counts: a taint only ever refuses.
   0.59: the taint is also stored as an attestation and held
-  (``integrity-taint:RUN``, :mod:`opentine._integrity_hold`), which ``tine hold
+  (``integrity-taint:RUN``, :mod:`opentine._integrity_hold`), which ``tine repo hold
   release`` refuses, so deleting the file does not un-taint.
 """
 

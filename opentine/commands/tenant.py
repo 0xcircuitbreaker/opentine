@@ -1,4 +1,4 @@
-"""``tine tenant export|import``: leave a hosted ``tine serve`` with everything (0.50).
+"""``tine share tenant export|import``: leave a hosted ``tine serve`` with everything (0.50).
 
 ``tenant export [--remote REMOTE] --out DIR`` writes the tenant's refs and
 objects as one bundle, its Reviews, its transparency-log entries and its share
@@ -75,7 +75,7 @@ def cmd_tenant(args: argparse.Namespace) -> None:
             body = {"command": "tenant-import", "into": into, **moved}
     except Exception as exc:  # network, refusals, bad input: one clean error line
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
-        fail(message, prefix="tine tenant: ")
+        fail(message, prefix="tine share tenant: ")
     _print(args, body)
 
 

@@ -1,4 +1,4 @@
-"""Offline verification of a keyless run signature (0.74, ``tine keyless verify``).
+"""Offline verification of a keyless run signature (0.74, ``tine trust keyless verify``).
 
 The evidence is the existing Sigstore bundle v0.3 (``tine sign --keyless``,
 ``tine export --format intoto --keyless``): a DSSE envelope over the run's

@@ -1,4 +1,4 @@
-"""Operator support for ``tine witness serve`` (0.47, the hosted trust network).
+"""Operator support for ``tine trust witness serve`` (0.47, the hosted trust network).
 
 A witness that others pin must stay up, keep its state across restarts, rotate
 its key without a gap and shed abusive clients. :class:`Operator` holds what

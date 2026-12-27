@@ -1,4 +1,4 @@
-"""Usage lines and error prefixes name the canonical spelling, never a deprecated one.
+"""Usage lines and error prefixes name the canonical spelling, never a removed one.
 
 A group spelling is rewritten to the old verb before argparse runs, so without
 ``canonical_prog`` ``tine repo storage fsck --help`` printed ``usage: tine fsck``
@@ -12,17 +12,19 @@ import re
 import pytest
 
 from opentine import cli
-from opentine.commands.aliases import table
+from opentine.commands.aliases import with_removed
 from opentine.commands.canonical_prog import command_words
+from opentine.commands.removed import REMOVED
 
-CANONICAL = sorted({row.new for row in table()})
-_OLD = sorted((" ".join(r.old) for r in table() if r.deprecated), key=len, reverse=True)
-DEPRECATED = re.compile(r"\btine (" + "|".join(map(re.escape, _OLD)) + r")(?![\w-])")
+# Every canonical path, the replacements of the 0.99.16 removals included.
+CANONICAL = sorted({row.new for row in with_removed()})
+_OLD = sorted((" ".join(old) for old in REMOVED), key=len, reverse=True)
+DEPRECATED = re.compile(r"(?<![\w./-])tine (" + "|".join(map(re.escape, _OLD)) + r")(?![\w-])")
 
 # One parser behind two canonical paths: ``plugins export`` is rewritten to the
 # ``plugin`` verb, whose ``export`` is a positional choice, not a subparser, so its
-# usage reads ``tine plugins ... {export} DIR``, the path the deprecation notice for
-# ``tine plugin export`` names. ``tine repo integrate plugin`` keeps its own path.
+# usage reads ``tine plugins ... {export} DIR``. ``tine repo integrate plugin`` keeps
+# its own path.
 SHARED = {("plugins", "export"): "plugins"}
 
 
@@ -48,7 +50,6 @@ def test_help_on_a_canonical_path_prints_that_path(path, capsys, monkeypatch, tm
     [
         (["repo", "storage", "fsck", "--bogus-flag-x"], None),
         (["export", "slsa"], "tine export slsa"),
-        (["exports", "slsa"], "tine export slsa"),
         (["export", "html"], "tine export html"),
         (["fork", "RUN", "--onto"], "tine fork"),
         (["eval", "score"], "tine eval score"),
@@ -77,12 +78,15 @@ def test_fork_onto_errors_say_tine_fork(capsys, monkeypatch, tmp_path) -> None:
     assert "rebase" not in err, err
 
 
-def test_the_deprecated_spelling_still_parses_and_reaches_one_handler(monkeypatch, tmp_path):
+def test_the_removed_spelling_is_refused_and_fork_onto_reaches_the_handler(
+    monkeypatch, tmp_path, capsys
+):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("OPENTINE_NO_DEPRECATION", "1")
-    _, old = cli.parse(["rebase", "r", "--onto-model", "m"])
+    with pytest.raises(SystemExit) as refused:
+        cli.parse(["rebase", "r", "--onto-model", "m"])
+    assert refused.value.code == 2 and "use `tine fork --onto`" in capsys.readouterr().err
     _, new = cli.parse(["fork", "r", "--onto", "m"])
-    assert (old.command, old.onto_model) == (new.command, new.onto_model) == ("rebase", "m")
+    assert (new.command, new.onto_model) == ("rebase", "m")
 
 
 def test_fork_onto_usage_names_the_onto_flag(capsys, monkeypatch, tmp_path) -> None:

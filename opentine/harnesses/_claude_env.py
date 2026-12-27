@@ -5,7 +5,7 @@ Split out of :mod:`opentine.harnesses._claude_stream` for the module line cap.
 * **Provider.** Bedrock, Vertex and Foundry are switched on by environment flags.
   ``ANTHROPIC_BASE_URL`` pointed at anything but Anthropic (Ollama, LM Studio,
   llama.cpp, a gateway) still reported ``firstParty`` and was recorded as
-  ``anthropic``, so ``tine price`` billed Claude list prices for local tokens. A
+  ``anthropic``, so ``tine pricing reprice`` billed Claude list prices for local tokens. A
   loopback base URL now records :data:`LOCAL_PROVIDER` (unmetered); any other
   non-Anthropic host records :data:`COMPATIBLE_PROVIDER`, which no card prices.
 * **Service tier.** ``usage.speed == "fast"`` is fast mode (2x on the cards);

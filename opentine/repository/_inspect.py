@@ -65,7 +65,7 @@ _UNREDACTED_BLOB_FIELDS = frozenset({"legacy_blob"})
 
 def _finite(number: int | float) -> int | float:
     # json.dumps writes inf/nan as the bare words Infinity/NaN, which no strict JSON
-    # reader accepts: rendering one made `tine object --resolve-blobs` emit output its
+    # reader accepts: rendering one made `tine repo object --resolve-blobs` emit output its
     # own MCP client could not parse. The loader refuses these bodies too (its
     # canonical re-encode rejects a non-finite number), so refusing keeps them agreed.
     if isinstance(number, float) and not math.isfinite(number):

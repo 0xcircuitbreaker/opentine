@@ -1,4 +1,4 @@
-"""A deterministic three-generation lineage for the 0.72 ``tine trends`` tests.
+"""A deterministic three-generation lineage for the 0.72 ``tine study trends`` tests.
 
 ``build(base)`` initialises a repository, pins key roles (EVALER scores,
 DATASET signs task lengths, RECORDER is the loop's optimizer key), and records

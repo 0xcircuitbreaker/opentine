@@ -1,4 +1,4 @@
-"""0.73 review: holes an optimizer-holding loop could use against tine uplift."""
+"""0.73 review: holes an optimizer-holding loop could use against tine study uplift."""
 
 from __future__ import annotations
 

@@ -4,9 +4,9 @@
 ordinary files: a loop that can write them can delete an access record (and
 lower a holdout's exposure) or overwrite a canary registration (and stop it
 counting). So, as 0.57 does for loop stops and 0.59 for taints, each signed
-record is also stored as a ``blob`` object with a ``tine hold`` row whose
+record is also stored as a ``blob`` object with a ``tine repo hold`` row whose
 target starts with ``holdout-access:ROOT:`` or ``holdout-canary:HEX:``. The
-hold keeps the blob from every delete and ``tine hold release`` refuses it.
+hold keeps the blob from every delete and ``tine repo hold release`` refuses it.
 Readers take the union of the files and the held copies, so deleting a file
 lowers nothing. An unreadable holds file raises (fail closed). Without a
 repository there is nothing to hold, and only the files count.

@@ -109,7 +109,7 @@ def add_lineage_parser(subparsers: argparse._SubParsersAction) -> None:
     add_trends_parser(subparsers)  # 0.72: tine study trends, over the same lineage folder
     add_bom_parser(subparsers)  # 0.78: tine bom export, of one lineage node
     add_issue_parsers(subparsers)  # 0.94: tine issue, tine feedback
-    add_exports_parser(subparsers)  # 0.95: tine exports
+    add_exports_parser(subparsers)  # 0.95: tine export
 
 
 def _folder(args: argparse.Namespace) -> Path:

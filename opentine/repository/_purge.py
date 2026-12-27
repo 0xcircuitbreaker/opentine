@@ -1,4 +1,4 @@
-"""``tine purge OID``: remove a blob's bytes, keep its oid, leave a tombstone (0.46).
+"""``tine repo storage purge OID``: remove a blob's bytes, keep its oid, leave a tombstone (0.46).
 
 The order is what makes a purge safe to interrupt:
 
@@ -16,8 +16,8 @@ The order is what makes a purge safe to interrupt:
    dictionaries deleted, since a dictionary may hold text of the blob.
 
 The derived search index can hold text from the blob, so it is deleted (search
-falls back to the scan until ``tine repo-search --rebuild-index``). A blob
-reachable from a hold (``tine hold``) is refused: a legal hold outranks a purge.
+falls back to the scan until ``tine repo search --rebuild-index``). A blob
+reachable from a hold (``tine repo hold``) is refused: a legal hold outranks a purge.
 """
 
 from __future__ import annotations

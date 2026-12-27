@@ -157,7 +157,7 @@ def test_a_dataset_root_matches_the_reference(room, capsys):
 
 def test_an_evidence_export_verifies_and_a_changed_file_is_caught(room, capsys):
     try:
-        cli.main(["evidence", "export", "alpha.tine", "--out", "ev", "--sign", "ed.hex"])
+        cli.main(["export", "evidence", "alpha.tine", "--out", "ev", "--sign", "ed.hex"])
     except SystemExit as exc:
         assert not exc.code
     capsys.readouterr()

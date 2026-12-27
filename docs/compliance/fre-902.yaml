@@ -72,7 +72,7 @@
       "text": "Reasonable written notice to the adverse party before the trial or hearing, with the record and certification available for inspection.",
       "scope": "out",
       "evidence": [],
-      "note": "A litigation step; `tine evidence export --with-verifier` writes a folder the adverse party can inspect offline."
+      "note": "A litigation step; `tine export evidence --with-verifier` writes a folder the adverse party can inspect offline."
     },
     {
       "id": "803-6.regular-practice",

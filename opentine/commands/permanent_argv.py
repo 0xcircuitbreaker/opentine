@@ -53,6 +53,10 @@ PERMANENT_ARGV: tuple[tuple[str, ...], ...] = (
         "eu",
     ),
     ("keygen",),
+    # The agent-hook gates as docs up to 0.94 told users to install them
+    # (docs/MONITORS.md, docs/MODEL_ORGANISMS.md); canonical: `tine safety ... gate`.
+    ("monitor", "gate", "--config", "monitor.toml", "--key", "monitor.key", "--repo", "."),
+    ("organism", "gate", "--agent", "claude-code", "--repo", "."),
     # The argv the hooks `tine git install-hook` writes run (opentine/_git_*hook*.py,
     # opentine/_git_push_sync.py); tests/test_cli_alias_table.py greps the templates.
     ("git", "trailers", "msg.txt"),

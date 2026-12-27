@@ -1,4 +1,4 @@
-"""0.47 ``tine experts PATH``: agents and humans ranked by attributed lines and verified runs."""
+"""0.47 ``tine agent experts PATH``: agents and humans ranked by lines and verified runs."""
 
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ def _rows(record: dict) -> list[tuple]:
 
 
 def test_without_notes_every_line_is_a_humans(repo, capsys):
-    code, record = _json(capsys, "experts", "src")
+    code, record = _json(capsys, "agent", "experts", "src")
     assert code == 0 and validate_output(record) == []
     assert record["path"] == "src" and record["files"] == 2 and record["total_lines"] == 4
     assert _rows(record) == [(1, "human", "bob@example.invalid", 3, 0, 0),
@@ -85,7 +85,7 @@ def test_without_notes_every_line_is_a_humans(repo, capsys):
 def test_signed_notes_rank_the_agent_and_count_its_verified_run(repo, capsys):
     key = (repo.parent / "k").as_posix()
     assert _json(capsys, "git", "attribute", "HEAD", "runexpert1", "--sign-key", key)[0] == 0
-    code, record = _json(capsys, "experts", ".")
+    code, record = _json(capsys, "agent", "experts", ".")
     assert code == 0 and validate_output(record) == []
     assert _rows(record) == [(1, "agent", "claude-opus-5-5", 2, 1, 1),
                              (2, "human", "alice@example.invalid", 1, 0, 0),
@@ -93,17 +93,19 @@ def test_signed_notes_rank_the_agent_and_count_its_verified_run(repo, capsys):
     assert record["experts"][0]["share"] == 0.5
     other = repo.parent / "other.pub"
     other.write_text(generate_ed25519()[1])
-    _, pinned = _json(capsys, "experts", "src/a.py", "--pubkey", other.as_posix(), "--limit", "1")
+    _, pinned = _json(
+        capsys, "agent", "experts", "src/a.py", "--pubkey", other.as_posix(), "--limit", "1"
+    )
     assert _rows(pinned) == [(1, "agent", "claude-opus-5-5", 2, 1, 0)]
 
 
 def test_an_unsigned_note_credits_lines_but_verifies_no_run(repo, capsys):
     assert _json(capsys, "git", "attribute", "HEAD", "runexpert1")[0] == 0
-    _, record = _json(capsys, "experts", "src/a.py")
+    _, record = _json(capsys, "agent", "experts", "src/a.py")
     assert _rows(record)[0] == (1, "agent", "claude-opus-5-5", 2, 1, 0)
 
 
 def test_a_path_outside_any_repository_is_a_usage_error(repo, capsys):
-    code, record = _json(capsys, "experts", os.path.join("..", ".."))
+    code, record = _json(capsys, "agent", "experts", os.path.join("..", ".."))
     assert code == 2 and record["error"]["message"].startswith("experts: ")
     assert validate_output(record) == []

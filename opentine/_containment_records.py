@@ -1,8 +1,8 @@
 """Signed, held claim records for containment evidence (0.69).
 
 Every record is an **attestation** (an existing object kind) whose claim names
-its ``convention``; it is kept by a ``tine hold`` row whose target starts with
-``containment:`` and that ``tine hold release`` refuses, so a loop cannot
+its ``convention``; it is kept by a ``tine repo hold`` row whose target starts with
+``containment:`` and that ``tine repo hold release`` refuses, so a loop cannot
 delete a sandbox policy or a finding.
 
 A record counts as signed only when its Ed25519 signature verifies and the

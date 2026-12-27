@@ -4,7 +4,7 @@
 * **T1** -- hook-captured: ``tine hook capture`` saw each turn as it happened.
 * **T2** -- witnessed: the record proxy or ``tine mcp-proxy`` relayed the traffic
   and signed the run (``tine-sig/3``, Ed25519) with the **proxy key**, a key
-  made by ``tine proxy keygen`` and kept apart from every agent key.
+  made by ``tine trust proxy keygen`` and kept apart from every agent key.
 * **T3** -- T2 plus an RFC 3161 timestamp token over the run's digest.
 
 The tier a capture *claims* is recorded beside the run (``metadata.capture`` or a

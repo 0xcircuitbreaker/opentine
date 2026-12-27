@@ -55,10 +55,10 @@ unaffected, because the HTTP audit log endpoints are unchanged.
 
 ## Witness protocol
 
-`tine witness serve` implements `POST /add-checkpoint` from C2SP tlog-witness
+`tine trust witness serve` implements `POST /add-checkpoint` from C2SP tlog-witness
 (`opentine/_witness_http.py`) on top of the 0.44 witness decisions
 (`opentine/_witness.py`): 200 with cosignature lines, 409 `text/x.tlog.size`,
-404, 403, 422 (fork or rollback) and 400. `tine witness submit` speaks the
+404, 403, 422 (fork or rollback) and 400. `tine trust witness submit` speaks the
 client side and gathers cosignatures for `verify --witnesses N-of-M`.
 
 Not yet implemented: the `tlog-witness` `GET` endpoints of later drafts,

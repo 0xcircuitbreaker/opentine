@@ -1,4 +1,4 @@
-"""Filters, grouping and coverage for ``tine who`` / ``actions`` / ``touched``.
+"""Filters, grouping and coverage for ``tine agent who`` / ``actions`` / ``touched``.
 
 Every filter compiles to parameterized SQL over the action index: no user text
 is ever spliced into a statement. A pattern with ``*``, ``?`` or ``[`` is a

@@ -3,7 +3,7 @@
 ``tine agent scaffold --record RUN --key KEY --repo PATH`` signs the manifest
 onto the stored run as an existing ``attestation`` whose claim follows the
 ``opentine.scaffold-manifest/1`` convention (the manifest plus ``run``), and
-holds it under ``scaffold-manifest:RUN``, which ``tine hold release`` refuses,
+holds it under ``scaffold-manifest:RUN``, which ``tine repo hold release`` refuses,
 so a loop cannot delete the record of the scaffold it ran with.
 
 The claim must survive the credential scrubber unchanged: a path that reads as

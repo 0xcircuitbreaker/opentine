@@ -3,7 +3,7 @@
 A pointer is a short string naming the run that produced an artifact, written
 into the format's own standard metadata slot. It is never the authority: the
 signed sidecar (:mod:`opentine._artifact_provenance`) is. The pointer lets a
-reader find the run, and lets ``tine provenance verify`` notice that it was
+reader find the run, and lets ``tine trust provenance verify`` notice that it was
 stripped or repointed.
 
 =========  ==========================================================================

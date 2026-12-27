@@ -6,7 +6,7 @@ subscribes to, so it holds nothing a feed does not. Its policy is the same in
 
 * private by default: a feed appears only when its publisher opted in
   (``tine feed publish --list``), and only its ``federated`` verdicts appear;
-* report and delist: ``tine feed report VERDICT --reason TEXT`` delists the
+* report and delist: ``tine hub delist-verdict VERDICT --reason TEXT`` delists the
   verdict from this node's index at once; the feed itself is untouched;
 * rechecked: a verdict appears only when the snapshot this node accepted
   still federates it under the node's current trust bundle

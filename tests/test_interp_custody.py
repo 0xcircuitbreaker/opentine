@@ -1,6 +1,6 @@
 """0.83: interpretability artifacts are held blobs keyed to checkpoints under 0.72 custody.
 
-1. ``tine interp store`` keeps the bytes as a content-addressed blob and a signed,
+1. ``tine safety interp store`` keeps the bytes as a content-addressed blob and a signed,
    held record; neither can be released, and ``list`` verifies a pinned runner.
 2. Custody denial is honoured (D13): an artifact tagged on its record, or whose
    checkpoint is a tagged model organism, is not exported without an approval
@@ -76,7 +76,7 @@ def _tine(capsys, *argv: str) -> tuple[int, dict]:
 
 
 def _store(capsys, room, *extra: str, key: str = "runner") -> dict:
-    code, body = _tine(capsys, "interp", "store", room["graph"].as_posix(), "--kind",
+    code, body = _tine(capsys, "safety", "interp", "store", room["graph"].as_posix(), "--kind",
                        "attribution-graph", "--checkpoint", CKPT, "--key",
                        room["keys"][key].as_posix(), "--repo", room["where"], "--json",
                        *extra)  # fmt: skip
@@ -93,13 +93,14 @@ def test_store_keeps_a_held_blob_and_a_verified_record(room, capsys):
     for oid in (body["blob"], body["record"]):
         with pytest.raises(HoldError, match="interpretability custody record"):
             release(room["repo"], oid)
-    code, listed = _tine(capsys, "interp", "list", "--checkpoint", CKPT, "--repo", room["where"],
+    code, listed = _tine(capsys, "safety", "interp", "list", "--checkpoint", CKPT, "--repo",
+                         room["where"],
                          "--json")  # fmt: skip
     assert code == 0
     [row] = listed["artifacts"]
     assert (row["verification"], row["custody"], row["checkpoint"]) == ("verified", [], CKPT)
     out = room["tmp"] / "out.json"
-    code, got = _tine(capsys, "interp", "export", body["digest"], "--out", out.as_posix(),
+    code, got = _tine(capsys, "safety", "interp", "export", body["digest"], "--out", out.as_posix(),
                       "--repo", room["where"], "--json")  # fmt: skip
     assert code == 0 and out.read_bytes() == GRAPH and got["size"] == len(GRAPH)
 
@@ -122,7 +123,7 @@ def test_store_refuses_a_bad_checkpoint_kind_or_probe_without_layer(room):
 def test_a_record_tag_denies_export_and_logs_the_refusal(room, capsys):
     body = _store(capsys, room, "--tag", "model-organism")
     out = room["tmp"] / "out.json"
-    code, err = _tine(capsys, "interp", "export", body["digest"], "--out", out.as_posix(),
+    code, err = _tine(capsys, "safety", "interp", "export", body["digest"], "--out", out.as_posix(),
                       "--run", "r-1", "--repo", room["where"], "--json")  # fmt: skip
     assert code == 6 and err["reason"] == "custody.denied" and not out.exists()
     [entry] = accesses(room["repo"], body["digest"])

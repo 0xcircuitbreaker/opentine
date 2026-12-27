@@ -18,8 +18,8 @@ properties that make the fix worth having.
   *byte-identical* to what 0.3.0-0.8.1 wrote — same payload, same stored bytes,
   same oid — it loads out of a released repository, it ``fsck``s clean, and it
   reports ``unsigned`` rather than ``verified``.
-* **The operator surface tells the truth.** ``tine attest``/``tine evaluate``
-  take ``tine sign``'s key flags; ``tine repo-verify`` is fail-closed the way
+* **The operator surface tells the truth.** ``tine trust attest``/``tine eval score``
+  take ``tine sign``'s key flags; ``tine repo verify`` is fail-closed the way
   ``tine verify`` is; the human receipt says ``unsigned`` when it is.
 """
 
@@ -302,7 +302,7 @@ def _run_cli(*args: str) -> None:
 
 def _refused(capsys, verb: str, *args: str, code: int = 1) -> str:
     with pytest.raises(SystemExit) as exited:
-        _run_cli(verb, *args)
+        _run_cli(*verb.split(), *args)
     assert exited.value.code == code
     captured = capsys.readouterr()
     assert captured.out.strip() == "", "a refusal must not print on stdout"
@@ -319,6 +319,7 @@ def test_attest_signs_with_key_file_and_repo_verify_confirms_it(repo_with_run, t
     root = str(repo.path.parent)
 
     _run_cli(
+        "trust",
         "attest",
         "heads/main",
         "--repo",
@@ -338,7 +339,7 @@ def test_attest_signs_with_key_file_and_repo_verify_confirms_it(repo_with_run, t
     assert receipt["signature"]["scheme"] == SCHEME_ATTEST_V1
     assert receipt["signature"]["key_id"] == "k1"
 
-    _run_cli("repo-verify", "heads/main", "--repo", root, "--key-file", str(key_file), "--json")
+    _run_cli("repo", "verify", "heads/main", "--repo", root, "--key-file", str(key_file), "--json")
     report = json.loads(capsys.readouterr().out)
     assert (report["command"], report["ok"], report["count"]) == ("repo-verify", True, 1)
     row = report["attestations"][0]
@@ -353,7 +354,8 @@ def test_evaluate_signs_too_and_the_receipt_says_unsigned_when_it_is(
     root = str(repo.path.parent)
     monkeypatch.setenv("TINE_TEST_ATTEST_KEY", KEY.decode())
     _run_cli(
-        "evaluate",
+        "eval",
+        "score",
         "heads/main",
         "--repo",
         root,
@@ -369,12 +371,29 @@ def test_evaluate_signs_too_and_the_receipt_says_unsigned_when_it_is(
     monkeypatch.delenv("TINE_TEST_ATTEST_KEY")
 
     _run_cli(
-        "attest", "heads/main", "--repo", root, "--signer", "op", "--claim", '{"kind": "note"}'
+        "trust",
+        "attest",
+        "heads/main",
+        "--repo",
+        root,
+        "--signer",
+        "op",
+        "--claim",
+        '{"kind": "note"}',
     )
     human = capsys.readouterr().out
     assert "unsigned" in human and "self-asserted" in human
     _run_cli(
-        "evaluate", "heads/main", "--repo", root, "--evaluator", "j", "--score", "q=1", "--json"
+        "eval",
+        "score",
+        "heads/main",
+        "--repo",
+        root,
+        "--evaluator",
+        "j",
+        "--score",
+        "q=1",
+        "--json",
     )
     assert json.loads(capsys.readouterr().out)["signed"] is False
 
@@ -389,18 +408,18 @@ def test_repo_verify_is_fail_closed_and_a_report_when_unarmed(repo_with_run, tmp
     repo.attest(run, {"kind": "approval"}, signer="op")  # unsigned
 
     # Unarmed: a report, exit 0, and it must not look like a pass.
-    _run_cli("repo-verify", "heads/main", "--repo", root)
+    _run_cli("repo", "verify", "heads/main", "--repo", root)
     assert "unsigned" in capsys.readouterr().out
 
     with pytest.raises(SystemExit) as exited:
-        _run_cli("repo-verify", "heads/main", "--repo", root, "--require-signature")
+        _run_cli("repo", "verify", "heads/main", "--repo", root, "--require-signature")
     assert exited.value.code == 1
     capsys.readouterr()
 
     repo.attest(run, {"kind": "approval"}, signer="security-team", key=KEY)
     # Still fails: the unsigned one is still there and every row must verify.
     with pytest.raises(SystemExit) as exited:
-        _run_cli("repo-verify", "heads/main", "--repo", root, "--key-file", str(key_file))
+        _run_cli("repo", "verify", "heads/main", "--repo", root, "--key-file", str(key_file))
     assert exited.value.code == 1
     report = capsys.readouterr().out
     assert "verified" in report and "unsigned" in report
@@ -414,7 +433,8 @@ def test_repo_verify_with_the_wrong_key_exits_1_and_says_mismatch(repo_with_run,
 
     with pytest.raises(SystemExit) as exited:
         _run_cli(
-            "repo-verify",
+            "repo",
+            "verify",
             "heads/main",
             "--repo",
             str(repo.path.parent),
@@ -431,7 +451,7 @@ def test_require_signature_refuses_a_run_with_no_attestation_at_all(repo_with_ru
     repo, _ = repo_with_run
     with pytest.raises(SystemExit) as exited:
         _run_cli(
-            "repo-verify", "heads/main", "--repo", str(repo.path.parent), "--require-signature"
+            "repo", "verify", "heads/main", "--repo", str(repo.path.parent), "--require-signature"
         )
     assert exited.value.code == 1
     assert "no attestation" in capsys.readouterr().err
@@ -439,7 +459,7 @@ def test_require_signature_refuses_a_run_with_no_attestation_at_all(repo_with_ru
 
 def test_repo_verify_takes_one_attestation_oid_too(signed, capsys):
     repo, _, oid, _ = signed
-    _run_cli("repo-verify", oid, "--repo", str(repo.path.parent), "--json")
+    _run_cli("repo", "verify", oid, "--repo", str(repo.path.parent), "--json")
     report = json.loads(capsys.readouterr().out)
     assert report["count"] == 1 and report["attestations"][0]["attestation_id"] == oid
 
@@ -449,13 +469,13 @@ def test_the_key_flags_refuse_a_missing_file_and_two_keys_at_once(repo_with_run,
     root = str(repo.path.parent)
     claim = ("--signer", "op", "--claim", "{}")
     message = _refused(
-        capsys, "attest", "heads/main", "--repo", root, *claim, "--key-file", "no/such.key"
+        capsys, "trust attest", "heads/main", "--repo", root, *claim, "--key-file", "no/such.key"
     )
     assert "cannot read the key" in message
 
     message = _refused(
         capsys,
-        "attest",
+        "trust attest",
         "heads/main",
         "--repo",
         root,
@@ -469,7 +489,7 @@ def test_the_key_flags_refuse_a_missing_file_and_two_keys_at_once(repo_with_run,
     assert "cannot be combined" in message
     message = _refused(
         capsys,
-        "repo-verify",
+        "repo verify",
         "heads/main",
         "--repo",
         root,
@@ -485,9 +505,9 @@ def test_the_key_flags_refuse_a_missing_file_and_two_keys_at_once(repo_with_run,
 def test_repo_verify_refuses_a_target_that_is_not_a_run_or_an_attestation(repo_with_run, capsys):
     repo, run = repo_with_run
     event = repo.get(run).payload()["events"][0]
-    message = _refused(capsys, "repo-verify", event, "--repo", str(repo.path.parent))
+    message = _refused(capsys, "repo verify", event, "--repo", str(repo.path.parent))
     assert "neither a run nor an attestation" in message
-    message = _refused(capsys, "repo-verify", "heads/nope", "--repo", str(repo.path.parent), code=3)
+    message = _refused(capsys, "repo verify", "heads/nope", "--repo", str(repo.path.parent), code=3)
     assert "cannot resolve" in message
 
 

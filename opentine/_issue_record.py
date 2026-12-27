@@ -2,7 +2,7 @@
 
 ``tine issue record`` signs an **attestation** (no new object kind) whose claim
 follows ``opentine.issue/1`` and holds it under a ``dataset-record:issue:`` row
-that ``tine hold release`` refuses::
+that ``tine repo hold release`` refuses::
 
     {"convention": "opentine.issue/1", "issue": "iss-HEX16", "title": T,
      "evidence": [RUN, ...],             # sorted, distinct, at least one

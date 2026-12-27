@@ -87,7 +87,7 @@ def test_an_unsigned_stopper_role_does_not_verify_a_stop(tmp_path):
 
 def test_keys_lint_reports_where_the_roles_come_from(tmp_path, capsys):
     repo = Repo.init(tmp_path / "r")
-    at = ["keys", "lint", "--repo", repo.path.parent.as_posix(), "--json"]
+    at = ["key", "lint", "--repo", repo.path.parent.as_posix(), "--json"]
     assert _cli(capsys, *at)[1]["pinning"] == "absent"
     _unsigned(repo, scorer=[fingerprint(EVALER)])
     assert _cli(capsys, *at)[1]["pinning"] == "unpinned"

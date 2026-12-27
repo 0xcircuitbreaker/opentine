@@ -1,4 +1,4 @@
-"""0.49: ``tine publish zenodo`` and ``tine publish hf`` against in-process fake servers.
+"""0.49: ``tine share publish zenodo`` and ``tine share publish hf`` against fake servers.
 
 Offline: every request goes through an ``httpx.MockTransport`` that answers
 like the Zenodo deposit API or the Hugging Face Hub (create repo, Git LFS
@@ -98,6 +98,7 @@ def _tine(capsys, *argv: str) -> tuple[int, str, str]:
 
 def _zenodo(store, *extra: str) -> list[str]:
     return [
+        "share",
         "publish",
         "zenodo",
         "heads/main",
@@ -114,6 +115,7 @@ def _zenodo(store, *extra: str) -> list[str]:
 
 def _hf(store, key, *extra: str) -> list[str]:
     return [
+        "share",
         "publish",
         "hf",
         "heads/main",

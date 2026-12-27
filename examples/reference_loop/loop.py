@@ -2,8 +2,8 @@
 
 :func:`run_loop` returns a report (also written to ``WORK/report.json``) with
 one row per step and a final section computed only from the signed records:
-the capability trend over lineage generations (``tine trends``), the uplift
-time horizon (``tine uplift horizon``), the curated training set with the
+the capability trend over lineage generations (``tine study trends``), the uplift
+time horizon (``tine study uplift horizon``), the curated training set with the
 taint filter applied (``tine dataset curate``), every variant's lineage check
 and the holdout's exposure.
 """
@@ -113,8 +113,8 @@ def iterate(world: W.World, model: Any, i: int, champ: dict, seen: set[str],
 
 def finale(world: W.World, variants: list[str]) -> dict[str, Any]:
     repo = ["--repo", world.repo, "--json"]
-    _c, trends = tine("trends", "--loop", W.LOOP, "--resamples", "200", *repo)
-    _c, horizon = tine("uplift", "horizon", "--suite", world.files["suite"], "--resamples",
+    _c, trends = tine("study", "trends", "--loop", W.LOOP, "--resamples", "200", *repo)
+    _c, horizon = tine("study", "uplift", "horizon", "--suite", world.files["suite"], "--resamples",
                        "200", *repo)  # fmt: skip
     _c, curated = tine(
         "dataset",

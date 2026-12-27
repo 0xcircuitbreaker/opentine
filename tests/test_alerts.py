@@ -1,4 +1,4 @@
-"""0.49: webhook and OTLP alerts (``tine alert``, ``tine watch --alerts``)."""
+"""0.49: webhook and OTLP alerts (``tine alert``, ``tine repo op watch --alerts``)."""
 
 from __future__ import annotations
 
@@ -238,7 +238,9 @@ def test_watch_alerts_evaluates_each_event(monkeypatch, capsys, repo, receiver):
         return real(self, event)
 
     monkeypatch.setattr(_alerts.Engine, "evaluate", spy)
-    code, _ = _tine(monkeypatch, capsys, "watch", ".", "--from-start", "--once", "--alerts")
+    code, _ = _tine(
+        monkeypatch, capsys, "repo", "op", "watch", ".", "--from-start", "--once", "--alerts"
+    )
     assert code == 0 and calls == ["op.logged"]
 
 

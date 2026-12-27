@@ -1,4 +1,4 @@
-"""``tine share create|revoke|list`` (verb ``share-link``) and ``tine open`` (0.46).
+"""``tine share link create|revoke|list`` (verb ``share-link``) and ``tine open`` (0.46).
 
 ``share create RUN`` asks the remote (``caps.share``) for a read-only link bound
 to one run that expires (``--ttl``, default 7 days) and can be revoked. The token

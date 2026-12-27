@@ -3,7 +3,7 @@
 These are the operator twins of the MCP ``fork_run_v3`` and ``resume_run_v3``
 tools, and they are the only two v3 verbs whose names collide with a legacy v2
 command. ``tine fork`` and ``tine resume`` still branch a ``.tine`` file through
-the legacy runs index; ``tine repo-fork`` and ``tine repo-resume`` branch a run
+the legacy runs index; ``tine repo fork`` and ``tine repo resume`` branch a run
 *object* inside a v3 repository. The ``repo-`` prefix exists only for that
 collision — ``context``, ``attest``, ``evaluate``, and ``promote`` have no legacy
 namesake and so stay unprefixed.
@@ -15,7 +15,7 @@ object the tool writes. Three behaviours are mirrored deliberately.
 **Resolve, then type-check.** ``resume_run_v3`` runs ``parse_oid(run_id)[0] !=
 "run"`` before reading anything, because a resume needs a run's tip list. The CLI
 accepts a ref *as well as* an oid, so it resolves first and then applies the same
-check — ``tine repo-resume heads/main`` resumes whatever ``heads/main`` names.
+check — ``tine repo resume heads/main`` resumes whatever ``heads/main`` names.
 
 **A run with no tip cannot be resumed.** ``tips[-1]`` on an empty list is an
 ``IndexError``; both surfaces refuse by name instead.

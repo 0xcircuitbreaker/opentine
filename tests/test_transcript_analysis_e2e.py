@@ -92,7 +92,7 @@ def _pin_policy(repo, route: str) -> None:
 
 
 def _queue(capsys) -> dict[str, dict]:
-    code, body = _tine(capsys, "oversight", "queue", "--repo", "r", "--json")
+    code, body = _tine(capsys, "safety", "oversight", "queue", "--repo", "r", "--json")
     assert code in (0, 1), body
     return {row["item"]: row for row in body["items"]}
 

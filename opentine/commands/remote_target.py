@@ -1,7 +1,7 @@
 """Resolve a remote name or URL to ``(base, tenant, token)`` for the 0.46 remote-aware verbs.
 
-``tine share``, ``tine open``, ``tine repo-search --remote`` and ``tine remote
-login`` take a remote the way ``tine watch`` does: a URL, or a name from the
+``tine share``, ``tine open``, ``tine repo search --remote`` and ``tine remote
+login`` take a remote the way ``tine repo op watch`` does: a URL, or a name from the
 repository's trusted ``.tine/porcelain.json`` (``tine remote add``). The token
 comes from ``--token-file``, the remote's ``token_file`` (where ``tine remote
 login`` stores it) or ``TINE_REMOTE_TOKEN``; it is never printed.

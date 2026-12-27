@@ -12,7 +12,7 @@ A run is **tainted** for curation when any of these names it:
 ``transcript-flag``   a **verified** 0.74 behaviour flag naming the run as evidence
                       (a forged or unpinned flag taints nothing)
 
-The filter reads only held records, which ``tine hold release`` refuses, so a
+The filter reads only held records, which ``tine repo hold release`` refuses, so a
 loop cannot un-taint its own trajectories by deleting files. It fails closed:
 an unreadable holds file or a held record that cannot be read raises, and
 curation stops rather than guess which run the record named.

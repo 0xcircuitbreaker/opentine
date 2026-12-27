@@ -10,6 +10,7 @@ import opentine.commands.common as _common
 from opentine._format_v4 import write_format
 from opentine._user_settings import apply_output_format, cmd_user_config, is_user_config
 from opentine.commands.bisect import COMMANDS as BISECT_COMMANDS
+from opentine.commands.canonical_prog import typed
 from opentine.commands.common import (
     BRAND,
     BRAND_DIM,
@@ -39,7 +40,6 @@ from opentine.commands.git_refs import cmd_tag_v3
 from opentine.commands.gitlink import COMMANDS as GITLINK_COMMANDS
 from opentine.commands.globals import apply_global_flags, fips_errors
 from opentine.commands.groups import COMMANDS as GROUP_COMMANDS
-from opentine.commands.groups import notice as group_notice
 from opentine.commands.groups import rewrite as group_rewrite
 from opentine.commands.harnesses import cmd_harnesses
 from opentine.commands.help import COMMANDS as HELP_COMMANDS
@@ -81,8 +81,8 @@ from opentine.remote.server import cmd_serve
 from opentine.repo_cli import REPO_COMMANDS, cmd_repo
 from opentine.repository._oplog import operation
 
-# The legacy command table; disjoint from REPO_COMMANDS (tests/test_repo_cli_routing.py).
-LEGACY_COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
+# Non-repository handlers (``.tine`` file readers, most verbs); disjoint from REPO_COMMANDS.
+FILE_COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
     "cost": cmd_cost,
     "diff": cmd_diff,
     "export": cmd_export,
@@ -135,7 +135,7 @@ def main(argv: list[str] | None = None) -> None:
 def parse(argv: list[str], parser=None) -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     """Alias expansion and the parse ``main`` does, without running anything."""
     parser = parser or _build_parser()
-    group_notice(argv := expand_alias(parser, list(argv)), parser)  # as typed, before `exports`
+    typed(parser, argv := expand_alias(parser, list(argv)))  # as typed: 0.99.16 removals
     argv = inspect_rewrite(argv)  # `tine import inspect LOG`
     head, tail = split_command(
         group_rewrite(argv)
@@ -168,8 +168,8 @@ def resolve(parser, args) -> tuple[Callable | None, argparse.Namespace, bool]:
         parser.error(f"unrecognized arguments: {args.setting_value}")
     if owned := getattr(args, "group_handler", None):  # `tine trust policy ...`
         return owned, args, False
-    if args.command in LEGACY_COMMANDS:
-        return LEGACY_COMMANDS[args.command], args, False
+    if args.command in FILE_COMMANDS:
+        return FILE_COMMANDS[args.command], args, False
     if args.command in REPO_COMMANDS:
         return REPO_COMMANDS[args.command], args, True
     return None, args, False
@@ -194,7 +194,7 @@ __all__ = [
     "BRAND",
     "BRAND_DIM",
     "HARNESS_FACTORIES",
-    "LEGACY_COMMANDS",
+    "FILE_COMMANDS",
     "REPO_COMMANDS",
     "RUNS_DIR",
     "STATUS_COLORS",

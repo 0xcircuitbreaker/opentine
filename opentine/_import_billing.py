@@ -1,6 +1,6 @@
 """The billing an imported model call carries: never a free verdict or a cost from the source.
 
-``tine price`` books a call ``unmetered`` ($0) only on positive evidence: the
+``tine pricing reprice`` books a call ``unmetered`` ($0) only on positive evidence: the
 capture's own ``unmetered`` verdict, or no billing inside a run the harness
 wrapper captured. An imported trace is neither: its provider name, any billing
 block and any cost figure are text from an untrusted file. Left without billing,

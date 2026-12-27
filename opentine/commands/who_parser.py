@@ -1,4 +1,4 @@
-"""Argument parsers for ``tine who``, ``actions``, ``touched`` and ``audit``."""
+"""Argument parsers for ``tine agent who``, ``actions``, ``touched`` and ``audit``."""
 
 from __future__ import annotations
 

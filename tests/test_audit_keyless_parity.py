@@ -1,4 +1,4 @@
-"""Audit OT-12 / OT-13: ``tine verify`` and ``tine keyless verify`` agree.
+"""Audit OT-12 / OT-13: ``tine verify`` and ``tine trust keyless verify`` agree.
 
 Both verifiers must read the same leaf from ``verificationMaterial`` (and
 refuse a material that carries more than one of the Sigstore one-of keys), and

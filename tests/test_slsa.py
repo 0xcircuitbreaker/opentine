@@ -30,7 +30,7 @@ RUNNER = fingerprint(SEEDS["runner"])
 
 
 def _export(capsys, *extra: str) -> tuple[int, str, str]:
-    return tine(capsys, "exports", "slsa", "run.tine", "--repo", "r", *extra)
+    return tine(capsys, "export", "slsa", "run.tine", "--repo", "r", *extra)
 
 
 def test_run_provenance_names_the_pinned_runner_and_every_judged_input(
@@ -150,13 +150,13 @@ def test_variant_provenance_lists_parents_evals_and_datasets(tmp_path, monkeypat
     deps = statement["predicate"]["buildDefinition"]["resolvedDependencies"]
     assert {"uri": f"variant:{parent}", "name": "parent", "digest": {"sha256": parent[7:]}} in deps
     assert {d["name"] for d in deps} >= {"eval", "dataset", "grader", "mutation", "artifact"}
-    code, _out, err = tine(capsys, "exports", "slsa", child, "--repo", "r", "--verify",
+    code, _out, err = tine(capsys, "export", "slsa", child, "--repo", "r", "--verify",
                            "v.jsonl")  # fmt: skip
     assert code == 0, err
     # a substituted verdicts file in the lineage folder: refused, never re-exported
     stored = next((folder / "evals").glob("*.jsonl"))
     stored.write_bytes(stored.read_bytes().replace(b'"passed":true', b'"passed":false', 1) + b"\n")
-    code, out, _err = tine(capsys, "exports", "slsa", child, "--repo", "r", "--verify",
+    code, out, _err = tine(capsys, "export", "slsa", child, "--repo", "r", "--verify",
                            "v.jsonl", "--json")  # fmt: skip
     assert code != 0 and json.loads(out)["reason"] == "slsa.evidence-mismatch"
 

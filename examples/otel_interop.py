@@ -87,7 +87,7 @@ def main(argv: list[str]) -> int:
             "heads/main",
         ]
     )
-    cli.main(["repo-show", "heads/main", "--repo", str(repo)])
+    cli.main(["repo", "show", "heads/main", "--repo", str(repo)])
     cli.main(["show", str(artifact)])
 
     banner("3. tine export — back out to your observability backend")

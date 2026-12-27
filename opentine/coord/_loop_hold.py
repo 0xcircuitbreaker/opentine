@@ -2,8 +2,8 @@
 
 ``coord/loops/LOOP`` is an ordinary ref: anything that can write refs can
 delete or rewrite it. So :func:`opentine.coord._loop_stop.stop` also adds a
-``tine hold`` row ``{"oid": STOP_ATTESTATION, "target": "loop-stop:LOOP"}``.
-The hold keeps the attestation from every delete, ``tine hold release``
+``tine repo hold`` row ``{"oid": STOP_ATTESTATION, "target": "loop-stop:LOOP"}``.
+The hold keeps the attestation from every delete, ``tine repo hold release``
 refuses it (there is no un-stop), and the fence and ``promote`` read it when
 the ref has no stop. An unreadable holds file counts as a stop (fail closed),
 and with the holds file deleted the stored stop attestations are read.

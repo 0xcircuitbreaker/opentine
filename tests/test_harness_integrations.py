@@ -166,12 +166,12 @@ def test_hermes_hook_install_prints_a_snippet_and_never_writes(repo, isolated_ho
     assert not (isolated_home / ".hermes").exists()
 
 
-# -- tine plugin export ------------------------------------------------------------
+# -- tine plugins export ------------------------------------------------------------
 
 
 def test_plugin_export_writes_a_valid_bundle(tmp_path, repo):
     target = tmp_path / "plugin"
-    cli.main(["plugin", "export", str(target), "--repo", str(repo.path)])
+    cli.main(["plugins", "export", str(target), "--repo", str(repo.path)])
     manifest = json.loads((target / ".claude-plugin" / "plugin.json").read_text())
     assert manifest["name"] == "opentine" and not manifest["name"].startswith("claude")
     hooks = json.loads((target / "hooks" / "hooks.json").read_text())["hooks"]
@@ -185,16 +185,16 @@ def test_plugin_export_writes_a_valid_bundle(tmp_path, repo):
     for skill in target.glob("skills/*/SKILL.md"):
         assert skill.read_text().startswith(f"---\nname: {skill.parent.name}\n")
     with pytest.raises(SystemExit):  # not empty, no --force
-        cli.main(["plugin", "export", str(target), "--repo", str(repo.path)])
+        cli.main(["plugins", "export", str(target), "--repo", str(repo.path)])
 
 
 def test_plugin_export_never_writes_into_claude_config(isolated_home, repo, tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
-        cli.main(["plugin", "export", str(isolated_home / ".claude" / "plugins" / "x"),
+        cli.main(["plugins", "export", str(isolated_home / ".claude" / "plugins" / "x"),
                   "--repo", str(repo.path)])  # fmt: skip
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "cc"))
     with pytest.raises(SystemExit):
-        cli.main(["plugin", "export", str(tmp_path / "cc" / "p"), "--repo", str(repo.path)])
+        cli.main(["plugins", "export", str(tmp_path / "cc" / "p"), "--repo", str(repo.path)])
     assert not (isolated_home / ".claude").exists() and not (tmp_path / "cc").exists()
 
 

@@ -1,4 +1,4 @@
-"""Key separation for self-improving agent loops (0.58): ``tine keys lint``.
+"""Key separation for self-improving agent loops (0.58): ``tine key lint``.
 
 The repository's key-role policy, ``.tine/key-roles.toml``, names which keys
 play which part in a loop::

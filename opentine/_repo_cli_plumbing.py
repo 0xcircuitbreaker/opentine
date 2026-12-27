@@ -94,13 +94,13 @@ def cmd_repo_log(args: argparse.Namespace, console) -> None:
 def cmd_repo_show(args: argparse.Namespace, console) -> None:
     # load_run resolves a ref or a run oid itself, and refuses a run whose events a
     # shallow fetch cut away; that refusal reaches the operator through cmd_repo's
-    # envelope as "tine repo-show: … deepen the fetch", never as a traceback.
+    # envelope as "tine repo show: … deepen the fetch", never as a traceback.
     repo = Repo.open(args.repo)
     try:
         run = repo.load_run(args.ref)
     except KeyError as exc:
         # load_run signals "not here" with KeyError(<the id it could not find>), so
-        # the bare envelope printed "tine repo-show: heads/nope" and nothing else.
+        # the bare envelope printed "tine repo show: heads/nope" and nothing else.
         missing = exc.args[0] if exc.args else args.ref
         raise RefNotFound(f"cannot load {missing}: no such ref or object in {args.repo}") from None
     oid = str(getattr(run, "_v3_run_id", "") or "")
@@ -128,7 +128,7 @@ def _resolve_run(repo: Repo, value: str) -> str:
     """Resolve one side of a diff, naming what could not be found.
 
     ``resolve_target`` signals "not here" with ``KeyError(<the name>)``, which the
-    repo error envelope would print as ``tine repo-diff: heads/nope`` and nothing else.
+    repo error envelope would print as ``tine repo diff: heads/nope`` and nothing else.
     """
     try:
         return resolve_target(repo, value)

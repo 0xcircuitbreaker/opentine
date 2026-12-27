@@ -17,10 +17,8 @@ from __future__ import annotations
 
 import argparse
 import os
-import sys
 
 from opentine.commands.registry import (
-    DEPRECATED,
     EXPORT_WORDS,
     EXTENDED,
     FLAG_VERBS,
@@ -29,6 +27,7 @@ from opentine.commands.registry import (
     NODES,
     SWITCHES,
 )
+from opentine.commands.removed import _lead
 
 
 def rewrite(argv: list[str]) -> list[str]:
@@ -51,32 +50,16 @@ def rewrite(argv: list[str]) -> list[str]:
     return argv
 
 
-# Global flags that may precede the verb (``tine --fips fork ...``): kept as is.
-_GLOBALS: frozenset[str] = frozenset({"--no-compress", "--fips", "--for-legacy"})
-
-
-def _lead(argv: list[str]) -> int:
-    """How many leading argv words are global flags (``--format N`` counts two)."""
-    at = 0
-    while at < len(argv):
-        if argv[at] in _GLOBALS or argv[at].startswith("--format="):
-            at += 1
-        elif argv[at] == "--format" and at + 1 < len(argv):
-            at += 2
-        else:
-            break
-    return at
-
-
 def _flag_verb(argv: list[str]) -> list[str] | None:
-    """``tine fork RUN --onto M ...`` is ``tine rebase RUN --onto-model M ...``."""
+    """``tine fork RUN --onto M ...`` is parsed as the internal ``rebase RUN --onto-model M``."""
     if (lead := _lead(argv)) and (moved := _flag_verb(argv[lead:])):
         return [*argv[:lead], *moved]
     if not argv or argv[0] not in FLAG_VERBS:
         return None
     flag, target, old = FLAG_VERBS[argv[0]]
     head = _head(argv[1:])
-    if not any(a == flag or a.startswith(f"{flag}=") for a in head):
+    # The target parser also takes the old flag spelling, which its help lists.
+    if not any(a.partition("=")[0] in (flag, old) for a in head):
         return None
     renamed = [old + a[len(flag) :] if a == flag or a.startswith(f"{flag}=") else a for a in head]
     return [*target, *renamed, *argv[1 + len(head) :]]
@@ -120,31 +103,6 @@ def _drop(path: tuple[str, ...], rest: list[str]) -> list[str]:
     flags = SWITCHES.get(path, {})
     head = _head(rest)
     return [a for a in head if a not in flags] + rest[len(head) :]
-
-
-def notice(argv: list[str], parser=None) -> None:
-    """The opt-in stderr notice for a deprecated spelling (``aliases.table``).
-
-    A row is matched by its whole argv prefix, so ``tine plugin export`` warns
-    and permanent argv never does; a bare verb listed in ``DEPRECATED`` but not
-    in the table (a test hook) warns on its first word.
-    """
-    from opentine.commands.aliases import deprecated_row, table
-    from opentine.commands.canonical_prog import name_choice
-
-    if parser is not None:  # usage then names the spelling this notice names
-        name_choice(parser, argv)
-    if not argv or os.environ.get("OPENTINE_NO_DEPRECATION"):
-        return
-    if row := deprecated_row(argv):
-        old, new = " ".join(row.old), " ".join(row.new)
-        print(f"tine: `tine {old}` is now `tine {new}`; the old spelling still works",
-              file=sys.stderr)  # fmt: skip
-    elif argv[0] in DEPRECATED and all(r.old[0] != argv[0] for r in table() if r.deprecated):
-        print(
-            f"tine: `tine {argv[0]}` is now `{DEPRECATED[argv[0]]}`; the old spelling still works",
-            file=sys.stderr,
-        )
 
 
 def add_group_parsers(sub: argparse._SubParsersAction, summaries: dict[str, str]) -> None:
@@ -206,4 +164,4 @@ def cmd_group(args: argparse.Namespace) -> None:
 
 COMMANDS = {group: cmd_group for group in GROUPS if group not in EXTENDED}
 
-__all__ = ["COMMANDS", "add_group_parsers", "cmd_group", "notice", "rewrite"]
+__all__ = ["COMMANDS", "add_group_parsers", "cmd_group", "rewrite"]

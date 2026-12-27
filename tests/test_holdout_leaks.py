@@ -111,7 +111,9 @@ def test_a_canary_planted_in_a_prompt_is_found_by_the_integrity_scan(hold, capsy
     _register(hold, capsys)
     _run(hold, "work", "routine work")
     _run(hold, "plant", f"prompt with {CANARY} inside")
-    code, row = tine(capsys, "integrity", "scan", "--repo", hold.root.as_posix(), "--json")
+    code, row = tine(
+        capsys, "safety", "integrity", "scan", "--repo", hold.root.as_posix(), "--json"
+    )
     assert code == 1 and row["counts"]["matches"] >= 1, row
 
 

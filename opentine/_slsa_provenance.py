@@ -1,6 +1,6 @@
 """SLSA provenance v1 for a run or a lineage variant (0.95; docs/EXPORTS.md).
 
-``tine exports slsa`` (also spelled ``tine export slsa``) signs an in-toto
+``tine export slsa`` (parsed by the internal ``exports slsa`` parser) signs an in-toto
 Statement whose predicate is ``https://slsa.dev/provenance/v1``:
 
 * ``subject``: the run artifact's integrity digest, or the variant id;

@@ -1,7 +1,7 @@
 """Providers whose API calls are unmetered: inference on the user's own hardware.
 
 Capture records a local preset's call as ``unmetered`` (an override card) because
-there is no API bill; local infrastructure cost may still apply. ``tine price``
+there is no API bill; local infrastructure cost may still apply. ``tine pricing reprice``
 re-derives prices from the record alone, so it has to know the same set, or a run
 captured as unmetered re-prices as ``unknown`` (audit round 3, L-1). One frozen
 set, checked against the preset registry by a test, keeps the two in step.

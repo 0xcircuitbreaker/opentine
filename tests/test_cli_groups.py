@@ -7,6 +7,8 @@ import pytest
 from opentine import cli
 from opentine.commands import groups as _cli_groups
 from opentine.commands import registry as _cli_registry
+from opentine.commands import removed as _removed
+from opentine.commands.removed import match
 
 from .cli_group_pairs import PAIRS
 from .test_cli_alias_compat import plain, v3  # noqa: F401  (fixtures)
@@ -23,10 +25,27 @@ def _resolved(argv):
 
 
 @pytest.mark.parametrize("pair", PAIRS, ids=[" ".join(p[2]) for p in PAIRS])
-def test_group_spelling_matches_old_spelling(pair, request) -> None:
+def test_group_spelling_matches_old_spelling(pair, request, monkeypatch, capsys) -> None:
+    """The group spelling is parsed by the old verb's parser, to the same Namespace.
+
+    When the old spelling was removed in 0.99.16 it is refused as typed (exit 2);
+    its parser is still the internal target, compared with the check bypassed.
+    A removed group word is only refused.
+    """
     where, old, new = pair
     request.getfixturevalue(where)
-    assert _resolved(new) == _resolved(old)
+    if match(new):  # a group word removed in 0.99.16 (`share create`, `trust keygen`)
+        with pytest.raises(SystemExit) as refused:
+            cli.parse(list(new))
+        assert refused.value.code == 2 and "was removed" in capsys.readouterr().err
+        return
+    want = _resolved(new)
+    if match(old):
+        with pytest.raises(SystemExit) as refused:
+            cli.parse(list(old))
+        assert refused.value.code == 2 and "was removed" in capsys.readouterr().err
+        monkeypatch.setattr(_removed, "reject", lambda argv: None)
+    assert want == _resolved(old)
 
 
 def test_every_group_word_has_a_pair() -> None:
@@ -79,17 +98,10 @@ def test_builtin_group_beats_a_trusted_alias_and_warns(v3, capsys) -> None:  # n
     assert "alias.repo is shadowed" in capsys.readouterr().err
 
 
-def test_deprecation_notice_is_opt_in(plain, monkeypatch, capsys) -> None:  # noqa: F811
-    cli.parse(["gc"])
-    assert capsys.readouterr().err == ""
-    monkeypatch.setitem(_cli_registry.DEPRECATED, "gc", "tine repo storage gc")
-    monkeypatch.setattr(_cli_groups, "DEPRECATED", _cli_registry.DEPRECATED)
-    cli.parse(["gc", "--json"])
-    assert "tine repo storage gc" in capsys.readouterr().err
-    cli.parse(["repo", "storage", "gc"])  # the new spelling never warns
-    assert capsys.readouterr().err == ""
-    monkeypatch.setenv("OPENTINE_NO_DEPRECATION", "1")
-    cli.parse(["gc"])
+def test_a_plain_alias_is_not_refused(plain, capsys) -> None:  # noqa: F811
+    """``tine gc`` is a live alias of ``tine repo storage gc``: it parses, silently."""
+    assert cli.parse(["gc", "--json"])[1].command == "gc"
+    assert cli.parse(["repo", "storage", "gc"])[1].command == "gc"
     assert capsys.readouterr().err == ""
 
 

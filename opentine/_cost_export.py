@@ -12,7 +12,7 @@ collector that accepts JSON takes the file as a ``/v1/metrics`` body.
 plus an Ed25519 ``tine-sig/3`` block (``_signed_doc``) under the domain
 ``opentine.cost-statement.v1:``. ``--verify-statement PATH`` recomputes the
 aggregate from the run and checks both the numbers and the signature, offline.
-It states what the run *recorded*; ``tine price`` re-prices from the catalog.
+It states what the run *recorded*; ``tine pricing reprice`` re-prices from the catalog.
 """
 
 from __future__ import annotations

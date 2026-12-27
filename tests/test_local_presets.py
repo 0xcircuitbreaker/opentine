@@ -89,7 +89,7 @@ def test_ollama_api_key_goes_only_to_ollama_cloud(monkeypatch):
 
 
 def test_the_unmetered_registry_is_the_preset_registry():
-    """Capture and ``tine price`` must agree on which providers are free."""
+    """Capture and ``tine pricing reprice`` must agree on which providers are free."""
     expected = (set(_local()) - {"litellm"}) | {"ollama", "local", "local-anthropic-compatible"}
     assert expected == set(LOCAL_UNMETERED_PROVIDERS)
 

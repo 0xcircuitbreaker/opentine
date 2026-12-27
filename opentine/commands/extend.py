@@ -1,4 +1,4 @@
-"""``tine plugins list|check|allow`` and ``tine experts PATH`` (0.47).
+"""``tine plugins list|check|allow`` and ``tine agent experts PATH`` (0.47).
 
 ``plugins list`` shows every installed entry point in the plugin groups
 and whether the loading rules (:mod:`opentine.plugins`) would let it load; it
@@ -7,7 +7,7 @@ interface. ``plugins allow KIND NAME`` pins the installed distribution that
 provides it, at its current version, in the user's allow-list. ``--json``
 follows ``tine-cli-plugins-1``.
 
-``tine experts PATH`` ranks agents and humans by attributed lines and verified
+``tine agent experts PATH`` ranks agents and humans by attributed lines and verified
 runs (:mod:`opentine._experts`); ``--json`` follows ``tine-experts-1``.
 """
 

@@ -1,7 +1,7 @@
 """Ed25519 key fingerprints, and pinning a trust-on-first-use check to one.
 
 ``--trust-embedded-key`` takes the key from the signature block itself, and
-neither ``tine verify`` nor ``tine repo-verify`` said which key that was: an
+neither ``tine verify`` nor ``tine repo verify`` said which key that was: an
 artifact re-signed by someone else under the same ``signer``/``key_id`` labels
 printed exactly what the genuine one printed. Every Ed25519 verdict now names
 its key by fingerprint (``sha256:`` + the SHA-256 of the 32 raw key bytes), and
@@ -36,7 +36,7 @@ def normalize_pin(value: str) -> str:
     if match is None:
         raise SignatureError(
             f"--pin {value!r} is not a key fingerprint: give the full sha256:<64 hex> "
-            "that tine verify / tine repo-verify print"
+            "that tine verify / tine repo verify print"
         )
     return f"sha256:{match.group(1)}"
 

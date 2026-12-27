@@ -13,7 +13,7 @@ Three rules hold across all three verbs.
 ``Repo.promote`` passes its run argument into ``update_ref``, which rejects a ref
 name. Both therefore need an oid, not a ref, so every verb runs
 ``ops.resolve_target`` before touching the engine. That is what makes
-``tine attest heads/main`` attest the run ``heads/main`` points at.
+``tine trust attest heads/main`` attest the run ``heads/main`` points at.
 
 **One evaluation claim shape.** ``evaluate`` is ``attest`` with the claim fixed to
 ``{"kind": "evaluation", "scores": {...}}`` and ``signer`` taken from
@@ -26,7 +26,7 @@ object for the same reason: ``_associations.evaluations`` raises on one.
 **Signing is opt-in, and unsigned says so.** Given a key
 (``--key-env`` / ``--key-file`` / ``--ed25519-key-file``, plus an optional
 ``--key-id``, exactly as ``tine sign``) both attesting verbs bind the signer
-label to that key at ``tine-attest/1``, and ``tine repo-verify`` checks it.
+label to that key at ``tine-attest/1``, and ``tine repo verify`` checks it.
 Given no key they write the byte-identical unsigned object every release since
 0.3.0 wrote, and the receipt keeps saying ``unsigned``: the label is then
 self-asserted, and claiming otherwise would be the exact lie signing exists to
@@ -99,7 +99,7 @@ def _receipt(console, headline: str, oid: str) -> None:
 
     The headline shortens ids the way every read verb does, but the receipt line
     does not: this oid is the value an operator pastes back into ``--expected-old``
-    or ``tine object``, so it is printed whole, unhighlighted, and with
+    or ``tine repo object``, so it is printed whole, unhighlighted, and with
     ``soft_wrap`` so an 80-column terminal cannot fold it mid-digest.
     """
     console.print(headline)

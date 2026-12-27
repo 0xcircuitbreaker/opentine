@@ -1,4 +1,4 @@
-"""``tine hold add|list|release <oid|ref>``: keep objects from every delete (0.35)."""
+"""``tine repo hold add|list|release <oid|ref>``: keep objects from every delete (0.35)."""
 
 from __future__ import annotations
 

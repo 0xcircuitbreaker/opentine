@@ -13,7 +13,7 @@ the neutral shape; then, signed with one key:
 * an **attestation** on RUN under ``opentine.lineage.import`` binds the adapter,
   its pinned release, the source run, every state file's digest, each candidate's
   variant, parents and optimizer-reported scores, and the selection record. It is
-  held under ``lineage-import:RUN``, a prefix ``tine hold release`` refuses.
+  held under ``lineage-import:RUN``, a prefix ``tine repo hold release`` refuses.
 
 Scores are what the optimizer reported, not signed evals: a promotion still
 needs its own eval. The import refuses (``lineage.import-*`` codes, command-level):

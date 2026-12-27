@@ -1,4 +1,4 @@
-"""``tine provenance embed|verify`` (0.84): provenance for produced artifacts.
+"""``tine trust provenance embed|verify`` (0.84): provenance for produced artifacts.
 
 ``embed ARTIFACT --run RUN --key KEY`` writes an in-file pointer to the run where
 the format has a metadata slot (PNG text chunk, JPEG comment, PDF ``/Info``),

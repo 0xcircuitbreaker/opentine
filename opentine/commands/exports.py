@@ -1,4 +1,4 @@
-"""``tine exports slsa|test-result|svr|upstream`` (0.95): standard attestation exports.
+"""``tine export slsa|test-result|svr|upstream`` (0.95): standard attestation exports.
 
 ``tine export slsa|test-result|svr|upstream ...`` are spellings of these
 (:func:`rewrite`). ``slsa TARGET --key KEY`` signs SLSA provenance v1 for a run
@@ -27,7 +27,7 @@ SCHEMA, VERBS = "tine-cli-exports/1", ("slsa", "test-result", "svr", "upstream",
 
 
 def rewrite(argv: list[str]) -> list[str]:
-    """``tine export slsa ...`` -> ``tine exports slsa ...`` (a file named so keeps its meaning)."""
+    """``tine export slsa ...`` -> internal ``exports slsa ...`` (unless a file is so named)."""
     if len(argv) >= 2 and argv[0] == "export" and argv[1] in VERBS and not Path(argv[1]).exists():
         return ["exports", *argv[1:]]
     return ["export"] if argv == ["exports"] else argv  # bare alias fails like bare ``tine export``

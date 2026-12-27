@@ -3,7 +3,7 @@
 Every sampling policy is held as ``ingest-policy:STREAM`` and the newest batch
 as ``ingest-head:STREAM`` (one row per stream, moved forward by each append).
 Batches chain to their predecessor through ``evidence_ids``, so the held head
-keeps the whole chain reachable. ``tine hold release`` refuses both prefixes.
+keeps the whole chain reachable. ``tine repo hold release`` refuses both prefixes.
 """
 
 from __future__ import annotations

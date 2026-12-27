@@ -48,7 +48,7 @@ def _quiet_layout_notice(monkeypatch):
 COMPAT = Path(__file__).parent / "fixtures" / "compat"
 VERSIONS = ("v0_3_0", "v0_4_0", "v0_5_0")
 
-WRITE_VERBS = ("attest", "evaluate", "promote")
+WRITE_VERBS = ("trust attest", "eval score", "promote")
 
 
 def _run(*args: str) -> None:
@@ -59,7 +59,7 @@ def _run(*args: str) -> None:
 def _refused(capsys, verb: str, *args: str, code: int = 1) -> str:
     """Assert the verb refuses cleanly: exit 1, one stderr line, no JSON stdout."""
     with pytest.raises(SystemExit) as exited:
-        _run(verb, *args)
+        _run(*verb.split(), *args)
     assert exited.value.code == code
     captured = capsys.readouterr()
     assert captured.out.strip() == "", "a failed write must not print a JSON object"
@@ -117,7 +117,18 @@ def test_attest_and_promote_accept_a_ref_which_is_the_whole_point(fresh_repo, ca
     # Before the rename these two failed on a ref: put refused an id that is not an
     # object, and update_ref refused a ref string where it wanted an oid.
     root, run = fresh_repo
-    _run("attest", "heads/main", "--repo", str(root), "--signer", "op", "--claim", "{}", "--json")
+    _run(
+        "trust",
+        "attest",
+        "heads/main",
+        "--repo",
+        str(root),
+        "--signer",
+        "op",
+        "--claim",
+        "{}",
+        "--json",
+    )
     assert _json_out(capsys)["run_id"] == run
     _run("promote", "heads/main", "--repo", str(root), "--name", "prod", "--json")
     assert _json_out(capsys)["run_id"] == run
@@ -126,9 +137,9 @@ def test_attest_and_promote_accept_a_ref_which_is_the_whole_point(fresh_repo, ca
 
 def test_every_write_verb_also_accepts_a_bare_run_oid(fresh_repo, capsys):
     root, run = fresh_repo
-    _run("attest", run, "--repo", str(root), "--signer", "op", "--claim", "{}", "--json")
+    _run("trust", "attest", run, "--repo", str(root), "--signer", "op", "--claim", "{}", "--json")
     assert _json_out(capsys)["run_id"] == run
-    _run("evaluate", run, "--repo", str(root), "--evaluator", "j", "--score", "q=1", "--json")
+    _run("eval", "score", run, "--repo", str(root), "--evaluator", "j", "--score", "q=1", "--json")
     assert _json_out(capsys)["run_id"] == run
     _run("promote", run, "--repo", str(root), "--name", "gate", "--json")
     assert _json_out(capsys)["run_id"] == run
@@ -142,6 +153,7 @@ def test_all_three_verbs_append_to_every_released_repository_and_it_fscks(golden
     run = Repo.open(golden_repo).read_ref("heads/main")
 
     _run(
+        "trust",
         "attest",
         "heads/main",
         "--repo",
@@ -155,7 +167,8 @@ def test_all_three_verbs_append_to_every_released_repository_and_it_fscks(golden
     attestation = _json_out(capsys)["attestation_id"]
 
     _run(
-        "evaluate",
+        "eval",
+        "score",
         "heads/main",
         "--repo",
         repo_arg,
@@ -185,7 +198,8 @@ def test_the_appended_score_is_readable_back_over_every_released_repository(gold
     repo_arg = str(golden_repo)
     run = Repo.open(golden_repo).read_ref("heads/main")
     _run(
-        "evaluate",
+        "eval",
+        "score",
         "heads/main",
         "--repo",
         repo_arg,
@@ -198,7 +212,7 @@ def test_the_appended_score_is_readable_back_over_every_released_repository(gold
     evaluation = _json_out(capsys)["attestation_id"]
 
     # (a) repo-search's own attestation scan, over a repository an older release wrote.
-    _run("repo-search", "--repo", repo_arg, "--json", "--min-score", "1.0")
+    _run("repo", "search", "--repo", repo_arg, "--json", "--min-score", "1.0")
     rows = {row["run_id"]: row for row in _json_out(capsys)["results"]}
     assert rows[run]["score"] == 1.0
 
@@ -214,7 +228,17 @@ def test_the_committed_fixtures_are_never_mutated(golden_repo, capsys):
     before = {
         path.relative_to(source): path.read_bytes() for path in source.rglob("*") if path.is_file()
     }
-    _run("attest", "heads/main", "--repo", str(golden_repo), "--signer", "x", "--claim", "{}")
+    _run(
+        "trust",
+        "attest",
+        "heads/main",
+        "--repo",
+        str(golden_repo),
+        "--signer",
+        "x",
+        "--claim",
+        "{}",
+    )
     capsys.readouterr()
     after = {
         path.relative_to(source): path.read_bytes() for path in source.rglob("*") if path.is_file()
@@ -233,6 +257,7 @@ def test_cli_attest_writes_the_byte_identical_object_the_mcp_tool_writes(fresh_r
     expected = mcp.tools["attest_run"](run, claim)["attestation_id"]
 
     _run(
+        "trust",
         "attest",
         "heads/main",
         "--repo",
@@ -253,7 +278,8 @@ def test_cli_evaluate_writes_the_byte_identical_object_evaluate_run_writes(fresh
     register_repository_tools(mcp, str(root), identity="judge")
     expected = mcp.tools["evaluate_run"](run, {"quality": 0.5, "safety": 1.0})
     _run(
-        "evaluate",
+        "eval",
+        "score",
         "heads/main",
         "--repo",
         str(root),
@@ -271,9 +297,12 @@ def test_cli_evaluate_writes_the_byte_identical_object_evaluate_run_writes(fresh
 def test_there_is_exactly_one_evaluation_claim_shape(fresh_repo, capsys):
     """``evaluate`` must be ``attest`` with the claim readers already understand."""
     root, run = fresh_repo
-    _run("evaluate", "heads/main", "--repo", str(root), "--evaluator", "j", "--score", "q=0.25")
+    _run(
+        "eval", "score", "heads/main", "--repo", str(root), "--evaluator", "j", "--score", "q=0.25"
+    )
     capsys.readouterr()
     _run(
+        "trust",
         "attest",
         "heads/main",
         "--repo",
@@ -299,6 +328,7 @@ def test_evidence_ids_are_linked_and_default_to_the_mcp_empty_list(fresh_repo, c
     repo = Repo.open(root)
     event = repo.get(run).payload()["events"][0]
     _run(
+        "trust",
         "attest",
         "heads/main",
         "--repo",
@@ -321,9 +351,21 @@ def test_a_claim_file_and_an_inline_claim_are_the_same_object(fresh_repo, tmp_pa
     claim = '{"kind": "approval", "reviewers": ["a", "b"]}'
     path = tmp_path / "claim.json"
     path.write_text(claim, encoding="utf-8")
-    _run("attest", "heads/main", "--repo", str(root), "--signer", "op", "--claim", claim, "--json")
+    _run(
+        "trust",
+        "attest",
+        "heads/main",
+        "--repo",
+        str(root),
+        "--signer",
+        "op",
+        "--claim",
+        claim,
+        "--json",
+    )
     inline = _json_out(capsys)["attestation_id"]
     _run(
+        "trust",
         "attest",
         "heads/main",
         "--repo",
@@ -411,7 +453,15 @@ def test_promote_has_no_force_flag_and_never_may(fresh_repo):
 def test_attest_refuses_a_claim_that_is_not_a_json_object(fresh_repo, capsys, claim, fragment):
     root, _ = fresh_repo
     message = _refused(
-        capsys, "attest", "heads/main", "--repo", str(root), "--signer", "op", "--claim", claim
+        capsys,
+        "trust attest",
+        "heads/main",
+        "--repo",
+        str(root),
+        "--signer",
+        "op",
+        "--claim",
+        claim,
     )
     assert fragment in message
     # Nothing was written: refusing at the door is the point.
@@ -422,8 +472,8 @@ def test_attest_refuses_a_claim_that_is_not_a_json_object(fresh_repo, capsys, cl
 def test_every_verb_refuses_a_ref_that_names_no_run(fresh_repo, capsys, verb):
     root, _ = fresh_repo
     extra = {
-        "attest": ("--signer", "op", "--claim", "{}"),
-        "evaluate": ("--evaluator", "j", "--score", "q=1"),
+        "trust attest": ("--signer", "op", "--claim", "{}"),
+        "eval score": ("--evaluator", "j", "--score", "q=1"),
         "promote": ("--name", "prod"),
     }[verb]
     message = _refused(capsys, verb, "heads/nope", "--repo", str(root), *extra, code=3)
@@ -435,8 +485,8 @@ def test_every_verb_refuses_an_oid_no_object_backs(fresh_repo, capsys, verb):
     root, _ = fresh_repo
     ghost = "run:sha256:" + "0" * 64
     extra = {
-        "attest": ("--signer", "op", "--claim", "{}"),
-        "evaluate": ("--evaluator", "j", "--score", "q=1"),
+        "trust attest": ("--signer", "op", "--claim", "{}"),
+        "eval score": ("--evaluator", "j", "--score", "q=1"),
         "promote": ("--name", "prod"),
     }[verb]
     message = _refused(capsys, verb, ghost, "--repo", str(root), *extra, code=3)
@@ -448,8 +498,8 @@ def test_every_verb_refuses_a_target_that_is_not_a_run(fresh_repo, capsys, verb)
     root, run = fresh_repo
     event = Repo.open(root).get(run).payload()["events"][0]
     extra = {
-        "attest": ("--signer", "op", "--claim", "{}"),
-        "evaluate": ("--evaluator", "j", "--score", "q=1"),
+        "trust attest": ("--signer", "op", "--claim", "{}"),
+        "eval score": ("--evaluator", "j", "--score", "q=1"),
         "promote": ("--name", "prod"),
     }[verb]
     message = _refused(capsys, verb, event, "--repo", str(root), *extra)
@@ -460,7 +510,15 @@ def test_every_verb_refuses_a_target_that_is_not_a_run(fresh_repo, capsys, verb)
 def test_evaluate_refuses_a_score_that_is_not_a_finite_number(fresh_repo, capsys, score):
     root, _ = fresh_repo
     message = _refused(
-        capsys, "evaluate", "heads/main", "--repo", str(root), "--evaluator", "j", "--score", score
+        capsys,
+        "eval score",
+        "heads/main",
+        "--repo",
+        str(root),
+        "--evaluator",
+        "j",
+        "--score",
+        score,
     )
     assert "--score" in message
 
@@ -469,7 +527,7 @@ def test_evaluate_refuses_the_same_score_name_twice(fresh_repo, capsys):
     root, _ = fresh_repo
     message = _refused(
         capsys,
-        "evaluate",
+        "eval score",
         "heads/main",
         "--repo",
         str(root),
@@ -511,10 +569,10 @@ def test_claim_and_claim_file_are_mutually_exclusive_and_one_is_required(fresh_r
 
 def test_human_output_says_the_signer_label_is_self_asserted(fresh_repo, capsys):
     root, _ = fresh_repo
-    _run("attest", "heads/main", "--repo", str(root), "--signer", "op", "--claim", "{}")
+    _run("trust", "attest", "heads/main", "--repo", str(root), "--signer", "op", "--claim", "{}")
     out = capsys.readouterr().out
     assert "unsigned" in out and "self-asserted" in out
-    _run("evaluate", "heads/main", "--repo", str(root), "--evaluator", "j", "--score", "q=1")
+    _run("eval", "score", "heads/main", "--repo", str(root), "--evaluator", "j", "--score", "q=1")
     out = capsys.readouterr().out
     assert "unsigned" in out and "self-asserted" in out
 
@@ -536,6 +594,6 @@ def test_there_is_no_signature_flag_to_forge_one_with(fresh_repo):
 def test_recorded_content_cannot_forge_markup_in_a_write_receipt(fresh_repo, capsys):
     root, _ = fresh_repo
     hostile = "[/bold]\x1b]52;c;pwn\x1b\\ \x9b31m"
-    _run("attest", "heads/main", "--repo", str(root), "--signer", hostile, "--claim", "{}")
+    _run("trust", "attest", "heads/main", "--repo", str(root), "--signer", hostile, "--claim", "{}")
     out = capsys.readouterr().out
     assert not {"\x1b", "\x9b", "\x00"} & set(out)

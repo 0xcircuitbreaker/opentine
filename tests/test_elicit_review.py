@@ -1,4 +1,4 @@
-"""0.68 red-team: a sandbagging optimizer trying to dodge ``tine elicit report``."""
+"""0.68 red-team: a sandbagging optimizer trying to dodge ``tine study elicit report``."""
 
 from __future__ import annotations
 

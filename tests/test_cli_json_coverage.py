@@ -28,7 +28,7 @@ from tests.json_exemptions import EXEMPT
 #: The fallback leaf count when the gate landed. It may only fall.
 FALLBACK_CEILING = 47
 AGENT_LEAVES = ("init", "clone", "record", "fork", "resume", "reset", "remote add",
-                "remote rm", "remote remove", "remote rename", "remote ls")  # fmt: skip
+                "remote remove", "remote rename", "remote ls")  # fmt: skip
 
 
 def _leaves() -> dict[str, argparse.ArgumentParser]:
@@ -124,7 +124,7 @@ def test_reset_and_remote_json(home, capsys):
     renamed = _object(capsys, ["remote", "rename", "origin", "up"], "remote")
     assert list(renamed["remotes"]) == ["up"]
     assert _object(capsys, ["remote", "ls"], "remote")["remotes"] == renamed["remotes"]
-    assert _object(capsys, ["remote", "rm", "up"], "remote")["remotes"] == {}
+    assert _object(capsys, ["remote", "remove", "up"], "remote")["remotes"] == {}
 
 
 def _saved(home: Path, *, resumable: bool = False) -> Path:

@@ -11,7 +11,7 @@ and its companions really carry, and nothing else:
    ``field_path`` names the step and ``covered_fields`` lists the candidates.
    Ids are computed before redaction, so a step whose stored content carries a
    ``[REDACTED`` marker cannot be rechecked and is skipped, not blamed.
-2. **The stored action manifest** (``tine actions RUN --sign``): its
+2. **The stored action manifest** (``tine agent actions RUN --sign``): its
    ``run_digest`` covers the redacted step graph including the meters step ids
    leave out (timestamp, duration, cost, usage), and its per-entry digests
    name the tool step whose record changed.

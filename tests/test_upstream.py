@@ -65,7 +65,7 @@ def room_fixture(tmp_path, monkeypatch):
 def _pin(capsys, room, provenance, *extra: str) -> tuple[int, dict]:
     _repo, base, _digest = room
     (base / "prov.json").write_bytes(json.dumps(provenance).encode("utf-8"))
-    code, out, _err = tine(capsys, "exports", "upstream", "--role", "grader", "--subject",
+    code, out, _err = tine(capsys, "export", "upstream", "--role", "grader", "--subject",
                            "grader.py", "--provenance", "prov.json", "--policy", "policy.json",
                            "--key", "scorer.key", "--repo", "r", "--json", *extra)  # fmt: skip
     return code, json.loads(out)
@@ -81,7 +81,7 @@ def test_verified_provenance_is_pinned_and_held(capsys, room):
     assert _schemas.validate_output(row) == []
     with pytest.raises(HoldError):  # a loop cannot delete the pin
         release(repo, f"{HOLD}grader:{digest}")
-    code, out, _ = tine(capsys, "exports", "upstream", "--list", "--repo", "r", "--json")
+    code, out, _ = tine(capsys, "export", "upstream", "--list", "--repo", "r", "--json")
     listed = json.loads(out)
     assert code == 0 and [p["record"] for p in listed["pins"]] == [row["record"]]
     assert _schemas.validate_output(listed) == []
@@ -132,12 +132,12 @@ def test_the_pinned_rule_requires_it_and_a_missing_policy_fails_closed(
 ):
     world(tmp_path, monkeypatch, extra={"data": {"version": 1, "upstream_provenance": True}})
     (tmp_path / "grader.py").write_bytes(b"x\n")
-    code, out, _ = tine(capsys, "exports", "upstream", "--role", "grader", "--subject",
+    code, out, _ = tine(capsys, "export", "upstream", "--role", "grader", "--subject",
                         "grader.py", "--key", "scorer.key", "--repo", "r", "--json")  # fmt: skip
     assert code == 1 and json.loads(out)["reason"] == "upstream.missing"
     (tmp_path / "policy.json").write_bytes(b'{"version": 1, "builder_ids": []}')
     (tmp_path / "prov.json").write_bytes(b"{}")
-    code, out, _ = tine(capsys, "exports", "upstream", "--role", "grader", "--subject",
+    code, out, _ = tine(capsys, "export", "upstream", "--role", "grader", "--subject",
                         "grader.py", "--provenance", "prov.json", "--policy", "policy.json",
                         "--key", "scorer.key", "--repo", "r", "--json")  # fmt: skip
     assert code == 1 and json.loads(out)["reason"] == "upstream.policy-invalid"
@@ -148,13 +148,13 @@ def test_only_a_verified_pin_becomes_a_slsa_dependency(capsys, room):
     _code, good = _pin(capsys, room, _provenance(digest))
     _code, bad = _pin(capsys, room, _provenance(digest, signer=OTHER))
     run_file(base)
-    code, out, err = tine(capsys, "exports", "slsa", "run.tine", "--repo", "r", "--key",
+    code, out, err = tine(capsys, "export", "slsa", "run.tine", "--repo", "r", "--key",
                           "runner.key", "--upstream-pin", good["record"])  # fmt: skip
     assert code == 0, err
     deps = statement_of(out)["predicate"]["buildDefinition"]["resolvedDependencies"]
     assert {"uri": "grader:grader.py", "name": "upstream-grader",
             "digest": {"sha256": digest}} in deps  # fmt: skip
-    code, out, _ = tine(capsys, "exports", "slsa", "run.tine", "--repo", "r", "--key",
+    code, out, _ = tine(capsys, "export", "slsa", "run.tine", "--repo", "r", "--key",
                         "runner.key", "--upstream-pin", bad["record"], "--json")  # fmt: skip
     assert code == 1 and json.loads(out)["reason"] == "slsa.upstream-unverified"
 
@@ -162,11 +162,11 @@ def test_only_a_verified_pin_becomes_a_slsa_dependency(capsys, room):
 def test_a_pin_signed_by_an_optimizer_is_not_a_dependency(capsys, room):
     _repo, base, digest = room
     (base / "prov.json").write_bytes(json.dumps(_provenance(digest)).encode("utf-8"))
-    _c, out, _ = tine(capsys, "exports", "upstream", "--role", "grader", "--subject", "grader.py",
+    _c, out, _ = tine(capsys, "export", "upstream", "--role", "grader", "--subject", "grader.py",
                       "--provenance", "prov.json", "--policy", "policy.json", "--key",
                       "optimizer.key", "--repo", "r", "--json")  # fmt: skip
     record = json.loads(out)["record"]
     run_file(base)
-    code, out, _ = tine(capsys, "exports", "slsa", "run.tine", "--repo", "r", "--key",
+    code, out, _ = tine(capsys, "export", "slsa", "run.tine", "--repo", "r", "--key",
                         "runner.key", "--upstream-pin", record, "--json")  # fmt: skip
     assert code == 1 and json.loads(out)["reason"] == "slsa.upstream-unverified"

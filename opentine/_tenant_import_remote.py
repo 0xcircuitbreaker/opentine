@@ -1,4 +1,4 @@
-"""``tine tenant import --remote``: all or nothing (0.52).
+"""``tine share tenant import --remote``: all or nothing (0.52).
 
 1. The export is checked and installed into a scratch repository offline
    (``_tenant_move.import_local``): a bad bundle or Review stops here.

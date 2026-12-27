@@ -195,5 +195,5 @@ def test_scitt_cli_needs_experimental(tmp_path):
         serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))  # fmt: skip
     stmt = tmp_path / "s.cose"
     stmt.write_bytes(_sign1(key, {1: -8}, b"hello"))
-    assert _code(["scitt", "verify", str(stmt), "--key", str(pem)]) == 2
-    assert _code(["scitt", "verify", str(stmt), "--key", str(pem), "--experimental"]) == 0
+    assert _code(["trust", "scitt", "verify", str(stmt), "--key", str(pem)]) == 2
+    assert _code(["trust", "scitt", "verify", str(stmt), "--key", str(pem), "--experimental"]) == 0

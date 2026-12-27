@@ -11,7 +11,7 @@ These tests pin the three pieces that close that gap:
 * :mod:`opentine._pricing_pass` -- one pure pass that re-prices any recorded run
   from the catalog, carrying ``bill()``'s status through verbatim (an uncarded
   step is *unknown*, never free);
-* ``tine price`` -- the read-only report, distinct from ``tine cost``, which
+* ``tine pricing reprice`` -- the read-only report, distinct from ``tine cost``, which
   sums what capture recorded;
 * ``tine import --price`` -- the same pass applied to freshly parsed events
   *before* anything is written, so nothing content-addressed is ever rewritten.
@@ -227,14 +227,16 @@ def test_price_run_is_read_only(workspace, capsys):
 
 
 # --------------------------------------------------------------------------- #
-# tine price
+# tine pricing reprice
 # --------------------------------------------------------------------------- #
 
 
 def test_tine_price_reports_a_post_hoc_total_and_names_its_catalog(workspace, capsys):
     _imported(workspace, capsys)
 
-    code, printed = _invoke(capsys, "price", str(workspace / "imported.tine"), "--at", NEW_DATE)
+    code, printed = _invoke(
+        capsys, "pricing", "reprice", str(workspace / "imported.tine"), "--at", NEW_DATE
+    )
 
     assert code == 0
     assert "# Price" in printed
@@ -247,8 +249,8 @@ def test_tine_price_at_a_past_date_prices_under_the_older_card(workspace, capsys
     _imported(workspace, capsys)
     artifact = str(workspace / "imported.tine")
 
-    _, old = _invoke(capsys, "price", artifact, "--at", OLD_DATE)
-    _, new = _invoke(capsys, "price", artifact, "--at", NEW_DATE)
+    _, old = _invoke(capsys, "pricing", "reprice", artifact, "--at", OLD_DATE)
+    _, new = _invoke(capsys, "pricing", "reprice", artifact, "--at", NEW_DATE)
 
     assert _cost_str(OLD_COST) in old and _cost_str(NEW_COST) not in old
     assert _cost_str(NEW_COST) in new and _cost_str(OLD_COST) not in new
@@ -258,7 +260,7 @@ def test_tine_price_json_round_trips_and_carries_the_status_breakdown(workspace,
     _imported(workspace, capsys)
 
     code, printed = _invoke(
-        capsys, "price", str(workspace / "imported.tine"), "--at", NEW_DATE, "--json"
+        capsys, "pricing", "reprice", str(workspace / "imported.tine"), "--at", NEW_DATE, "--json"
     )
     payload = json.loads(printed)
 
@@ -275,7 +277,9 @@ def test_tine_price_json_round_trips_and_carries_the_status_breakdown(workspace,
 def test_tine_price_reports_an_uncarded_run_as_unknown_not_free(workspace, capsys):
     _run(*UNCARDED).save(workspace / "uncarded.tine")
 
-    code, printed = _invoke(capsys, "price", str(workspace / "uncarded.tine"), "--json")
+    code, printed = _invoke(
+        capsys, "pricing", "reprice", str(workspace / "uncarded.tine"), "--json"
+    )
     payload = json.loads(printed)
 
     assert code == 0
@@ -290,7 +294,7 @@ def test_tine_price_is_not_tine_cost(workspace, capsys):
     artifact = str(workspace / "imported.tine")
 
     _, cost = _invoke(capsys, "cost", artifact, "--json")
-    _, price = _invoke(capsys, "price", artifact, "--at", NEW_DATE, "--json")
+    _, price = _invoke(capsys, "pricing", "reprice", artifact, "--at", NEW_DATE, "--json")
 
     # `cost` sums what capture recorded, and an imported run recorded nothing.
     assert json.loads(cost)["total_cost"] == 0.0
@@ -301,7 +305,9 @@ def test_tine_price_is_not_tine_cost(workspace, capsys):
 def test_tine_price_refuses_an_unreadable_date(workspace, capsys):
     _imported(workspace, capsys)
 
-    code, printed = _invoke(capsys, "price", str(workspace / "imported.tine"), "--at", "not-a-date")
+    code, printed = _invoke(
+        capsys, "pricing", "reprice", str(workspace / "imported.tine"), "--at", "not-a-date"
+    )
 
     assert code == 1 and printed == ""
     assert "Cannot price" in _invoke.err
@@ -329,7 +335,7 @@ def test_import_without_price_is_unpriced_but_never_free(workspace, capsys):
 
     assert [step.cost for step in plain.steps] == [0.0, 0.0]
     # The model call carries an explicit unknown (an import is a label, not a
-    # capture, so a later `tine price` may price it but never books it free);
+    # capture, so a later `tine pricing reprice` may price it but never books it free);
     # the tool step is not a billable call and stays as imported.
     assert plain.steps[0].billing["status"] == "unknown"
     assert plain.steps[1].billing == {}

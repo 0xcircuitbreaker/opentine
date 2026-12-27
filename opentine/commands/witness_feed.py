@@ -1,4 +1,4 @@
-"""``tine witness feed SNAPSHOT --key KEY --name N [--tier recomputed|attested]`` (0.99).
+"""``tine trust witness feed SNAPSHOT --key KEY --name N [--tier recomputed|attested]`` (0.99).
 
 Cosigns a verified-results feed's checkpoint (:mod:`opentine._feed_witness`):
 ``recomputed`` re-verifies every entry under this witness's own trust list
@@ -52,9 +52,11 @@ def cmd_witness_feed(args: argparse.Namespace, state_default: str) -> None:
                               store=_store(args.repo), tier=args.tier,
                               log_vkey=args.log_vkey)  # fmt: skip
     except FeedError as exc:
-        fail(f"{exc.code}: {exc}", VERIFICATION_FAILED, prefix="tine witness feed: ", cause=exc)
+        fail(
+            f"{exc.code}: {exc}", VERIFICATION_FAILED, prefix="tine trust witness feed: ", cause=exc
+        )
     except (OSError, SignatureError, ValueError) as exc:
-        fail(exc, prefix="tine witness feed: ", cause=exc)
+        fail(exc, prefix="tine trust witness feed: ", cause=exc)
     if args.out:
         with open(args.out, "wb") as handle:
             handle.write(result["checkpoint"].encode("utf-8"))

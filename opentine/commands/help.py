@@ -24,6 +24,7 @@ from opentine.commands.registry import (
 )
 from opentine.commands.schema import COMMANDS as SCHEMA_COMMANDS
 from opentine.commands.schema import add_schema_parser
+from opentine.commands.surface import hide_removed
 
 _HINT = "Run `tine help --all` for every command, `tine help COMMAND` for one."
 
@@ -72,7 +73,8 @@ def finish_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.epilog = "\n".join(["everyday commands:", *_everyday(summaries)])
     add_json_fallback(parser)  # `--json` on every leaf (0.36, A3)
     add_text_flags(parser)  # `--text` beside every `--json` (0.17 output.format)
-    return canonicalise(parser)  # usage names `tine repo storage fsck`, not `tine fsck`
+    canonicalise(parser)  # usage names `tine repo storage fsck`, not `tine fsck`
+    return hide_removed(parser)  # usage lists no removed spelling (`tine feed --help`)
 
 
 def cmd_help(args: argparse.Namespace) -> None:
@@ -95,6 +97,9 @@ def cmd_help(args: argparse.Namespace) -> None:
                 fail(f"tine help: no such command {args.topic!r}", NOT_FOUND)
         emit(tree)
     elif args.topic:
+        from opentine.commands.removed import reject
+
+        reject([args.topic])  # `tine help witness`: removed in 0.99.16, names the new one
         target = sub.choices.get(args.topic)
         if target is None:
             print(f"tine help: no such command {args.topic!r}", file=sys.stderr)

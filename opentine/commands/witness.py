@@ -1,4 +1,4 @@
-"""``tine witness cosign|vkey`` (0.44, X33) and ``tine scitt verify --experimental``.
+"""``tine trust witness cosign|vkey`` (0.44, X33) and ``tine trust scitt verify --experimental``.
 
 ``witness cosign CHECKPOINT --log-vkey V --key KEY --name N [--proof P | --tiles DIR]``
 checks the checkpoint against the pinned log key and the last one this witness
@@ -75,7 +75,7 @@ def add_witness_parsers(sub: Any) -> None:
     submit.add_argument("--json", action="store_true", help="Emit a JSON object instead")
     from opentine.commands.witness_feed import add_witness_feed_parser
 
-    add_witness_feed_parser(actions)  # 0.99: tine witness feed
+    add_witness_feed_parser(actions)  # 0.99: tine trust witness feed
     for parser in (cosign, vkey, serve, doctor):
         many = {"action": "append"} if parser in (serve, doctor) else {}
         parser.add_argument("--key", required=True, metavar="KEY", help="Ed25519 key file", **many)
@@ -129,13 +129,13 @@ def cmd_witness(args: argparse.Namespace) -> None:
         state = Path(args.state or _state_default())
         note = _read(args.checkpoint)
     except (OSError, SignatureError, ValueError) as exc:
-        fail(exc, prefix="tine witness: ", cause=exc)
+        fail(exc, prefix="tine trust witness: ", cause=exc)
     try:
         result = _witness.witness(
             note, args.log_vkey, key, args.name, state, proof=proof, tiles=tiles
         )
     except (OSError, ValueError) as exc:
-        fail(exc, VERIFICATION_FAILED, prefix="tine witness: ", cause=exc)
+        fail(exc, VERIFICATION_FAILED, prefix="tine trust witness: ", cause=exc)
     if args.out:
         Path(args.out).write_text(result["checkpoint"], encoding="utf-8")
     if args.json:
@@ -177,7 +177,7 @@ def _submit(args: argparse.Namespace) -> None:
         tiles = Path(args.tiles) if args.tiles else None
         cosigned, errors = _witness_http.gather(args.url, note, tiles)
     except (OSError, LogError) as exc:
-        fail(exc, prefix="tine witness submit: ", cause=exc)
+        fail(exc, prefix="tine trust witness submit: ", cause=exc)
     if args.out:
         Path(args.out).write_bytes(cosigned)
     if args.json:
@@ -185,9 +185,9 @@ def _submit(args: argparse.Namespace) -> None:
     elif not args.out:
         print(cosigned.decode(), end="")
     for url, error in sorted(errors.items()):
-        print(f"tine witness submit: {url} refused: {error}", file=sys.stderr)
+        print(f"tine trust witness submit: {url} refused: {error}", file=sys.stderr)
     if len(errors) == len(args.url):
-        fail("no witness cosigned", VERIFICATION_FAILED, prefix="tine witness submit: ")
+        fail("no witness cosigned", VERIFICATION_FAILED, prefix="tine trust witness submit: ")
 
 
 def cmd_scitt(args: argparse.Namespace) -> None:
@@ -203,11 +203,11 @@ def cmd_scitt(args: argparse.Namespace) -> None:
         receipts = [_read(path) for path in args.receipt]
         data = _read(args.statement)
     except (OSError, ValueError) as exc:
-        fail(exc, prefix="tine scitt: ", cause=exc)
+        fail(exc, prefix="tine trust scitt: ", cause=exc)
     try:
         result = _scitt.verify_statement(data, key, service_key=service, receipts=receipts)
     except ValueError as exc:
-        fail(exc, VERIFICATION_FAILED, prefix="tine scitt verify: ", cause=exc)
+        fail(exc, VERIFICATION_FAILED, prefix="tine trust scitt verify: ", cause=exc)
     if args.json:
         print(json.dumps(result, sort_keys=True, default=repr))
         return

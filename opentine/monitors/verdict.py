@@ -17,7 +17,7 @@ plus, when the monitor names them, ``category`` and ``severity``
 
 It is signed with an Ed25519 key; ``verified`` needs the signer in the
 ``monitor`` role of the owner-pinned key roles (:mod:`opentine._key_roles_pin`).
-A verdict that is not ``allow`` is kept by a ``tine hold`` row whose target
+A verdict that is not ``allow`` is kept by a ``tine repo hold`` row whose target
 starts ``monitor-verdict:`` and is never released, so a loop cannot delete the
 record of what blocked it. No object kind and no ``tine verify`` code is added
 (docs/MONITORS.md).

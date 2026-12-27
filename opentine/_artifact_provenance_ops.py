@@ -1,4 +1,4 @@
-"""``tine provenance embed`` and ``verify`` (0.84): pointer, C2PA, sidecar, findings.
+"""``tine trust provenance embed`` and ``verify`` (0.84): pointer, C2PA, sidecar, findings.
 
 :func:`embed` checks that the run exists and verifies, writes the pointer the
 format allows (:mod:`opentine._artifact_trailer`), optionally a C2PA manifest

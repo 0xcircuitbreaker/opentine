@@ -283,11 +283,11 @@ def _report(monkeypatch, room: Path, *extra: str) -> tuple[int, dict]:
 
 def test_attach_then_verify_offline_reports_the_timestamp(room, monkeypatch, capsys):
     ca, tsa, key = pki()
-    assert _tine(monkeypatch, "timestamp", "data", "run.tine") == 0
+    assert _tine(monkeypatch, "trust", "timestamp", "data", "run.tine") == 0
     assert capsys.readouterr().out.encode() == _bound(room / "run.tine")
     (room / "t.tsr").write_bytes(token(_bound(room / "run.tine"), tsa, key))
     (room / "ca.pem").write_bytes(ca.public_bytes(serialization.Encoding.PEM))
-    assert _tine(monkeypatch, "timestamp", "attach", "run.tine", "t.tsr") == 0
+    assert _tine(monkeypatch, "trust", "timestamp", "attach", "run.tine", "t.tsr") == 0
     assert sidecar_path(room / "run.tine").is_file()
 
     code, report = _report(monkeypatch, room, "--tsa-roots", "ca.pem")
@@ -306,9 +306,9 @@ def test_attach_then_verify_offline_reports_the_timestamp(room, monkeypatch, cap
 def test_attach_refuses_a_token_for_other_bytes(room, monkeypatch):
     _, tsa, key = pki()
     (room / "t.tsr").write_bytes(token(b"something else", tsa, key))
-    assert _tine(monkeypatch, "timestamp", "attach", "run.tine", "t.tsr") == 1
+    assert _tine(monkeypatch, "trust", "timestamp", "attach", "run.tine", "t.tsr") == 1
     (room / "g.tsr").write_bytes(b"garbage")
-    assert _tine(monkeypatch, "timestamp", "attach", "run.tine", "g.tsr") == 1
+    assert _tine(monkeypatch, "trust", "timestamp", "attach", "run.tine", "g.tsr") == 1
     assert not sidecar_path(room / "run.tine").exists()
 
 
@@ -317,7 +317,7 @@ def test_an_untrusted_token_fails_the_offline_verdict(room, monkeypatch):
     other_ca = pki()[0]
     (room / "t.tsr").write_bytes(token(_bound(room / "run.tine"), tsa, key))
     (room / "other.pem").write_bytes(other_ca.public_bytes(serialization.Encoding.PEM))
-    assert _tine(monkeypatch, "timestamp", "attach", "run.tine", "t.tsr") == 0
+    assert _tine(monkeypatch, "trust", "timestamp", "attach", "run.tine", "t.tsr") == 0
     code, report = _report(monkeypatch, room, "--tsa-roots", "other.pem")
     assert code == 1 and report["verdict"] == "fail"
     stamp = next(c for c in report["checks"] if c["name"] == "timestamp")
@@ -338,7 +338,7 @@ def test_verification_runs_under_the_network_guard(room, monkeypatch):
     ca, tsa, key = pki()
     (room / "t.tsr").write_bytes(token(_bound(room / "run.tine"), tsa, key))
     (room / "ca.pem").write_bytes(ca.public_bytes(serialization.Encoding.PEM))
-    assert _tine(monkeypatch, "timestamp", "attach", "run.tine", "t.tsr") == 0
+    assert _tine(monkeypatch, "trust", "timestamp", "attach", "run.tine", "t.tsr") == 0
     with no_network(), pytest.raises(NetworkRefused):
         socket.create_connection(("192.0.2.1", 80))
     with no_network():

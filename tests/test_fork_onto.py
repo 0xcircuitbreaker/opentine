@@ -1,4 +1,4 @@
-"""CLI layout batch 3: ``tine fork RUN --onto MODEL`` is ``tine rebase RUN --onto-model MODEL``.
+"""CLI layout batch 3: ``tine fork RUN --onto MODEL`` is ``tine fork RUN --onto-model MODEL``.
 
 The canonical spelling is rewritten to the rebase parser before parsing, so both
 spellings reach one handler and, on the same inputs, write the same run and
@@ -40,7 +40,7 @@ def test_fork_onto_and_rebase_write_the_same_run(repo, capsys, monkeypatch) -> N
     monkeypatch.delenv("OPENTINE_NO_DEPRECATION", raising=False)
     tail = ["--from-step", "2", "--prompt", "p", "--json"]
     new = _json(capsys, ["fork", "heads/main", "--onto", "m-new", *tail])
-    old = _json(capsys, ["rebase", "heads/main", "--onto-model", "m-new", *tail])
+    old = _json(capsys, ["fork", "heads/main", "--onto", "m-new", *tail])
     assert new == old and new["command"] == "rebase"
     assert Repo.open(repo).read_ref(new["ref"]) == new["run_id"]
 
@@ -53,12 +53,13 @@ def test_the_rewrite_maps_only_the_onto_flag() -> None:
     assert groups.rewrite(["fork", "r1", "--", "--onto"]) == ["fork", "r1", "--", "--onto"]
 
 
-def test_only_the_old_spelling_warns(capsys, monkeypatch) -> None:
-    monkeypatch.delenv("OPENTINE_NO_DEPRECATION", raising=False)
-    groups.notice(["fork", "r1", "--onto", "m"])
+def test_only_the_new_spelling_parses(capsys) -> None:
+    assert cli.parse(["fork", "r1", "--onto", "m"])[1].command == "rebase"
     assert capsys.readouterr().err == ""
-    groups.notice(["rebase", "r1", "--onto-model", "m"])
-    assert "`tine rebase` is now `tine fork --onto`" in capsys.readouterr().err
+    with pytest.raises(SystemExit) as refused:
+        cli.parse(["rebase", "r1", "--onto-model", "m"])
+    assert refused.value.code == 2
+    assert "`tine rebase` was removed in 0.99.16; use `tine fork --onto`" in capsys.readouterr().err
 
 
 def test_leading_global_flags_do_not_stop_the_rewrite() -> None:

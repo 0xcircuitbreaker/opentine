@@ -71,16 +71,18 @@ def test_incident_clocks_a_seeded_sample_and_profiles(monkeypatch, capsys, tmp_p
     runs = tmp_path / "runs.txt"
     runs.write_bytes(b"".join(f"run-{i:02d}\n".encode() for i in range(20)))
     seed, out = tmp_path / "seed.hex", tmp_path / "sample.json"
-    code, _doc = tine(monkeypatch, capsys, "compliance", "sample", "commit", "--id", "q", "--size",
+    code, _doc = tine(monkeypatch, capsys, "safety", "compliance", "sample", "commit", "--id",
+                      "q", "--size",
                       "4", "--population", "all runs", "--runs", str(runs), "--key",
                       room["policy"], "--seed-out", str(seed), "--repo", room["path"],
                       "--at", "2026-07-01T00:00:00Z")  # fmt: skip
     assert code == 0
-    code, drawn = tine(monkeypatch, capsys, "compliance", "sample", "draw", "--id", "q", "--seed",
+    code, drawn = tine(monkeypatch, capsys, "safety", "compliance", "sample", "draw", "--id", "q",
+                       "--seed",
                        str(seed), "--runs", str(runs), "--out", str(out),
                        "--repo", room["path"])  # fmt: skip
     assert code == 0 and len(drawn["document"]["selected"]) == 4
-    code, checked = tine(monkeypatch, capsys, "compliance", "sample", "verify", str(out),
+    code, checked = tine(monkeypatch, capsys, "safety", "compliance", "sample", "verify", str(out),
                          "--repo", room["path"])  # fmt: skip
     assert code == 0 and checked["problems"] == []
 

@@ -93,12 +93,12 @@ def test_signature_bound_timestamp_verifies_and_sets_signing_time(room, monkeypa
     _sign_run(monkeypatch, room, key)
     tsa, tsa_key = _ca(room)
     capsys.readouterr()
-    assert tine(monkeypatch, "timestamp", "data", "run.tine", "--signature") == 0
+    assert tine(monkeypatch, "trust", "timestamp", "data", "run.tine", "--signature") == 0
     bound = capsys.readouterr().out
     assert bound.startswith(sidecar.SIG_PREFIX)
     assert bound == sidecar.signature_bounds(room / "run.tine")[0]
     (room / "t.tsr").write_bytes(token(bound.encode(), tsa, tsa_key))
-    assert tine(monkeypatch, "timestamp", "attach", "run.tine", "t.tsr") == 0
+    assert tine(monkeypatch, "trust", "timestamp", "attach", "run.tine", "t.tsr") == 0
     argv = ("verify", "run.tine", "--offline", "--pubkey", str(pub), "--tsa-roots", "ca.pem")
     assert tine(monkeypatch, *argv, "--report", "r.json") == 0
     report = json.loads((room / "r.json").read_text(encoding="utf-8"))
@@ -127,11 +127,11 @@ def test_a_token_over_a_different_signature_fails(room, monkeypatch):
 
 def test_root_bound_tokens_still_verify(room, monkeypatch, capsys):
     tsa, tsa_key = _ca(room)
-    assert tine(monkeypatch, "timestamp", "data", "run.tine") == 0
+    assert tine(monkeypatch, "trust", "timestamp", "data", "run.tine") == 0
     bound = capsys.readouterr().out
     assert not bound.startswith("sig:")
     (room / "t.tsr").write_bytes(token(bound.encode(), tsa, tsa_key))
-    assert tine(monkeypatch, "timestamp", "attach", "run.tine", "t.tsr") == 0
+    assert tine(monkeypatch, "trust", "timestamp", "attach", "run.tine", "t.tsr") == 0
     assert tine(monkeypatch, "verify", "run.tine", "--offline", "--tsa-roots", "ca.pem",
                 "--report", "r.json") == 0  # fmt: skip
     report = json.loads((room / "r.json").read_text(encoding="utf-8"))
@@ -160,9 +160,18 @@ def test_signed_report_round_trips_with_a_timestamp(room, monkeypatch, capsys):
     assert bound == _verify_report_sign.bound(doc)
     tsa, tsa_key = _ca(room)
     (room / "t.tsr").write_bytes(token(bound.encode(), tsa, tsa_key))
-    assert tine(monkeypatch, "verify-report", "attach", "r.json", "t.tsr") == 0
+    assert tine(monkeypatch, "trust", "verify-report", "attach", "r.json", "t.tsr") == 0
     capsys.readouterr()
-    argv = ("verify-report", "check", "r.json", "--pubkey", str(pub), "--tsa-roots", "ca.pem")
+    argv = (
+        "trust",
+        "verify-report",
+        "check",
+        "r.json",
+        "--pubkey",
+        str(pub),
+        "--tsa-roots",
+        "ca.pem",
+    )
     assert tine(monkeypatch, *argv, "--json") == 0
     result = json.loads(capsys.readouterr().out)
     assert result["ok"] and result["evidence"] and result["signing_time"]
@@ -174,12 +183,14 @@ def test_tampered_report_fails(room, monkeypatch):
     doc = json.loads(path.read_bytes())
     doc["verdict"] = "fail" if doc["verdict"] == "pass" else "pass"
     path.write_bytes(_verify_report_sign.dumps(doc))
-    assert tine(monkeypatch, "verify-report", "check", "r.json", "--pubkey", str(pub)) == 4
+    assert tine(monkeypatch, "trust", "verify-report", "check", "r.json", "--pubkey", str(pub)) == 4
     _, other = _keys(room, "stranger")
     doc["verdict"] = "pass" if doc["verdict"] == "fail" else "fail"  # restore
     path.write_bytes(_verify_report_sign.dumps(doc))
-    assert tine(monkeypatch, "verify-report", "check", "r.json", "--pubkey", str(pub)) == 0
-    assert tine(monkeypatch, "verify-report", "check", "r.json", "--pubkey", str(other)) == 4
+    assert tine(monkeypatch, "trust", "verify-report", "check", "r.json", "--pubkey", str(pub)) == 0
+    assert (
+        tine(monkeypatch, "trust", "verify-report", "check", "r.json", "--pubkey", str(other)) == 4
+    )
 
 
 def test_report_v1_stays_readable_but_is_not_evidence(room, monkeypatch, capsys):
@@ -188,8 +199,8 @@ def test_report_v1_stays_readable_but_is_not_evidence(room, monkeypatch, capsys)
     doc["schema"] = "tine-verify-report/1"
     doc.pop("signing_time", None)
     (room / "r1.json").write_text(json.dumps(doc), encoding="utf-8")
-    assert tine(monkeypatch, "verify-report", "check", "r1.json") == 4
-    assert tine(monkeypatch, "verify-report", "check", "r1.json", "--allow-unsigned") == 0
+    assert tine(monkeypatch, "trust", "verify-report", "check", "r1.json") == 4
+    assert tine(monkeypatch, "trust", "verify-report", "check", "r1.json", "--allow-unsigned") == 0
     assert "not evidence" in capsys.readouterr().out
 
 

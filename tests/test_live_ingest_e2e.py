@@ -105,7 +105,7 @@ def test_ingest_is_queryable_and_violations_reach_the_oversight_queue(repo, caps
     items = [i for i in _oversight_queue.queue(repo)["items"] if i["source"] == "ingest"]
     assert [i["item"] for i in items] == [f"ingest:{bad}"]
     assert items[0]["state"] == "pending" and items[0]["tiers"][0]["tier"] == "high"
-    code, body = _tine(capsys, "oversight", "queue", "--repo", root, "--json")
+    code, body = _tine(capsys, "safety", "oversight", "queue", "--repo", root, "--json")
     assert f"ingest:{bad}" in {row["item"] for row in body["items"]}
     code, out = _tine(capsys, "query", "SELECT oid, seq FROM ingest_batches WHERE oid = '"
                       + bad + "'", "--verify", "--refresh", "--repo", root, "--json")  # fmt: skip

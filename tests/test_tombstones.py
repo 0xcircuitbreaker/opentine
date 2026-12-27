@@ -1,4 +1,6 @@
-"""0.46: ``tine purge``, signed tombstones, and how push, fetch and bundles carry them."""
+"""0.46: ``tine repo storage purge``, signed tombstones, and how push, fetch and bundles
+carry them.
+"""
 
 from __future__ import annotations
 
@@ -113,25 +115,33 @@ def test_cli_purge_and_list(store, tmp_path, capsys):
     repo, _run_oid, blob = store
     key = tmp_path / "k"
     key.write_text(KEY.decode(), encoding="utf-8")
-    code, _ = _tine(capsys, "purge", blob, "--reason", "r", "--repo", str(repo.path))
+    code, _ = _tine(
+        capsys, "repo", "storage", "purge", blob, "--reason", "r", "--repo", str(repo.path)
+    )
     assert code != 0  # a tombstone is signed: no key, no purge
-    code, out = _tine(capsys, "purge", blob, "--reason", "gdpr", "--key-file", str(key),
+    code, out = _tine(capsys, "repo", "storage", "purge", blob, "--reason", "gdpr", "--key-file",
+                      str(key),
                       "--repo", str(repo.path), "--json")  # fmt: skip
     body = json.loads(out)
     assert code == 0 and body["purged"] and body["tombstone"]["oid"] == blob
-    code, out = _tine(capsys, "purge", "--list", "--repo", str(repo.path), "--json")
+    code, out = _tine(
+        capsys, "repo", "storage", "purge", "--list", "--repo", str(repo.path), "--json"
+    )
     row = json.loads(out)["tombstones"][0]
     assert code == 0 and row["content"] == "unavailable" and row["state"] == "unchecked"
-    code, out = _tine(capsys, "purge", "--list", "--key-file", str(key), "--repo",
+    code, out = _tine(capsys, "repo", "storage", "purge", "--list", "--key-file", str(key),
+                      "--repo",
                       str(repo.path), "--json")  # fmt: skip
     assert json.loads(out)["tombstones"][0]["state"] == "verified"
     other = tmp_path / "other"
     other.write_text("cd" * 32, encoding="utf-8")
-    code, out = _tine(capsys, "purge", "--list", "--key-file", str(other), "--repo",
+    code, out = _tine(capsys, "repo", "storage", "purge", "--list", "--key-file", str(other),
+                      "--repo",
                       str(repo.path), "--json")  # fmt: skip
     assert code == VERIFICATION_FAILED
     assert json.loads(out)["tombstones"][0]["reason"] == "tombstone.bad-signature"
-    code, _ = _tine(capsys, "purge", "blob:sha256:" + "9" * 64, "--reason", "r", "--key-file",
+    code, _ = _tine(capsys, "repo", "storage", "purge", "blob:sha256:" + "9" * 64, "--reason",
+                    "r", "--key-file",
                     str(key), "--repo", str(repo.path))  # fmt: skip
     assert code == NOT_FOUND
 

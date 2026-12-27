@@ -1,4 +1,4 @@
-"""``tine redact check|verify|rules``, ``tine purge`` and ``tine doctor`` (0.45, 0.46).
+"""``tine redact check|verify|rules``, ``tine repo storage purge`` and ``tine doctor`` (0.45, 0.46).
 
 The ``redact`` verbs live in :mod:`opentine.commands.redact`, ``purge`` in
 :mod:`opentine.commands.purge`; ``tine merge``, ``pick`` and ``merge-queue`` (0.47)
@@ -41,15 +41,15 @@ from opentine.commands.review import add_review_parser, cmd_review
 
 def add_hygiene_parsers(sub: Any) -> None:
     add_redact_parser(sub)
-    add_purge_parser(sub)  # 0.46: tine purge, tombstones
+    add_purge_parser(sub)  # 0.46: tine repo storage purge, tombstones
     add_project_parser(sub)  # 0.46.1: tine project, opentine.project manifests
     add_merge_parsers(sub)  # 0.47: tine merge, tine pick, tine merge-queue
     add_review_parser(sub)  # 0.47: tine review, opentine.review and its gate decisions
     add_prompt_parser(sub)  # 0.47: tine prompt, opentine.prompt versions
     add_memory_parser(sub)  # 0.47: tine memory, opentine.memory notes
-    add_extend_parsers(sub)  # 0.47: tine plugins, tine experts
+    add_extend_parsers(sub)  # 0.47: tine plugins, tine agent experts
     add_forge_parser(sub)  # 0.48: tine forge publish, opentine.forge-check
-    add_publish_parser(sub)  # 0.49: tine publish zenodo | hf
+    add_publish_parser(sub)  # 0.49: tine share publish zenodo | hf
     add_graph_parser(sub)  # 0.48: tine code-graph, the code map
     add_compliance_parser(sub)  # 0.48: tine safety compliance list|check|sample
     add_incident_parser(sub)  # 0.96: tine incident record|amend|status|list|rules

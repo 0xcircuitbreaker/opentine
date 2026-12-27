@@ -1,4 +1,6 @@
-"""0.47: ``tine witness serve`` for operators (health, keys, rotation, rate limits, restarts)."""
+"""0.47: ``tine trust witness serve`` for operators (health, keys, rotation, rate limits,
+restarts).
+"""
 
 from __future__ import annotations
 
@@ -142,7 +144,8 @@ def test_the_cli_serves_every_key(tmp_path):
         paths.append(path.as_posix())
     root = tmp_path / "log"
     _log(root, 1)
-    argv = [sys.executable, "-c", "from opentine.cli import main; main()", "witness", "serve",
+    argv = [sys.executable, "-c", "from opentine.cli import main; main()", "trust", "witness",
+            "serve",
             "--key", paths[0], "--key", paths[1], "--name", NAME, "--rate-limit", "5",
             "--log-vkey", _tlog_note.stored_vkey(root),
             "--state", (tmp_path / "state").as_posix()]  # fmt: skip

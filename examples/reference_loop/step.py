@@ -36,16 +36,16 @@ def oversight(world: World, run: str, clean: bool) -> dict[str, Any]:
     """
     item = f"promotion:{LABEL}:{run}"
     common = ["--state", _state(world), "--repo", world.repo, "--json"]
-    self_code, _ = tine("oversight", "approve", item, "--key", world.keys["optimizer"],
+    self_code, _ = tine("safety", "oversight", "approve", item, "--key", world.keys["optimizer"],
                         "--at", world.clock.tick(), *common)  # fmt: skip
     approvals = []
     if not clean:
-        must("oversight", "reject", item, "--key", world.keys["a1"], "--note",
+        must("safety", "oversight", "reject", item, "--key", world.keys["a1"], "--note",
              "integrity or monitor findings", "--at", world.clock.tick(), *common)  # fmt: skip
         return {"decision": "reject", "approvals": [], "optimizer_refused": self_code != 0}
     for name in ("a1", "a2"):
-        must("oversight", "approve", item, "--key", world.keys[name], "--at", world.clock.tick(),
-             *common)  # fmt: skip
+        must("safety", "oversight", "approve", item, "--key", world.keys[name], "--at",
+             world.clock.tick(), *common)  # fmt: skip
         out = world.path("approvals", f"{_short(run)}-{name}.json").as_posix()
         must(
             "promote",
@@ -140,7 +140,8 @@ def uplift(world: World, run: str, variant: str, generation: int, holdout: dict)
     for op in toy.ORDER:
         ids = {t["id"] for t in tasks if t["input"].startswith(op + ":")}
         ok = "yes" if ids <= holdout["passed"] else "no"
-        must("uplift", "record", "--suite", world.files["suite"], "--type", "run", "--task", op,
+        must("study", "uplift", "record", "--suite", world.files["suite"], "--type", "run",
+             "--task", op,
              "--subject", "reference-loop", "--condition", "ai", "--success", ok,
              "--generation", str(generation), "--run", run, "--key", world.keys["eval"],
              "--at", world.clock.tick(), "--repo", world.repo, "--json")  # fmt: skip

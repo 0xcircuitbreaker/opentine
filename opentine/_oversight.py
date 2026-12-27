@@ -19,7 +19,7 @@ alone). Every decision is an existing ``annotation`` object on that anchor::
 
 ``bind`` ties a promotion decision to the label's holder and history length
 (``{"label", "candidate", "previous", "sequence"}``), so a move since makes it
-stale. Every decision is held (``oversight-decision:ITEM``) and ``tine hold
+stale. Every decision is held (``oversight-decision:ITEM``) and ``tine repo hold
 release`` refuses it, so a loop cannot delete an approval or rejection it
 would want gone; the held ids are the fast path to each item's newest
 decision, and :func:`by_objects` rebuilds the same chains from the annotation

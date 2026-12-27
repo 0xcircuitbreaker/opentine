@@ -15,7 +15,7 @@ Two rules the pass may never break:
   as free. It is kept out of ``by_model``/``by_provider`` for the same reason --
   a ``0.0`` beside a model name reads as "free" -- and named in
   ``unknown_models`` instead. The total sums *known* subtotals only.
-* **Never rewrite the record.** A priced run is a *report* (``tine price``); a
+* **Never rewrite the record.** A priced run is a *report* (``tine pricing reprice``); a
   price is written only by :func:`price_events`, onto a fresh import that no store
   has seen. Rewriting a stored content-addressed event would change its id.
 """
@@ -117,7 +117,7 @@ class RunPricing:
 def _card_date(when: date, moment: datetime | None, pinned: bool) -> date:
     """Which day's rate card prices this step.
 
-    ``tine price --at DATE`` pins it for the whole run. Unpinned, a step is carded
+    ``tine pricing reprice --at DATE`` pins it for the whole run. Unpinned, a step is carded
     on the day it was recorded (the pass's as-of date without a timestamp); the
     *window* within the card always comes from the step's own instant.
     """

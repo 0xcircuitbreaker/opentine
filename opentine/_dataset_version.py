@@ -4,7 +4,7 @@
 contributor withdrew, applies the taint filter (:mod:`opentine._dataset_taint`),
 dedups by content-defined chunks and signs an ``opentine.dataset-version/1``
 claim (:mod:`opentine._dataset_claims`) onto a small anchor run. Every record
-is held by a ``dataset-record:`` row that ``tine hold release`` refuses.
+is held by a ``dataset-record:`` row that ``tine repo hold release`` refuses.
 
 Keys: the signer is the key that signed. An ``optimizer`` key may not curate,
 justify or tombstone; an unreadable key-role policy refuses. A version is

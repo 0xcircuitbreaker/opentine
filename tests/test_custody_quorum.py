@@ -200,7 +200,16 @@ def test_interp_export_needs_the_requester_and_its_approvals(repo, tmp_path, cap
     data = b'{"nodes": []}\n'
     row = ic.store(repo, data, kind="attribution-graph", checkpoint=W1, key=key("runner"))
     art = row["claim"]["digest"] if "claim" in row else ic.digest(data)
-    argv = ("interp", "export", art, "--out", (tmp_path / "out.json").as_posix(), "--repo", "r")
+    argv = (
+        "safety",
+        "interp",
+        "export",
+        art,
+        "--out",
+        (tmp_path / "out.json").as_posix(),
+        "--repo",
+        "r",
+    )
     code, _ = tine(capsys, *argv, "--json")
     assert code != 0 and not (tmp_path / "out.json").exists()
     for name in ("c1", "c2"):

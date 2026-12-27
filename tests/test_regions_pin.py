@@ -140,12 +140,12 @@ def test_the_cli_pins_and_checks_with_a_schema(tree, capsys):
         assert _schemas.validate_output(row) == [], row
         return code, row
 
-    code, row = tine("integrity", "region-pin", "--glob", "evolve/**", "--key",
+    code, row = tine("safety", "integrity", "region-pin", "--glob", "evolve/**", "--key",
                      keyfile.as_posix(), "--at", "2026-11-27T00:00:00Z", *repo)  # fmt: skip
     assert code == 0 and row["files"] == 2
-    assert tine("integrity", "region-check", *repo)[0] == 0
+    assert tine("safety", "integrity", "region-check", *repo)[0] == 0
     _write(tree / "evolve" / "algo.py", BASE.replace("import math", "import os"))
-    code, row = tine("integrity", "region-check", *repo)
+    code, row = tine("safety", "integrity", "region-check", *repo)
     assert code == 1 and [f["code"] for f in row["findings"]] == [OUTSIDE]
-    code, row = tine("integrity", "check", "run:sha256:" + "b" * 64, *repo)
+    code, row = tine("safety", "integrity", "check", "run:sha256:" + "b" * 64, *repo)
     assert code == 1 and OUTSIDE in {f["code"] for f in row["findings"]}

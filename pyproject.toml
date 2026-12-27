@@ -1,6 +1,6 @@
 [project]
 name = "opentine"
-version = "0.99.15"
+version = "0.99.16"
 description = "Git-shaped provenance for agent runs with verified objects, semantic forks, and universal usage accounting."
 readme = "README.md"
 license = "Apache-2.0"
@@ -44,12 +44,12 @@ langchain = ["langchain-core>=0.3"]
 crypto = ["cryptography>=48.0.1"]
 # zstd storage compression: stdlib compression.zstd on 3.14, the PEP 784 backport before.
 zstd = ["backports.zstd>=1.0; python_version < '3.14'"]
-# Hybrid search (`tine repo-search --hybrid`): numpy speeds the local embedding scan;
+# Hybrid search (`tine repo search --hybrid`): numpy speeds the local embedding scan;
 # the default embedder and the scan also work without it.
 embed = ["numpy>=1.26"]
 # PDF evidence reports (`tine evidence report --format pdf`).
 pdf = ["pikepdf>=9"]
-# 0.84 C2PA manifests for produced PNG/JPEG artifacts (`tine provenance embed --c2pa-cert`).
+# 0.84 C2PA manifests for produced PNG/JPEG artifacts (`tine trust provenance embed --c2pa-cert`).
 c2pa = ["c2pa-python>=0.39"]
 # 0.41 signer backends (`--ed25519-key-file pkcs11:... | kms:aws:... | kms:gcp:...`)
 # and an OS keyring as the key passphrase source (OPENTINE_KEY_KEYRING=1).
@@ -104,7 +104,7 @@ requires = ["hatchling==1.31.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel.force-include]
-# 0.48: `tine compliance` reads its profiles from opentine/data/compliance in a
+# 0.48: `tine safety compliance` reads its profiles from opentine/data/compliance in a
 # wheel; docs/compliance stays the one source (opentine._compliance).
 "docs/compliance" = "opentine/data/compliance"
 

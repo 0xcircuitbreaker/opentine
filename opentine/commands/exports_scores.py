@@ -1,4 +1,4 @@
-"""``tine exports hf-eval-results|eee`` (0.99): scores linked to verifiable evals.
+"""``tine export hf-eval-results|eee`` (0.99): scores linked to verifiable evals.
 
 Each ``--eval DIR`` gives one result: its pass rate, with the eval id and
 verdict digest that prove it (:mod:`opentine._exports_scores`). The document

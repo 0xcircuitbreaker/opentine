@@ -152,7 +152,7 @@ again and derives the row it would index now:
 
 | Status | Meaning |
 | --- | --- |
-| `verified` | the source is intact, gives the values the row shows, its Ed25519 signature verifies, and its signer holds the role the table needs in the owner-pinned key roles (docs/SECURITY_MODEL.md, `tine keys`): `scorer` for `evals`, `monitor` for `monitor_verdicts`, `approver` for `oversight_decisions`, any role for lineage records; a signer that also holds `optimizer` never verifies the first three |
+| `verified` | the source is intact, gives the values the row shows, its Ed25519 signature verifies, and its signer holds the role the table needs in the owner-pinned key roles (docs/SECURITY_MODEL.md, `tine key`): `scorer` for `evals`, `monitor` for `monitor_verdicts`, `approver` for `oversight_decisions`, any role for lineage records; a signer that also holds `optimizer` never verifies the first three |
 | `unverified` | intact and consistent, but unsigned (runs and steps are content-addressed, not signed), or signed by a key without that role, or the row has no `oid` |
 | `failed` | the object or record is missing or changed, its signature does not verify, or the index row disagrees with what the source gives |
 

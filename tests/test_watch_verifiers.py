@@ -1,4 +1,6 @@
-"""0.45.1: ``tine watch``, and the webhook vectors through the pyz and the documented verifiers."""
+"""0.45.1: ``tine repo op watch``, and the webhook vectors through the pyz and the
+documented verifiers.
+"""
 
 from __future__ import annotations
 
@@ -148,10 +150,19 @@ def test_watch_tails_a_local_op_log(tmp_path, monkeypatch, capsys):
     run.add_step(StepKind.done, {"text": "x"})
     with operation("test commit"):
         repo.put_run(run, ref="heads/main")
-    code, out = _tine(capsys, "watch", (tmp_path / "repo").as_posix(), "--once", "--json")
+    code, out = _tine(
+        capsys, "repo", "op", "watch", (tmp_path / "repo").as_posix(), "--once", "--json"
+    )
     assert code == 0 and out == ""
     code, out = _tine(
-        capsys, "watch", (tmp_path / "repo").as_posix(), "--once", "--from-start", "--json"
+        capsys,
+        "repo",
+        "op",
+        "watch",
+        (tmp_path / "repo").as_posix(),
+        "--once",
+        "--from-start",
+        "--json",
     )
     assert code == 0
     lines = [json.loads(line) for line in out.splitlines()]
@@ -191,6 +202,8 @@ def test_watch_tails_a_remote_event_stream(tmp_path, monkeypatch, capsys):
         url = f"http://127.0.0.1:{httpd.server_address[1]}"
         code, out = _tine(
             capsys,
+            "repo",
+            "op",
             "watch",
             url,
             "--tenant",

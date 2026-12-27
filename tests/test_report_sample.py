@@ -26,7 +26,8 @@ def room(tmp_path: Path) -> dict:
 
 
 def _commit(monkeypatch, capsys, room, signer: str = "policy", seed: str = "seed.hex"):
-    return tine(monkeypatch, capsys, "compliance", "sample", "commit", "--id", "q3", "--size", "5",
+    return tine(monkeypatch, capsys, "safety", "compliance", "sample", "commit", "--id", "q3",
+                "--size", "5",
                 "--population", "every reference-loop run of Q3", "--runs", room["runs"],
                 "--key", room[signer],
                 "--seed-out", str(room["tmp"] / seed), "--repo", room["path"],
@@ -35,7 +36,8 @@ def _commit(monkeypatch, capsys, room, signer: str = "policy", seed: str = "seed
 
 def _draw(monkeypatch, capsys, room, seed: str = "seed.hex"):
     out = room["tmp"] / "sample.json"
-    code, doc = tine(monkeypatch, capsys, "compliance", "sample", "draw", "--id", "q3", "--seed",
+    code, doc = tine(monkeypatch, capsys, "safety", "compliance", "sample", "draw", "--id", "q3",
+                     "--seed",
                      str(room["tmp"] / seed), "--runs", room["runs"], "--out", str(out),
                      "--repo", room["path"])  # fmt: skip
     return code, doc, out
@@ -44,7 +46,8 @@ def _draw(monkeypatch, capsys, room, seed: str = "seed.hex"):
 def _verify(monkeypatch, capsys, room, doc: dict, *extra: str) -> tuple[int, dict]:
     path = room["tmp"] / "edited.json"
     path.write_bytes(json.dumps(doc).encode("utf-8"))
-    return tine(monkeypatch, capsys, "compliance", "sample", "verify", str(path), "--repo",
+    return tine(monkeypatch, capsys, "safety", "compliance", "sample", "verify", str(path),
+                "--repo",
                 room["path"], *extra)  # fmt: skip
 
 
@@ -60,7 +63,7 @@ def test_a_committed_seed_selects_a_sample_anyone_can_recompute(monkeypatch, cap
     assert doc["notice"] == "draft — not legal advice, pending counsel review"
     assert len(doc["selected"]) == 5 and set(doc["selected"]) <= set(RUNS)
     assert doc["selected"] == _report_sample.select(seed, list(reversed(RUNS)), 5)  # order-free
-    code, checked = tine(monkeypatch, capsys, "compliance", "sample", "verify", str(out),
+    code, checked = tine(monkeypatch, capsys, "safety", "compliance", "sample", "verify", str(out),
                          "--runs", room["runs"], "--repo", room["path"])  # fmt: skip
     assert code == 0 and checked["problems"] == []
 

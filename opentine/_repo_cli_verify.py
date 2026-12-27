@@ -1,4 +1,4 @@
-"""``tine repo-verify``: check the ``tine-attest/1`` signature on v3 attestations.
+"""``tine repo verify``: check the ``tine-attest/1`` signature on v3 attestations.
 
 The v3 twin of ``tine verify``'s authenticity half, and prefixed for the same
 reason ``repo-fork`` is: ``verify`` is a legacy ``.tine`` verb. There is no

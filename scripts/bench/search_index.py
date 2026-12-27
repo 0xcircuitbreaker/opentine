@@ -7,7 +7,7 @@ Usage: ``uv run python scripts/bench/search_index.py [--runs 100000] [--queries 
   with the production schema (``_search_index._SCHEMA``), each with a prompt and
   completion of ~200 words drawn Zipf-like from a 20,000-word vocabulary, a tool
   call and a file path. Each query opens a fresh read-only connection (the
-  "cold" query a ``tine repo-search`` process makes) and fetches the top 20
+  "cold" query a ``tine repo search`` process makes) and fetches the top 20
   rows by BM25 for three random vocabulary words. Reports p50/p95/max.
 * ``--real N``: N runs written through ``Repo.put_run``, then
   ``rebuild`` and end-to-end ``Repo.search`` (which also reads scores from the

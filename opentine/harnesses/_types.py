@@ -149,7 +149,7 @@ class HarnessStep:
     duration: float = 0.0
     #: Token counts the harness reported for this step, in OpenTine's exclusive
     #: buckets, and who served it -- what makes a harness run priceable after the
-    #: fact (``tine price``) instead of carrying only the CLI's name.
+    #: fact (``tine pricing reprice``) instead of carrying only the CLI's name.
     usage: dict[str, int] = field(default_factory=dict)
     provider: str = ""
 

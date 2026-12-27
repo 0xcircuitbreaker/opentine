@@ -53,7 +53,7 @@ read out of, and a script comparing two machines needs to see when they differ.
     ``signed``        bool
     ``cards``         int
 
-``tine price RUN --json``
+``tine pricing reprice RUN --json``
     The post-hoc pass (:mod:`opentine._pricing_pass`), which recomputes a run's
     cost from its recorded ``(provider, model, usage)`` instead of summing what
     capture recorded — so it lives here, beside the catalog surfaces it reads,

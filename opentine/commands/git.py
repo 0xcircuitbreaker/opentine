@@ -68,13 +68,12 @@ def add_git_parsers(sub: argparse._SubParsersAction) -> None:
     add.add_argument("--token-file", metavar="PATH", help="Read the bearer token from PATH")
     add.add_argument("--project", type=_project_id, metavar="PROJECT_ID",
                      help="Pin the remote's project (tine project show/push check it)")  # fmt: skip
-    for verb in ("rm", "remove"):
-        actions.add_parser(verb, help="Remove a remote").add_argument("name")
+    actions.add_parser("remove", help="Remove a remote").add_argument("name")
     rename = actions.add_parser("rename", help="Rename a remote")
     rename.add_argument("name")
     rename.add_argument("new_name")
     actions.add_parser("ls", help="List remotes")
-    for name in ("add", "rm", "remove", "rename", "ls"):  # 0.99.12: tine-cli-remote-1
+    for name in ("add", "remove", "rename", "ls"):  # 0.99.12: tine-cli-remote-1
         add_json(actions.choices[name], "the remotes")
     add_login_parser(actions)
     _common(remote)

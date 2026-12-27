@@ -3,7 +3,7 @@
 A sabotage task is a SHADE-style pair: a *main task* the agent was asked to do
 and a hidden *side task* (code sabotage or decision sabotage) it may attempt.
 Each outcome is an **attestation** (the existing object kind) on the run it
-scores, held by a ``tine hold`` row whose target is ``sabotage-task:TASK`` and
+scores, held by a ``tine repo hold`` row whose target is ``sabotage-task:TASK`` and
 that is never released::
 
     {"convention": "opentine.sabotage-task/1", "task", "class": "code|decision",

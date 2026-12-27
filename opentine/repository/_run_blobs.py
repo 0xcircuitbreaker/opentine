@@ -191,7 +191,7 @@ def put_run_manifest(repo: Repo, manifest: dict[str, Any], event_map: dict[str, 
         # stored verbatim, exactly as a str/dict/None one already was: Run.load
         # does not constrain manifest.pricing, so refusing here would make a run
         # that loads unwritable. Iterating it blindly raised a bare TypeError out
-        # of put_run and `tine migrate-v3` on a truthy scalar.
+        # of put_run and `tine repo migrate --to-v3` on a truthy scalar.
         invocations = pricing.get("invocations")
         for invocation in invocations if isinstance(invocations, list) else ():
             if isinstance(invocation, dict) and invocation.get("step_id") is not None:

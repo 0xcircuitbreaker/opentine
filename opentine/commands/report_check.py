@@ -1,4 +1,4 @@
-"""``tine verify-report check|data|attach PATH``: a verify report as evidence (X22).
+"""``tine trust verify-report check|data|attach PATH``: a verify report as evidence (X22).
 
 ``check`` verifies a ``tine-verify-report/2`` written with ``--sign-key``
 offline: its ``tine-sig/3`` signature (against ``--pubkey``, else the embedded

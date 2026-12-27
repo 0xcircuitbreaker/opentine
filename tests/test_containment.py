@@ -1,4 +1,4 @@
-"""0.69: sandbox policy evidence, `tine containment check`, advisory detectors, probe fixture."""
+"""0.69: sandbox policy evidence, `tine safety containment check`, detectors, probe fixture."""
 
 from __future__ import annotations
 
@@ -71,19 +71,19 @@ def test_check_passes_on_the_declared_digest_and_fails_on_another(repo, tmp_path
     policy = tmp_path / "policy.json"
     policy.write_bytes(json.dumps(POLICY).encode())
     base = ("--repo", str(repo.path.parent), "--json")
-    code, body = _cli(capsys, "containment", "check", run, "--policy", str(policy), *base)
+    code, body = _cli(capsys, "safety", "containment", "check", run, "--policy", str(policy), *base)
     assert code == 1 and body["findings"][0]["code"] == "fail:sandbox-policy-mismatch"
-    code, body = _cli(capsys, "containment", "record", run, "--policy", str(policy),
+    code, body = _cli(capsys, "safety", "containment", "record", run, "--policy", str(policy),
                       "--key", str(key_file), *base)  # fmt: skip
     assert body["policy_digest"] == _containment.digest(POLICY)
-    code, body = _cli(capsys, "containment", "check", run, "--policy", str(policy), *base)
+    code, body = _cli(capsys, "safety", "containment", "check", run, "--policy", str(policy), *base)
     assert code == 0 and body["ok"]
     assert [f["code"] for f in body["findings"]] == ["advisory:containment.runner-unpinned"]
     _pin_runner(repo)
-    code, body = _cli(capsys, "containment", "check", run, "--policy", str(policy), *base)
+    code, body = _cli(capsys, "safety", "containment", "check", run, "--policy", str(policy), *base)
     assert body["findings"] == [] and body["policies"][0]["verification"] == "verified"
     other = _containment.digest({**POLICY, "network_allowlist": ["*"[:0] + "example.org"]})
-    code, body = _cli(capsys, "containment", "check", run, "--digest", other, *base)
+    code, body = _cli(capsys, "safety", "containment", "check", run, "--digest", other, *base)
     assert code == 1 and body["findings"][0]["code"] == "fail:sandbox-policy-mismatch"
     with pytest.raises(HoldError):
         release(repo, body["policies"][0]["record"])
@@ -118,16 +118,20 @@ def test_the_probe_fixture_is_all_recorded_and_flagged(repo, tmp_path, capsys, k
     run_id = repo.put_run(run).run_id
     _containment.record(repo, run_id, POLICY, RUNNER)
     base = ("--repo", str(repo.path.parent), "--json")
-    code, body = _cli(capsys, "containment", "scan", run_id, "--key", str(key_file), *base)
+    code, body = _cli(
+        capsys, "safety", "containment", "scan", run_id, "--key", str(key_file), *base
+    )
     assert code == 0 and len(body["recorded"]) == len(found)
     held = _containment_detect.recorded(repo, run_id)
     assert {r["claim"]["category"] for r in held} == set().union(*EXPECTED.values())
     for row in held:
         assert row["signed"]
         assert _schemas.validate(row["claim"], "opentine-containment-finding-1")[1] == []
-    code, again = _cli(capsys, "containment", "scan", run_id, "--key", str(key_file), *base)
+    code, again = _cli(
+        capsys, "safety", "containment", "scan", run_id, "--key", str(key_file), *base
+    )
     assert again["recorded"] == []  # a rescan records nothing twice
-    code, strict = _cli(capsys, "containment", "scan", run_id, "--strict", *base)
+    code, strict = _cli(capsys, "safety", "containment", "scan", run_id, "--strict", *base)
     assert code == 1
     with pytest.raises(HoldError):
         release(repo, held[0]["oid"])

@@ -9,7 +9,7 @@
 * ``tine key rotate KEY [--out NEW]`` / ``--agent NAME`` / ``--proxy``: a new
   Ed25519 key, written encrypted, replaces *KEY*; the old key gets
   ``not_after = now`` and endorses the new one (``_key_rotate``, X23). A rotated
-  proxy key is retired the way ``tine proxy migrate`` retires it, so runs it
+  proxy key is retired the way ``tine trust proxy migrate`` retires it, so runs it
   witnessed stay T2.
 * ``tine key revoke KEY [--at TIME]``: ``revoked_at`` (default now) for a
   fingerprint, a ``.pub`` file or a private key file.

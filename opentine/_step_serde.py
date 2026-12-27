@@ -36,7 +36,7 @@ def step_to_dict(step: Step) -> dict[str, Any]:
         # absent otherwise, so every pre-0.8.0 artifact round-trips unchanged.
         **({"provider": step.provider} if step.provider else {}),
         # And for a v3 kind the legacy enum cannot spell: without it a subagent
-        # roll-up came back as "model" and `tine price` billed it a second time.
+        # roll-up came back as "model" and `tine pricing reprice` billed it a second time.
         **({"v3_kind": step.v3_kind} if step.v3_kind in V3_ONLY_KINDS else {}),
     }
     if step.usage:

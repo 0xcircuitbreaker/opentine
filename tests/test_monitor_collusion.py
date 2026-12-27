@@ -22,7 +22,7 @@ def _run(capsys, tmp_path: Path, spec: dict, *extra: str) -> tuple[int, dict]:
     (tmp_path / "runs.jsonl").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
     code = 0
     try:
-        cli.main(["monitor", "collusion", (tmp_path / "m.json").as_posix(), "--runs",
+        cli.main(["safety", "monitor", "collusion", (tmp_path / "m.json").as_posix(), "--runs",
                   (tmp_path / "runs.jsonl").as_posix(), "--reference",
                   (tmp_path / "ref.json").as_posix(), "--json", *extra])  # fmt: skip
     except SystemExit as exc:

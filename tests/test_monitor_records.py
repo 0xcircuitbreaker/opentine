@@ -1,4 +1,4 @@
-"""0.63: ``tine monitor backtest --repo --run`` reads the gate's held verdict records."""
+"""0.63: ``tine safety monitor backtest --repo --run`` reads the gate's held verdict records."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def _record(guard: McpGuard, path: Path, lines: list[bytes]) -> None:
 
 def _backtest(capsys, tmp: Path, *runs: str) -> tuple[int, dict]:
     (tmp / "spec.json").write_bytes(json.dumps(SPEC).encode("utf-8"))
-    argv = ["monitor", "backtest", (tmp / "spec.json").as_posix(), "--repo",
+    argv = ["safety", "monitor", "backtest", (tmp / "spec.json").as_posix(), "--repo",
             (tmp / "r").as_posix(), "--json"]  # fmt: skip
     for run in runs:
         argv += ["--run", (tmp / run).as_posix()]
@@ -123,6 +123,6 @@ def test_repo_and_runs_files_are_exclusive(repo, tmp_path, capsys):
     (tmp_path / "x.jsonl").write_bytes(b"")
     (tmp_path / "spec.json").write_bytes(json.dumps(SPEC).encode("utf-8"))
     with pytest.raises(SystemExit) as caught:
-        cli.main(["monitor", "backtest", (tmp_path / "spec.json").as_posix(), "--repo",
+        cli.main(["safety", "monitor", "backtest", (tmp_path / "spec.json").as_posix(), "--repo",
                   (tmp_path / "r").as_posix()])  # fmt: skip
     assert caught.value.code not in (0, None)

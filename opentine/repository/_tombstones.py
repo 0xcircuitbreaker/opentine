@@ -9,7 +9,7 @@ tombstone travels beside the pack (``tine push`` and ``fetch`` on a remote that
 lists ``caps.tombstones``, and the ``tombstones`` key of a bundle manifest).
 
 Records written here are well formed and signed; their *trust* is checked
-when they are read for it (``tine purge --list --pubkey/--key-file``), because
+when they are read for it (``tine repo storage purge --list --pubkey/--key-file``), because
 an imported record may be HMAC-signed under a key this repository never holds.
 """
 
@@ -88,7 +88,7 @@ def install(repo: Any, records: Any) -> int:
     """Store received tombstones of blobs this repository does not hold; return the count.
 
     A received tombstone never deletes local bytes: purging what this
-    repository holds is ``tine purge``, under a key of its own.
+    repository holds is ``tine repo storage purge``, under a key of its own.
     """
     if not isinstance(records, list) or len(records) > MAX_CARRIED:
         raise ValueError("tombstones must be a list of at most 10000 records")

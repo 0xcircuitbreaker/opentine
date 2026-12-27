@@ -102,7 +102,7 @@ def test_a_reimported_priced_run_is_still_priced_in_the_store(priced, tmp_path):
     """
     # A caller that trusts the source (its own export, re-imported) opts in;
     # by default an import keeps no cost or billing from the file (final
-    # security pass 5, #6): the catalog prices it, ``tine price`` re-derives it.
+    # security pass 5, #6): the catalog prices it, ``tine pricing reprice`` re-derives it.
     recorder = Recorder.start(Repo.init(tmp_path / "repo"), ref="heads/main", capture=False)
     recorder.import_events(otel_genai_events(_document(priced)), trusted_billing=True)
     rebuilt = recorder.repo.load_run(recorder.finalize())

@@ -1,7 +1,7 @@
 """Blind audit games (0.65): the ``opentine.audit-game/1`` claim convention.
 
 A game has three signed records, each an **attestation** (an existing object
-kind) on the auditor's ``role=auditor`` run, each held by a ``tine hold`` row
+kind) on the auditor's ``role=auditor`` run, each held by a ``tine repo hold`` row
 whose target is ``audit-game:GAME`` and that is never released::
 
     seal:     {"convention", "game", "step": "seal", "commitment", "at"}

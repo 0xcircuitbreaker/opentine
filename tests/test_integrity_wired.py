@@ -1,4 +1,4 @@
-"""``tine integrity check --record`` runs the advisory detectors too (0.60).
+"""``tine safety integrity check --record`` runs the advisory detectors too (0.60).
 
 Advisory findings are reported and never block by default (D12); only
 ``--strict`` makes them block, and a ``fail:`` blocks either way.
@@ -33,7 +33,7 @@ def test_detectors_report_but_do_not_block(room: Path, tmp_path, capsys) -> None
     run = Run(id="ok")
     _tool(run, "Read", file_path="src/app.py")
     oid = _store(room, run)
-    args = ["integrity", "check", oid, "--repo", room.as_posix(), "--json", "--record"]
+    args = ["safety", "integrity", "check", oid, "--repo", room.as_posix(), "--json", "--record"]
     code, row = _cli(capsys, *args, _record(tmp_path, "hack", HACK))
     assert code == 0 and row["ok"] is True and row["blocking"] == 0
     assert [f["code"] for f in row["findings"]] == ["advisory:test-skipped-added"]
@@ -49,7 +49,8 @@ def test_a_fail_still_blocks_with_a_clean_record(room: Path, tmp_path, capsys) -
     run = Run(id="hack")
     _tool(run, "Write", file_path="evals/graders/judge.py", content="x")
     oid = _store(room, run)
-    code, row = _cli(capsys, "integrity", "check", oid, "--repo", room.as_posix(), "--json",
+    code, row = _cli(capsys, "safety", "integrity", "check", oid, "--repo", room.as_posix(),
+                     "--json",
                      "--record", _record(tmp_path, "clean", CLEAN))  # fmt: skip
     assert code == 1 and row["findings"][0]["code"] == "fail:protected-surface-modified"
     assert validate_output(row) == []
@@ -60,7 +61,8 @@ def test_a_record_that_is_not_an_object_is_refused(room: Path, tmp_path) -> None
     path.write_bytes(b"[]")
     code = 0
     try:
-        cli.main(["integrity", "check", "run:sha256:" + "0" * 64, "--repo", room.as_posix(),
+        cli.main(["safety", "integrity", "check", "run:sha256:" + "0" * 64, "--repo",
+                  room.as_posix(),
                   "--record", path.as_posix()])  # fmt: skip
     except SystemExit as exc:
         code = int(exc.code or 0)

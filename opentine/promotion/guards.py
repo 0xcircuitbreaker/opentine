@@ -4,7 +4,7 @@ Two refusals tie promotion to the rest of a self-improving agent loop:
 
 - ``promote.key-separation``: the promoting key also holds a scorer, dataset,
   verdict or approver key in the repository's key-role policy
-  (``.tine/key-roles.toml``, the same check as ``tine keys lint``). With no
+  (``.tine/key-roles.toml``, the same check as ``tine key lint``). With no
   policy file nothing is refused.
 - ``promote.loop-stopped``: ``--loop LOOP`` names a loop with a stop in its
   coord record (``tine loop stop``). A stopped loop's candidates cannot move a

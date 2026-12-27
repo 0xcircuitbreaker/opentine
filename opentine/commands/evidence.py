@@ -35,7 +35,9 @@ from opentine.commands.witness import add_witness_parsers
 
 
 def add_evidence_parser(sub: Any) -> None:
-    evidence = sub.add_parser("evidence", help="Export runs as a verifiable evidence folder")
+    evidence = sub.add_parser(
+        "evidence", help="Evidence reports (`tine export evidence` writes the evidence folder)"
+    )
     actions = evidence.add_subparsers(dest="evidence_command", required=True)
     export = actions.add_parser("export", help="Write runs, reports, timeline and custody")
     export.add_argument("runs", nargs="+", metavar="RUN", help="Run ids or .tine paths")
@@ -62,7 +64,7 @@ def add_evidence_parser(sub: Any) -> None:
     add_timestamp_parser(sub)  # 0.31: evidence's sibling, a token beside the run
     add_report_check_parser(sub)  # 0.39 X22: a signed verify report, checked offline
     add_custody_parser(sub)  # 0.39: chain of custody on opentine-log/1
-    add_witness_parsers(sub)  # 0.44: tine witness, tine scitt (experimental)
+    add_witness_parsers(sub)  # 0.44: tine trust witness, tine trust scitt (experimental)
     add_hygiene_parsers(sub)  # 0.45: tine redact check, tine doctor
 
 

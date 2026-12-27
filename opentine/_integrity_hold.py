@@ -3,9 +3,9 @@
 ``.tine/integrity/taints/HEX.json`` is an ordinary file: a loop that can write
 the repository can delete it and launder a score. So
 :func:`opentine._integrity_run.taint` also stores the signed taint as an
-``attestation`` object and adds a ``tine hold`` row
+``attestation`` object and adds a ``tine repo hold`` row
 ``{"oid": TAINT_ATTESTATION, "target": "integrity-taint:RUN"}``, as 0.57 does
-for loop stops. The hold keeps the attestation from every delete, ``tine hold
+for loop stops. The hold keeps the attestation from every delete, ``tine repo hold
 release`` refuses it (a taint is never released), and ``promote`` and
 ``lineage check`` read it when the file is gone. An unreadable holds file
 counts as a taint (fail closed); with no row (the holds file deleted or

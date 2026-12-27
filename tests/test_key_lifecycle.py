@@ -237,7 +237,7 @@ def test_key_rotate_proxy_keeps_the_retired_key_trusted(room, monkeypatch, capsy
     from opentine._assurance import proxy_witnesses
     from opentine._proxy_key import key_paths
 
-    assert tine(monkeypatch, "proxy", "keygen") == 0
+    assert tine(monkeypatch, "trust", "proxy", "keygen") == 0
     capsys.readouterr()
     old_hex = key_paths()[1].read_text(encoding="ascii").strip()
     assert tine(monkeypatch, "key", "rotate", "--proxy", "--json") == 0
