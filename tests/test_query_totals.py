@@ -173,14 +173,14 @@ def test_an_index_of_an_older_version_is_rebuilt_by_the_next_query(capsys, repo)
 
 
 def test_unreadable_git_links_are_reported_and_the_query_still_answers(repo, monkeypatch):
-    from opentine import _git_link
+    from opentine import _git_link, _git_scan
 
     def broken(*args, **kwargs):
         raise _git_link.GitLinkError("git is not installed")
 
     stored_run(repo, "a")
     monkeypatch.setattr(_prune_roots, "in_git_checkout", lambda worktree: True)
-    monkeypatch.setattr(_git_link, "git", broken)
+    monkeypatch.setattr(_git_scan, "git_matches", broken)
     build(repo)
     (reason,) = staleness(repo)["reasons"]
     assert "not every root could be read" in reason and "git is not installed" in reason
@@ -188,12 +188,12 @@ def test_unreadable_git_links_are_reported_and_the_query_still_answers(repo, mon
 
 
 def test_a_run_a_git_note_names_is_indexed(repo, monkeypatch):
-    from opentine import _git_link
+    from opentine import _git_scan
 
     run = stored_run(repo, "a", ref=False)
     assert live_runs(repo) == []
     monkeypatch.setattr(_prune_roots, "in_git_checkout", lambda worktree: True)
-    monkeypatch.setattr(_git_link, "git", lambda *a, **k: f"Tine-Run: {run}\n")
+    monkeypatch.setattr(_git_scan, "git_matches", lambda *a: {run.encode()})
     assert live_runs(repo) == [run]
 
 

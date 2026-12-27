@@ -138,15 +138,19 @@ def all_roots(
 
     roots = file_roots(repo.path, history=history, problems=problems)
     roots.update(iter_typed_object_oids(repo.path, {"annotation", "attestation"}, limit=10**8))
-    for read in (
-        lambda: held_oids(holds_path(repo)),  # scanned above too; this read fails closed
-        lambda: git_roots(repo.worktree) if git_links else (),
-    ):
+    for read, advice in (
+        # The holds were scanned above too; this read fails closed.
+        (lambda: held_oids(holds_path(repo)), ""),
+        (lambda: git_roots(repo.worktree) if git_links else (),
+         "; pass --no-git-links to prune without them"),
+    ):  # fmt: skip
         try:
             roots.update(read())
         except (KernelError, ValueError, OSError) as exc:
             if problems is None:
-                raise
+                if not advice:
+                    raise
+                raise UnsafePlan(f"{exc}{advice}") from exc
             problems.append(str(exc))
     return roots
 
@@ -159,16 +163,15 @@ def git_roots(worktree: Path) -> set[str]:
     """Runs a surrounding git checkout names in trailers or ``refs/notes/tine``."""
     if not in_git_checkout(worktree):
         return set()
-    from opentine._git_link import GitLinkError, git
+    from opentine import _git_scan
+    from opentine._git_link import GitLinkError
 
+    log = ("log", "--all", "--notes=refs/notes/tine", "--format=%B%n%N")
     try:
-        text = git(worktree, "log", "--all", "--notes=refs/notes/tine", "--format=%B%n%N")
+        found = _git_scan.git_matches(worktree, OID_BYTES, *log)
     except (GitLinkError, OSError) as exc:
-        raise UnsafePlan(
-            f"cannot read git trailers/notes in {worktree} ({exc}); "
-            "pass --no-git-links to prune without them"
-        ) from exc
-    return {match.decode("ascii") for match in OID_BYTES.findall(text.encode())}
+        raise UnsafePlan(f"cannot read git trailers/notes in {worktree} ({exc})") from exc
+    return {match.decode("ascii") for match in found}
 
 
 def git_state(worktree: Path) -> str:
