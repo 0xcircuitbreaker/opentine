@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Safer imports and eval results
+## 0.99.19 — Safer imports and eval results (2026-12-27)
 
 **`tine import --repo` no longer moves `heads/main`.** Each imported run is stored
 under a ref of its own, `runs/<id>`, and the output names it. To move `heads/main`
