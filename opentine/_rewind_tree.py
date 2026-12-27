@@ -88,7 +88,7 @@ def plan_tree(
         if mode == "omitted" or any(path.startswith(item + "/") for item in omitted):
             plan.kept.append(path)
             continue
-        why = guard.reason(path)
+        why = guard.reason(path, link=mode == LINK)
         info = disk.get(path)
         on_disk_dir = info is not None and stat.S_ISDIR(info.st_mode)
         if mode == DIR:
@@ -98,15 +98,18 @@ def plan_tree(
                 plan.removes.append(path)  # a file or link where the snapshot had a directory
             continue
         if not mode and on_disk_dir:
-            plan.prune.append(path)  # removed only if nothing untracked is left in it
+            if not why:
+                plan.prune.append(path)  # removed only if nothing untracked is left in it
+        elif mode and not redacted and info is not None and _same(
+            root, path, info, mode, repo.get(oid).body
+        ):  # fmt: skip
+            plan.unchanged.append(path)
         elif why:
             plan.refused.append((path, why))
         elif not mode:
             plan.removes.append(path)
         elif redacted:
             plan.refused.append((path, "stored redacted; cannot restore byte for byte"))
-        elif info is not None and _same(root, path, info, mode, repo.get(oid).body):
-            plan.unchanged.append(path)
         else:
             plan.writes.append((path, mode, oid))
     return plan

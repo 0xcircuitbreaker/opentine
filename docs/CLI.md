@@ -233,14 +233,18 @@ or unreadable at capture) are left alone; a file stored redacted is refused.
 What `tine rewind` refuses, with or without `--tree` (each refusal is listed
 with its path and reason, and the other files are still restored):
 
-- Version-control and CI files, without `--allow-control-dirs`.
-- Agent, editor and shell configuration at any depth, without
+- Version-control and CI files, without `--allow-control-dirs`: hook folders, the
+  configuration of the common CI services, `.gitattributes`, and everything in a
+  folder that would be a bare git repository (`HEAD` with `objects` and `refs`).
+  Git obeys the `config` of such a folder, which can name a command to run.
+- Agent, editor, shell and tool configuration at any depth, without
   `--allow-agent-config`: `.claude`, `.mcp.json`, `.cursor`, `.codex`, `.gemini`,
   `.vscode`, `*.code-workspace`, `.idea`, `.devcontainer`, `.envrc`, `mise.toml`,
   `.bashrc`, `.ssh` and similar. Such a file can start a command or grant an
   agent permissions when the folder is next opened. The full list is
-  `AGENT_CONFIG` in `opentine/_rewind_paths.py`. `--tree` does not remove these
-  files either.
+  `opentine/_rewind_names.py`. `--tree` does not remove these files either.
+- A symbolic link named like the first folder of a protected path, such as
+  `.github`: its target would be read as that folder.
 - Both rules hold for every spelling a file system would open as that file, on
   every platform: another case, a trailing dot or space (`.git.`), an NTFS stream
   (`.git::$INDEX_ALLOCATION`), an 8.3 short name (`GIT~1`), or characters HFS+
@@ -249,6 +253,12 @@ with its path and reason, and the other files are still restored):
   `NUL`, `aux.c`, `LONGNA~1`. These are ordinary names elsewhere.
 - Where the file system folds case, two paths that differ only in case
   (`src/a.py` and `SRC/b.py`), since one would overwrite the other.
+
+A protected file that already matches the snapshot is `unchanged`, not refused.
+Instructions an agent reads as prose (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`,
+`.windsurfrules`, `.github/copilot-instructions.md`) are restored: they run nothing
+themselves, but an agent follows them, so read what a rewind of somebody else's run
+brings back. A name such as `git~1` is refused on every platform.
 
 CLI layout batch 3 (0.99.10) moved the repo, share, trust, key and agent verbs
 (the 0.99.10 rows above). The group
@@ -1756,7 +1766,11 @@ records under a key you trust and removes the mark of each that verifies. An
 embedded Ed25519 key alone (`verified-tofu`) does not. It exits 4 while any record
 it checked is not verified; when the records have several signers, run it once per
 key. `--json` follows `tine-cli-purge-verify-1`. A purge here replaces an
-unverified record of the same blob. Tombstones received before this release carry
+unverified record of the same blob. A push or a bundle leaves an unverified
+tombstone out, because a remote that gets one drops the blob from every later push.
+A remote that has neither the blob nor the tombstone then refuses the push, and the
+error says to run `purge verify`. Only `tine share tenant export` and `import`, which
+copy a whole tenant, pass unverified records on. Tombstones received before this release carry
 no mark: check them with `--list` or name the OID.
 
 Tombstones travel with the packs that leave the purged blob out: a bundle

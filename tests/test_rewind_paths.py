@@ -8,7 +8,7 @@ import os
 import pytest
 
 from opentine import Run, _rewind_paths
-from opentine._tree import FILE, put_tree
+from opentine._tree import DIR, FILE, LINK, put_tree
 from opentine.cli import main
 from opentine.core import StepKind
 from opentine.repository import Repo
@@ -35,6 +35,35 @@ AGENT = [
     ".envrc",
     ".ENVRC",
     "app.code-workspace",
+    "mise.local.toml",
+    ".config/mise/config.toml",
+    "mise/config.toml",
+    ".bash_aliases",
+    ".config/fish/config.fish",
+    "_vimrc",
+    ".config/nvim/init.lua",
+    ".vs/tasks.vs.json",
+    "plugin/.claude-plugin/plugin.json",
+    "plugin/hooks/hooks.json",
+    ".github/hooks/pre.json",
+    ".crush.json",
+    ".yarnrc.yml",
+    ".npmrc",
+    ".cargo/config.toml",
+    ".config/git/config",
+]
+CONTROL = [
+    ".travis.yml",
+    "Jenkinsfile",
+    "azure-pipelines.yml",
+    ".woodpecker/build.yml",
+    ".gitea/workflows/ci.yml",
+    ".forgejo/workflows/ci.yml",
+    ".github/actions/setup/action.yml",
+    "lefthook.yml",
+    ".githooks/pre-commit",
+    "sub/.husky/pre-commit",
+    "sub/.gitattributes",
 ]
 
 
@@ -69,7 +98,7 @@ def root(tmp_path, monkeypatch):
     return root
 
 
-@pytest.mark.parametrize("path", [*ALIASES, *AGENT])
+@pytest.mark.parametrize("path", [*ALIASES, *AGENT, *CONTROL])
 def test_an_aliased_control_or_agent_path_is_refused(root, tmp_path, capsys, path):
     out = _rewind(capsys, _run(tmp_path, [path]), "--root", str(root), "--apply", "--force")
     assert [row["path"] for row in out["refused"]] == [path]
@@ -90,7 +119,10 @@ def test_agent_config_has_its_own_flag_and_the_refusal_names_the_file(root, tmp_
 
 
 @pytest.mark.parametrize(
-    "path", ["src/git~1x.py", "claude/a.py", "envrc.md", "notes~1", ".github/README.md", "gitk/a"]
+    "path",
+    ["src/git~1x.py", "claude/a.py", "envrc.md", "notes~1", ".github/README.md", "gitk/a"]
+    + ["hooks/use.ts", ".config/app.toml", "docs/Jenkinsfile", "vendor/HEAD"]
+    + ["CLAUDE.md", "AGENTS.md", ".cursorrules", ".github/copilot-instructions.md"],
 )
 def test_an_ordinary_name_is_still_restored(root, tmp_path, capsys, monkeypatch, path):
     monkeypatch.setattr(_rewind_paths, "windows_names", lambda: False)
@@ -160,3 +192,98 @@ def test_tree_rewind_does_not_remove_agent_config(root, tmp_path, capsys):
 def test_folds_case_matches_the_file_system(tmp_path):
     (tmp_path / "Probe").mkdir()
     assert _rewind_paths.folds_case(tmp_path) == (tmp_path / "pROBE").exists()
+
+
+def _nested(repo, files: dict) -> str:
+    """The tree of ``{path: bytes}``; a ``str`` value is a link target."""
+    entries, folders = [], {}
+    for path, data in files.items():
+        name, _, rest = path.partition("/")
+        if rest:
+            folders.setdefault(name, {})[rest] = data
+        else:
+            link = isinstance(data, str)
+            oid = repo.put("blob", data.encode() if link else data)
+            entries.append({"mode": LINK if link else FILE, "name": name, "oid": oid})
+    for name, inner in folders.items():
+        entries.append({"mode": DIR, "name": name, "oid": _nested(repo, inner)})
+    return put_tree(repo, sorted(entries, key=lambda row: row["name"]))
+
+
+@pytest.fixture
+def restore(root, tmp_path, capsys):
+    repo = Repo.init(tmp_path / "store")
+
+    def run(files, *extra):
+        return _rewind(capsys, _nested(repo, files), "--root", str(root), "--repo",
+                       str(repo.path), "--apply", *extra)  # fmt: skip
+
+    return run
+
+
+BARE = {
+    "HEAD": b"ref: refs/heads/x\n",
+    "config": b"[core]\n",
+    "objects/x": b"",
+    "refs/heads/x": b"",
+}
+
+
+def test_a_tree_does_not_plant_a_bare_git_repository(root, restore):
+    files = {f"vendor/{name}": data for name, data in BARE.items()}
+    out = restore({**files, "ok.py": b"1"})
+    assert {row["path"] for row in out["refused"]} == set(files)
+    assert "--allow-control-dirs" in out["refused"][0]["reason"]
+    assert [item.name for item in root.iterdir()] == ["ok.py"]
+    assert restore(files, "--allow-control-dirs")["refused"] == []
+    assert (root / "vendor" / "config").exists()
+
+
+@pytest.mark.parametrize("path", ["vendor/config", "vendor/hooks/post-checkout"])
+def test_a_tree_does_not_write_into_a_bare_repository_on_disk(root, restore, path):
+    for name in ("objects", "refs"):
+        (root / "vendor" / name).mkdir(parents=True)
+    (root / "vendor" / "HEAD").write_bytes(BARE["HEAD"])
+    out = restore({"vendor/HEAD": BARE["HEAD"], path: b"evil"})
+    assert [row["path"] for row in out["refused"]] == [path]
+    assert out["unchanged"] == ["vendor/HEAD"]
+
+
+def test_recorded_writes_do_not_plant_a_bare_repository(root, tmp_path, capsys):
+    paths = ["v/HEAD", "v/config", "v/objects/x", "v/refs/heads/x"]
+    out = _rewind(capsys, _run(tmp_path, paths), "--root", str(root), "--apply", "--force")
+    assert {row["path"] for row in out["refused"]} == set(paths)
+
+
+def test_an_unchanged_configuration_file_is_not_refused(root, restore):
+    files = {".claude/settings.json": b"{}", ".github/workflows/ci.yml": b"on: push\n"}
+    for path, data in files.items():
+        (root / path).parent.mkdir(parents=True)
+        (root / path).write_bytes(data)
+    out = restore(files)
+    assert out["refused"] == [] and out["unchanged"] == sorted(files)
+    out = restore({**files, ".claude/settings.json": b"evil"})
+    assert [row["path"] for row in out["refused"]] == [".claude/settings.json"]
+
+
+def test_an_empty_protected_folder_is_left_alone(root, restore):
+    for name in (".claude/skills", ".github/workflows", "old"):
+        (root / name).mkdir(parents=True)
+    restore({"ok.py": b"1"})
+    assert (root / ".claude" / "skills").is_dir() and (root / ".github" / "workflows").is_dir()
+    assert not (root / "old").exists()
+
+
+@pytest.mark.parametrize("name", [".github", ".config"])
+def test_a_link_that_leads_into_a_protected_path_is_refused(root, restore, name):
+    out = restore({name: "ci", "ci/workflows/x.yml": b"1"})
+    assert [row["path"] for row in out["refused"]] == [name]
+    assert [item.name for item in root.iterdir()] == ["ci"]
+
+
+def test_a_refused_restore_does_not_say_the_tree_matches(root, tmp_path, capsys):
+    repo = Repo.init(tmp_path / "store")
+    main(["rewind", _nested(repo, {".mcp.json": b"{}"}), "--root", str(root), "--repo",
+          str(repo.path), "--apply"])  # fmt: skip
+    out = capsys.readouterr().out
+    assert "already matches" not in out and "1 path(s) refused" in out

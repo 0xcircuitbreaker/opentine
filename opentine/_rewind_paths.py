@@ -4,10 +4,14 @@ A run's recorded paths and a snapshot's entries are untrusted text. Two kinds of
 file are refused by default because writing one is more than restoring content:
 
 * version-control and CI files (``--allow-control-dirs``): a hook or a workflow
-  is code somebody else runs;
-* agent and editor configuration (``--allow-agent-config``): ``.claude``,
-  ``.mcp.json``, ``.vscode``, ``.envrc`` and the like start commands or grant an
-  agent permissions when the folder is next opened.
+  is code somebody else runs. A folder that would be a bare git repository, with
+  ``HEAD``, ``objects`` and ``refs``, counts: git obeys the ``config`` in one;
+* agent, editor, shell and tool configuration (``--allow-agent-config``):
+  ``.claude``, ``.mcp.json``, ``.vscode``, ``.envrc`` and the like start commands or
+  grant an agent permissions when the folder is next opened.
+
+:mod:`opentine._rewind_names` lists them. A symbolic link that could stand for the
+first folder of a listed path (``.github``) is refused with it.
 
 Names are compared the way file systems resolve them, on every platform, so a
 tree made on one machine cannot plant ``.git`` on another: case is folded,
@@ -28,29 +32,18 @@ import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
 
+from opentine._rewind_names import (
+    AGENT_CONFIG,
+    AGENT_PATHS,
+    AGENT_SUFFIXES,
+    CONTROL_ANYWHERE,
+    CONTROL_DIRS,
+    CONTROL_FILES,
+    CONTROL_PREFIXES,
+    GIT_DIR,
+)
 from opentine.tools._dotgit import _HFS_IGNORABLE
 
-CONTROL_DIRS = (".git", ".tine", ".hg", ".svn", ".bzr", "_darcs", ".jj", ".pijul")
-CONTROL_PREFIXES = (
-    (".github", "workflows"),
-    (".gitlab",),
-    (".circleci",),
-    (".buildkite",),
-    (".husky",),
-)
-CONTROL_FILES = (".gitlab-ci.yml", ".gitmodules", ".gitattributes", ".pre-commit-config.yaml")
-#: Files and folders that run commands or grant permissions, at any depth.
-AGENT_CONFIG = (
-    *(".claude", ".claude.json", ".mcp.json", ".codex", ".gemini", ".qwen", ".opencode"),
-    *("opencode.json", "opencode.jsonc", ".cursor", ".windsurf", ".cline", ".clinerules"),
-    *(".roo", ".roomodes", ".continue", ".kiro", ".amazonq", ".augment", ".junie", ".trae"),
-    *(".goose", ".pi", ".aider.conf.yml", ".agents", ".vscode", ".vscode-server", ".idea"),
-    *(".zed", ".fleet", ".devcontainer", ".devcontainer.json", ".nvim.lua", ".nvimrc"),
-    *(".exrc", ".vimrc", ".dir-locals.el", ".gdbinit", ".lldbinit"),
-    *(".envrc", ".autoenv.zsh", ".mise.toml", "mise.toml", ".bashrc", ".bash_profile"),
-    *(".bash_login", ".profile", ".zshrc", ".zshenv", ".zprofile", ".zlogin", ".ssh"),
-)
-AGENT_SUFFIXES = (".code-workspace",)
 _SHORT = re.compile(r"([^.~]{1,6})~(\d{1,6})(?:\.([^.]{0,3}))?")
 _DEVICE = re.compile(r"(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9\u00b9\u00b2\u00b3])")
 
@@ -100,15 +93,23 @@ def _is(part: str, names: Iterable[str]) -> str:
     return next((name for name in names if seen == name or _short_for(seen, name)), "")
 
 
-def _control(parts: tuple[str, ...]) -> str:
+def _starts(parts: tuple[str, ...], pattern: tuple[str, ...], link: bool) -> bool:
+    """Whether *parts* lies at or under *pattern*, or is a link that could lead into it."""
+    if len(parts) < len(pattern) and not (link and pattern[0].startswith(".")):
+        return False
+    return all(_is(part, (name,)) for part, name in zip(parts, pattern, strict=False))
+
+
+def _control(parts: tuple[str, ...], link: bool = False) -> str:
     if any(_is(part, CONTROL_DIRS) for part in parts[:-1]):
         return "inside a version-control directory"
     if _is(parts[-1], CONTROL_DIRS):  # a ``.git`` file redirects to another gitdir
         return "a version-control control file"
-    for prefix in CONTROL_PREFIXES:
-        if len(parts) >= len(prefix) and all(_is(p, (n,)) for p, n in zip(parts, prefix)):
-            return "inside a CI configuration directory"
-    if len(parts) == 1 and _is(parts[0], CONTROL_FILES):
+    if any(_starts(parts, prefix, link) for prefix in CONTROL_PREFIXES):
+        return "inside a CI configuration directory"
+    if any(_is(part, CONTROL_ANYWHERE) for part in parts) or (
+        len(parts) == 1 and _is(parts[0], CONTROL_FILES)
+    ):
         return "a version-control or CI control file"
     return ""
 
@@ -118,14 +119,18 @@ def control_reason(root: Path, path: Path) -> str:
     return _control(path.relative_to(root).parts)
 
 
-def agent_reason(parts: tuple[str, ...]) -> str:
-    """Why a path is agent or editor configuration ("" when it is not)."""
-    for part in parts:
+def agent_reason(parts: tuple[str, ...], link: bool = False) -> str:
+    """Why a path is agent, editor or tool configuration ("" when it is not)."""
+    for at, part in enumerate(parts):
         name = _is(part, AGENT_CONFIG)
+        if not name:
+            found = (path for path in AGENT_PATHS if _starts(parts[at:], path, link))
+            name = "/".join(next(found, ()))
         if not name and canonical(part).endswith(AGENT_SUFFIXES):
             name = part
         if name:
-            return f"agent or editor configuration ({name}) can run commands or grant permissions"
+            what = f"agent, editor or tool configuration ({name})"
+            return f"{what} can run commands or grant permissions"
     return ""
 
 
@@ -146,6 +151,25 @@ def _fold(path: str) -> str:
     return unicodedata.normalize("NFC", path).casefold()
 
 
+def _bare(root: Path, paths: Iterable[str]) -> set[str]:
+    """Folders of *paths* that hold a bare git repository, on disk and *paths* together."""
+    held: dict[str, set[str]] = {}
+    for path in paths:
+        parts = path.split("/")
+        for end, part in enumerate(parts):
+            held.setdefault("/".join(parts[:end]), set()).add(_is(part, GIT_DIR))
+    found = set()
+    for folder, names in held.items():
+        have = {
+            name
+            for name in GIT_DIR
+            if name in names or os.path.lexists(root / folder / name.replace("head", "HEAD"))
+        }
+        if "head" in have and ("commondir" in have or {"objects", "refs"} <= have):
+            found.add(folder)
+    return found
+
+
 class PathGuard:
     """Refusals for the root-relative POSIX *paths* one rewind may write."""
 
@@ -153,6 +177,8 @@ class PathGuard:
         self, root: Path, paths: Iterable[str], *, control: bool = False, agent: bool = False
     ) -> None:
         self.control, self.agent, self.windows = control, agent, windows_names()
+        paths = list(paths)
+        self._bare = set() if control else _bare(root, paths)
         self._spelled: dict[str, set[str]] = {}
         if folds_case(root):
             for path in paths:
@@ -161,12 +187,15 @@ class PathGuard:
                     prefix = "/".join(parts[:end])
                     self._spelled.setdefault(_fold(prefix), set()).add(prefix)
 
-    def reason(self, path: str) -> str:
+    def reason(self, path: str, *, link: bool = False) -> str:
         """Why *path* is refused, naming the flag that allows it, or ``""``."""
         parts = tuple(path.split("/"))
-        if (why := _control(parts)) and not self.control:
+        why = _control(parts, link)
+        if not why and any("/".join(parts[:end]) in self._bare for end in range(len(parts))):
+            why = "inside a bare git repository"
+        if why and not self.control:
             return f"{why} (use --allow-control-dirs)"
-        if (why := agent_reason(parts)) and not self.agent:
+        if (why := agent_reason(parts, link)) and not self.agent:
             return f"{why} (use --allow-agent-config)"
         for part in parts if self.windows else ():
             if why := unwritable(part):

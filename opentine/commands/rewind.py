@@ -51,7 +51,7 @@ def add_rewind_parser(sub: Any) -> None:
         "--allow-agent-config",
         action="store_true",
         help="Also restore .claude/, .mcp.json, .vscode/, .cursor/, .envrc and other agent, "
-        "editor and shell configuration, which can run commands or grant permissions",
+        "editor, shell and tool configuration, which can run commands or grant permissions",
     )
     rewind.add_argument(
         "--tree",

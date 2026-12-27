@@ -83,6 +83,9 @@ def _human(payload: dict[str, Any]) -> None:
     for row in payload["refused"]:
         console.print(f"Refused: {_terminal(row['path'])}  ({_terminal(row['reason'])})")
     if not payload["restore"] and not payload["remove"]:
+        if payload["refused"]:
+            console.print(f"Nothing written: {len(payload['refused'])} path(s) refused.")
+            return
         console.print("Working tree already matches the snapshot.")
     elif not payload["applied"]:
         console.print("Dry run; pass --apply to write.")

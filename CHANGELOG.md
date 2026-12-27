@@ -35,7 +35,9 @@ step, must be recorded again. See
 - A tombstone received by a bundle, a fetch or a pack is marked unverified.
   `tine fsck` lists it under `tombstones_unverified`, and `tine repo storage purge
   verify [OID] --pubkey KEY` (or `--key-file`) checks it and removes the mark. A
-  key embedded in the record is not enough.
+  key embedded in the record is not enough. A push or a bundle does not pass an
+  unverified one on: a server that got a forged tombstone would drop the blob from
+  everybody's later pushes.
 
 ### Changed
 
@@ -55,10 +57,14 @@ step, must be recorded again. See
   unless `--force` is given. A session that only grew still moves the ref.
 - Importing a session that is stored already keeps the stored run. It added a
   second copy, which every total counted again.
-- `tine rewind` refuses agent, editor and shell configuration (`.claude`,
-  `.mcp.json`, `.vscode`, `.cursor`, `.envrc`, `*.code-workspace`, `.bashrc` and
-  similar) at any depth: such a file can run a command or grant an agent
-  permissions. The refusal names the file; `--allow-agent-config` restores it.
+- `tine rewind` refuses agent, editor, shell and tool configuration (`.claude`,
+  `.mcp.json`, `.vscode`, `.cursor`, `.envrc`, `*.code-workspace`, `.bashrc`,
+  `.npmrc` and similar) at any depth: such a file can run a command or grant an
+  agent permissions. The refusal names the file; `--allow-agent-config` restores it.
+  `CLAUDE.md` and `AGENTS.md` are restored.
+- Without `--allow-control-dirs`, `tine rewind` also refuses the files of more CI
+  services, hook folders and `.gitattributes` at any depth, and a folder that would
+  be a bare git repository, whose `config` git obeys.
 
 ### Fixed
 
@@ -72,6 +78,8 @@ step, must be recorded again. See
   was spelled the way a file system resolves it to one: `.git./hooks`, `.git `,
   `.git::$INDEX_ALLOCATION`, `GIT~1`, `.github./workflows`. Every spelling is
   refused now, on every platform.
+- `tine rewind --tree` said the tree matched the snapshot when it had refused files,
+  and removed empty `.claude` and `.github/workflows` folders.
 - On Windows, `tine rewind` refuses names Windows would change or open as a
   device (`a.txt.`, `a.txt:x`, `NUL`, `LONGNA~1`). Where the file system folds
   case it refuses two paths that differ only in case; one overwrote the other.

@@ -5825,7 +5825,7 @@ Check a review bundle file (exit 4 on failure)
 | `--apply` | Write the files (default: dry run) |
 | `--force` | Also overwrite files changed since the run |
 | `--allow-control-dirs` | Also restore into .git/, .tine/, .github/workflows/ and other VCS/CI files |
-| `--allow-agent-config` | Also restore .claude/, .mcp.json, .vscode/, .cursor/, .envrc and other agent, editor and shell configuration, which can run commands or grant permissions |
+| `--allow-agent-config` | Also restore .claude/, .mcp.json, .vscode/, .cursor/, .envrc and other agent, editor, shell and tool configuration, which can run commands or grant permissions |
 | `--tree` | Restore the step's workspace snapshot exactly (also shell changes); TARGET may be a tree id |
 | `--repo DIR` | Repository holding the snapshot |
 | `--json` | Print one JSON object instead of text |
