@@ -8,15 +8,21 @@ and, under a cluster key, the items of a cluster too (:mod:`opentine._eval_reduc
 ``pass_rate``, one verdict per item
     ``mcnemar-exact``: the two-sided binomial test of the discordant pairs, exact.
     ``newcombe``: Newcombe's score interval for a paired difference of proportions
-    (1998, method 10), built from two Wilson intervals.
+    (1998, method 10), built from two Wilson intervals. ``score`` uses the pair too above
+    :data:`LARGE_N` items when every score is 0 or 1.
 ``score``, and ``pass_rate`` over epochs or clusters
     ``permutation`` and ``paired-bootstrap`` of :mod:`opentine._eval_stats`; above
-    :data:`LARGE_N` units ``paired-z`` and ``normal``.
+    :data:`LARGE_N` units ``paired-z`` and ``normal``. The normal approximation needs
+    changes, not only items: with fewer than :data:`MIN_CHANGED` the p-value stays the
+    permutation test's.
 
 A change is significant only with at least :data:`MIN_N` units, ``p < alpha`` and an
 interval that excludes 0. Anything else carries a ``reason``: ``eval-not-verified``,
 ``no-shared-items``, ``not-comparable`` (a shared item, the scorer or the threshold
-differs), ``sample-too-small``, ``interval-unresolved`` (too few resamples for alpha)
+differs), ``coverage-missing`` or ``clusters-differ`` (what counts as one unit is not
+known), ``items-differ`` (an item, or an epoch of one, was scored on one side only, so
+the shared rest may be a chosen part; ``unpaired`` counts them), ``sample-too-small``,
+``interval-unresolved`` (too few resamples for alpha)
 or ``not-significant``. The metrics are tested separately, each at ``alpha``.
 """
 
@@ -36,15 +42,20 @@ from opentine._eval_reduce import reduced, units
 CONVENTION = "opentine.eval-significance/1"
 MIN_N = 10
 LARGE_N = 1000
-REASONS = ("eval-not-verified", "no-shared-items", "not-comparable", "sample-too-small",
-           "interval-unresolved", "not-significant")  # fmt: skip
+MIN_CHANGED = 30
+REASONS = ("eval-not-verified", "no-shared-items", "not-comparable", "coverage-missing",
+           "clusters-differ", "items-differ", "sample-too-small", "interval-unresolved",
+           "not-significant")  # fmt: skip
 _PLACES = Decimal("0.000001")
 
 
 def mcnemar(lost: int, gained: int) -> Fraction:
     """Exact two-sided McNemar p-value of *lost* and *gained* discordant pairs."""
     n = lost + gained
-    tail = sum(math.comb(n, i) for i in range(min(lost, gained) + 1))
+    tail = term = 1
+    for i in range(min(lost, gained)):  # term = C(n, i + 1), from C(n, i)
+        term = term * (n - i) // (i + 1)
+        tail += term
     return min(Fraction(1), Fraction(2 * tail, 2**n))
 
 
@@ -117,7 +128,12 @@ def _resampled(diffs: list[Fraction], name: str, alpha: str, seed: int,
     level = Fraction(Decimal(alpha))
     if len(micro) > LARGE_N:
         low, high, p = paired_z(micro, float(alpha))
-        return {"test": "paired-z", "interval": "normal", "ci": _interval(low, high),
+        test, changed = "paired-z", [d for d in micro if d]
+        if len(changed) < MIN_CHANGED:
+            rng = random.Random(f"{CONVENTION}:{seed}:{name}:permutation")
+            row = stats._permutation(changed, rng, resamples, level)
+            test, p = "permutation", Fraction(row["p_value"])
+        return {"test": test, "interval": "normal", "ci": _interval(low, high),
                 "p_value": _out(p, ROUND_CEILING), "_p": Fraction(p)}  # fmt: skip
     rng = random.Random(f"{CONVENTION}:{seed}:{name}:permutation")
     p = stats._permutation(micro, rng, resamples, level)["p_value"]
@@ -137,9 +153,19 @@ def _comparable(left: list[dict], right: list[dict], epochs: tuple[int, int]) ->
     return len(configs) == 1 and all(digests[0][k] == digests[1][k] for k in shared)
 
 
-def _reason(row: dict[str, Any], n: int, comparable: bool, level: Fraction) -> str | None:
+def _unpaired(left: list[dict], right: list[dict], epochs: tuple[int, int],
+              paired: set[str]) -> dict[str, int]:  # fmt: skip
+    """How many items of each side are not compared: absent, or short of an epoch."""
+    return {side: len({base_id(row["item"], e) for row in rows} - paired)
+            for side, rows, e in zip("ab", (left, right), epochs, strict=True)}  # fmt: skip
+
+
+def _reason(row: dict[str, Any], n: int, comparable: bool, level: Fraction,
+            unpaired: dict[str, int]) -> str | None:  # fmt: skip
     if not comparable:
         return "not-comparable"
+    if any(unpaired.values()):
+        return "items-differ"
     if n < MIN_N:
         return "sample-too-small"
     if row["ci"] is None:
@@ -151,27 +177,32 @@ def _reason(row: dict[str, Any], n: int, comparable: bool, level: Fraction) -> s
 def significance(left: list[dict[str, Any]], right: list[dict[str, Any]], *, ok: bool,
                  alpha: str = "0.05", seed: int = 0, resamples: int = stats.DEFAULT_RESAMPLES,
                  epochs: tuple[int, int] = (1, 1),
-                 clusters: dict[str, str] | None = None) -> dict[str, Any]:  # fmt: skip
-    """``right`` against ``left``: n and, per metric, delta, interval, p-value and the call."""
+                 clusters: dict[str, str] | None = None,
+                 refused: str | None = None) -> dict[str, Any]:  # fmt: skip
+    """``right`` against ``left``: n and, per metric, delta, interval, p-value and the call.
+
+    *refused* is a reason the caller found to compute nothing."""
     stats.check("permutation", alpha, seed, resamples)
     out: dict[str, Any] = {"convention": CONVENTION, "n": 0, "min_n": MIN_N, "alpha": alpha,
                            "seed": seed, "resamples": resamples, "metrics": {},
                            "unit": "cluster" if clusters else "item", "significant": [],
                            "reason": None}  # fmt: skip
-    if not ok:
-        return {**out, "reason": "eval-not-verified"}
+    if not ok or refused:
+        return {**out, "reason": refused if ok else "eval-not-verified"}
     comparable = _comparable(left, right, epochs)
     for name in stats.METRICS:
         a, b = (reduced(rows, e, name, "mean")
                 for rows, e in zip((left, right), epochs, strict=True))  # fmt: skip
         diffs = list(units(a, b, clusters).values())
-        out["n"] = n = len(diffs)
+        out["n"], out["unpaired"] = len(diffs), _unpaired(left, right, epochs, set(a) & set(b))
+        n = len(diffs)
         if not n:
             return {**out, "reason": "no-shared-items"}
-        binary = name == "pass_rate" and epochs == (1, 1) and not clusters
+        bits = name == "pass_rate" or n > LARGE_N and {*a.values(), *b.values()} <= {0, 1}
+        binary = bits and epochs == (1, 1) and not clusters
         row = (_binary(diffs, a, b, alpha) if binary
                else _resampled(diffs, name, alpha, seed, resamples))  # fmt: skip
-        row["reason"] = _reason(row, n, comparable, Fraction(Decimal(alpha)))
+        row["reason"] = _reason(row, n, comparable, Fraction(Decimal(alpha)), out["unpaired"])
         row["significant"] = row["reason"] is None
         delta = sum(diffs, Fraction(0)) / n
         out["metrics"][name] = {"delta": stats.text(delta),
@@ -183,5 +214,5 @@ def significance(left: list[dict[str, Any]], right: list[dict[str, Any]], *, ok:
     return out
 
 
-__all__ = ["CONVENTION", "LARGE_N", "MIN_N", "REASONS", "mcnemar", "newcombe", "paired_z",
-           "significance"]  # fmt: skip
+__all__ = ["CONVENTION", "LARGE_N", "MIN_CHANGED", "MIN_N", "REASONS", "mcnemar", "newcombe",
+           "paired_z", "significance"]  # fmt: skip

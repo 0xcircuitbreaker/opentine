@@ -117,7 +117,7 @@ def _epochs(out, run, epochs, *, clusters=False, n=8):
     items = [{"id": f"q{i}", "input": str(i), "expected": "yes",
               **({"metadata": {"family": f"f{i // 4}"}} if clusters else {})}
              for i in range(n)]  # fmt: skip
-    outputs = [{"id": f"q{i}", "epoch": e, "output": run[1], "run": run[0]}
+    outputs = [{"id": f"q{i}", "epoch": e if epochs > 1 else None, "output": run[1], "run": run[0]}
                for i in range(n) for e in range(epochs)]  # fmt: skip
     run_eval(items, parse("exact"), key(EVALER), out, epochs=epochs, created_at=AT,
              cluster_key="family" if clusters else None,
@@ -176,3 +176,86 @@ def test_the_published_stats_convention_is_unchanged(tmp_path):
     row = statistical(a, b, method="permutation", alpha="0.05", seed=0, resamples=200)
     assert row["stats"] == _eval_stats.compute(json.loads(json.dumps(row["export"])))
     assert "significance" not in row["stats"]
+
+
+@pytest.mark.parametrize("damage", ["missing", "malformed", "another eval's"])
+def test_epochs_without_their_coverage_get_no_call(tmp_path, damage):
+    """Without coverage.json forty verdicts of eight items would count as forty items."""
+    a = _epochs(tmp_path / "a", (RUN_A, "no"), 5)
+    b = _epochs(tmp_path / "b", (RUN_B, "yes"), 5)
+    other = _epochs(tmp_path / "c", (RUN_B, "yes"), 1, n=9)
+    for folder in (a, b):
+        path = folder / "coverage.json"
+        if damage == "missing":
+            path.unlink()
+            (folder / "eval.json").unlink()  # the item ids still say it
+        else:
+            path.write_bytes(b"{}" if damage == "malformed"
+                             else (other / "coverage.json").read_bytes())  # fmt: skip
+    found = compare(a, b)["significance"]
+    assert (found["reason"], found["significant"]) == ("coverage-missing", [])
+
+
+def test_clusters_without_their_coverage_get_no_call(tmp_path):
+    a = _epochs(tmp_path / "a", (RUN_A, "no"), 1, clusters=True, n=24)
+    b = _epochs(tmp_path / "b", (RUN_B, "yes"), 1, clusters=True, n=24)
+    (a / "coverage.json").unlink()
+    assert compare(a, b)["significance"]["reason"] == "coverage-missing"
+
+
+def test_evals_that_cluster_an_item_differently_get_no_call(tmp_path):
+    folders = []
+    for name, field in (("a", "g"), ("b", "h")):
+        items = [{"id": f"q{i}", "input": str(i), "expected": "yes",
+                  "metadata": {"g": f"g{i % 5}", "h": f"h{i}"}} for i in range(40)]  # fmt: skip
+        outputs = {f"q{i}": {"output": "yes" if name == "b" else "no", "run": RUN_A}
+                   for i in range(40)}  # fmt: skip
+        run_eval(items, parse("exact"), key(EVALER), tmp_path / name, outputs=outputs,
+                 created_at=AT, cluster_key=field)  # fmt: skip
+        folders.append(tmp_path / name)
+    found = compare(*folders)["significance"]
+    assert (found["reason"], found["significant"]) == ("clusters-differ", [])
+
+
+def test_items_scored_on_one_side_only_get_no_call(tmp_path, capsys):
+    """Twenty items that A failed and B passed, of a hundred, are a chosen part."""
+    a = make_eval(tmp_path / "a", RUN_A, lambda i: i >= 50, n=100)
+    b = make_eval(tmp_path / "b", RUN_B, lambda i: True, n=100, keep=lambda i: i < 20)
+    found = compare(a, b)["significance"]
+    assert (found["reason"], found["significant"]) == ("items-differ", [])
+    assert (found["n"], found["unpaired"]) == (20, {"a": 80, "b": 0})
+    from opentine import cli
+
+    cli.main(["eval", "compare", a.as_posix(), b.as_posix()])
+    out = " ".join(capsys.readouterr().out.split())
+    assert "80 only in A, 0 only in B" in out and "improvement" not in out
+
+
+def test_mcnemar_does_each_term_once(monkeypatch):
+    """Computing every binomial coefficient anew made ten thousand flips take seconds."""
+    import math
+    from fractions import Fraction
+
+    def old(lost, gained):
+        n = lost + gained
+        tail = sum(math.comb(n, i) for i in range(min(lost, gained) + 1))
+        return min(Fraction(1), Fraction(2 * tail, 2**n))
+
+    pairs = [(0, 0), (0, 10), (4, 20), (3, 3), (1, 8), (120, 90)]
+    expected = [old(*pair) for pair in pairs]
+    monkeypatch.setattr(math, "comb", lambda *_: pytest.fail("math.comb per term"))
+    assert [sig.mcnemar(*pair) for pair in pairs] == expected
+    assert sig.mcnemar(5000, 5000) == 1
+
+
+def test_few_changes_among_many_items_are_not_called_by_the_normal_test():
+    """Four items fixed give p = 0.125, with a thousand unchanged items or a thousand and one."""
+    n = 1001
+    left = _rows(["0" if i < 4 else "1" for i in range(n)])
+    metrics = sig.significance(left, _rows(["1"] * n), ok=True)["metrics"]
+    assert metrics["score"]["p_value"] == metrics["pass_rate"]["p_value"] == "0.125000"
+    assert not metrics["score"]["significant"]
+    left = _rows(["0.5"] * n)
+    right = _rows(["0.9" if i < 4 else "0.5" for i in range(n)])
+    m = sig.significance(left, right, ok=True)["metrics"]["score"]
+    assert (m["test"], m["significant"]) == ("permutation", False)

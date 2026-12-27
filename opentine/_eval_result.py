@@ -8,9 +8,11 @@ the outputs, each with its run, and the verdicts::
         outputs: [{item, run, output: "sha256:<JCS of the output>"}, ...]}))
 
 ``result.json`` in the eval folder is an attestation signed by the eval key over the
-eval id, claim ``opentine.eval-result/1``: those fields, ``result``, and ``runs`` with how
+eval id, claim ``opentine.eval-result/1``: those fields, ``result``, the digest of
+``coverage.json`` (which says what is an epoch or a cluster of what) and ``runs`` with how
 each run's outputs were checked (:mod:`opentine._eval_origin`). ``tine eval verify``
-recomputes it from the verdicts.
+recomputes it from the verdicts. It has no outputs, so it cannot tell whether an output
+digest is right, and a folder stripped of every trace of its result looks like an old one.
 
 In a repository, every scored run it holds also gets an attestation on the run, claim
 ``opentine.eval-run-result/1``, so the result is found from the run
@@ -38,6 +40,8 @@ FILE = "result.json"
 BOUND = ("eval", "dataset", "verdicts_sha256", "outputs")
 SHARED = ("result", "eval", "dataset", "scorer", "scorer_version", "threshold",
           "verdicts_sha256", "created_at")  # fmt: skip
+MISSING = "advisory:eval.result-missing"
+UNCHECKED = "advisory:eval.run-unchecked"
 NOT_STORED = "advisory:eval.result-not-stored"
 
 
@@ -54,6 +58,14 @@ def open_store(path: Path | str) -> Any:
         return Repo.open(Path(path))
     except (OSError, ValueError, LookupError):
         return None
+
+
+def _name_in_summary(path: Path, result: str) -> None:
+    from opentine._canon import atomic_write_text
+
+    stored = {**json.loads(path.read_text("utf-8")), "result": result}
+    text = json.dumps(stored, indent=2, sort_keys=True) + "\n"
+    atomic_write_text(path, text, newline="\n")
 
 
 class Scored:
@@ -80,18 +92,26 @@ class Scored:
             {"item": vid, "run": run,
              "output": "sha256:" + hashlib.sha256(canonical_json(output)).hexdigest()}
             for vid, run, output in self.rows if vid in scored]  # fmt: skip
+        coverage = (Path(folder) / cov.FILE).read_bytes()
+        claim["coverage_sha256"] = hashlib.sha256(coverage).hexdigest()
         claim["runs"] = [{"name": name, **row} for name, row in sorted(self.runs.items())]
         claim = {"schema": RESULT, "result": result_id(claim), **claim}
         document = _sign(key, claim, summary["eval"], summary["created_at"])
         text = json.dumps(document, indent=2, sort_keys=True) + "\n"
         atomic_write_text(Path(folder) / FILE, text, newline="\n")
-        path = Path(folder) / SUMMARY
-        stored = {**json.loads(path.read_text("utf-8")), "result": claim["result"]}
-        text = json.dumps(stored, indent=2, sort_keys=True) + "\n"
-        atomic_write_text(path, text, newline="\n")
+        _name_in_summary(Path(folder) / SUMMARY, claim["result"])
         attested, advisories = self._attest(key, claim, verdicts)
         return {**summary, "result": claim["result"], "runs": claim["runs"],
-                "attestations": attested, "advisories": advisories}  # fmt: skip
+                "attestations": attested, "advisories": self._unchecked() + advisories}  # fmt: skip
+
+    def _unchecked(self) -> list[dict[str, str]]:
+        names = [name for name, row in sorted(self.runs.items()) if row["unchecked"]]
+        if not names:
+            return []
+        count = sum(self.runs[name]["unchecked"] for name in names)
+        shown = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if names[3:] else "")
+        why = f"{count} output(s) not checked: --repo does not hold {shown}"
+        return [{"code": UNCHECKED, "detail": why}]
 
     def _attest(
         self, key: Any, claim: dict[str, Any], verdicts: list[dict[str, Any]]
@@ -113,8 +133,7 @@ class Scored:
                 body = {"schema": RUN_RESULT, **{name: claim[name] for name in SHARED}, "run": run,
                         "items": len(rows), "passed": sum(v["passed"] for v in rows),
                         "mean_score": f"{total / len(rows):.6f}",
-                        "exact": sum(self.runs[n]["exact"] for n in names),
-                        "contained": sum(self.runs[n]["contained"] for n in names),
+                        **{k: sum(self.runs[n][k] for n in names) for k in origin.FOUND},
                         "experimental": standing(self.repo, run, history).experimental}  # fmt: skip
                 made.append(self.repo.attest(run, body, signer=claim_signer(key), key=key,
                                              algorithm="ed25519",
@@ -129,6 +148,23 @@ def claim_signer(key: Any) -> str:
     from opentine._signing_pins import key_fingerprint
 
     return key_fingerprint(load_ed25519_private(key).public_key().public_bytes_raw())
+
+
+def load_claim(folder: Path) -> dict[str, Any] | None:
+    """The claim of a folder's ``result.json``, which ``verify_eval`` checks; or ``None``."""
+    try:
+        claim = json.loads((Path(folder) / FILE).read_text("utf-8"))["claim"]
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
+        return None
+    return claim if isinstance(claim, dict) else None
+
+
+def missing(folder: Path) -> list[dict[str, str]]:
+    """The advisory for an eval folder that says nothing about what was scored."""
+    if load_claim(folder) is not None or not Path(folder).is_dir():
+        return []
+    why = "no result.json: nothing here says which outputs were scored, or checks them"
+    return [{"code": MISSING, "detail": why}]
 
 
 def check_folder(folder: Path, rows: list[Any]) -> list[dict[str, Any]]:
@@ -168,10 +204,16 @@ def _wrong(path: Path, verdicts_sha256: str, rows: list[dict[str, Any]]) -> str 
         return "result.json is the result of other verdicts"
     if {claim["eval"]} != {r.get("eval") for r in rows}:
         return "result.json is the result of another eval"
+    try:
+        coverage = hashlib.sha256((path.parent / cov.FILE).read_bytes()).hexdigest()
+    except OSError:
+        return "coverage.json is missing"
+    if claim.get("coverage_sha256") != coverage:
+        return "coverage.json is not the one the result was signed with"
     if sorted(scored) != sorted((r.get("item"), r.get("run")) for r in rows):
         return "result.json names other items or runs than the verdicts"
     return None
 
 
-__all__ = ["FILE", "NOT_STORED", "RESULT", "RUN_RESULT", "Scored", "check_folder", "open_store",
-           "result_id"]  # fmt: skip
+__all__ = ["FILE", "MISSING", "NOT_STORED", "RESULT", "RUN_RESULT", "UNCHECKED", "Scored",
+           "check_folder", "load_claim", "missing", "open_store", "result_id"]  # fmt: skip

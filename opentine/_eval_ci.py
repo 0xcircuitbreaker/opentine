@@ -164,7 +164,7 @@ def _one(entry: dict[str, Any], base: Path, key: Any, out: Path, repo: Any, when
     return {"name": entry["name"], "eval": summary["eval"], "dir": (out / entry["name"]).as_posix(),
             "items": items, "passed": passed, "mean_score": summary["mean_score"],
             "pass_rate": float(rate), "min_pass_rate": entry["min_pass_rate"], "ok": ok,
-            "judge_prompt": link}  # fmt: skip
+            "judge_prompt": link, "advisories": summary["advisories"]}  # fmt: skip
 
 
 def run_ci(
@@ -193,10 +193,12 @@ def run_ci(
     spent: list[float] = []
     rows = [_one(entry, base, key, out, repo, created_at, credentials or {}, spent)
             for entry in entries]  # fmt: skip
+    advisories = [{**item, "detail": f"{row['name']}: {item['detail']}"}
+                  for row in rows for item in row.pop("advisories")]  # fmt: skip
     total = sum((Decimal(str(value)) for value in spent), Decimal(0))
     return {"config": config.as_posix(), "out": out.as_posix(),
             "ok": all(row["ok"] for row in rows), "evals": rows,
-            "cost": str(total)}  # fmt: skip
+            "cost": str(total), "advisories": advisories}  # fmt: skip
 
 
 __all__ = ["CONFIG", "ConfigError", "judge_template", "load", "run_ci"]

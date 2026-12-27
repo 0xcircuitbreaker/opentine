@@ -435,6 +435,9 @@
                         "eval-not-verified",
                         "no-shared-items",
                         "not-comparable",
+                        "coverage-missing",
+                        "clusters-differ",
+                        "items-differ",
                         "sample-too-small",
                         "interval-unresolved",
                         "not-significant"
@@ -526,6 +529,9 @@
                         "eval-not-verified",
                         "no-shared-items",
                         "not-comparable",
+                        "coverage-missing",
+                        "clusters-differ",
+                        "items-differ",
                         "sample-too-small",
                         "interval-unresolved",
                         "not-significant"
@@ -567,6 +573,24 @@
             ]
           }
         },
+        "unpaired": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "a",
+            "b"
+          ],
+          "properties": {
+            "a": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "b": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
         "reason": {
           "anyOf": [
             {
@@ -574,6 +598,9 @@
                 "eval-not-verified",
                 "no-shared-items",
                 "not-comparable",
+                "coverage-missing",
+                "clusters-differ",
+                "items-differ",
                 "sample-too-small",
                 "interval-unresolved",
                 "not-significant"

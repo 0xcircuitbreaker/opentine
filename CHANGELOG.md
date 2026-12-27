@@ -20,11 +20,13 @@ step, must be recorded again. See
 - `tine eval run` and `eval ci` write a signed `result.json`: a result id over the
   outputs, their runs and the verdicts. Each scored run the repository holds gets an
   attestation with it, listed in the new `eval_results` table of `tine query`.
-  `eval verify` checks the file.
+  `eval verify` checks the file, and says when a folder has none. The result counts how
+  each output was found in its run (`exact`, `contained`, `tool_input`, `unchecked`).
 - `tine eval compare` always reports `significance`, in `--json` and text: n, an exact
   McNemar test with Newcombe's interval for the pass rate, a permutation test with a
-  bootstrap interval for the score. Fewer than 10 items, or evals that are not alike,
-  get no call; epochs and clusters do not count as extra items.
+  bootstrap interval for the score. Fewer than 10 items, evals that are not alike or
+  scored different items, and a missing `coverage.json` get no call; epochs and
+  clusters do not count as extra items.
 - `runs/<digest>` refs. `tine log --all`, `tine repo branch -a`, `tine query`,
   `tine repo search`, `tine redact check`, `gc` and `prune` include them, and `tine
   push --runs` pushes them (`--all` stays `heads/*`). OpenTine 0.99.18 and older skip
@@ -42,13 +44,18 @@ step, must be recorded again. See
 ### Changed
 
 - `tine eval run` and `eval ci` refuse an output that the stored run it names did not
-  produce (`eval.run-mismatch`).
+  produce (`eval.run-mismatch`), and a shortened run id or ref name. An output of a run
+  the repository does not hold is scored with `advisory:eval.run-unchecked`.
+- `tine promote` refuses a candidate that the repository holds when an eval of it says
+  its outputs were not checked against the run (`promote.eval-unbound`). An eval with
+  no `result.json` gets an advisory; `require_result = true` in the promotion policy
+  refuses it.
 - `tine promote`, `Repo.promote` and MCP `promote_run` refuse an experimental run
   (`promote.experimental-run`). `opentine.experimental` or `opentine.counterfactual`
   in a run's metadata marks one, for good. A fork, a merge or a cherry-pick of an
   experiment is one too.
-- `tine repo cherry-pick` records the source event in `picked_from`, as `tine merge`
-  picks do.
+- `tine repo cherry-pick` records the source event in `picked_from`, as `tine
+  pick` does.
 - `tine eval compare --attest` needs at least 10 paired items.
 - The query index has a new format and is rebuilt on the next query.
 - `tine import --repo` stores a run under `runs/<id>`. Only a repository with no

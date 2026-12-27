@@ -3,7 +3,8 @@
 ``eval_results``: one row per ``opentine.eval-run-result/1`` attestation
 (:mod:`opentine._eval_result`): the run it targets, the result id that names the outputs,
 the verdicts and the runs of the whole eval, and what this run scored. ``exact`` and
-``contained`` count how its outputs were found in the run; ``experimental`` is 1 when the run
+``contained`` and
+``tool_input`` count how its outputs were found in the run; ``experimental`` is 1 when the run
 was an experiment then.
 
 ``signed`` is 1 only when the Ed25519 signature verifies, the payload's ``signer`` names the
@@ -23,7 +24,7 @@ from opentine.query.values import text as _text
 COLUMNS: dict[str, tuple[str, ...]] = {
     "eval_results": ("oid", "target", "signer", "signed", "result", "eval", "dataset", "scorer",
                      "scorer_version", "threshold", "items", "passed", "mean_score", "exact",
-                     "contained", "experimental", "verdicts_sha256", "created_at"),
+                     "contained", "tool_input", "experimental", "verdicts_sha256", "created_at"),
 }  # fmt: skip
 ROLES_FOR = {"eval_results": ("scorer",)}
 TABLES = ("eval_results",)
@@ -42,7 +43,8 @@ def attestation_rows(oid: str, payload: dict[str, Any]) -> dict[str, list[dict[s
            **{k: _text(claim.get(k)) for k in ("result", "eval", "dataset", "scorer",
                                                "scorer_version", "verdicts_sha256",
                                                "created_at")},
-           **{k: _int(claim.get(k)) for k in ("items", "passed", "exact", "contained")},
+           **{k: _int(claim.get(k)) for k in ("items", "passed", "exact", "contained",
+                                              "tool_input")},
            "threshold": _num(claim.get("threshold")), "mean_score": _num(claim.get("mean_score")),
            "experimental": _flag(claim.get("experimental"))}  # fmt: skip
     return {"eval_results": [row]}

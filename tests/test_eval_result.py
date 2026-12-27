@@ -106,6 +106,8 @@ def test_the_result_id_tells_two_runs_scored_in_one_second_apart(bench):
 def test_without_a_stored_run_the_result_says_unchecked(bench):
     code, row = bench.eval([("Paris", "elsewhere")], repo=bench.base / "nowhere")
     assert code == 0 and row["attestations"] == []
+    (note,) = row["advisories"]
+    assert note["code"] == "advisory:eval.run-unchecked" and "elsewhere" in note["detail"]
     doc = json.loads((bench.base / "out" / "result.json").read_text("utf-8"))
     assert doc["claim"]["schema"] == RESULT
     assert _schemas.validate(doc["claim"], "opentine-eval-result-1")[1] == []
@@ -139,6 +141,11 @@ def test_verify_refuses_a_result_that_is_not_of_these_verdicts(bench):
     assert "missing" in why()
     (one / "result.json").write_bytes(held)
     assert verify_eval(one)["ok"]
+    coverage = (one / "coverage.json").read_bytes()
+    (one / "coverage.json").write_bytes(coverage.replace(b'"epochs": 1', b'"epochs": 2'))
+    assert "coverage.json is not" in why()
+    (one / "coverage.json").unlink()
+    assert "coverage.json is missing" in why()
 
 
 def test_a_result_signed_by_another_key_is_refused(bench):
@@ -160,6 +167,18 @@ def test_a_folder_written_before_results_still_verifies(bench):
     del summary["result"]
     (folder / "eval.json").write_text(json.dumps(summary), "utf-8")
     assert verify_eval(folder)["ok"]
+    code, row = _tine(bench.capsys, "eval", "verify", folder.as_posix(), "--json")
+    assert code == 0 and [n["code"] for n in row["advisories"]] == ["advisory:eval.result-missing"]
+
+
+def test_a_shortened_run_name_is_refused(bench):
+    """Each of these means a run the repository holds, and none was checked against it."""
+    run = record(bench.repo, {"text": "Lyon"})
+    for name in ("main", "MAIN", run[:24], run.removeprefix("run:"), run.upper()):
+        code, row = bench.eval([("Paris", name)])
+        assert code == 1 and row["refusals"][0]["code"] == "eval.run-mismatch", name
+        assert run in row["refusals"][0]["detail"]
+        assert not (bench.base / "out").exists()
 
 
 @pytest.mark.parametrize(
@@ -172,7 +191,30 @@ def test_a_folder_written_before_results_still_verifies(bench):
         ("model", None, {"text": "It is 142."}, "42", None),
         ("model", None, {"text": "Paris"}, "", None),
         ("model", None, {}, "", "exact"),
-        ("tool", {"answer": "Paris"}, {"ok": True}, "Paris", "exact"),
+        ("tool", {"answer": "Paris"}, {"ok": True}, "Paris", "tool_input"),
+        ("tool", {"q": "Rome or Oslo"}, {"text": "Lyon"}, "Rome", "tool_input"),
+        ("tool", {"q": "Rome"}, {"text": "Rome"}, "Rome", "exact"),
+        # another number is not the answer
+        ("model", None, {"text": "The value is 3.14."}, 3, None),
+        ("model", None, {"text": "The value is 3.14."}, "14", None),
+        ("model", None, {"text": "The value is 3.14."}, "3.14", "contained"),
+        ("model", None, {"text": "It is 42.0"}, 42, "contained"),
+        ("model", None, {"text": "The answer is -5"}, "5", None),
+        ("model", None, {"text": "The answer is \u22125 m"}, "5 m", None),
+        ("model", None, {"text": "The answer is -5"}, -5, "contained"),
+        ("model", None, {"text": "between 3-5 (7), then 9."}, "5", "contained"),
+        ("model", None, {"text": "between 3-5 (7), then 9."}, 7, "contained"),
+        ("model", None, {"text": "between 3-5 (7), then 9."}, 9, "contained"),
+        ("model", None, {"text": "1,000,000 people"}, "1", None),
+        ("model", None, {"text": "1\u00a0000 people"}, "1", None),
+        ("model", None, {"text": "score 0.95"}, 95, None),
+        ("model", None, {"text": "score .95"}, 95, None),
+        ("model", None, {"text": "2e-5 or 7"}, 2, None),
+        # an empty answer the run recorded
+        ("model", None, {"q0": "Lyon", "q1": ""}, None, "contained"),
+        ("model", None, {"q0": "Lyon", "q1": ""}, [], "contained"),
+        ("model", None, {"q0": "Lyon", "q1": ""}, "  ", "contained"),
+        ("model", None, {"q0": "Lyon"}, [], None),
         ("model", {"answer": "Paris"}, {"ok": True}, "Paris", None),
     ],
 )
@@ -185,7 +227,8 @@ def test_a_redacted_output_still_matches_the_run_that_stored_it(bench):
     secret = "sk-proj-" + "a1B2c3D4" * 5
     run = record(bench.repo, {"text": f"the key is {secret}"})
     assert secret not in str(bench.repo.load_run(run).steps[0].outputs)
-    assert Produced(bench.repo.load_run(run)).how(f"the key is {secret}") == "exact"
+    # Another secret is redacted to the same text, so this is not an exact match.
+    assert Produced(bench.repo.load_run(run)).how(f"the key is {secret}") == "contained"
 
 
 def test_eval_ci_checks_the_runs_too(bench):
@@ -201,3 +244,16 @@ def test_eval_ci_checks_the_runs_too(bench):
     assert caught.value.code == 1
     assert "eval.run-mismatch" in "".join(bench.capsys.readouterr())
     assert not (root / ".tine" / "evals" / "smoke").exists()
+
+
+def test_eval_ci_says_which_runs_it_did_not_check(bench):
+    root = bench.base / "repo"
+    (root / "data.jsonl").write_text(json.dumps(
+        {"id": "q", "input": "Q", "expected": "Paris", "output": "Paris", "run": "away"}) + "\n",
+        "utf-8")  # fmt: skip
+    config = '[[eval]]\nname = "smoke"\ndataset = "data.jsonl"\nscorer = "exact"\n'
+    (root / ".tine" / "evals.toml").write_text(config, "utf-8")
+    code, row = _tine(bench.capsys, "eval", "ci", "--key", bench.key.as_posix(), "--repo",
+                      root.as_posix(), "--json")  # fmt: skip
+    (note,) = row["advisories"]
+    assert code == 0 and note["detail"].startswith("smoke: 1 output(s) not checked")

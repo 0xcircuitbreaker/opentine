@@ -174,7 +174,10 @@ def cmd_eval(args: argparse.Namespace) -> None:
         elif verb == "ci":
             row = _ci(args)
         elif verb == "verify":
+            from opentine._eval_result import missing
+
             row = verify_eval(Path(args.eval_dir), public_key=_pubkey(args))
+            row["advisories"] = missing(Path(args.eval_dir))
         elif args.ci:
             from opentine.commands.eval_compare import compare_ci
 

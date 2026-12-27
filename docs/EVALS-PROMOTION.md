@@ -16,16 +16,28 @@ checks live in `tine eval compare` and `tine promote`.
 they score or sign anything. When the repository (`--repo`, default `.`) holds the
 run, the output must be something the run recorded:
 
-- `exact`: it equals a value a step returned or a tool call was given, or one nested
-  in it, JSON held in a string included;
-- `contained`: its text stands as a whole word or phrase in one of those values, such
-  as an answer cut out of a longer reply. This is the weaker finding: a one-word
-  output like `yes` is in many runs.
+- `exact`: it equals a value a step returned, or one nested in it, JSON held in a
+  string included;
+- `contained`: its text stands as a whole word, phrase or number in one of those
+  values, such as an answer cut out of a longer reply;
+- `tool_input`: no step returned it, but a tool call was given it, such as an answer
+  submitted through a tool.
 
 Anything else is refused with `eval.run-mismatch`, exit 1, and nothing is written.
 A prompt is not an output. To score something computed from a run and not recorded in
-it, name it something other than the run. A run the repository does not hold is
-`unchecked`.
+it, name it something other than the run. A shortened run id or ref (`main` for
+`heads/main`) is refused too. A run the repository does not hold is `unchecked`, and
+the output says so with `advisory:eval.run-unchecked`.
+
+What the check does not show:
+
+- `contained` is about text, not meaning. `yes` is in many runs, and a run that said
+  "not Paris, it is Lyon" contains `Paris`. A number must match whole: `3` is not in
+  `3.14`, and `5` is not in `-5`.
+- A run that answers several items does not record which answer is for which item, so
+  answers swapped within one run pass.
+- Credentials are redacted before a run is stored. An output that matches only after
+  redaction is `contained`: another secret of the same kind would match as well.
 
 The eval id covers the dataset, the scorer, the time and the signer. The **result
 id** adds the outputs:
@@ -36,10 +48,14 @@ result = "sha256:" + sha256("opentine.eval-result.v1:" + JCS({eval, dataset,
 ```
 
 `result.json` in the eval folder is an attestation by the eval key with claim
-`opentine.eval-result/1`: these fields, and per run how many outputs were `exact`,
-`contained` and `unchecked`. `tine eval verify` recomputes it from the verdicts and
-fails with `eval.summary-mismatch` when it is missing, edited, signed by another key
-or taken from another eval. A folder written before results existed still verifies.
+`opentine.eval-result/1`: these fields, the digest of `coverage.json`, and per run how
+many outputs were `exact`, `contained`, `tool_input` and `unchecked`. `tine eval
+verify` recomputes it from the verdicts and fails with `eval.summary-mismatch` when it
+is missing, edited, signed by another key or taken from another eval, or when
+`coverage.json` is not the one it names. The folder does not hold the outputs, so
+verify cannot check their digests: two evals with equal verdicts of one run differ only
+in their result ids. A folder with no trace of a result, as older versions wrote,
+still verifies, with `advisory:eval.result-missing`.
 
 Each scored run that the repository holds also gets an attestation with claim
 `opentine.eval-run-result/1`: the result id, that run's items, passes and mean score,
@@ -63,7 +79,8 @@ change may be called significant.
 |--------|------|----------|
 | `pass_rate` | `mcnemar-exact`: exact two-sided binomial test of the items that flipped | `newcombe`: Newcombe's score interval for paired proportions (1998, method 10) |
 | `score` | `permutation` (sign flips, as `--ci permutation`) | `paired-bootstrap` (as `--ci paired-bootstrap`) |
-| `score`, more than 1000 items | `paired-z` | `normal` |
+| `score`, more than 1000 items | `paired-z` (`permutation` when fewer than 30 changed) | `normal` |
+| `score`, more than 1000 items, all 0 or 1 | `mcnemar-exact` | `newcombe` |
 
 n counts items, not verdicts: epochs of one item are averaged, and under a cluster
 key each cluster is one unit. Both metrics then use the `score` row's tests.
@@ -71,7 +88,10 @@ key each cluster is one unit. Both metrics then use the `score` row's tests.
 A change is significant only when n is at least 10, p is below `--alpha` and the
 interval excludes 0. Otherwise `reason` says why not: `sample-too-small`,
 `not-comparable` (a shared item differs, or the scorer, its version or the threshold
-does), `no-shared-items`, `eval-not-verified`, `interval-unresolved` (too few
+does), `items-differ` (an item or an epoch was scored on one side only, as after
+`--continue-on-error`; `unpaired` counts them), `coverage-missing` (without
+`coverage.json` an epoch or a cluster member looks like an item), `clusters-differ`
+(the two evals cluster an item differently), `no-shared-items`, `eval-not-verified`, `interval-unresolved` (too few
 `--resamples` for `--alpha`) or `not-significant`. The two metrics are tested
 separately, each at `--alpha`.
 
@@ -165,6 +185,7 @@ approvers = ["sha256:<key fingerprint>"]
 min_approvals = 1
 require_holdout = true
 eval_signers = ["sha256:<key fingerprint>"]   # the keys trusted to sign verdicts
+require_result = false         # true: refuse an eval of a held run with no result.json
 scorer_isolation = "advisory"  # 0.85: or "required"; profile = "rsi" implies "required"
 holdout_queries = "advisory"   # 0.86: or "required"; profile = "rsi" implies "required"
 regions = "advisory"           # 0.87: or "required"; profile = "rsi" implies "required"
@@ -212,6 +233,7 @@ A label moves only when every check passes. Each refusal names its reason:
 | `promote.judge-unvalidated`, `promote.judge-agreement`, `promote.judge-not-independent` | (0.89) one gate for every `llm-judge` pin of an eval folder the gate reads, while the policy sets `judge_assurance = "required"` (or `profile = "rsi"`): *unvalidated* when there is no held `opentine.judge-validation/1` record signed by a pinned non-`optimizer` `scorer` or `policy` key, `judge.json` is missing or not what the verdicts pin, or a verdict has no `jp1+sha256:` pin; *agreement* when the agreement recomputed from `REPO/.tine/labels/*` (signed judge outcomes, labels before the reveal, judge-vs-consensus kappa and multi-rater alpha lower bounds at `agreement_floor`, `agreement_min_coverage`, `agreement_min_items`) fails, no queue revealed the judge, or a queue does not verify; *not-independent* when the judge belongs to the candidate's lineage family or no signed lineage record names the candidate. `agreement_floor`, `agreement_min_coverage` are plain decimals in [0, 1] with at most six places. Otherwise the advisories `advisory:judge.unvalidated`, `advisory:promote.judge-agreement` and `advisory:lineage.judge-not-independent` (docs/JUDGES.md) |
 | `promote.skill-label-required`, `promote.skill-unrecorded` | (0.88) the candidate's signed lineage record names another `skill` tree than the holder's and the label is not a skill label (`skill.*`), or a skill label moves to a candidate whose record names no skill, while the policy sets `skill_labels = "required"` (or `profile = "rsi"`); otherwise a skill change under another label is the advisory `advisory:promote.skill-changed`. The change is shown as `skills` (`from`, `to`, `label`) in the output and the signed decision, and `--revert` moves a skill label back like any other (docs/LINEAGE.md). Under the rule a lineage record counts only when signed by a pinned non-`optimizer` key role; an optimizer-signed or unpinned record makes the skill unknown and is refused |
 | `promote.monitor-coverage` | (0.90) a required monitor did not watch the candidate. The candidate's events are the captured ingest events whose `run` names it (`run:sha256:HEX`, `sha256:HEX` or `HEX`, after NFKC normalization and case folding) in every held stream; its window runs from the first to the last batch holding one, both ends included. For each required monitor every such event must be evaluated (not errored) in a ledger with no unsigned, broken or forged record, signed by a key the trust bundle binds to that monitor; all of them under one config whose digest and threshold have a validated operating point; and the monitor must have a heartbeat of that config at or before the window's start and no stale stretch touching the window (checked at the window's end, never the wall clock). No event naming the candidate is a refusal too. Required monitors are the trust bundle's `monitors.required` (a pinned rule: refused in every mode, and `[promote]` cannot mark one not required; under a pinned owner a missing or unverifiable bundle refuses too) plus `required_monitors`; with `monitor_coverage = "required"` (or `profile = "rsi"`) a gap of the latter refuses, otherwise it is `advisory:promote.monitor-coverage`. With no required monitor nothing changes (docs/MONITORS.md) |
+| `promote.eval-unbound` | the repository holds the candidate, and the `result.json` of an eval of it says its outputs were not checked against the run. Score it again with `tine eval run --repo`. An eval with no `result.json` (written by 0.99.18 or older, by `opentine.loops.run_eval`, or stripped) is `advisory:eval.unbound`; `require_result = true` in the policy refuses it. A baseline only ever gets the advisory |
 | `promote.experimental-run` | the candidate is an experiment ([below](#experiments-are-not-promoted)). `tine promote --name` refuses it too |
 | `promote.already-current` | the run already holds the label |
 | `promote.not-current` | the run to revert does not hold the label |

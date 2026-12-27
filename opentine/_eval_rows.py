@@ -59,20 +59,27 @@ def call(folders: tuple[Path, Path], sides: tuple[dict, dict], checks: list[dict
          test: dict[str, Any]) -> dict[str, Any]:  # fmt: skip
     """:func:`opentine._eval_significance.significance` over two eval folders.
 
-    Epochs and clusters come from each folder's signed coverage. *test* may set
-    ``alpha``, ``seed`` and ``resamples``.
+    Epochs and clusters come from each folder's signed coverage: without it, or when the
+    two put an item in different clusters, no call is made. *test* may set ``alpha``,
+    ``seed`` and ``resamples``.
     """
-    from opentine._eval_coverage import read
+    from opentine._eval_coverage import expected, read
     from opentine._eval_significance import significance
 
-    epochs, clusters = [], {}
+    epochs, clusters, refused = [], {}, None
     for folder, rows in zip(folders, sides, strict=True):
         found = read(folder, {str(row.get("signer")) for row in rows.values()}) or {}
+        if found.get("eval") not in {row.get("eval") for row in rows.values()}:
+            found = {}  # none, or the coverage of another eval
+            if expected(folder, list(rows.values())):
+                refused = "coverage-missing"
         epochs.append(found.get("epochs", 1))
-        clusters.update(found.get("clusters") or {})
+        for item, name in (found.get("clusters") or {}).items():
+            if clusters.setdefault(item, name) != name:
+                refused = refused or "clusters-differ"
     left, right = (list(rows.values()) for rows in sides)
     return significance(left, right, ok=all(c["ok"] for c in checks), epochs=tuple(epochs),
-                        clusters=clusters or None, **test)  # fmt: skip
+                        clusters=clusters or None, refused=refused, **test)  # fmt: skip
 
 
 __all__ = ["JUDGE", "by_item", "call", "judge_check"]

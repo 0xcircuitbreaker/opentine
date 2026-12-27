@@ -36,13 +36,15 @@ def test_an_isolated_scorer_scores_like_the_in_process_one_and_pins_its_closure(
     capsys, room, monkeypatch
 ):
     status, isolated = isolated_eval(capsys, room)
-    assert status == 0 and isolated["advisories"] == []
+    assert status == 0
+    assert {n["code"] for n in isolated["advisories"]} == {"advisory:eval.run-unchecked"}
     assert isolated["scorer_version"].startswith(closure.PREFIX)
     monkeypatch.syspath_prepend(str(room / "sc"))  # in-process, the helper needs the path
     argv = ("eval", "run", "d.jsonl", "--scorer", "python:sc/good.py:score", "--key", "k.key")
     status, plain = run_json(capsys, *argv, "--out", "ep")
     assert status == 0 and [a["code"] for a in plain["advisories"]] == [
-        "advisory:scorer.in-process"
+        "advisory:scorer.in-process",
+        "advisory:eval.run-unchecked",
     ]
     # The reference scores are unchanged under the new runner.
     left = [(r["item"], r["score"]) for r in read_verdicts(room / "ev")]

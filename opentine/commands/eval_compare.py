@@ -35,13 +35,16 @@ def compare_ci(args: argparse.Namespace, public_key: bytes | None) -> dict[str, 
     return row
 
 
-#: Why a change is not called significant; the first three overrule ``--ci``.
+#: Why a change is not called significant; those in REFUSED overrule ``--ci``.
 WHY = {"not-comparable": "the evals scored other items or used another scorer",
+       "coverage-missing": "coverage.json is missing or does not verify",
+       "clusters-differ": "the evals put an item in different clusters",
+       "items-differ": "an item was scored on one side only",
        "sample-too-small": "too few items", "no-shared-items": "no item in both",
        "eval-not-verified": "an eval does not verify",
        "interval-unresolved": "too few --resamples for this --alpha",
        "not-significant": "no significant change"}  # fmt: skip
-REFUSED = ("not-comparable", "sample-too-small")
+REFUSED = ("not-comparable", "items-differ", "sample-too-small")
 
 
 def called(row: dict[str, Any]) -> None:
@@ -62,6 +65,8 @@ def called(row: dict[str, Any]) -> None:
                 text = f"no call: n={row['n']}, at least {row['min_n']} needed"
             elif m["reason"] != "not-significant":
                 text = f"no call: {text}"
+            if m["reason"] == "items-differ":
+                text += f" ({row['unpaired']['a']} only in A, {row['unpaired']['b']} only in B)"
         test = f"p={m['p_value']} ({m['test']}; {m['interval']} interval)"
         console.print(f"  {name:<10} {m['delta']:>10}  {ci}  {test}  {text}", highlight=False,
                       markup=False)  # fmt: skip

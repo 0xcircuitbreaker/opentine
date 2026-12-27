@@ -28,7 +28,8 @@ def test_isolated_eval_pins_its_closure_and_a_trusted_rescore_agrees_then_catche
     capsys, room
 ):
     status, out = isolated_eval(capsys, room)
-    assert status == 0 and out["advisories"] == []
+    assert status == 0
+    assert {n["code"] for n in out["advisories"]} == {"advisory:eval.run-unchecked"}
     doc = json.loads((room / "ev" / "scorer.json").read_bytes())
     assert closure.pin(doc) == out["scorer_version"] and verify_eval(room / "ev")["ok"]
     argv = ("eval", "rescore", "ev", "--dataset", "d.jsonl", "--key", "k.key")
@@ -52,7 +53,8 @@ def test_isolated_eval_pins_its_closure_and_a_trusted_rescore_agrees_then_catche
     status, plain = run_json(capsys, "eval", "run", "d.jsonl", "--scorer", "exact",
                              "--key", "k.key", "--out", "ep")  # fmt: skip
     assert status == 0
-    assert [a["code"] for a in plain["advisories"]] in ([], ["advisory:scorer.in-process"])
+    codes = {a["code"] for a in plain["advisories"]} - {"advisory:eval.run-unchecked"}
+    assert codes <= {"advisory:scorer.in-process"}
 
 
 def test_a_digest_pinned_trust_bundle_refuses_promotion_after_a_policy_rollback(repo):  # noqa: F811

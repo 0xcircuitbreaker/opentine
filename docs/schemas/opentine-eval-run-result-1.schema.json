@@ -21,6 +21,7 @@
     "mean_score",
     "exact",
     "contained",
+    "tool_input",
     "experimental"
   ],
   "properties": {
@@ -77,6 +78,10 @@
       "minimum": 0
     },
     "contained": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tool_input": {
       "type": "integer",
       "minimum": 0
     },
