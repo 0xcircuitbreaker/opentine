@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from opentine import _experimental
+from opentine.repository import Repo
 from opentine.repository._annotations import write_run_annotation
 from opentine.repository._reflog import read_reflog
 from tests.promote_helpers import RUN_A, RUN_B, make_eval, policy
@@ -124,3 +125,107 @@ def test_a_run_held_elsewhere_is_not_judged_here(bench):
     from opentine.promotion.guards import experimental
 
     assert experimental(bench.base / "repo", RUN_B, []) == []
+
+
+def _repo_cli(bench, *argv):
+    root = (bench.base / "repo").as_posix()
+    code, row = _tine(bench.capsys, *argv, "--repo", root, "--json")
+    assert code == 0, row
+    return row
+
+
+def _edited(bench, ref="heads/what-if"):
+    run = record(bench.repo, {"text": "Lyon"}, ref="heads/base", time=5.0)
+    event = bench.repo.get(run).payload()["events"][0]
+    edit = {"edit": [("inputs.prompt", "else")]}
+    return bench.repo.fork(run, event, ref=ref, overrides=edit)
+
+
+def _marked(bench):
+    run = record(bench.repo, {"text": "Lyon"}, ref="heads/marked", time=6.0)
+    write_run_annotation(bench.repo, run, {_experimental.MARKERS[0]: True}, [])
+    return run
+
+
+def test_a_fork_of_an_experiment_needs_an_evaluation_of_its_own(bench):
+    run = record(bench.repo, {"text": "Paris"}, ref="experiments/try")
+    event = bench.repo.get(run).payload()["events"][0]
+    fork = bench.repo.fork(run, event, ref="heads/x")
+    why = _refused(bench.repo, fork)
+    assert "made from" in why and run in why and "experiments/try" in why
+    assert "trusted" not in why  # no floor names a key here
+    assert bench.eval([("Paris", fork)])[0] == 0
+    bench.repo.promote(fork, "prod")
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+@pytest.mark.parametrize("source", [_edited, _marked])
+def test_a_merge_does_not_clear_an_edited_or_marked_run(bench, source, order):
+    pair = (record(bench.repo, {"text": "Paris"}), source(bench))
+    row = _repo_cli(bench, "merge", pair[order[0]], pair[order[1]], "--ref", "heads/mg")
+    assert row["run"] == bench.repo.read_ref("heads/mg")
+    assert bench.eval([("Paris", row["run"])])[0] == 0
+    _refused(bench.repo, row["run"])
+
+
+def test_a_merge_of_an_experiment_is_cleared_by_its_own_evaluation(bench):
+    normal = record(bench.repo, {"text": "Paris"})
+    tried = record(bench.repo, {"text": "Lyon"}, ref="experiments/try", time=2.0)
+    merged = _repo_cli(bench, "merge", normal, tried, "--ref", "heads/mg")["run"]
+    assert "experiments/try" in _refused(bench.repo, merged)
+    assert bench.eval([("Paris", merged)])[0] == 0
+    bench.repo.promote(merged, "prod")
+
+
+@pytest.mark.parametrize("source", [_edited, _marked])
+def test_a_picked_step_keeps_what_its_run_was(bench, source):
+    run, other = record(bench.repo, {"text": "Paris"}), source(bench)
+    argv = ("repo", "cherry-pick", f"{other}:1", "--onto", run)
+    once = _repo_cli(bench, *argv, "--ref", "heads/once")["run_id"]
+    assert bench.eval([("Paris", once)])[0] == 0
+    _refused(bench.repo, once)
+    second = record(bench.repo, {"text": "Rome"}, ref="heads/second", time=9.0)
+    twice = _repo_cli(bench, "repo", "cherry-pick", f"{once}:2", "--onto", second, "--ref",
+                      "heads/twice")["run_id"]  # fmt: skip
+    _refused(bench.repo, twice)
+
+
+def test_a_step_picked_from_an_experiment_needs_an_evaluation(bench):
+    run = record(bench.repo, {"text": "Paris"})
+    tried = record(bench.repo, {"text": "Lyon"}, ref="experiments/try", time=2.0)
+    picked = _repo_cli(bench, "repo", "cherry-pick", f"{tried}:1", "--onto", run, "--ref",
+                       "heads/cp")["run_id"]  # fmt: skip
+    assert tried in _refused(bench.repo, picked)
+    assert bench.eval([("Paris", picked)])[0] == 0
+    bench.repo.promote(picked, "prod")
+
+
+def test_a_step_a_normal_run_shares_with_an_experiment_is_normal(bench):
+    source = record(bench.repo, {"text": "Rome"}, ref="heads/source", time=3.0)
+    event = bench.repo.get(source).payload()["events"][0]
+    bench.repo.fork(source, event, overrides={"model": "m2"}, ref="experiments/try")
+    run = record(bench.repo, {"text": "Paris"})
+    picked = _repo_cli(bench, "repo", "cherry-pick", f"{source}:1", "--onto", run, "--ref",
+                       "heads/cp")["run_id"]  # fmt: skip
+    bench.repo.promote(picked, "prod")
+
+
+def test_removing_a_marker_changes_nothing(bench):
+    run = _marked(bench)
+    write_run_annotation(bench.repo, run, {}, [])
+    assert _experimental.MARKERS[0] in _refused(bench.repo, run)
+
+
+def test_a_copy_without_the_experiment_ref_is_judged_by_what_it_holds(bench, tmp_path):
+    """Documented: a bundle of heads/* carries neither experiments/* nor a reflog."""
+    from opentine import _bundle
+
+    run = record(bench.repo, {"text": "Paris"}, ref="experiments/try")
+    _branch(bench, "kept", run)
+    _refused(bench.repo, run)
+    copies = []
+    for name, refs in (("part", ["heads/kept"]), ("all", ["heads/kept", "experiments/try"])):
+        copy = Repo.init(tmp_path / name)
+        _bundle.unbundle(copy, _bundle.create(bench.repo, refs), "origin")
+        copies.append(_experimental.standing(copy, run).ref)
+    assert copies == [None, "remotes/origin/experiments/try"]

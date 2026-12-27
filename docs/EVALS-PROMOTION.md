@@ -224,15 +224,20 @@ facts do: hashes, signatures and the policy.
 
 A run is an experiment when:
 
-- its metadata, or that of a run it was forked from, sets `opentine.experimental` or
-  `opentine.counterfactual`;
+- its metadata sets `opentine.experimental` or `opentine.counterfactual`, or an earlier
+  version of its metadata did;
 - it holds a step that a fork edited (`tine repo fork --set`, `--unset`,
   `--edit-file`); or
 - a ref under `experiments/*` names it, or the reflog says one did. A run that
   `heads/*` or `runs/*` held first stays normal when an experiment starts from it.
 
+A run made from an experiment by a fork, a merge or a cherry-pick is one as well: it
+keeps the steps under a new id. A step that a normal run holds too is that run's. A
+cherry-pick made by an older OpenTine does not name its source, so it is not followed.
+
 The first two are refused for good. Record the task again as a normal run and
-evaluate that. A run that only lived under `experiments/*` can also be cleared:
+evaluate that. A run that only lived under `experiments/*`, or was made from one that
+did, can also be cleared:
 
 ```bash
 tine repo branch kept experiments/try      # keep it as a normal run
@@ -243,12 +248,18 @@ tine promote RUN --name production
 What clears it is a verified `opentine.eval-run-result/1` on the run that says
 `experimental: false`; an eval made while it was an experiment says `true` and does
 not count. The signed gate accepts only results signed by the policy's
-`eval_signers`, and a floor with `signed_evals` only those by its own.
+`eval_signers`, and a floor with `signed_evals` only those by its own; with neither,
+any key's result counts. The scores do not matter here: a failing eval clears the run
+too. What a run must score is set by the signed gate, or by `min_scores` in the floor.
 
 `--revert` stays allowed. A clone, a bundle and an archive copy an existing promotion
 as it is, unless the repository has a floor. The reflog is local history that can
 expire, so the `experiments/*` rule guards against mistakes, not against someone who
-can rewrite `.tine`. A run the repository does not hold is not judged.
+can rewrite `.tine`. No copy of a repository carries the reflog: a bundle, clone or
+push of `heads/kept` alone, or an archive made after the `experiments/*` ref was
+deleted, holds a run that looks normal. Copy the `experiments/*` ref with it (`--all`),
+or mark the run with `opentine.experimental`, which travels. A run the repository does
+not hold is not judged.
 
 ### Signing the policy
 

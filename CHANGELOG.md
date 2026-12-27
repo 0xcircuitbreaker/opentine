@@ -45,7 +45,10 @@ step, must be recorded again. See
   produce (`eval.run-mismatch`).
 - `tine promote`, `Repo.promote` and MCP `promote_run` refuse an experimental run
   (`promote.experimental-run`). `opentine.experimental` or `opentine.counterfactual`
-  in a run's metadata marks one.
+  in a run's metadata marks one, for good. A fork, a merge or a cherry-pick of an
+  experiment is one too.
+- `tine repo cherry-pick` records the source event in `picked_from`, as `tine merge`
+  picks do.
 - `tine eval compare --attest` needs at least 10 paired items.
 - The query index has a new format and is rebuilt on the next query.
 - `tine import --repo` stores a run under `runs/<id>`. Only a repository with no
