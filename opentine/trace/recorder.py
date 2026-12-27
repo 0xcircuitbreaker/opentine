@@ -92,7 +92,7 @@ class Recorder:
         payload = envelope.payload()
         if envelope.object_type != "run" or not isinstance(payload, dict):
             raise ValueError("recorder resume target is not a run")
-        selected_ref = ref or (live_ref(run_or_ref) if resolved_ref else "heads/main")
+        selected_ref = ref or (live_ref(repo, run_or_ref, run_id) if resolved_ref else "heads/main")
         span_map = resumed_span_map(repo, run_id, list(payload.get("events") or []))
         return cls(repo, run_id, selected_ref, span_map)
 

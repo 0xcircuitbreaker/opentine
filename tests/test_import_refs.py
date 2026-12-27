@@ -123,6 +123,87 @@ def test_the_known_imports_index_is_only_a_cache(repo, tmp_path, capsys):
         assert repo.load_run(again["ref"]).steps
 
 
+def test_importing_again_stores_nothing(repo, tmp_path, capsys):
+    """The second build must not stay behind as an unreferenced run a corpus counts."""
+    mine = _mine(repo)
+    source = _session(tmp_path / "a.jsonl", 2)
+    _code, first = _import(capsys, repo, source)
+    before = set(repo.iter_oids())
+    for _ in range(3):
+        assert _import(capsys, repo, source)[1]["already_imported"]
+    assert set(repo.iter_oids()) == before
+    assert set(distinct_runs(repo)) == {mine, repo.read_ref(first["ref"])}
+
+
+def test_a_session_held_by_any_ref_is_known(repo, tmp_path, capsys):
+    """An experiment imported again is that run, not a new one that never was tried."""
+    _mine(repo)
+    source = _session(tmp_path / "a.jsonl", 2)
+    _import(capsys, repo, source, "--ref", "experiments/try")
+    _code, again = _import(capsys, repo, source)
+    assert again["already_imported"]
+    assert repo.read_ref(again["ref"]) == repo.read_ref("experiments/try")
+    with pytest.raises(ValueError, match="promote.experimental-run"):
+        repo.promote(repo.read_ref(again["ref"]), "prod")
+
+
+def test_two_imports_of_one_file_at_once_store_one_run(repo, tmp_path, monkeypatch):
+    """The second import starts when the first has looked and not yet published."""
+    import threading
+
+    from opentine import _import_write
+    from opentine._import_target import ImportTarget
+
+    _mine(repo)
+    looked, second = threading.Event(), []
+    real = _import_write.known_import
+
+    def other():
+        looked.wait(30)
+        target = ImportTarget(None)
+        record(Repo.open(repo.path), [_event(0)], target, None)
+        second.append(target.reused)
+
+    thread = threading.Thread(target=other)
+
+    def slow(*args):
+        found = real(*args)
+        if threading.current_thread() is not thread:
+            looked.set()
+            thread.join(0.5)  # without the lock it finishes here, with a run of its own
+        return found
+
+    monkeypatch.setattr(_import_write, "known_import", slow)
+    thread.start()
+    record(repo, [_event(0)], None, None)
+    thread.join(60)
+    assert second == [True] and len(_runs(repo)) == 1
+
+
+def test_an_import_lock_left_behind_does_not_stop_an_import(repo):
+    from opentine._import_known import importing
+
+    with importing(repo), importing(repo, wait=0.0):
+        assert (repo.path / "index" / "imports.lock").exists()
+    assert not (repo.path / "index" / "imports.lock").exists()
+
+
+@pytest.mark.parametrize("damage", ["missing", "corrupt"])
+def test_importing_again_restores_a_lost_run(repo, tmp_path, capsys, monkeypatch, damage):
+    monkeypatch.setenv("OPENTINE_RUN_PACK", "0")  # one file per object
+    _mine(repo)
+    source = _session(tmp_path / "a.jsonl", 2)
+    _code, first = _import(capsys, repo, source)
+    digest = first["ref"].rpartition("/")[2]
+    (path,) = [p for p in (repo.path / "objects").rglob("*") if p.is_file()
+               and p.as_posix().replace("/", "").endswith(digest)]  # fmt: skip
+    path.chmod(0o600)
+    path.unlink() if damage == "missing" else path.write_bytes(b"garbage")
+    code, again = _import(capsys, repo, source)
+    assert code == 0 and not again["already_imported"] and again["ref"] != first["ref"]
+    assert repo.load_run(again["ref"]).steps
+
+
 def test_a_runs_ref_names_the_run_it_holds(repo):
     mine = _mine(repo)
     for name in ("runs/review", "runs/" + "0" * 64):
@@ -169,6 +250,12 @@ def test_resuming_an_imported_run_does_not_move_its_ref(repo):
     assert repo.read_ref(name) == run_id
     grown = Recorder.resume(repo, name)
     assert grown.ref == "heads/main"
+    grown.append(_event(1))
+    assert repo.read_ref(name) == run_id and repo.read_ref("heads/main") == grown.run_id
+    # heads/main holds other work now: the caller names the ref that continues the import
+    with pytest.raises(ValueError, match="heads/NAME"):
+        Recorder.resume(repo, name)
+    assert Recorder.resume(repo, name, ref="heads/live").ref == "heads/live"
 
 
 def test_an_imported_run_that_was_continued_counts_once(repo):

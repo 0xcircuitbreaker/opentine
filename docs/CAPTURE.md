@@ -104,8 +104,11 @@ taken (`tine repo show`, `tine log`, `tine repo diff`, `tine push --ref`).
 - **Another ref.** `--ref heads/NAME` stores the run there instead. A ref that
   already holds a run moves only when the import continues that run, for example
   the same session after it grew. Anything else needs `--force`.
-- **The same session again.** The run already stored is kept and the output says
-  `this session was already imported` (`already_imported` in `--json`). A session
+- **The same session again.** The run already stored, under whatever ref, is kept,
+  nothing new is written, and the output says `this session was already imported`
+  (`already_imported` in `--json`). A session first imported onto `experiments/NAME`
+  therefore stays an experiment. If the stored run is lost or damaged, the import
+  stores it again. A session
   that grew is a new run under its own ref and the earlier one stays; a sum over
   both should use `unique_steps` ([QUERY.md](QUERY.md)). To follow one growing
   session on one ref, for example from cron, import it with `--ref heads/NAME`.
@@ -117,6 +120,9 @@ taken (`tine repo show`, `tine log`, `tine repo diff`, `tine push --ref`).
 - **Recorders** are different: `tine record --repo R --ref REF`, `mcp-proxy --ref`
   and the framework callbacks (`ref="heads/main"`) record your own program's next
   run, so they move the ref they name each time. The reflog keeps the previous run.
+- **Continuing an imported run** from Python: `Recorder.resume(repo, "runs/<id>",
+  ref="heads/NAME")`. A `runs/` ref never moves, so `ref` is required unless
+  `heads/main` holds that run.
 - **Hooks** (`tine enable`) keep `heads/capture/<harness>/<session>`.
 
 `tine log --all --oneline` lists imported runs with the rest, `tine repo branch -a`

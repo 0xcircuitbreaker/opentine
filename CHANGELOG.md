@@ -55,8 +55,12 @@ step, must be recorded again. See
   See [CAPTURE.md](docs/CAPTURE.md#where-an-import-is-stored).
 - `tine import --ref` refuses to replace a run the import does not continue,
   unless `--force` is given. A session that only grew still moves the ref.
-- Importing a session that is stored already keeps the stored run. It added a
-  second copy, which every total counted again.
+- Importing a session that is stored already, under any ref, keeps the stored run and
+  writes nothing. It added a second copy, which totals and corpora counted again. A
+  session that grew is still a new run beside the earlier one: a sum over both counts
+  the shared steps twice unless it uses `unique_steps`.
+- `Recorder.resume` of a `runs/<id>` ref needs `ref=` for the ref that continues it,
+  unless `heads/main` holds that run.
 - `tine rewind` refuses agent, editor, shell and tool configuration (`.claude`,
   `.mcp.json`, `.vscode`, `.cursor`, `.envrc`, `*.code-workspace`, `.bashrc`,
   `.npmrc` and similar) at any depth: such a file can run a command or grant an
