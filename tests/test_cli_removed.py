@@ -148,7 +148,8 @@ def test_an_invalid_choice_lists_no_internal_verb(capsys) -> None:
         cli.main(["bogus"])
     assert exited.value.code == 2
     error = capsys.readouterr().err
-    listed = set(re.findall(r"'([^']+)'", error.split("choose from", 1)[1]))
+    choices = error.split("choose from", 1)[1].split(")", 1)[0]
+    listed = {name.strip(" '\n") for name in choices.split(",")}  # quoted on some Pythons only
     assert "run" in listed and listed.isdisjoint(INTERNAL)
 
 
