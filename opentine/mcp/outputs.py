@@ -60,12 +60,18 @@ def _inline(node: Any) -> Any:
     from opentine import schemas
 
     if isinstance(node, list):
-        return [_inline(item) for item in node]
+        items = []
+        for item in node:
+            items.append(_inline(item))
+        return items
     if not isinstance(node, dict):
         return node
     if isinstance(ref := node.get("$ref"), str):
         return _inline(_bare(schemas.get(ref)))
-    return {key: _inline(value) for key, value in node.items()}
+    members = {}
+    for key, value in node.items():
+        members[key] = _inline(value)
+    return members
 
 
 def _bare(schema: dict[str, Any]) -> dict[str, Any]:

@@ -89,7 +89,8 @@ def _node(root, path: tuple[str, ...], parser: argparse.ArgumentParser, summary:
         for child in typable(path, sub.choices):
             p = sub.choices[child]
             children.append(_node(root, (*path, child), p, helps.get(child, p.description or "")))
-    children += [_node(root, (*path, word), p, text) for word, p, text in kinds(root, path)]
+    for word, p, text in kinds(root, path):
+        children.append(_node(root, (*path, word), p, text))
     node: dict[str, Any] = {
         "name": name,
         "summary": summary or "",
