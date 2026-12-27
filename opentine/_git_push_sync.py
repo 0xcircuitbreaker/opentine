@@ -24,6 +24,8 @@ from pathlib import Path
 
 from opentine._git_link import HOOK_ENV, RUN_ID, git, run_ids
 from opentine._git_link_hook import CHAINED, OURS, configured_source
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_document_json, wants_json
 
 HOOK = "pre-push"
 #: Commits walked per pushed ref; a new branch (all-zero remote sha) stops here.
@@ -149,6 +151,10 @@ def cmd_push_runs(args: argparse.Namespace) -> None:
         if args.strict:
             raise SystemExit(1) from None
         return
+    if wants_json(args):  # the hook never passes it: a script asking what was pushed
+        emit({"command": "git push-runs", "remote": remote,
+              "pushed": list(result.get("pushed") or []),
+              "missing": list(result.get("missing") or [])})  # fmt: skip
     if result.get("missing"):
         names = ", ".join(n for n in result["missing"] if RUN_ID.fullmatch(n))
         level = "error" if args.strict else "warning"
@@ -161,9 +167,12 @@ def cmd_push_runs(args: argparse.Namespace) -> None:
 
 def add_push_runs_parser(git_sub) -> None:
     parser = git_sub.add_parser("push-runs", help=argparse.SUPPRESS)
-    parser.add_argument("remote")
-    parser.add_argument("url", nargs="?", default="")
-    parser.add_argument("--strict", action="store_true")
+    parser.add_argument("remote", help="The git remote being pushed to (git passes its name)")
+    parser.add_argument("url", nargs="?", default="",
+        help="The remote's URL (git passes it); preferred over the name")  # fmt: skip
+    parser.add_argument("--strict", action="store_true",
+        help="Exit 1, blocking the git push, when runs could not be pushed")  # fmt: skip
+    add_document_json(parser, "the runs pushed and missing (tine-cli-git-push-runs-1)")
 
 
 __all__ = [

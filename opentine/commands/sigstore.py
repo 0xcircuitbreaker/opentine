@@ -91,7 +91,7 @@ def add_sigstore_verify_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--trusted-root", metavar="FILE", help="Keyless: Sigstore trusted_root.json"
     )
-    parser.add_argument("--policy", dest="trust_policy", metavar="NAME", help="Trust policy")
+    parser.add_argument("--policy", dest="trust_policy", metavar="NAME", help="Trust policy to use")
     parser.add_argument("--no-policy", action="store_true", help="Ignore trust.default")
 
 

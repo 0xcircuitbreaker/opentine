@@ -139,12 +139,10 @@ def test_import_signs_and_export_round_trips(repo, capsys) -> None:
     again = _json(capsys, "import", str(repo), "--format", "git-ai")[1]
     assert again["commits"][0]["skipped"]
     # Export refuses to replace their note without --force, then writes it back.
-    # `tine export` has no JSON of its own: --json wraps it like `--format entire`.
-    wrapped = _json(capsys, "export", "HEAD", "--format", "git-ai")[1]
-    assert _schemas.validate_output(wrapped) == []
-    assert json.loads(wrapped["output"])["commits"][0]["skipped"]
-    code, wrapped = _json(capsys, "export", "HEAD", "--format", "git-ai", "--force")
-    exported = json.loads(wrapped["output"])
+    refused = _json(capsys, "export", "HEAD", "--format", "git-ai")[1]
+    assert _schemas.validate_output(refused) == []
+    assert refused["commits"][0]["skipped"]
+    code, exported = _json(capsys, "export", "HEAD", "--format", "git-ai", "--force")
     assert code == 0 and exported["commits"][0]["lines_attributed"] == 5
     back = parse(_git(repo, "notes", "--ref=refs/notes/ai", "show", "HEAD"))
     assert back == original

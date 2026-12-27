@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-enable-1.schema.json",
+  "title": "tine enable|disable --json",
+  "description": "What was done to each agent CLI's hook file; `diff` is the edit under `--dry-run`. `capture_trusted` false means `tine config --trust` is still needed.",
+  "type": "object",
+  "required": [
+    "command",
+    "dry_run",
+    "agents",
+    "ok"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "enable",
+        "disable"
+      ]
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "capture_trusted": {
+      "type": "boolean"
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "agent",
+          "state"
+        ],
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "enabled",
+              "preview",
+              "refused",
+              "restored",
+              "absent",
+              "unchanged",
+              "shims removed (edited since)"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "diff": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hooks": {
+            "type": "object"
+          },
+          "backup": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

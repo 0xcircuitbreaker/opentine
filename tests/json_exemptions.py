@@ -1,63 +1,21 @@
-"""Leaf commands still on the fallback ``--json`` wrapper (CLI-5, RSI-7; 0.99.12).
+"""Leaf commands without a ``--json`` object of their own, and why (CLI-5, RSI-7).
 
-``tests/test_cli_json_coverage.py`` walks the parser: every real leaf must write
-its own ``--json`` object or be listed here. The list may only shrink -- a leaf
-that gains its own ``--json`` must be removed, and a new leaf may not be added.
-``SERVERS`` stay exempt for good (they run until stopped; there is no result).
+``tests/test_cli_json_coverage.py`` walks the parser: every other leaf writes its
+own object, published under ``docs/schemas``. The list may only shrink.
 """
 
-SERVERS = frozenset({
-    "ingest serve",
-    "mcp-proxy",
-    "ui",
-    "view",
-    "witness serve",
-})  # fmt: skip
+#: They run until stopped: there is no result to print.
+SERVERS = {
+    "ingest serve": "receives events until stopped; `tine ingest verify --json` reads the stream",
+    "mcp-proxy": "stdin and stdout are the MCP connection it relays",
+    "ui": "serves the viewer until stopped",
+    "witness serve": "answers cosign requests until stopped",
+}
 
-#: To be given their own object in 0.99.16 (CLI-5).
-PENDING = frozenset({
-    "archive create",
-    "archive restore",
-    "budget gate",
-    "bundle create",
-    "bundle fetch",
-    "bundle import",
-    "bundle push",
-    "bundle unbundle",
-    "bundle verify",
-    "compress",
-    "custody gate",
-    "disable",
-    "enable",
-    "evidence export",
-    "evidence report",
-    "export",
-    "git push-runs",
-    "hook",
-    "keygen",
-    "media image",
-    "media speech",
-    "media transcribe",
-    "migrate",
-    "monitor gate",
-    "organism gate",
-    "pack",
-    "plugin",
-    "reindex",
-    "remote login",
-    "serve associations",
-    "serve delete-objects",
-    "serve delete-ref",
-    "serve purge",
-    "serve refs",
-    "serve reseal",
-    "timestamp attach",
-    "timestamp data",
-    "trust policy default",
-    "trust policy rm",
-    "trust policy set",
-    "verify-report attach",
-    "verify-report data",
-})  # fmt: skip
+#: Agent hooks: stdout is the answer the agent CLI reads, always JSON in its dialect.
+HOOK_GATES = dict.fromkeys(
+    ("budget gate", "custody gate", "monitor gate", "organism gate"),
+    "stdin and stdout are the agent hook's protocol; another object would not be an answer",
+)
 
-EXEMPT = SERVERS | PENDING
+EXEMPT = {**SERVERS, **HOOK_GATES}

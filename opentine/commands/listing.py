@@ -8,7 +8,8 @@ from opentine._artifact_io import artifact_signature, read_artifact_json
 from opentine.commands.common import BRAND, _find_run, _index_update, _runs_dir, _terminal, console
 from opentine.commands.errors import fail, run_not_found
 from opentine.commands.flags import refuse_unhonoured
-from opentine.commands.json import emit_entries
+from opentine.commands.json import emit, emit_entries
+from opentine.commands.json_agent import wants_json
 from opentine.commands.json_surface import emit_tags
 from opentine.commands.render import _entries_table, _has_filters, _query_from_ls_args
 from opentine.core import Run, short_id
@@ -86,9 +87,12 @@ def cmd_search(args: argparse.Namespace) -> None:
 
 
 def cmd_reindex(args: argparse.Namespace) -> None:
-    del args
     index = _index(rebuild=True)
     unreadable = sum(1 for entry in index.entries.values() if entry.unreadable)
+    if wants_json(args):
+        emit({"command": "reindex", "path": str(index.path), "runs": len(index.entries),
+              "unreadable": unreadable})  # fmt: skip
+        return
     console.print(
         f"[{BRAND}]# Reindexed[/] {len(index.entries)} run(s), "
         f"{unreadable} unreadable -> {index.path}"

@@ -22,19 +22,18 @@ from opentine._signing_keys import SignatureError, ed25519_private_from_file
 from opentine.commands.common import BRAND, _find_run, _terminal, console
 from opentine.commands.errors import fail, note, run_not_found
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
+from opentine.commands.json import emit
+from opentine.commands.json_agent import export_receipt, wants_json
 from opentine.commands.sigstore import (
     EXPORT_DESTS,
     add_sigstore_export_args,
     add_sigstore_verify_args,
 )
 
-__all__ = [
-    "add_intoto_export_args",
-    "add_attestation_verify_args",
-    "cmd_export_intoto",
-    "cmd_verify_attestation",
-    "export_intoto",
-]
+__all__ = ["add_intoto_export_args", "add_attestation_verify_args", "cmd_export_intoto",
+           "cmd_verify_attestation", "export_intoto"]  # fmt: skip
+#: ``--ed25519-key-file`` is ``--key-file`` on ``tine export`` (flag_names.RENAMED).
+_NAMES = {"ed25519_key_file": "--key-file"}
 
 
 def add_intoto_export_args(parser: argparse.ArgumentParser) -> None:
@@ -79,11 +78,9 @@ def export_intoto(args: argparse.Namespace) -> bool:
         cmd_export_intoto(args)
         return True
     refuse_unhonoured(
-        args,
-        ("ed25519_key_file", "agent", *EXPORT_DESTS),
-        mode="unless --format intoto",
-        hint="They sign an in-toto attestation; other formats are unsigned.",
-    )
+        args, ("ed25519_key_file", "agent", *EXPORT_DESTS), mode="unless --format intoto",
+        hint="They sign an in-toto attestation; other formats are unsigned.", names=_NAMES,
+    )  # fmt: skip
     return False
 
 
@@ -115,17 +112,16 @@ def cmd_export_intoto(args: argparse.Namespace) -> None:
     try:
         if args.keyless:
             refuse_unhonoured(
-                args,
-                ("ed25519_key_file", "agent"),
-                mode="with --keyless",
-                hint="Keyless signs with an ephemeral key certified by Fulcio.",
-            )
+                args, ("ed25519_key_file", "agent"), mode="with --keyless",
+                hint="Keyless signs with an ephemeral key certified by Fulcio.", names=_NAMES,
+            )  # fmt: skip
         else:
             key = _signing_key(args)
         integrity = verify_integrity(path)
         if not integrity.ok:  # never attest to bytes that are not what they claim
             raise ValueError(f"run fails integrity: {integrity.reason}")
-        statement = statement_for(Run.load(path), integrity.actual, None if args.keyless else key)
+        run = Run.load(path)
+        statement = statement_for(run, integrity.actual, None if args.keyless else key)
         envelope = sign_for_export(args, statement, lambda: key)
     except (OSError, SignatureError, ValueError) as exc:
         _fail(f"Export failed: {exc}")
@@ -134,12 +130,16 @@ def cmd_export_intoto(args: argparse.Namespace) -> None:
 
     line = json.dumps(envelope, sort_keys=True, separators=(",", ":"))
     if output is None:
+        if wants_json(args):
+            return emit(export_receipt(args, run_id=run.id, document=envelope))
         print(line)
         return
     try:
         write_private(output, (line + "\n").encode("ascii"))
     except OSError as exc:
         _fail(f"Export failed: {exc}")
+    if wants_json(args):
+        return emit(export_receipt(args, run_id=run.id, output=str(output)))
     console.print(f"[{BRAND}]# Exported[/] in-toto attestation [{BRAND}]to[/] {_terminal(output)}")
 
 

@@ -38,8 +38,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-import httpx
-
 from opentine._citation_export import CITATION_FORMATS
 from opentine._citation_export import CITATION_FORMATS as CITATIONS
 from opentine._codec_io import standard_frame
@@ -49,14 +47,14 @@ from opentine._vendor_io import VENDOR_FORMATS, export_document
 from opentine.commands.common import BRAND, _find_run, _terminal, console
 from opentine.commands.errors import USAGE, fail, run_not_found
 from opentine.commands.export_entire import REPO_FORMATS, export_entire
+from opentine.commands.export_push import push, spans
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 from opentine.commands.intoto import add_intoto_export_args, export_intoto
 from opentine.commands.json import emit, serialize
-from opentine.commands.text import endpoint_for_display
+from opentine.commands.json_agent import add_document_json, export_receipt, wants_json
 from opentine.core import Run
 from opentine.redaction import redact_value
-from opentine.repository._http import require_secure_remote
-from opentine.trace._otlp_push import TRACES_PATH, post, traces_url
+from opentine.trace._otlp_push import TRACES_PATH
 from opentine.trace.exporters import to_otel_genai_document
 
 __all__ = ["EXPORT_FORMATS", "TRACES_PATH", "add_export_parser", "cmd_export"]
@@ -70,7 +68,8 @@ DEFAULT_SERVICE_NAME = "opentine"
 def add_export_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
     parser = subparsers.add_parser("export", help="Export a run as OpenTelemetry GenAI spans")
     parser.add_argument("run_id", help="Run to export: a .tine file, or an id under .tine_runs")
-    parser.add_argument("--format", choices=EXPORT_FORMATS, default="otel-json")
+    parser.add_argument("--format", choices=EXPORT_FORMATS, default="otel-json",
+        help="The document to write (default otel-json); otlp pushes to a collector")  # fmt: skip
     parser.add_argument("--output", metavar="PATH", help="Write the document here, not stdout")
     parser.add_argument("--force", action="store_true", help="Replace an existing --output")
     compress = "Write --output as a .gz or .zst file instead of plain JSON"
@@ -92,6 +91,7 @@ def add_export_parser(subparsers: argparse._SubParsersAction) -> argparse.Argume
         help="Permit a cleartext http:// endpoint (a loopback IP like 127.0.0.1 needs no opt-in)",
     )
     add_intoto_export_args(parser)  # signed in-toto/DSSE provenance: _cli_intoto
+    add_document_json(parser, "the run, format and document or destination (tine-cli-export-1)")
     return parser
 
 
@@ -137,14 +137,11 @@ def _refuse_unusable_flags(args: argparse.Namespace, endpoint: str | None) -> No
         )
 
 
-def _spans(document: dict[str, Any]) -> list[Any]:
-    """The spans the exporter put in its single resource/scope envelope."""
-    resource = document["resourceSpans"][0]
-    return resource["scopeSpans"][0]["spans"]
-
-
-def _write(document: dict[str, Any], output: Path | None, compress: str | None = None) -> None:
+def _write(args: argparse.Namespace, run_id: str, document: dict[str, Any], output: Any) -> None:
+    compress = getattr(args, "compress", None)
     if output is None:
+        if wants_json(args):
+            return emit(export_receipt(args, run_id=run_id, document=document))
         # The CLI's one JSON writer: no Rich wrapping or markup on machine output.
         emit(document)
         return
@@ -152,39 +149,13 @@ def _write(document: dict[str, Any], output: Path | None, compress: str | None =
     # destination is replaced, never written through.
     text = (serialize(document) + "\n").encode()
     write_private(output, standard_frame(text, compress) if compress else text)
+    if wants_json(args):
+        return emit(export_receipt(args, run_id=run_id, output=str(output)))
     shown = f"{len(document['steps'])} ATIF step(s)" if "steps" in document else None
     shown = shown or "files" in document and f"{len(document['files'])} Agent Trace file(s)"
-    spans = "resourceSpans" in document and f"{len(_spans(document))} span(s)"
-    shown = shown or spans or "1 vendor document"
+    sent = "resourceSpans" in document and f"{len(spans(document))} span(s)"
+    shown = shown or sent or "1 vendor document"
     console.print(f"[{BRAND}]# Exported[/] {shown} [{BRAND}]to[/] {_terminal(output)}")
-
-
-def _shown(url: str) -> str:
-    return _terminal(endpoint_for_display(url))  # never print a URL's credentials
-
-
-def _push(document: dict[str, Any], endpoint: str, allow_insecure: bool) -> None:
-    url = traces_url(endpoint)
-    try:
-        require_secure_remote(url, allow_insecure)
-    except ValueError as exc:
-        fail(
-            f"Refusing to push run content in cleartext to {_shown(url)}: "
-            "a run carries prompts and completions. Use https, or --allow-insecure.",
-            cause=exc,
-        )
-    try:
-        status, detail = post(url, serialize(document, indent=None).encode("utf-8"))
-    except (httpx.HTTPError, httpx.InvalidURL) as exc:  # InvalidURL is no HTTPError
-        reason = _terminal(redact_value(str(exc)))  # httpx quotes the URL, query and all
-        fail(f"OTLP export failed: {_shown(url)} is unreachable: {reason}", cause=exc)
-    if not 200 <= status < 300:
-        suffix = f": {_terminal(detail)}" if detail else ""
-        fail(f"OTLP export rejected: {_shown(url)} returned HTTP {status}{suffix}")
-    console.print(
-        f"[{BRAND}]# Exported[/] {len(_spans(document))} span(s) [{BRAND}]to[/] "
-        f"{_shown(url)} [{BRAND}]HTTP[/] {status}"
-    )
 
 
 def cmd_export(args: argparse.Namespace) -> None:
@@ -211,7 +182,7 @@ def cmd_export(args: argparse.Namespace) -> None:
         if args.format in CITATION_FORMATS:  # pinned to the digest: _citation_export
             from opentine._citation_export import cli_export
 
-            return cli_export(args.format, Path(path), run, output, args.compress, endpoint)
+            return cli_export(args, Path(path), run, output, endpoint)
         if args.format == "agent-trace":  # counts read before redaction: _agent_trace
             from opentine._agent_trace import cli_record
 
@@ -231,9 +202,9 @@ def cmd_export(args: argparse.Namespace) -> None:
         # document it cannot render faithfully (too deep, a cycle) rather than
         # writing a truncation marker, and that refusal must exit 1 like any other.
         if endpoint is None:
-            _write(document, output, getattr(args, "compress", None))
+            _write(args, run.id, document, output)
         else:
-            _push(document, endpoint, args.allow_insecure)
+            push(args, run.id, document, endpoint)
     # KernelError subclasses ValueError, so a refusing artifact reads as a
     # refusal here rather than as an interpreter traceback.
     except (OSError, RecursionError, TypeError, ValueError) as exc:

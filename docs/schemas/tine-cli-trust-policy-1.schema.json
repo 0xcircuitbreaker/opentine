@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-trust-policy-1.schema.json",
+  "title": "tine trust policy --json",
+  "description": "A named trust policy, or all of them. `action` is absent for `show` and `list`; `default` is the default policy's name, or whether NAME is it.",
+  "type": "object",
+  "required": [
+    "command",
+    "default"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "trust policy"
+      ]
+    },
+    "action": {
+      "enum": [
+        "set",
+        "rm",
+        "default"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "policy": {
+      "type": "object"
+    },
+    "policies": {
+      "type": "object"
+    },
+    "default": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

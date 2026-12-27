@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-migrate-1.schema.json",
+  "title": "tine migrate --json",
+  "description": "A `.tine` upgrade. `changed` false means the file is already at the target; `path` is present only when a file was written.",
+  "type": "object",
+  "required": [
+    "command",
+    "source",
+    "from",
+    "to",
+    "dry_run",
+    "changed"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "migrate"
+      ]
+    },
+    "source": {
+      "type": "string"
+    },
+    "from": {
+      "type": "string"
+    },
+    "to": {
+      "type": "string"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "changed": {
+      "type": "boolean"
+    },
+    "path": {
+      "type": "string"
+    },
+    "backup": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "source_signature": {
+      "type": "string"
+    },
+    "signature_dropped": {
+      "type": "boolean"
+    },
+    "ok": {
+      "type": "boolean"
+    }
+  }
+}

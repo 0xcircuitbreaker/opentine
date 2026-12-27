@@ -12,6 +12,8 @@ from opentine.commands.du import DU_COMMANDS, _refuse, _repo
 from opentine.commands.errors import fail
 from opentine.commands.gc_sweep import add_sweep_flags, cmd_sweep
 from opentine.commands.hold import HOLD_COMMANDS
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_json, wants_json
 from opentine.commands.op import OP_COMMANDS
 from opentine.commands.retention import RETENTION_COMMANDS
 from opentine.commands.storage_packs import add_pack_form_flags, opt_in, opt_out
@@ -113,6 +115,7 @@ def add_storage_parsers(sub: argparse._SubParsersAction) -> None:
         action="store_true",
         help="Write plain JSON, which opentine releases before 0.11 can read",
     )
+    add_json(compress, "the sizes before and after (tine-cli-compress-1)")
 
 
 def cmd_gc(args: argparse.Namespace) -> None:
@@ -198,12 +201,17 @@ def cmd_compress(args: argparse.Namespace) -> None:
     from opentine._codec_io import recompress
 
     before = after = changed = 0
-    for path in _artifacts(args.paths):
+    paths = _artifacts(args.paths)
+    for path in paths:
         try:
             old, new = recompress(path, decompress=args.decompress)
         except (OSError, ValueError) as exc:
             fail(f"{path}: {exc}", cause=exc)
         before, after, changed = before + old, after + new, changed + (old != new)
+    if wants_json(args):
+        emit({"command": "compress", "decompressed": args.decompress, "files": len(paths),
+              "changed": changed, "bytes_before": before, "bytes_after": after})  # fmt: skip
+        return
     verb = "Decompressed" if args.decompress else "Compressed"
     console.print(f"[{BRAND}]# {verb}[/] {changed} file(s): {_size(before)} → {_size(after)}")
 

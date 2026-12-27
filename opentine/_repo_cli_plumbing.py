@@ -188,7 +188,8 @@ def cmd_pack(args: argparse.Namespace, console) -> None:
     repo = Repo.open(args.repo)
     data = repo.pack(args.object_ids or None)
     _atomic_bytes(Path(args.output), data)
-    console.print(f"Wrote {len(data)} bytes to {_terminal(args.output)}")
+    body = {"command": "pack", "path": args.output, "bytes": len(data)}
+    say(args, console, f"Wrote {len(data)} bytes to {_terminal(args.output)}", body)
 
 
 def cmd_migrate_v3(args: argparse.Namespace, console) -> None:
@@ -205,8 +206,7 @@ def cmd_fetch(args: argparse.Namespace, console) -> None:
     if not names:
         raise ValueError("no remotes configured (see `tine remote add`)")
     if getattr(args, "all", False):
-        emit_all([fetch_one(repo, args, name, _token)[1] for name in names])
-        return
+        return emit_all([fetch_one(repo, args, name, _token)[1] for name in names])
     result = fetch_one(repo, args, names[0], _token)[1]
     print(json.dumps(asdict(result), indent=2))
 

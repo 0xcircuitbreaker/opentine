@@ -15,6 +15,8 @@ from opentine.commands.common import _cost_str, _terminal, console
 from opentine.commands.errors import fail
 from opentine.commands.explain import COMMANDS as EXPLAIN_COMMANDS
 from opentine.commands.explain import add_explain_parser
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_json, wants_json
 from opentine.commands.ui import COMMANDS as UI_COMMANDS
 from opentine.commands.ui import add_ui_parser
 
@@ -26,6 +28,7 @@ def add_view_parser(sub: Any) -> None:
         "-o", "--output", metavar="FILE", help="HTML file to write (default: RUN-ID.html)"
     )
     view.add_argument("--open", action="store_true", help="Open the page in a web browser")
+    add_json(view, "the page written (tine-cli-export-html-1)")
     add_explain_parser(sub)  # its sibling: the same run, summarised as text
     add_ui_parser(sub)  # and the served, interactive viewer
 
@@ -41,7 +44,11 @@ def cmd_view(args: argparse.Namespace) -> None:
         atomic_write_bytes(target, page.encode("utf-8"))
     except OSError as exc:
         fail(f"Cannot write {target}: {exc}", cause=exc)
-    console.print(f"Wrote {_terminal(target)}")
+    if wants_json(args):
+        emit({"command": "export html", "run_id": run.id, "path": str(target),
+              "bytes": len(page.encode("utf-8"))})  # fmt: skip
+    else:
+        console.print(f"Wrote {_terminal(target)}")
     if args.open:
         import webbrowser
 

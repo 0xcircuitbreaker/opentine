@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-plugins-export-1.schema.json",
+  "title": "tine plugins export --json",
+  "description": "The Claude Code plugin written. `duplicate_hook` true means `tine hook install` also imports each session.",
+  "type": "object",
+  "required": [
+    "command",
+    "path",
+    "files",
+    "duplicate_hook"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "plugins export"
+      ]
+    },
+    "path": {
+      "type": "string"
+    },
+    "files": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "duplicate_hook": {
+      "type": "boolean"
+    }
+  }
+}

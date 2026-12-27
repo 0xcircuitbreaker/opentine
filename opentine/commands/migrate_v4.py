@@ -17,6 +17,8 @@ from typing import Any, NoReturn
 from opentine._canon import FORMAT_VERSION
 from opentine.commands.errors import fail, run_not_found
 from opentine.commands.flags import refuse_conflict, refuse_unhonoured
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_json, migrated, wants_json
 
 V4 = 4
 V4_ONLY = ("output", "source_repo", "pubkey", "pin")
@@ -33,17 +35,20 @@ def migrate_target(text: str) -> int:
 
 def add_migrate_parser(sub: Any) -> None:
     migrate = sub.add_parser("migrate", help="Upgrade a .tine file to format v4 (the default)")
-    migrate.add_argument("run_id")
+    migrate.add_argument("run_id", help="The run to migrate: a .tine file, or an id")
     migrate.add_argument(
         "--to",
         type=migrate_target,
         default=None,
         help=f"Target version: v4 (default) or {FORMAT_VERSION} (deprecated)",
     )
-    migrate.add_argument("--dry-run", action="store_true")
-    migrate.add_argument("--in-place", action="store_true")
-    migrate.add_argument("--save")
-    migrate.add_argument("--force", action="store_true")
+    migrate.add_argument("--dry-run", action="store_true",
+                         help="Report what would change; write nothing")  # fmt: skip
+    migrate.add_argument("--in-place", action="store_true",
+                         help="Replace the original, keeping a backup")  # fmt: skip
+    migrate.add_argument("--save", help="--to 2: the file to write")
+    migrate.add_argument("--force", action="store_true",
+        help="Replace existing files, and migrate despite a failed integrity check")  # fmt: skip
     migrate.add_argument("-o", "--output", help="--to v4: the file to write (default NAME.v4.tine)")
     migrate.add_argument(
         "--repo", dest="source_repo", metavar="PATH", help="--to v4: upgrade RUN from a v3 repo"
@@ -52,6 +57,7 @@ def add_migrate_parser(sub: Any) -> None:
     migrate.add_argument(
         "--pin", action="append", metavar="FINGERPRINT", help="--to v4: pin the source's key"
     )
+    add_json(migrate, "the versions, digest and file written (tine-cli-migrate-1)")
 
 
 def refuse_v4_only(args: argparse.Namespace) -> None:
@@ -123,6 +129,9 @@ def _from_file(args: argparse.Namespace, path: Path) -> tuple[Any, dict[str, Any
     if is_v4_artifact(data):
         from opentine.commands.common import console
 
+        if wants_json(args):
+            emit(migrated(path, "4", "4", changed=False))
+            return None
         console.print(f"{_terminal(path)} is already format v4 ({ARTIFACT_V4_KIND}).")
         return None
     if not is_legacy_linear(data):
@@ -166,7 +175,11 @@ def cmd_migrate_v4(args: argparse.Namespace) -> None:
 
     root = read_v4(encoded)._v4_origin["root"]
     output = Path(path) if args.in_place else Path(args.output) if args.output else output
+    before = "repository" if path is None else str(record["format"])
     if args.dry_run:
+        if wants_json(args):
+            return emit(migrated(path or args.run_id, before, "4", dry_run=True, digest=root,
+                                 source_signature=state))  # fmt: skip
         console.print(f"[{BRAND}]# Migration preview[/] -> format v4 {_terminal(output)}")
         console.print(f"  root: {root}\n  source signature at upgrade: {state}")
         return
@@ -178,6 +191,10 @@ def cmd_migrate_v4(args: argparse.Namespace) -> None:
     elif output.exists() and not args.force:
         _fail(f"Refusing to overwrite existing file: {_terminal(output)}. Pass --force.")
     write_artifact(output, encoded.decode("utf-8"))
+    if wants_json(args):
+        extra = {"backup": str(backup)} if args.in_place else {}
+        return emit(migrated(path or args.run_id, before, "4", output=output, digest=root,
+                             source_signature=state, **extra))  # fmt: skip
     console.print(f"[{BRAND}]# Migrated[/] {_terminal(args.run_id)} -> format v4 root {root}")
     console.print(
         f"[dim]Saved:[/] {_terminal(output)} (source signature at upgrade: {state})", soft_wrap=True

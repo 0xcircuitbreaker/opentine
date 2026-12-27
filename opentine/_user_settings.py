@@ -102,7 +102,7 @@ def apply_output_format(args: argparse.Namespace, argv: list[str]) -> None:
     head = argv[: argv.index("--")] if "--" in argv else argv
     if "--text" in head and "--json" in head:
         _fail("--json cannot be combined with --text", 2)
-    if args.json or "--text" in head:
+    if args.json or "--text" in head or getattr(args, "json_typed_only", False):
         return
     try:
         args.json = output_format() == "json"

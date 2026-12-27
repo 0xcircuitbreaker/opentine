@@ -17,6 +17,8 @@ from opentine._canon import atomic_write_text
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import REFUSED, USAGE, fail
 from opentine.commands.flags import refuse_unhonoured
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_document_json, wants_json
 from opentine.signing import SignatureError, generate_ed25519
 
 HMAC_KEY_BYTES = 32
@@ -98,6 +100,12 @@ def _write_private(args: argparse.Namespace, seed: str) -> None:
         _refuse(f"{_terminal(exc)}; or pass --unencrypted for a legacy plaintext key")
 
 
+def _emit(algorithm: str, **body: str | None) -> None:
+    """The new key: where it went, its public half, and the private one only on stdout."""
+    emit({"command": "keygen", "algorithm": algorithm,
+          **{name: value for name, value in body.items() if value is not None}})  # fmt: skip
+
+
 def cmd_keygen(args: argparse.Namespace) -> None:
     if getattr(args, "agent", None):
         _agent_paths(args)
@@ -109,7 +117,11 @@ def cmd_keygen(args: argparse.Namespace) -> None:
             # newline="": key files are read as bytes minus one "\n", so a
             # Windows "\r\n" would make "\r" part of the key.
             atomic_write_text(args.out, secret + "\n", fsync=True, mode=0o600, newline="")
+            if wants_json(args):
+                return _emit("hmac-sha256", path=args.out)
             console.print(f"Wrote a {HMAC_KEY_BYTES}-byte HMAC key to {_terminal(args.out)}")
+        elif wants_json(args):
+            _emit("hmac-sha256", private=secret)
         else:
             console.print(f"hmac key (hex): {secret}")
         return
@@ -121,18 +133,21 @@ def cmd_keygen(args: argparse.Namespace) -> None:
     _claim(args.force, args.out, target_pub)
     if args.out:
         _write_private(args, seed)
-    else:
+    elif not wants_json(args):
         console.print(f"private (seed hex): {seed}")
     if target_pub:
         atomic_write_text(target_pub, public + "\n")
-    else:
+    if wants_json(args):
+        _emit("ed25519", path=args.out, public_path=target_pub, public=public,
+              private=None if args.out else seed)  # fmt: skip
+    elif not target_pub:
         console.print(f"public (hex): {public}")
 
 
 def add_keygen_parser(sub) -> None:
     keygen = sub.add_parser("keygen", help="Generate an Ed25519 keypair, or an HMAC key")
     keygen.add_argument("--out", help="Write the private key here (mode 0600)")
-    keygen.add_argument("--pub")
+    keygen.add_argument("--pub", help="Write the public key here")
     keygen.add_argument("--force", action="store_true", help="Overwrite an existing key file")
     keygen.add_argument("--hmac", action="store_true", help="A 32-byte HMAC key, as hex")
     keygen.add_argument("--stdout", action="store_true", help="Print the private key instead")
@@ -142,6 +157,7 @@ def add_keygen_parser(sub) -> None:
     keygen.add_argument(
         "--agent", metavar="NAME", help="An agent signing key, kept in the user config dir"
     )
+    add_document_json(keygen, "the key's paths and public half (tine-cli-keygen-1)")
 
 
 __all__ = ["HMAC_KEY_BYTES", "add_keygen_parser", "cmd_keygen"]

@@ -13,6 +13,7 @@ names, and a digest that does not match them would cite nothing.
 
 from __future__ import annotations
 
+import argparse
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -141,19 +142,29 @@ def render(fmt: str, path: Path, run: Any) -> bytes:
 
 
 def cli_export(
-    fmt: str, path: Path, run: Any, output: Path | None, compress: Any, endpoint: Any
+    args: argparse.Namespace, path: Path, run: Any, output: Path | None, endpoint: Any
 ) -> None:
     from opentine._codec_io import standard_frame
     from opentine._export_write import write_private
     from opentine.commands.common import BRAND, _terminal, console
+    from opentine.commands.json import emit
+    from opentine.commands.json_agent import export_receipt, wants_json
+
+    fmt, compress = args.format, args.compress
 
     if endpoint is not None:
         raise ValueError(f"--format {fmt} writes a file; it cannot be pushed to --endpoint")
     data = render(fmt, path, run)
     if output is None:
+        if wants_json(args):  # CITATION.cff is YAML: the text, not an object
+            text = data.decode("utf-8")
+            document = text if fmt == "citation" else json.loads(text)
+            return emit(export_receipt(args, run_id=run.id, document=document))
         print(data.decode("utf-8"), end="")
         return
     write_private(output, standard_frame(data, compress) if compress else data)
+    if wants_json(args):
+        return emit(export_receipt(args, run_id=run.id, output=str(output)))
     console.print(f"[{BRAND}]# Exported[/] {fmt} [{BRAND}]to[/] {_terminal(output)}")
 
 

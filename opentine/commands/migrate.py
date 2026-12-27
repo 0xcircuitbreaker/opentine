@@ -12,6 +12,8 @@ from opentine._format_v4 import ARTIFACT_V4_KIND, is_v4_artifact, v4_requested, 
 from opentine.commands.common import BRAND, _find_run, _terminal, console
 from opentine.commands.errors import fail, run_not_found
 from opentine.commands.flags import refuse_conflict, refuse_unhonoured
+from opentine.commands.json import emit
+from opentine.commands.json_agent import migrated, wants_json
 from opentine.commands.migrate_v4 import V4, cmd_migrate_v4, refuse_v4_only
 from opentine.core import Run
 from opentine.migrations import is_legacy_linear
@@ -52,6 +54,8 @@ def cmd_migrate(args: argparse.Namespace) -> None:
     except (OSError, json.JSONDecodeError, UnicodeDecodeError, RecursionError, ValueError) as exc:
         fail(f"Cannot read {path}: {exc}", cause=exc)
     if is_v4_artifact(raw):
+        if wants_json(args):
+            return emit(migrated(path, "4", "4", changed=False))
         console.print(
             f"{_terminal(path)} is already format v4 ({ARTIFACT_V4_KIND}); nothing to migrate. "
             "v4 is never rewritten as v2."
@@ -71,11 +75,15 @@ def cmd_migrate(args: argparse.Namespace) -> None:
     except ValueError as exc:
         fail(f"Migration failed: {exc}", cause=exc)
     if source_version == run.format_version:
-        console.print(f"[dim]{_terminal(path.name)} is already at format v{run.format_version}.[/]")
+        if not wants_json(args):
+            shown = f"{_terminal(path.name)} is already at format v{run.format_version}."
+            console.print(f"[dim]{shown}[/]")
         # --in-place is satisfied (the source already is at this version), but a
         # --save destination is not: exiting 0 would tell a script that path exists.
         if args.save:
             fail(f"Nothing to migrate; {args.save} was not written.")
+        if wants_json(args):
+            emit(migrated(path, str(source_version), str(run.format_version), changed=False))
         return
     preview = run.to_dict(redact=True)
     preview["metadata"]["integrity"] = {
@@ -86,6 +94,10 @@ def cmd_migrate(args: argparse.Namespace) -> None:
     old_integrity = (raw.get("metadata") or {}).get("integrity") or {}
     signature_dropped = bool(old_integrity.get("signature"))
     if args.dry_run or (not args.in_place and not args.save):
+        if wants_json(args):
+            return emit(migrated(path, str(source_version), str(run.format_version), dry_run=True,
+                                 digest=new_digest,
+                                 signature_dropped=signature_dropped))  # fmt: skip
         console.print(f"[{BRAND}]# Migration preview[/] {_terminal(path.name)}")
         # Both come from the artifact, which may be hostile: escaped like any run text.
         console.print(f"  format_version: {_terminal(source_version)} -> {run.format_version}")
@@ -99,7 +111,11 @@ def cmd_migrate(args: argparse.Namespace) -> None:
         fail(f"Refusing to overwrite existing file: {output}. Pass --force.")
     with write_format(FORMAT_VERSION):  # --to 2 is the deprecated legacy writer
         run.save(output)
-    badge = "[green]OK[/]" if Run.verify_integrity(output).ok else "[red]FAILED[/]"
+    ok = Run.verify_integrity(output).ok
+    if wants_json(args):
+        return emit(migrated(path, str(source_version), str(run.format_version), output=output,
+                             signature_dropped=signature_dropped, ok=ok))  # fmt: skip
+    badge = "[green]OK[/]" if ok else "[red]FAILED[/]"
     console.print(
         f"[{BRAND}]# Migrated[/] {_terminal(path.name)} v{_terminal(source_version)} "
         f"-> v{run.format_version}"

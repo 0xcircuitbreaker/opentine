@@ -21,6 +21,7 @@ import os
 import shlex
 import sys
 from pathlib import Path
+from typing import Any
 
 from opentine.commands.common import _terminal, console
 
@@ -59,6 +60,18 @@ def installed() -> bool:
     return "opentine.cli" in text and "hermes-trajectory" in text
 
 
+def hermes_row(action: str, repo: Path | None) -> dict[str, Any]:
+    """``hermes`` as one ``tine hook --json`` row: the snippet, never an edit."""
+    row: dict[str, Any] = {"agent": "hermes", "path": str(config_path())}
+    if action == "status":
+        return {**row, "state": "installed" if installed() else "not installed",
+                "events": [EVENT] if installed() else []}  # fmt: skip
+    if action == "uninstall":
+        return {**row, "state": "manual", "events": [EVENT]}
+    assert repo is not None
+    return {**row, "state": "manual", "events": [EVENT], "snippet": snippet(repo)}
+
+
 def hermes(action: str, repo: Path | None) -> None:
     path = config_path()
     if action == "status":
@@ -77,4 +90,4 @@ def hermes(action: str, repo: Path | None) -> None:
     console.print(snippet(repo), markup=False)
 
 
-__all__ = ["EVENT", "command", "config_path", "hermes", "installed", "snippet"]
+__all__ = ["EVENT", "command", "config_path", "hermes", "hermes_row", "installed", "snippet"]

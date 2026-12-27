@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-export-html-1.schema.json",
+  "title": "tine export html --json",
+  "description": "The self-contained page a run was written to.",
+  "type": "object",
+  "required": [
+    "command",
+    "run_id",
+    "path",
+    "bytes"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "export html"
+      ]
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

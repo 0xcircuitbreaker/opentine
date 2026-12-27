@@ -19,11 +19,12 @@ from opentine.commands.harnesses import _add_harness_args, add_harnesses_parser
 from opentine.commands.help import finish_parser
 from opentine.commands.hook import add_hook_parser
 from opentine.commands.import_cmd import add_import_parser
+from opentine.commands.json_agent import add_json
 from opentine.commands.json_flow import STATS_SCOPE_NOTE
 from opentine.commands.keygen import add_keygen_parser
-from opentine.commands.keyless import add_sign_keyless_args
 from opentine.commands.media import add_media_parser
 from opentine.commands.migrate_v4 import add_migrate_parser
+from opentine.commands.parser_args import _add_filter_args, add_sign_parser, add_verify_parser
 from opentine.commands.plugin import add_plugin_parser
 from opentine.commands.record import add_record_parser
 from opentine.commands.run_model import add_model_args
@@ -39,13 +40,15 @@ from opentine.remote.server import add_serve_parser
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = TineParser(prog="tine", description="opentine — git for agent runs")
-    parser.add_argument("-V", "--version", action="version", version=f"opentine {__version__}")
+    parser.add_argument("-V", "--version", action="version", version=f"opentine {__version__}",
+                        help="Print the version and exit")  # fmt: skip
     add_global_flags(parser)  # --no-compress, --fips
     add_writer_args(parser)  # 0.42: v5 by default (SPEC Part 10)
     sub = parser.add_subparsers(dest="command")
 
     run = sub.add_parser("run", help="Execute a script, a harness, or a bundled model")
-    run.add_argument("script", nargs="?")
+    run.add_argument("script", nargs="?",
+                     help="A Python script to run (or use --harness or --model)")  # fmt: skip
     _add_harness_args(run)
     # The third run mode: a bundled adapter called directly, exclusive with the others.
     add_model_args(run)
@@ -54,6 +57,7 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--save", metavar="PATH", help="Write the run here instead of .tine_runs/<id>.tine"
     )
+    # As everywhere: replace what is at --save; without it the second run refuses.
     run.add_argument("--force", action="store_true", help="Replace an existing --save destination")
     run.add_argument("--autosave", metavar="PATH", help="Checkpoint path (--harness runs only)")
     run.add_argument(
@@ -72,49 +76,22 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     show = sub.add_parser("show", help="Pretty-print a run tree; --cost or --price for its cost")
-    show.add_argument("run_id")
+    show.add_argument("run_id", help="A .tine file, a run id, or a v3 ref or oid")
 
-    verify = sub.add_parser("verify", help="Verify integrity and optionally authenticity")
-    verify.add_argument("run_id")
-    verify.add_argument("--key-env", help="Environment variable holding the HMAC key")
-    verify.add_argument("--key-file", help="File holding the HMAC key (never a public key)")
-    verify.add_argument("--pubkey", help="File holding a trusted Ed25519 public key")
-    verify.add_argument("--require-signature", action="store_true")
-    verify.add_argument("--trust-embedded-key", action="store_true")
-    verify.add_argument(
-        "--pin",
-        action="append",
-        metavar="FINGERPRINT",
-        help="Trust the embedded Ed25519 key only if its sha256 fingerprint is this (repeatable)",
-    )
-
-    sign = sub.add_parser("sign", help="Sign a legacy .tine artifact")
-    sign.add_argument("run_id")
-    sign.add_argument("--algorithm", choices=("hmac-sha256", "ed25519"), default="hmac-sha256")
-    sign.add_argument("--key-env")
-    sign.add_argument("--key-file")
-    sign.add_argument("--ed25519-key-file")
-    sign.add_argument("--key-id")
-    sign.add_argument("--signer")
-    sign.add_argument("--save")
-    # Distinct from --force, which means "sign despite a failed integrity check".
-    # One flag cannot mean both, or overwriting a file silently waives tamper detection.
-    sign.add_argument(
-        "--overwrite", action="store_true", help="Replace an existing --save destination"
-    )
-    sign.add_argument("--force", action="store_true")
-    add_sign_keyless_args(sign)  # 0.74: tine sign --keyless
-
+    verify = add_verify_parser(sub)
+    add_sign_parser(sub)
     add_keygen_parser(sub)
 
     add_migrate_parser(sub)
 
     listing = sub.add_parser("ls", help="List recent legacy runs")
     _add_filter_args(listing)
-    listing.add_argument("--limit", type=int, default=20)
+    listing.add_argument("--limit", type=int, default=20,
+                         help="Show at most this many runs (default 20)")  # fmt: skip
 
     search = sub.add_parser("search", help="Search legacy runs")
-    search.add_argument("query", nargs="*")
+    search.add_argument("query", nargs="*",
+                        help="Words and tag:, model:, status:, cost: predicates")  # fmt: skip
 
     stats = sub.add_parser(
         "stats",
@@ -122,7 +99,8 @@ def _build_parser() -> argparse.ArgumentParser:
         description=f"Aggregate runs across the file index — {STATS_SCOPE_NOTE}",
     )
     _add_filter_args(stats)
-    stats.add_argument("--group-by", choices=GROUP_BY_CHOICES, default=None)
+    stats.add_argument("--group-by", choices=GROUP_BY_CHOICES, default=None,
+                       help="One row per value of this field")  # fmt: skip
     stats.add_argument(
         "--deep",
         action="store_true",
@@ -134,14 +112,18 @@ def _build_parser() -> argparse.ArgumentParser:
     stats.add_argument("--rev", help="With --ai-share: the revision to count (default: HEAD)")
 
     tag = sub.add_parser("tag", help="Tag a v3 run (tags/NAME), or edit a legacy run's labels")
-    tag.add_argument("run_id", nargs="?", metavar="NAME_OR_RUN")
-    tag.add_argument("--add", action="append", default=[])
-    tag.add_argument("--remove", action="append", default=[])
-    tag.add_argument("--list", action="store_true")
+    tag.add_argument("run_id", nargs="?", metavar="NAME_OR_RUN",
+                     help="The tag to create, or the legacy run whose labels to edit")  # fmt: skip
+    tag.add_argument("--add", action="append", default=[],
+                     help="Add this label to a legacy run (repeatable)")  # fmt: skip
+    tag.add_argument("--remove", action="append", default=[],
+                     help="Remove this label from a legacy run (repeatable)")  # fmt: skip
+    tag.add_argument("--list", action="store_true", help="List tags, or a legacy run's labels")
 
-    sub.add_parser("reindex", help="Rebuild the legacy run index")
+    reindex = sub.add_parser("reindex", help="Rebuild the legacy run index")
+    add_json(reindex, "the index path and run counts (tine-cli-reindex-1)")
     cost = sub.add_parser("cost", help="Show cost and budget state")
-    cost.add_argument("run_id")
+    cost.add_argument("run_id", help="A .tine file, or an id under .tine_runs")
     add_cost_export_arguments(cost)
 
     # The other half of the cost story, and deliberately a separate verb: `cost`
@@ -159,7 +141,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "reported unknown rather than as free."
         ),
     )
-    price.add_argument("run_id")
+    price.add_argument("run_id", help="A .tine file, or an id under .tine_runs")
     price.add_argument(
         "--at",
         metavar="DATE",
@@ -168,21 +150,25 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     fork = sub.add_parser("fork", help="Fork a legacy run")
-    fork.add_argument("run_id")
-    fork.add_argument("--from-step", required=True)
-    fork.add_argument("--save")
-    fork.add_argument("--force", action="store_true")
+    fork.add_argument("run_id", help="The run to fork: a .tine file, a run id, or a v3 ref")
+    fork.add_argument("--from-step", required=True, help="The last step to keep: its id or index")
+    fork.add_argument("--save", help="Write the fork here instead of .tine_runs/<id>.tine")
+    fork.add_argument("--force", action="store_true", help="Replace an existing --save destination")
     _add_harness_args(fork)
 
     replay = sub.add_parser("replay", help="Replay a run")
-    replay.add_argument("run_id")
-    replay.add_argument("--from-step")
-    replay.add_argument("--mode", choices=("cache", "rerun"), default="cache")
-    replay.add_argument("--inspect", action="store_true")
-    replay.add_argument("--dry-run", action="store_true")
-    replay.add_argument("--save")
-    replay.add_argument("--force", action="store_true")
-    replay.add_argument("--compare", action="store_true")
+    replay.add_argument("run_id", help="A .tine file, or an id under .tine_runs")
+    replay.add_argument("--from-step", help="Reuse history up to this step (id or index)")
+    replay.add_argument("--mode", choices=("cache", "rerun"), default="cache",
+        help="cache (default) reuses recorded steps; rerun re-executes with --harness")  # fmt: skip
+    replay.add_argument("--inspect", action="store_true",
+                        help="List the recorded steps; replay nothing")  # fmt: skip
+    replay.add_argument("--dry-run", action="store_true", help="Same as --inspect")
+    replay.add_argument("--save", help="Write the replayed run here")
+    replay.add_argument("--force", action="store_true",
+                        help="Replace an existing --save destination")  # fmt: skip
+    replay.add_argument("--compare", action="store_true",
+        help="With --harness: show how the replay differs from the run")  # fmt: skip
     replay.add_argument(
         "--verify",
         action="store_true",
@@ -197,8 +183,8 @@ def _build_parser() -> argparse.ArgumentParser:
     _add_harness_args(replay, replay=True)
 
     diff = sub.add_parser("diff", help="Diff two legacy runs")
-    diff.add_argument("run_a")
-    diff.add_argument("run_b")
+    diff.add_argument("run_a", help="The first run")
+    diff.add_argument("run_b", help="The run to compare it with")
     # Same flag, same meaning as `repo-diff --exit-code`: one habit for both formats.
     diff.add_argument(
         "--exit-code",
@@ -206,7 +192,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Exit 1 when the runs differ and 0 when they are identical, like git diff",
     )
     resume = sub.add_parser("resume", help="Resume a paused run")
-    resume.add_argument("run_id")
+    resume.add_argument("run_id", help="The run to resume: a .tine file, or an id")
 
     importer = add_import_parser(sub)
     add_export_parser(sub)
@@ -239,12 +225,4 @@ def _build_parser() -> argparse.ArgumentParser:
     return finish_parser(parser)
 
 
-def _add_filter_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--tag", action="append", default=[])
-    parser.add_argument("--model")
-    parser.add_argument("--status")
-    parser.add_argument("--cost-min", type=float)
-    parser.add_argument("--cost-max", type=float)
-    parser.add_argument("--since")
-    parser.add_argument("--until")
-    parser.add_argument("--grep", action="append", default=[])
+__all__ = ["_add_filter_args", "_add_harness_args", "_build_parser"]

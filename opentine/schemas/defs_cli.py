@@ -14,6 +14,8 @@ from typing import Any
 from opentine.schemas.defs import ASSURANCE, RUN, STEP, doc, open_, opt, strs
 from opentine.schemas.defs_cli_agent import COMMAND_SCHEMAS as _AGENT_COMMANDS
 from opentine.schemas.defs_cli_agent import SCHEMAS as _AGENT
+from opentine.schemas.defs_cli_files import COMMAND_SCHEMAS as _FILE_COMMANDS
+from opentine.schemas.defs_cli_files import SCHEMAS as _FILES
 
 STR: dict[str, Any] = {"type": "string"}
 INT: dict[str, Any] = {"type": "integer", "minimum": 0}
@@ -167,6 +169,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
             "version": STR, "prog": STR,
             "global_flags": {"type": "array", "items": _FLAG},
             "commands": {"type": "array", "items": {"$ref": "#/$defs/command"}}})}),
+    **_FILES,  # archive, bundle, export, keygen, hook, ...
     **_AGENT,  # 0.99.12: init, clone, record, fork, resume, reset, remote
 }  # fmt: skip
 
@@ -181,6 +184,7 @@ COMMAND_SCHEMAS: dict[str, str] = {
     "repo-show": "tine-repo-show-1",
     "blame": "tine-blame-1",
     **_AGENT_COMMANDS,
+    **_FILE_COMMANDS,
 }
 
 __all__ = ["COMMAND_SCHEMAS", "SCHEMAS"]

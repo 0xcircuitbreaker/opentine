@@ -27,6 +27,9 @@ from collections.abc import Callable
 from opentine.commands import errors as _cli_errors
 
 FALLBACK_DEST = "json_fallback"
+#: Agent-hook gates: stdin and stdout are the agent CLI's own hook protocol, so
+#: ``--json`` changes nothing. An object of ours there would be an answer no agent reads.
+HOOK_GATES = ("budget gate", "custody gate", "monitor gate", "organism gate")
 #: v3 plumbing verbs whose output is always bare JSON: ``--json`` is a no-op on them.
 BARE_JSON_VERBS = ("fsck", "object", "migrate-v3", "fetch", "push")
 
@@ -50,6 +53,11 @@ def add_json_fallback(parser: argparse.ArgumentParser, seen: set[int] | None = N
     if parser.prog.split()[1:] in ([verb] for verb in BARE_JSON_VERBS):
         parser.add_argument("--json", action="store_true", help="Accepted; output is always JSON")
         return
+    if " ".join(parser.prog.split()[1:]) in HOOK_GATES:
+        text = "Accepted; the answer is always the agent hook's own JSON"
+        parser.add_argument("--json", action="store_true", help=text)
+        parser.set_defaults(json_protocol=True, json_typed_only=True)
+        return
     parser.add_argument(
         "--json",
         action="store_true",
@@ -61,6 +69,12 @@ def add_json_fallback(parser: argparse.ArgumentParser, seen: set[int] | None = N
 def _name(args: argparse.Namespace) -> str:
     action = getattr(args, "action", None)
     return " ".join(w for w in (args.command, action if isinstance(action, str) else None) if w)
+
+
+def _protocol(args: argparse.Namespace) -> bool:
+    """Whether stdout belongs to a protocol of the caller's (an agent hook), not to us."""
+    owned = getattr(args, "json_protocol", False)
+    return owned is True or bool(owned) and getattr(args, "action", None) in owned
 
 
 def _exit_code(exc: SystemExit) -> int:
@@ -114,7 +128,7 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
     has its whole output wrapped.
     """
     _cli_errors.set_json_mode(False)  # the error object is written once, below
-    if not getattr(args, "json", False):
+    if not getattr(args, "json", False) or _protocol(args):
         run()
         return
     fallback = getattr(args, FALLBACK_DEST, False)

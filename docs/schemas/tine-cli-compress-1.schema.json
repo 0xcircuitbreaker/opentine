@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-compress-1.schema.json",
+  "title": "tine repo storage compress --json",
+  "description": "How many `.tine` files were rewritten and their total size before and after.",
+  "type": "object",
+  "required": [
+    "command",
+    "decompressed",
+    "files",
+    "changed",
+    "bytes_before",
+    "bytes_after"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "compress"
+      ]
+    },
+    "decompressed": {
+      "type": "boolean"
+    },
+    "files": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "changed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bytes_before": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bytes_after": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

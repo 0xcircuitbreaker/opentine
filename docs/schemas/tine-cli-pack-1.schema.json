@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-pack-1.schema.json",
+  "title": "tine repo pack --json",
+  "description": "The object pack written.",
+  "type": "object",
+  "required": [
+    "command",
+    "path",
+    "bytes"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "pack"
+      ]
+    },
+    "path": {
+      "type": "string"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-evidence-1.schema.json",
+  "title": "tine export evidence --json, tine evidence report --json",
+  "description": "The evidence folder or report written. `ok` false means a run failed offline verification (`export` then exits 1).",
+  "type": "object",
+  "required": [
+    "command",
+    "action",
+    "path",
+    "ok"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "evidence"
+      ]
+    },
+    "action": {
+      "enum": [
+        "export",
+        "report"
+      ]
+    },
+    "path": {
+      "type": "string"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "runs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "signed": {
+      "type": "boolean"
+    },
+    "format": {
+      "enum": [
+        "html",
+        "pdf"
+      ]
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
