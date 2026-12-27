@@ -2,6 +2,13 @@
 
 ## Unreleased — Safer imports and eval results
 
+### Added
+
+- A tombstone received by a bundle, a fetch or a pack is marked unverified.
+  `tine fsck` lists it under `tombstones_unverified`, and `tine repo storage purge
+  verify [OID] --pubkey KEY` (or `--key-file`) checks it and removes the mark. A
+  key embedded in the record is not enough.
+
 ### Changed
 
 - `tine rewind` refuses agent, editor and shell configuration (`.claude`,
@@ -11,6 +18,8 @@
 
 ### Fixed
 
+- Purging a blob whose tombstone had come from elsewhere kept the foreign record
+  and dropped the one signed here.
 - `tine rewind` and `rewind --tree` wrote version-control and CI files whose name
   was spelled the way a file system resolves it to one: `.git./hooks`, `.git `,
   `.git::$INDEX_ALLOCATION`, `GIT~1`, `.github./workflows`. Every spelling is

@@ -41,6 +41,8 @@ class FsckResult:
     complete: bool = True
     #: 0.46: purged blobs (a tombstone, no bytes) -- reported, never an error.
     content_unavailable: tuple[str, ...] = ()
+    #: Tombstones received from elsewhere, not checked under a trusted key; not an error.
+    tombstones_unverified: tuple[str, ...] = ()
 
 
 def _cycle_errors(repo: Repo, oids: list[str]) -> list[str]:
@@ -222,13 +224,13 @@ def fsck(
     if deep:
         errors.extend(_pack_errors(repo))
         errors.extend(_cycle_errors(view, oids) if complete else ())
-    unavailable = _unavailable(repo, errors)  # may add an error: before ``ok``
+    tombs = _tombs(repo, errors)  # may add an error: before ``ok``
     ok = not errors
-    return FsckResult(ok, len(oids), len(refs), tuple(errors), checked, complete, unavailable)
+    return FsckResult(ok, len(oids), len(refs), tuple(errors), checked, complete, *tombs)
 
 
-def _unavailable(repo: Repo, errors: list[str]) -> tuple[str, ...]:
-    """Tombstoned blobs whose bytes are gone; a corrupt tombstone file is an error."""
+def _tombs(repo: Repo, errors: list[str]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Tombstoned blobs whose bytes are gone; a corrupt file is an error. Then the unverified."""
     from opentine.repository import _tombstones
 
     found = []
@@ -240,4 +242,4 @@ def _unavailable(repo: Repo, errors: list[str]) -> tuple[str, ...]:
             continue
         if not repo.has(oid):
             found.append(oid)
-    return tuple(found)
+    return tuple(found), tuple(_tombstones.unverified(repo))

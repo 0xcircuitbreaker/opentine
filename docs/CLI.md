@@ -1718,6 +1718,7 @@ it if any credential shape survives.
 tine repo storage purge OID --reason TEXT (--key-file K | --ed25519-key-file K) [--key-id ID]
            [--actor NAME] [--json] [--repo R]
 tine repo storage purge --list [--key-file K | --pubkey K.pub] [--json] [--repo R]
+tine repo storage purge verify [OID] (--key-file K | --pubkey K.pub) [--json] [--repo R]
 tine bundle create FILE REF --redacted-public (--key-file K | --ed25519-key-file K)
                   [--key-id ID] [--pack-format TINEPACK3|TINEPACK5] [--repo R]
 tine bundle verify FILE [--key-file K | --pubkey K.pub]
@@ -1746,6 +1747,17 @@ record names the pack's bytes, and `--pack-format TINEPACK6` is refused.
 record with neither, `unchecked` for an HMAC record without its key, or
 `failed` with its `tombstone.*` reason, which exits 4. `--json` follows
 `tine-cli-purge-list-1`.
+
+A tombstone that came from a bundle, a fetch or a pack is a claim its sender
+made: it turns a missing blob into a purged one. It is stored marked unverified;
+`tine fsck` lists it under `tombstones_unverified` (still `ok`) and `--list` says
+`received, not verified`. `tine repo storage purge verify [OID]` checks the marked
+records under a key you trust and removes the mark of each that verifies. An
+embedded Ed25519 key alone (`verified-tofu`) does not. It exits 4 while any record
+it checked is not verified; when the records have several signers, run it once per
+key. `--json` follows `tine-cli-purge-verify-1`. A purge here replaces an
+unverified record of the same blob. Tombstones received before this release carry
+no mark: check them with `--list` or name the OID.
 
 Tombstones travel with the packs that leave the purged blob out: a bundle
 manifest carries them under `tombstones`, and `tine push` sends them (`PUT

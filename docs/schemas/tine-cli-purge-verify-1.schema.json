@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-purge-verify-1.schema.json",
+  "title": "tine repo storage purge verify --json",
+  "description": "The tombstones that came from a bundle, a fetch or a pack and were checked now. Only `verified`, under the key the caller named, removes a record from `unverified`; the command exits 4 when `ok` is false.",
+  "type": "object",
+  "required": [
+    "command",
+    "ok",
+    "tombstones",
+    "verified",
+    "unverified"
+  ],
+  "properties": {
+    "command": {
+      "const": "purge-verify"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "tombstones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "oid",
+          "content",
+          "actor",
+          "purged_at",
+          "state",
+          "reason"
+        ],
+        "properties": {
+          "oid": {
+            "type": "string",
+            "pattern": "^blob:sha256:[0-9a-f]{64}$"
+          },
+          "content": {
+            "enum": [
+              "unavailable",
+              "present"
+            ]
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "purged_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "verified",
+              "verified-tofu",
+              "unchecked",
+              "failed"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "verified": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^blob:sha256:[0-9a-f]{64}$"
+      }
+    },
+    "unverified": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^blob:sha256:[0-9a-f]{64}$"
+      }
+    }
+  }
+}

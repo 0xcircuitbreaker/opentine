@@ -60,11 +60,26 @@ SCHEMAS: dict[str, dict[str, Any]] = {
                     "oid": _BLOB, "content": {"enum": ["unavailable", "present"]},
                     "actor": opt(STR), "purged_at": opt(STR), "state": _STATES,
                     "reason": opt(STR)})}})),
+    "tine-cli-purge-verify-1": doc("tine-cli-purge-verify-1",
+        "tine repo storage purge verify --json",
+        "The tombstones that came from a bundle, a fetch or a pack and were checked now. Only "
+        "`verified`, under the key the caller named, removes a record from `unverified`; the "
+        "command exits 4 when `ok` is false.",
+        open_(["command", "ok", "tombstones", "verified", "unverified"], {
+            "command": {"const": "purge-verify"}, "ok": BOOL,
+            "tombstones": {"type": "array", "items": open_(
+                ["oid", "content", "actor", "purged_at", "state", "reason"], {
+                    "oid": _BLOB, "content": {"enum": ["unavailable", "present"]},
+                    "actor": opt(STR), "purged_at": opt(STR), "state": _STATES,
+                    "reason": opt(STR)})},
+            "verified": {"type": "array", "items": _BLOB},
+            "unverified": {"type": "array", "items": _BLOB}})),
 }  # fmt: skip
 
 COMMAND_SCHEMAS: dict[str, str] = {
     "purge": "tine-cli-purge-1",
     "purge-list": "tine-cli-purge-list-1",
+    "purge-verify": "tine-cli-purge-verify-1",
 }
 
 #: ``kind`` value -> schema stem, for the records (they carry no tag or ``command``).

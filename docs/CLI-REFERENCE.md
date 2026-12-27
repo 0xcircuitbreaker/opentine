@@ -5445,13 +5445,14 @@ Remove a blob's bytes, keep its oid, leave a signed tombstone
 
 | Argument | Description |
 | --- | --- |
-| `OID?` | The blob to purge (blob:sha256:…) |
+| `OID?` | The blob to purge (blob:sha256:…); `verify` checks tombstones received from elsewhere |
+| `OID?` | With `verify`: this blob only |
 | `--reason REASON` | Why the bytes are removed (redacted, then signed) |
 | `--actor ACTOR` | Who purges (default: --key-id, else 'local') |
 | `--list` | List and check every tombstone |
-| `--key-file PATH` | HMAC key: sign, or check with --list |
+| `--key-file PATH` | HMAC key: sign, or check (--list, verify) |
 | `--ed25519-key-file PATH` | Sign with this Ed25519 key |
-| `--pubkey PATH` | --list: trusted Ed25519 public key |
+| `--pubkey PATH` | --list, verify: trusted Ed25519 public key |
 | `--key-id KEY_ID` | Key id recorded in the tombstone signature |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Print one JSON object instead of text |
