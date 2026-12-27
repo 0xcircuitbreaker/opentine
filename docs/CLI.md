@@ -263,7 +263,7 @@ spellings `tine repo show|diff|fork|resume|search|log|verify`. Command overview:
   `safety`, `export`, `hub`, `feed`, `plugins`, `pricing` and `git` (`tine GROUP
   --help` lists one), and the other top-level commands: `ls`, `hook`,
   `code-graph`, `stats`, `promote`, `fleet`, `budget`, `custody`, `dataset`,
-  `policy`, `stop` and `fan-out`.
+  `policy`, `stop`, `fan-out` and `mcp`.
 - The low-level v3 verbs are hidden members of `tine repo`: `tine repo show`,
   `diff`, `fork`, `resume`, `search`, `log` and `verify` run `tine repo show` and
   the rest. `tine repo --help` does not list them; `tine help --all` does, under
@@ -1292,6 +1292,55 @@ archival xz form) fails the same way. `tine verify --offline --json` adds
 `tine serve --root R --tenant T reseal --to aes6` rewrites a tenant's objects
 as `TINEAES6` (key id, epoch, XAES-256-GCM); it needs `TINE_KMS_KEY_ID` set.
 
+## `tine mcp serve`
+
+`tine mcp serve [--repo PATH] [--allow-writes]` answers MCP requests about one
+repository on stdin and stdout until stdin closes. It needs
+`pip install "opentine[mcp]"`. Point the client at it with an absolute `--repo`
+(and the absolute path of `tine` if the client does not inherit your `PATH`):
+
+```json
+{
+  "mcpServers": {
+    "opentine": {
+      "command": "tine",
+      "args": ["mcp", "serve", "--repo", "/path/to/project"]
+    }
+  }
+}
+```
+
+| Client | Where it goes |
+| --- | --- |
+| Claude Code | `.mcp.json` in the project |
+| Gemini CLI | `.gemini/settings.json` |
+| Cursor | `.cursor/mcp.json` |
+| Codex CLI | `~/.codex/config.toml`, as below |
+
+```toml
+[mcp_servers.opentine]
+command = "tine"
+args = ["mcp", "serve", "--repo", "/path/to/project"]
+```
+
+- Only read tools are listed. `--allow-writes` adds `fork_run`, `fork_run_v3`,
+  `resume_run_v3`, `evaluate_run` and `attest_run`, and nothing else does. What
+  they write names the server (`OPENTINE_MCP_IDENTITY`, default `opentine-mcp`),
+  and none of them can approve, promote, move an existing ref or purge
+  ([SECURITY_MODEL.md](SECURITY_MODEL.md#mcp-server)).
+- A run or folder a client names must be inside the repository. `query` needs an
+  index you built (`tine query index --rebuild`).
+- Every tool has an `outputSchema`; the result is in `structuredContent`. A
+  failed call has `isError: true` and one text block holding the `--json` error
+  object, `{"error": {"code": "not_found", "exit_code": 3, ...}}`, with the
+  [exit codes](#errors---json-and-exit-codes-036) of the command line and two more reasons for
+  `refused`: `outside-repository` and `no-query-index`.
+- Protocol versions: 2026-07-28 and 2025-11-25
+  ([SCAFFOLD.md](SCAFFOLD.md#the-mcp-servers-protocol-versions)).
+
+`python -m opentine.mcp_server` is the same server for the current directory; it
+also takes `OPENTINE_MCP_ALLOW_WRITES=1` for `--allow-writes`.
+
 ## Fan-out status and MCP tools (0.36)
 
 `tine fleet status [ID] --repo PATH` lists the repository's `tine fan-out`
@@ -1299,11 +1348,10 @@ records (`.tine/fanouts/`) instead of
 the fleets in `--dir`; with `--json` it prints
 `{"command": "fanout status", "fanouts": [...]}`.
 
-The MCP server (`python -m opentine.mcp_server`) builds its tool list from one
+The MCP server (`tine mcp serve`) builds its tool list from one
 registry (`opentine/mcp/registry.py`), each tool annotated read or write. The
-default exposes only read tools; `--allow-writes` or
-`OPENTINE_MCP_ALLOW_WRITES=1` adds exactly the annotated write set (never
-`promote_run`). The read tools generated from the registry return the same
+default exposes only read tools; `--allow-writes` adds exactly the annotated
+write set (never `promote_run`). The read tools generated from the registry return the same
 payload as their command's `--json`:
 
 | Tool | Command |
@@ -1316,6 +1364,11 @@ payload as their command's `--json`:
 | `agent_show` | `tine agent show TARGET --repo REPO --json` |
 | `stats` | `tine stats [--group-by KEY] --limit N --json` |
 | `code_graph` (0.48) | `tine code-graph [PATH] [--symbol NAME] --repo REPO --json` |
+| `eval_verify` | `tine eval verify DIR --json` |
+| `eval_compare` | `tine eval compare A B [--ci METHOD] --json` |
+| `query` | `tine query SQL --limit N --repo REPO --json` |
+| `query_index` | `tine query index --repo REPO --json` |
+| `budget_status`, `budget_ledger`, `budget_check` | `tine budget status\|ledger\|check SUBJECT --repo REPO --json` |
 
 New in 0.44, `recall(query, limit=10)` is a hand-written read tool over the
 derived search index (`tine repo search --rebuild-index`, see

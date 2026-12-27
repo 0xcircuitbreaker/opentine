@@ -823,6 +823,12 @@ through those tools is untrusted: text recorded inside a run can address the
 model directly, so every repository tool assumes its arguments may have been
 chosen by whoever produced the run rather than by the operator.
 
+- **One repository.** A run or eval folder a client names must resolve, symlinks
+  followed, inside the repository's work tree or its runs directory; anything
+  else is refused as `outside-repository`, whether or not it exists. `query`
+  reads the index an operator built, read-only, and never builds one.
+  `tine mcp serve` takes writes from its own `--allow-writes` flag only, not
+  from `OPENTINE_MCP_ALLOW_WRITES`.
 - **Ref confinement.** MCP fork and resume may write only refs under
   `experiments/`. MCP forks and resumes only *create* refs (an existing
   `experiments/*` ref is never moved), and mainline (`heads/`), release gates

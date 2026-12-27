@@ -22,6 +22,14 @@
   published schema changed. Only the servers and the agent-hook gates are left
   without one.
 - Every flag and argument has help text.
+- `tine mcp serve [--repo PATH] [--allow-writes]`: the repository's MCP server
+  on stdin and stdout, read-only unless `--allow-writes` is given. Setup for
+  common clients is in docs/CLI.md.
+- MCP read tools `eval_verify`, `eval_compare`, `query`, `query_index`,
+  `budget_status`, `budget_ledger` and `budget_check`, each returning its
+  command's `--json`.
+- Every MCP tool publishes an `outputSchema` and read or write annotations. The
+  tools generated from commands returned text only.
 - An invalid choice names the nearest one (`` did you mean `tine trust
   witness`? ``) and lists canonical names only.
 - `tine export --help` and the CLI reference list the kinds of export that have
@@ -30,6 +38,9 @@
 
 ### Changed
 
+- A failed MCP tool call answers with the CLI's error object (`code`,
+  `exit_code`, `message`, `reason`) as its text. It was a sentence prefixed
+  "Error executing tool". An unknown tool is a JSON-RPC error (`-32602`).
 - Under `--json`, the commands above no longer print `{"command", "exit_code",
   "output"}` with their text inside.
 - `tine eval run --output`, `tine eval rescore --output` and `tine eval judge
@@ -38,6 +49,12 @@
 
 ### Fixed
 
+- The MCP tools `cost`, `verify_run` and `agent_show` opened any `.tine` file a
+  client named, also outside the repository. They refuse a path that leaves it.
+- An MCP tool whose command failed (`Run not found`) was reported as a success
+  holding an error object. It has `isError: true`.
+- The MCP server answers a line that is not a JSON-RPC message (`-32700`,
+  `-32600`) instead of dropping it.
 - A group or `tine export` spelling after a root option (`tine --fips repo
   storage gc`, `tine --no-compress export slsa ...`) runs the command. It
   printed help, or looked for a run named `slsa`.
