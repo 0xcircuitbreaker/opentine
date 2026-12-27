@@ -67,7 +67,7 @@ def cluster_rows(repo: Any, oids: list[str]) -> dict[str, list[dict[str, Any]]]:
     from opentine._transcript_corpus import from_repo
     from opentine._transcript_space import Space
 
-    space = Space(from_repo(repo))
+    space = Space(from_repo(repo, runs))
     if not space.ids:
         return {"transcript_clusters": []}
     found = kmeans(space)

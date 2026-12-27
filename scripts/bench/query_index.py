@@ -63,7 +63,7 @@ def tables(runs: int, steps: int) -> dict:
             for s in range(steps):
                 yield (f"event:sha256:{_hex(i * steps + s, 'b')}", run_oid, s,
                        "model" if s % 2 == 0 else "tool", models[i % 4], "p", 0.001 * (s + 1),
-                       0.5, 1.7e9 + i, 100, 20, 0)  # fmt: skip
+                       0.5, 1.7e9 + i, 100, 20, 0, 0, 0)  # fmt: skip
 
     def verdict_rows():
         for i in range(0, runs, 10):
@@ -94,7 +94,7 @@ def real(base: Path, n: int, steps: int) -> dict:
         item = Run(id=f"r{i}", model_info="m")
         for s in range(steps):
             item.add_step(StepKind.model, {"q": i, "s": s}, {"a": i}, cost=0.01)
-        repo.put_run(item)
+        repo.put_run(item, ref=f"heads/r{i}")
     out: dict = {"runs": n, "steps_per_run": steps, "workers": os.cpu_count() or 1}
     for name, workers in (("serial", 1), ("parallel", out["workers"])):
         start = time.perf_counter()

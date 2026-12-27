@@ -26,15 +26,17 @@ from opentine.query.research import COLUMNS as _RESEARCH_COLUMNS
 from opentine.query.transcripts import COLUMNS as _TRANSCRIPT_COLUMNS
 from opentine.query.uplift import COLUMNS as _UPLIFT_COLUMNS
 from opentine.query.values import flag as _flag
-from opentine.query.values import integer as _int
+from opentine.query.values import moment as _moment
 from opentine.query.values import number as _num
 from opentine.query.values import text as _text
+from opentine.query.values import tokens as _tokens
 
 #: The tables and the columns each row has, in order (``oid`` first).
 COLUMNS: dict[str, tuple[str, ...]] = {
     "runs": ("oid", "status", "model", "created_at", "steps", "source_run_id"),
     "steps": ("oid", "run", "seq", "kind", "model", "provider", "cost", "duration",
-              "time_unix", "input_tokens", "output_tokens", "error"),
+              "time_unix", "input_tokens", "output_tokens", "error",
+              "cache_read_tokens", "cache_write_tokens"),
     "monitor_verdicts": ("oid", "target", "signer", "signed", "monitor", "session", "tool",
                          "action", "score", "threshold", "enforced", "mode", "decided_by",
                          "decided_at"),
@@ -61,22 +63,19 @@ CONTEXT = {"run", "seq", "source", "line"}
 def run_row(oid: str, payload: dict[str, Any]) -> dict[str, Any]:
     events = payload.get("events") if isinstance(payload.get("events"), list) else []
     return {"oid": oid, "status": _text(payload.get("status")),
-            "model": _text(payload.get("model")), "created_at": _num(payload.get("created_at")),
+            "model": _text(payload.get("model")), "created_at": _moment(payload.get("created_at")),
             "steps": len(events),
             "source_run_id": _text(payload.get("source_run_id"))}  # fmt: skip
 
 
 def step_row(oid: str, payload: dict[str, Any], run: str | None = None,
              seq: int | None = None) -> dict[str, Any]:  # fmt: skip
-    usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
-    tokens_in = usage.get("input_tokens", usage.get("prompt_tokens"))
-    tokens_out = usage.get("output_tokens", usage.get("completion_tokens"))
     return {"oid": oid, "run": run, "seq": seq, "kind": _text(payload.get("kind")),
             "model": _text(payload.get("model")), "provider": _text(payload.get("provider")),
             "cost": _num(payload.get("cost")) or 0.0, "duration": _num(payload.get("duration")),
-            "time_unix": _num(payload.get("time_unix")), "input_tokens": _int(tokens_in),
-            "output_tokens": _int(tokens_out),
-            "error": int(bool(payload.get("error")))}  # fmt: skip
+            "time_unix": _moment(payload.get("time_unix")),
+            "error": int(bool(payload.get("error"))),
+            **_tokens(payload.get("usage"), payload.get("kind"))}  # fmt: skip
 
 
 def _signed_attestation(payload: dict[str, Any]) -> bool:
@@ -129,8 +128,13 @@ def fast_reader(repo: Any) -> Any:
     return lambda oid: ObjectEnvelope.decode(repo.raw(oid), oid).payload()
 
 
-def object_rows(repo: Any, oid: str, read: Any = None) -> dict[str, list[dict[str, Any]]]:
-    """``{table: rows}`` one repository object contributes (steps come from runs)."""
+def object_rows(repo: Any, oid: str, read: Any = None,
+                known: dict[str, dict] | None = None) -> dict[str, list[dict]]:  # fmt: skip
+    """``{table: rows}`` one repository object contributes (steps come from runs).
+
+    *known* keeps the row of each step read, so steps several runs share are read once.
+    """
+    known = {} if known is None else known
     kind = oid.partition(":")[0]
     if kind not in ("run", "attestation", "annotation"):
         return {}
@@ -142,9 +146,11 @@ def object_rows(repo: Any, oid: str, read: Any = None) -> dict[str, list[dict[st
         out: dict[str, list[dict[str, Any]]] = {"runs": [run_row(oid, payload)], "steps": []}
         for seq, event in enumerate(payload.get("events") or []):
             if isinstance(event, str):
-                body = read(event)
-                if isinstance(body, dict):
-                    out["steps"].append(step_row(event, body, oid, seq))
+                if event not in known:
+                    body = read(event)
+                    known[event] = step_row(event, body) if isinstance(body, dict) else {}
+                if known[event]:
+                    out["steps"].append({**known[event], "run": oid, "seq": seq})
         return out
     if kind == "attestation":
         row = monitor_row(oid, payload)
