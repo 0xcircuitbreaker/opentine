@@ -3,10 +3,12 @@
 The legacy path aggregates the rebuildable ``.tine_runs`` index, which a v3
 repository never writes, so a repository's runs used to be invisible (or
 whatever stray legacy files sat beside it got reported as its numbers). This
-mode walks every stored object once: ``run:`` objects are the runs, a run's cost
-and step count are the sum over the events it lists (the same totals
-``load_run`` would rebuild), and ``bytes`` are canonical object bytes, the same
-figure ``tine du`` reports as ``raw_bytes``.
+mode walks every stored object once. The runs are those that count
+(:mod:`opentine.repository._live_runs`): reachable, and not an earlier snapshot of
+a run that is counted. A run's cost and step count are the sum over the events it
+lists (the same totals ``load_run`` would rebuild); ``cost_total`` adds a step that
+several runs share (a fork and its parent) once. ``bytes`` are canonical object
+bytes, the same figure ``tine du`` reports as ``raw_bytes``.
 
 An object that will not decode is counted under ``unreadable`` and excluded
 from every other number, mirroring the legacy mode's corrupt-row rule.
@@ -24,7 +26,10 @@ from opentine.commands.errors import fail
 from opentine.commands.json import emit
 
 STATS_REPO_SCOPE = "v3-repository"
-STATS_REPO_NOTE = "scope: every object in the v3 repository's store (reachable or not)"
+STATS_REPO_NOTE = (
+    "scope: every reachable run, without superseded snapshots; the total cost counts a step "
+    "that runs share once; store figures cover every stored object"
+)
 REPO_GROUP_BY = ("model", "status", "day")
 _LEGACY_ONLY = ("tag", "model", "status", "cost_min", "cost_max", "since", "until", "grep")
 
@@ -55,7 +60,9 @@ def _day(created_at: float | None) -> str:
 def collect(repo) -> dict[str, Any]:
     """Ground facts for every object: per-run rows plus store-wide counts."""
     from opentine.repository._du import object_sizes
+    from opentine.repository._live_runs import live_runs
 
+    counted = set(live_runs(repo))
     sizes = object_sizes(repo)
     events: dict[str, dict[str, Any]] = {}
     run_payloads: dict[str, dict[str, Any]] = {}
@@ -72,8 +79,10 @@ def collect(repo) -> dict[str, Any]:
         (run_payloads if kind == "run" else events)[oid] = payload
     runs = []
     for oid, payload in run_payloads.items():
+        if oid not in counted:
+            continue
         listed = [item for item in payload.get("events") or [] if isinstance(item, str)]
-        known = [events[item] for item in listed if item in events]
+        costs = {i: _number(events[i].get("cost")) for i in listed if i in events}
         runs.append(
             {
                 "run": oid,
@@ -81,7 +90,8 @@ def collect(repo) -> dict[str, Any]:
                 "status": str(payload.get("status") or "(none)"),
                 "created_at": payload.get("created_at"),
                 "events": len(listed),
-                "cost": sum(_number(event.get("cost")) for event in known),
+                "cost": sum(costs[item] for item in listed if item in costs),
+                "step_costs": costs,
             }
         )
     blobs = [oid for oid in sizes if oid.startswith("blob:")]
@@ -100,13 +110,16 @@ def collect(repo) -> dict[str, Any]:
 def aggregate(runs: list[dict[str, Any]]) -> dict[str, Any]:
     count = len(runs)
     costs = [row["cost"] for row in runs]
+    once: dict[str, float] = {}
+    for row in runs:
+        once.update(row["step_costs"])
     steps = sum(row["events"] for row in runs)
     times = [float(row["created_at"]) for row in runs if row["created_at"] is not None]
     return {
         "runs": count,
         "steps_total": steps,
         "steps_mean": (steps / count) if count else 0.0,
-        "cost_total": sum(costs),
+        "cost_total": sum(once.values()),
         "cost_mean": (sum(costs) / count) if count else 0.0,
         "cost_max": max(costs) if costs else 0.0,
         "models": sorted({row["model"] for row in runs}),
