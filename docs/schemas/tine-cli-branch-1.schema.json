@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-branch-1.schema.json",
+  "title": "tine branch --json",
+  "description": "The branches (`branches`), or the ref created, moved or deleted: `old` is what it held before.",
+  "type": "object",
+  "required": [
+    "command",
+    "repo"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "branch"
+      ]
+    },
+    "repo": {
+      "type": "string"
+    },
+    "branches": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "action": {
+      "enum": [
+        "create",
+        "move",
+        "delete"
+      ]
+    },
+    "ref": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "old": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

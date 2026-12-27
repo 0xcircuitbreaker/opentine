@@ -156,6 +156,11 @@ def cmd_user_config(args: argparse.Namespace) -> None:
         else:
             settings.pop(key, None)
         save(settings)
+        if args.json:
+            from opentine.commands.json import emit
+
+            done = {"command": "config", "action": verb, "key": key}
+            emit(done if value is None else {**done, "value": value})
     except (ValueError, OSError) as exc:
         _fail(str(exc))
 

@@ -110,6 +110,16 @@ def _is_json(text: str) -> bool:
         return False
 
 
+def not_json(args: argparse.Namespace, text: str) -> str:
+    """The object stdout gets when a command ignored ``--json`` and printed *text* or nothing.
+
+    A script never has to parse prose; the test suite (tests/_schema_guard.py) fails on it,
+    because the command should write an object of its own.
+    """
+    payload = {"command": _name(args), "exit_code": 0, "output": text}
+    return json.dumps(payload, sort_keys=True) + "\n"
+
+
 def _last_line(*texts: str) -> str:
     """The last paragraph of the first non-empty text, its wrapped lines rejoined."""
     for text in texts:
@@ -125,7 +135,7 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
     A command's own JSON passes through unchanged (on failure too: a verdict is
     still a verdict). Human text a failing JSON command printed goes to stderr
     instead, and the error object takes its place; a fallback ``--json`` command
-    has its whole output wrapped.
+    has its whole output wrapped, and so has one that succeeded without JSON.
     """
     _cli_errors.set_json_mode(False)  # the error object is written once, below
     if not getattr(args, "json", False) or _protocol(args):
@@ -157,7 +167,7 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
             payload.update(_cli_errors.error_payload(message, code, **typed))
         sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
     elif not code or _is_json(text):
-        sys.stdout.write(text)
+        sys.stdout.write(text if code or _is_json(text) else not_json(args, text))
     else:
         sys.stderr.write(text)
         extra = _cli_errors.last_error.get("extra") or {}

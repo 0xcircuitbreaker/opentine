@@ -7,9 +7,10 @@ import re
 
 import pytest
 
-from opentine import cli
+from opentine import _key_hygiene, cli
 from opentine.commands.aliases import table
 from opentine.commands.registry import EXPORT_KINDS
+from opentine.repo import Repo
 
 
 def _error(argv: list[str], capsys) -> str:
@@ -82,6 +83,8 @@ def test_export_help_lists_the_kinds(capsys):
 def test_a_format_typed_as_a_kind_and_a_kind_typed_as_a_format(capsys):
     line = _error(["export", "atif", "run.tine", "-o", "x"], capsys)
     assert "did you mean `tine export run.tine --format atif`?" in line
+    line = _error(["export", "atif", "-o", "x.json", "--force", "run.tine"], capsys)
+    assert "did you mean `tine export run.tine --format atif`?" in line  # not -o's value
     assert "did you mean `tine export RUN --format otlp`?" in _error(["export", "otlp"], capsys)
     for argv in (["export", "r", "--format", "slsa"], ["export", "r", "--format=slsa"]):
         assert "did you mean `tine export slsa ...`?" in _error(argv, capsys)
@@ -98,6 +101,26 @@ def test_a_run_named_like_a_kind_or_a_format_is_still_a_run(tmp_path):
     for word in ("html", "slsa", "atif"):
         (tmp_path / word).write_bytes(b"{}")
         assert cli.parse(["export", word])[1].run_id == word
+
+
+def test_a_folder_named_like_a_kind_is_a_run_only_if_it_is_a_repository(tmp_path):
+    """``tine export evidence RUN -o evidence`` makes such a folder, and has to work twice."""
+    (tmp_path / "evidence").mkdir()
+    args = cli.parse(["export", "evidence", "run.tine", "-o", "evidence"])[1]
+    assert args.command == "evidence" and args.out == "evidence"
+    Repo.init(tmp_path / "evidence")
+    assert cli.parse(["export", "evidence"])[1].run_id == "evidence"
+
+
+def test_messages_name_the_flags_help_shows(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("OPENTINE_KEY_PASSPHRASE", "pw")
+    (tmp_path / "bad.key").write_text("no key", encoding="utf-8")
+    (tmp_path / "m").write_text("model", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        cli.main(["oms", "sign", "m", "--key-file", "bad.key"])
+    assert "--key-file" in capsys.readouterr().err
+    _key_hygiene.warn_weak_hmac(b"a" * 32, "h.key")
+    assert "tine keygen --hmac --output FILE" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("flags", [["--writer-format", "4"], ["--format", "4"], ["--for-legacy"]])

@@ -18,6 +18,8 @@ BOOL: dict[str, Any] = {"type": "boolean"}
 _OBJ: dict[str, Any] = {"type": "object"}
 _REFS: dict[str, Any] = {"type": "object", "additionalProperties": STR}
 
+_WROTE: dict[str, Any] = {"type": "object", "properties": {"path": STR, "document": _OBJ}}
+
 
 def _enum(*values: str) -> dict[str, Any]:
     return {"enum": list(values)}
@@ -45,6 +47,28 @@ _DEFS = [
          "from one (`refs`).", ["action", "path", "objects"],
          {"action": _enum("create", "restore"), "path": STR, "objects": INT,
           "raw_bytes": INT, "archive_bytes": INT, "refs": INT}),
+    _cli("actions-sign", ("actions sign",), "tine agent actions RUN --sign --json",
+         "The signed action manifest written.", ["run_id", "agent_ref", "signed", "path"],
+         {"run_id": STR, "agent_ref": STR, "signed": INT, "path": STR}),
+    _cli("branch", ("branch",), "tine branch --json",
+         "The branches (`branches`), or the ref created, moved or deleted: `old` is what it "
+         "held before.", ["repo"],
+         {"repo": STR, "branches": _REFS, "action": _enum("create", "move", "delete"),
+          "ref": STR, "run_id": STR, "old": opt(STR)}),
+    _cli("config", ("config",), "tine config --json",
+         "One setting (`key`, `value`), every repository setting (`config`), or what was "
+         "changed (`action`). `trust` names the porcelain file's trusted `digest`.", [],
+         {"config": _REFS, "trusted": BOOL, "key": STR, "value": STR, "changed": BOOL,
+          "action": _enum("set", "unset", "trust"), "file": STR, "digest": STR}),
+    _cli("cost-export", ("cost export",), "tine cost --otlp|--statement --json",
+         "The documents written: each names its `path`, or holds the `document` when the "
+         "path was `-`.", ["run_id"], {"run_id": STR, "otlp": _WROTE, "statement": _WROTE}),
+    _cli("tag", ("tag",), "tine tag --json",
+         "A repository's tags by name, one tag set or deleted, or the tags a `.tine` run "
+         "carries (a list).", [],
+         {"tags": {"anyOf": [_REFS, strs()]}, "repo": STR, "tag": STR, "run_id": STR,
+          "action": _enum("delete"), "attestation_id": opt(STR), "short_id": STR,
+          "path": STR}),
     _cli("bundle", ("bundle",), "tine bundle ... --json",
          "The report of a `tine bundle` action, which prints the same members without "
          "`command` and `action` when `--json` is not given. `bundle` is the file's digest; "
@@ -86,8 +110,9 @@ _DEFS = [
          {"run_id": STR, "path": STR, "bytes": INT}),
     _cli("git-push-runs", ("git push-runs",), "tine git push-runs --json",
          "The runs the pre-push hook's command sent, and the ones named by a commit but "
-         "not held here.", ["remote", "pushed", "missing"],
-         {"remote": STR, "pushed": strs(), "missing": strs()}),
+         "not held here. `failed` says why nothing was sent, which does not stop a git push "
+         "(exit 0) without `--strict`.", ["remote", "pushed", "missing"],
+         {"remote": STR, "pushed": strs(), "missing": strs(), "failed": STR}),
     _cli("hook", ("hook",), "tine hook install|uninstall|status --json",
          "Each agent CLI's hook file and what was done to it. Under `--dry-run` `hooks` is "
          "what would be written; `manual` (hermes) is a snippet to paste.",
@@ -106,12 +131,14 @@ _DEFS = [
          {"kind": _enum("image", "speech", "transcribe"), "provider": STR, "model": STR,
           "cost": NUM, "billing_status": STR, "paths": strs(), "text": opt(STR)}),
     _cli("migrate", ("migrate",), "tine migrate --json",
-         "A `.tine` upgrade. `changed` false means the file is already at the target; "
-         "`path` is present only when a file was written.",
+         "A `.tine` upgrade. `from` and `to` are format versions (`0` is the unversioned "
+         "first layout; `repository` a run stored in one). `changed` false means nothing was "
+         "written or would be: the file is already at the target, or `refused` says why it "
+         "stays at `from`. `path` is present only when a file was written.",
          ["source", "from", "to", "dry_run", "changed"],
          {"source": STR, "from": STR, "to": STR, "dry_run": BOOL, "changed": BOOL,
           "path": STR, "backup": STR, "digest": STR, "source_signature": STR,
-          "signature_dropped": BOOL, "ok": BOOL}),
+          "signature_dropped": BOOL, "ok": BOOL, "refused": STR}),
     _cli("pack", ("pack",), "tine repo pack --json", "The object pack written.",
          ["path", "bytes"], {"path": STR, "bytes": INT}),
     _cli("plugins-export", ("plugins export",), "tine plugins export --json",

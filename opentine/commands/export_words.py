@@ -19,10 +19,28 @@ from opentine.commands.registry import EXPORT_KINDS
 
 
 def _names_a_run(word: str) -> bool:
-    """Whether *word* is a run: a file, or an id under .tine_runs."""
+    """Whether *word* is a run: a file, a repository, or an id under .tine_runs.
+
+    Any other folder is not one: ``tine export evidence RUN -o evidence`` makes it.
+    """
     from opentine.commands.common import _find_run
 
-    return os.path.exists(word) or _find_run(word) is not None
+    if os.path.isdir(word):
+        held = (os.path.join(word, *path) for path in (("config.json",), (".tine", "config.json")))
+        return any(map(os.path.isfile, held))
+    return _find_run(word) is not None
+
+
+def _run_word(export: argparse.ArgumentParser, words: list[str]) -> str:
+    """The run named in *words*: the first one that is no option and no option's value."""
+    rest = iter(words)
+    for word in rest:
+        if not word.startswith("-"):
+            return word
+        action = export._option_string_actions.get(word)
+        if action is not None and action.nargs != 0:
+            next(rest, None)
+    return "RUN"
 
 
 def _formats(parser: argparse.ArgumentParser) -> list[str]:
@@ -49,7 +67,7 @@ def rewrite(parser: argparse.ArgumentParser, argv: list[str]) -> list[str]:
     if word in EXPORT_KINDS and not _names_a_run(word):
         return [*EXPORT_KINDS[word][0], *rest]
     if word in _formats(export) and not _names_a_run(word):
-        run = next((w for w in rest if not w.startswith("-")), "RUN")
+        run = _run_word(export, rest)
         export.error(f"{word!r} is a format, not a kind of export; "
                      f"did you mean `tine export {run} --format {word}`?")  # fmt: skip
     if (kind := _given_format(argv[1:])) in EXPORT_KINDS:

@@ -26,9 +26,9 @@ def add_repo_parsers(subparsers: argparse._SubParsersAction) -> None:
 
     log = subparsers.add_parser("repo-log", help="Show the v3 event ancestry")
     log.add_argument("ref", nargs="?", default="heads/main",
-                     help="The ref to list runs from (default heads/main)")  # fmt: skip
+                     help="The ref or run whose events to list (default heads/main)")  # fmt: skip
     log.add_argument("--repo", default=".")
-    log.add_argument("--limit", type=int, help="Show at most this many runs")
+    log.add_argument("--limit", type=int, help="Show at most this many events")
 
     show = subparsers.add_parser("repo-show", help="Render a v3 run from a ref or run oid")
     show.add_argument("ref", help="A ref name such as heads/main, or a run:sha256:… oid")
@@ -215,8 +215,10 @@ def _add_write_parsers(subparsers: argparse._SubParsersAction) -> None:
 
 def _remote_args(parser: argparse.ArgumentParser, *, optional: bool = False) -> None:
     # fetch/push take a configured remote name, a URL, or nothing with --all.
-    parser.add_argument("remote", nargs="?" if optional else None,
-                        help="A configured remote's name, or a URL")  # fmt: skip
+    if optional:
+        parser.add_argument("remote", nargs="?", help="A configured remote's name, or a URL")
+    else:  # clone: no repository here to hold a name
+        parser.add_argument("remote", help="The remote's URL")
     parser.add_argument("--tenant")
     parser.add_argument(
         "--token", help="Bearer token (visible to ps and shell history; prefer --token-file)"

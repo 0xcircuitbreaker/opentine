@@ -18,6 +18,8 @@ from opentine.commands.migrate_v4 import V4, cmd_migrate_v4, refuse_v4_only
 from opentine.core import Run
 from opentine.migrations import is_legacy_linear
 
+NEVER_DOWN = "v4 is never rewritten as v2"
+
 
 def _refuse_ignored_migrate_flags(args: argparse.Namespace) -> None:
     """Refuse destination flags the preview would print over and drop."""
@@ -55,10 +57,10 @@ def cmd_migrate(args: argparse.Namespace) -> None:
         fail(f"Cannot read {path}: {exc}", cause=exc)
     if is_v4_artifact(raw):
         if wants_json(args):
-            return emit(migrated(path, "4", "4", changed=False))
+            return emit(migrated(path, "4", str(args.to), changed=False, refused=NEVER_DOWN))
         console.print(
             f"{_terminal(path)} is already format v4 ({ARTIFACT_V4_KIND}); nothing to migrate. "
-            "v4 is never rewritten as v2."
+            f"{NEVER_DOWN}."
         )
         return
     legacy = is_legacy_linear(raw)

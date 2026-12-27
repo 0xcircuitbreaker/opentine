@@ -150,6 +150,9 @@ def cmd_push_runs(args: argparse.Namespace) -> None:
         print(f"tine: {level}: could not push runs to {remote}: {exc}", file=sys.stderr)
         if args.strict:
             raise SystemExit(1) from None
+        if wants_json(args):
+            emit({"command": "git push-runs", "remote": remote, "pushed": [], "missing": [],
+                  "failed": str(exc)})  # fmt: skip
         return
     if wants_json(args):  # the hook never passes it: a script asking what was pushed
         emit({"command": "git push-runs", "remote": remote,

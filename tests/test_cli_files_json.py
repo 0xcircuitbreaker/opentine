@@ -148,9 +148,10 @@ def test_keygen_prints_no_private_key_it_wrote(room, capsys):
     assert _json(capsys, "keygen", "keygen", "--hmac", "-o", "h.key")["algorithm"] == "hmac-sha256"
 
 
-def test_migrate(room, capsys):
+def test_migrate(room, capsys, monkeypatch):
     from opentine._format_v4 import write_format
 
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")  # the digest covers the time
     with write_format(2):
         _run().save(room / "old.tine")
     dry = _json(capsys, "migrate", "migrate", "old.tine", "--dry-run")
@@ -307,3 +308,103 @@ def test_json_leaves_a_hook_gates_answer_alone(group, room, capsys, monkeypatch)
         answers.append(_tine(capsys, *line, *extra))
     assert answers[0] == answers[1] and "exit_code" not in answers[1][1]
     json.loads(answers[1][1])
+
+
+def test_branch(room, capsys):
+    on = ("--repo", "repo")
+    made = _json(capsys, "branch", "repo", "branch", "b1", *on)
+    assert made["action"] == "create" and made["ref"] == "heads/b1" and made["old"] is None
+    moved = _json(capsys, "branch", "repo", "branch", "b1", "-f", *on)
+    assert moved["action"] == "move" and moved["old"] == made["run_id"]
+    assert "heads/b1" in _json(capsys, "branch", "repo", "branch", *on)["branches"]
+    gone = _json(capsys, "branch", "repo", "branch", "-d", "b1", *on)
+    assert gone["action"] == "delete" and gone["old"] == made["run_id"]
+
+
+def test_tag(room, capsys):
+    on = ("--repo", "repo")
+    made = _json(capsys, "tag", "repo", "tag", "v1", *on)
+    assert _json(capsys, "tag", "repo", "tag", "--list", *on)["tags"] == {"v1": made["run_id"]}
+    gone = _json(capsys, "tag", "repo", "tag", "-d", "v1", *on)
+    assert (gone["action"], gone["tag"], gone["run_id"]) == ("delete", "v1", made["run_id"])
+    assert _json(capsys, "tag", "tag", "run.tine", "--list")["tags"] == []
+
+
+def test_config(room, capsys):
+    line = ("repo", "config")
+    on = ("--repo", "repo")
+    put = _json(capsys, "config", *line, "user.name", "bob", *on)
+    assert (put["action"], put["value"], put["changed"]) == ("set", "bob", True)
+    assert _json(capsys, "config", *line, "user.name", *on)["value"] == "bob"
+    assert _json(capsys, "config", *line, "--list", *on)["config"] == {"user.name": "bob"}
+    assert len(_json(capsys, "config", *line, "--trust", *on)["digest"]) >= 64
+    assert _json(capsys, "config", *line, "user.name", "--unset", *on)["changed"] is True
+    assert _json(capsys, "config", *line, "user.name", "--unset", *on)["changed"] is False
+    put = _json(capsys, "config", "config", "set", "output.format", "text")
+    assert put["action"] == "set" and put["value"] == "text"
+    assert _json(capsys, "config", "config", "unset", "output.format")["action"] == "unset"
+
+
+def test_cost_export(room, capsys, monkeypatch):
+    from opentine import _cost_export
+
+    monkeypatch.setattr(_cost_export, "otlp_metrics", lambda run: {"resourceMetrics": []})
+    _json(capsys, "keygen", "keygen", "-o", "k.key")
+    line = ("cost", "run.tine", "--otlp")
+    wrote = _json(capsys, "cost export", *line, "c.json", "--statement", "s.json", "--key-file",
+                  "k.key")  # fmt: skip
+    assert wrote["otlp"] == {"path": "c.json"} and wrote["statement"] == {"path": "s.json"}
+    held = _json(capsys, "cost export", *line, "-")["otlp"]["document"]
+    assert held == json.loads((room / "c.json").read_bytes()) == {"resourceMetrics": []}
+    status, out = _tine(capsys, *line, "-", "--verify-statement", "s.json", "--json")
+    checked = json.loads(out)
+    assert status == 0 and checked["ok"] is True and checked["otlp"]["document"] == held
+
+
+def test_actions_sign(room, capsys):
+    _json(capsys, "keygen", "keygen", "-o", "k.key")
+    made = _json(capsys, "actions sign", "agent", "actions", "run.tine", "--sign",
+                 "--ed25519-key-file", "k.key")  # fmt: skip
+    assert made["run_id"] == "base0001" and Path(made["path"]).is_file()
+
+
+def test_push_runs_says_what_failed(room, capsys, monkeypatch):
+    from opentine import _git_push_sync
+
+    def sync(*_args):
+        raise ValueError("no runs source configured")
+
+    monkeypatch.setattr(_git_push_sync, "transcript_remote", lambda cwd, url: url)
+    monkeypatch.setattr(_git_push_sync, "sync", sync)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(""))
+    sent = _json(capsys, "git push-runs", "git", "push-runs", "origin", "https://g.example/r")
+    assert sent["failed"] == "no runs source configured" and sent["pushed"] == []
+
+
+def test_migrate_spells_a_version_one_way_and_names_a_refusal(room, capsys):
+    from opentine._format_v4 import write_format
+
+    with write_format(2):
+        _run().save(room / "old.tine")
+    up = _json(capsys, "migrate", "migrate", "old.tine", "--dry-run")
+    same = _json(capsys, "migrate", "migrate", "old.tine", "--to", "2")
+    assert (up["from"], up["to"]) == ("2", "4") and (same["from"], same["to"]) == ("2", "2")
+    assert "refused" not in same
+    down = _json(capsys, "migrate", "migrate", "run.tine", "--to", "2")
+    assert (down["from"], down["to"], down["changed"]) == ("4", "2", False)
+    assert down["refused"] == "v4 is never rewritten as v2"
+
+
+def test_a_command_that_ignores_json_still_prints_an_object(capsys, monkeypatch):
+    """The backstop of ``run_with_json``; the suite's guard fails on any command that needs it."""
+    from argparse import Namespace
+
+    from opentine.commands import json_fallback
+
+    # tests/_schema_guard.py watches every test through this name; step past it.
+    monkeypatch.setattr(json_fallback, "not_json", json_fallback.not_json.__wrapped__)
+    for text in ("Deleted heads/b1\n", ""):
+        args = Namespace(command="x", json=True)
+        json_fallback.run_with_json(args, lambda t=text: print(t, end=""))
+        shown = json.loads(capsys.readouterr().out)
+        assert shown == {"command": "x", "exit_code": 0, "output": text}

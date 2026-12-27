@@ -687,7 +687,7 @@ Check a bundle's integrity without importing
 
 | Argument | Description |
 | --- | --- |
-| `remote` | A configured remote's name, or a URL |
+| `remote` | The remote's URL |
 | `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--token TOKEN` | Bearer token (visible to ps and shell history; prefer --token-file) |
 | `--token-file PATH` | Read the bearer token from PATH |
@@ -3442,11 +3442,11 @@ Walk a variant to every eval, judge, approver, policy
 
 | Argument | Description |
 | --- | --- |
-| `ref?` | The ref to list runs from (default heads/main) |
+| `ref?` | The ref or run (default heads/main) whose events to list, or whose fork history with --graph or --oneline |
 | `--graph` | Draw forks as a tree |
 | `--all` | Every run ref, not just one |
 | `--oneline` | One line per run |
-| `--limit LIMIT` | Show at most this many runs |
+| `--limit LIMIT` | Show at most this many events, or runs with --oneline |
 | `--commit SHA` | Runs behind a git commit (tine git log) |
 | `--pr N` | Runs behind a GitHub PR (tine git log) |
 | `-f, --follow` | Follow new events as they become durable |
@@ -5018,9 +5018,9 @@ Write the opentine Claude Code plugin into DIR. The bundle is machine-local: it 
 
 | Argument | Description |
 | --- | --- |
-| `ref?` | The ref to list runs from (default heads/main) |
+| `ref?` | The ref or run whose events to list (default heads/main) |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |
-| `--limit LIMIT` | Show at most this many runs |
+| `--limit LIMIT` | Show at most this many events |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7207,7 +7207,7 @@ Clone a remote v3 repository
 
 | Argument | Description |
 | --- | --- |
-| `remote` | A configured remote's name, or a URL |
+| `remote` | The remote's URL |
 | `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--token TOKEN` | Bearer token (visible to ps and shell history; prefer --token-file) |
 | `--token-file PATH` | Read the bearer token from PATH |

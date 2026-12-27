@@ -1,12 +1,14 @@
 """One name per flag: ``--key-file`` and ``-o/--output``; the old names still parse.
 
-The lint walks every parser. A flag that takes a private key or an output path
-under another name fails it, unless ``flag_names.KEPT`` or ``KEPT_EVERYWHERE``
-says why the meaning differs.
+The lint walks every parser. A flag that looks like a private key or an output
+path, by its name, a ``KEY`` metavar or a help text that starts with "Write",
+fails it unless ``flag_names.KEPT`` or ``KEPT_EVERYWHERE`` says why the meaning
+differs. A flag that looks like neither is not seen.
 """
 
 from __future__ import annotations
 
+import argparse
 import re
 
 import pytest
@@ -17,6 +19,16 @@ from opentine.commands.parser import _build_parser
 
 #: Flags that look like a key file or an output path by name.
 LOOKS_LIKE = re.compile(r"(^|-)key(-file)?$|(^|-)out(-file)?$|^--(dest|save|output-file)$")
+
+WRITES = re.compile(r"^(--[\w-]+: )?(also )?write\b", re.IGNORECASE)
+
+
+def _looks_like(name: str, action) -> bool:
+    if LOOKS_LIKE.search(name):
+        return True
+    return name.startswith("--") and (
+        action.metavar == "KEY" or bool(WRITES.search(action.help or ""))
+    )
 
 
 @pytest.fixture(scope="module")
@@ -33,10 +45,20 @@ def flags(parsers):
 
 def test_every_key_and_output_flag_has_its_canonical_name(flags):
     odd = sorted({f"{command} {name}" for command, name, action in flags
-                  if action.nargs != 0 and LOOKS_LIKE.search(name) and name != fn.KEY_FILE
+                  if action.nargs != 0 and _looks_like(name, action)
+                  and name not in (fn.KEY_FILE, fn.OUTPUT)
                   and f"{command} {name}" not in fn.KEPT
                   and name not in fn.KEPT_EVERYWHERE})  # fmt: skip
     assert not odd, f"spell these --key-file or --output, or say in KEPT why not: {odd}"
+
+
+def test_the_lint_reads_the_metavar_and_the_help():
+    parser = argparse.ArgumentParser()
+    odd = [parser.add_argument("--attest", metavar="KEY"),
+           parser.add_argument("--report", help="Also write the report here")]  # fmt: skip
+    plain = parser.add_argument("--limit", help="Rows to write")
+    assert all(_looks_like(a.option_strings[0], a) for a in odd)
+    assert not _looks_like("--limit", plain)
 
 
 def test_every_kept_flag_exists_and_says_why(flags):

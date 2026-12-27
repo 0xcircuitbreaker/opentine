@@ -132,11 +132,14 @@ def add_git_parsers(sub: argparse._SubParsersAction) -> None:
     _common(config)
 
     log = sub.add_parser("log", help="Run history; --graph forks, --search, --legacy lists all")
-    log.add_argument("ref", nargs="?", help="The ref to list runs from (default heads/main)")
+    log.add_argument("ref", nargs="?",
+                     help="The ref or run (default heads/main) whose events to list, or whose "
+                     "fork history with --graph or --oneline")  # fmt: skip
     log.add_argument("--graph", action="store_true", help="Draw forks as a tree")
     log.add_argument("--all", action="store_true", help="Every run ref, not just one")
     log.add_argument("--oneline", action="store_true", help="One line per run")
-    log.add_argument("--limit", type=int, default=None, help="Show at most this many runs")
+    log.add_argument("--limit", type=int, default=None,
+                     help="Show at most this many events, or runs with --oneline")  # fmt: skip
     log.add_argument("--commit", metavar="SHA", help="Runs behind a git commit (tine git log)")
     log.add_argument("--pr", type=int, metavar="N", help="Runs behind a GitHub PR (tine git log)")
     add_follow_args(log)  # 0.77: tine log -f

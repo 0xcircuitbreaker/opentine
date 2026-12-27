@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://opentine.com/schemas/tine-cli-migrate-1.schema.json",
   "title": "tine migrate --json",
-  "description": "A `.tine` upgrade. `changed` false means the file is already at the target; `path` is present only when a file was written.",
+  "description": "A `.tine` upgrade. `from` and `to` are format versions (`0` is the unversioned first layout; `repository` a run stored in one). `changed` false means nothing was written or would be: the file is already at the target, or `refused` says why it stays at `from`. `path` is present only when a file was written.",
   "type": "object",
   "required": [
     "command",
@@ -50,6 +50,9 @@
     },
     "ok": {
       "type": "boolean"
+    },
+    "refused": {
+      "type": "string"
     }
   }
 }

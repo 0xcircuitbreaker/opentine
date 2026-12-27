@@ -23,6 +23,7 @@ from opentine._usage_error import UsageError
 from opentine.commands import who_trust as who_trust
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import fail
+from opentine.commands.json_agent import say
 
 
 def _fail(message: str) -> NoReturn:
@@ -60,10 +61,12 @@ def _sign(args: argparse.Namespace, run: Any, base: Any) -> None:
         _fail(f"Cannot sign actions: {exc}")
         return
     body = manifest["body"]
-    console.print(
+    text = (
         f"Signed {len(body['entries'])} action(s) of {_terminal(run.id)} as "
         f"{_terminal(body['agent_ref'])} -> {_terminal(path)}"
     )
+    done = {"command": "actions sign", "run_id": run.id, "agent_ref": body["agent_ref"]}
+    say(args, console, text, {**done, "signed": len(body["entries"]), "path": str(path)})
 
 
 def _verify(args: argparse.Namespace, run: Any, base: Any, agents: Any) -> None:

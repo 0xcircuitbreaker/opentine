@@ -107,6 +107,8 @@ def migrated(
     output: Any = None, **body: Any,
 ) -> dict[str, Any]:  # fmt: skip
     """``tine migrate --json``: ``path`` only when a file was written."""
+    # One spelling per version: the v4 writer says "tine/2", the legacy one "0 (legacy 0.1.0)".
+    before = before.removeprefix("tine/").partition(" ")[0]
     out = {"command": "migrate", "source": str(source), "from": before, "to": after,
            "dry_run": dry_run, "changed": changed, **body}  # fmt: skip
     return out if output is None else {**out, "path": str(output)}

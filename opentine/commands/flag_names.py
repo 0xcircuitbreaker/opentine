@@ -49,6 +49,21 @@ KEPT: dict[str, str] = {
     "verify --sign-key": "--key-file is the HMAC key that checks the run; this signs the report",
     "trust scitt verify --key": "the issuer's public key, not a private key",
     "dataset curate --out": "a dataset name in the repository, not a path",
+    "cost --otlp": "a second output: metrics, beside --statement",
+    "cost --statement": "a second output: the signed statement, beside --otlp",
+    "doctor --bundle": "asks for another document, the support bundle, and names it",
+    "eval compare --attest": "signs the result only when given; --key-file elsewhere is the "
+    "key of a record the command always writes",
+    "eval label assign --reviewer": "a person's public key",
+    "eval label next --reviewer": "a person's public key",
+    "eval label reassign --from": "a person's public key",
+    "eval label reassign --to": "a person's public key",
+    "export --compress": "how --output is compressed, not where it goes",
+    "fleet --member": "the member's name, not a key file",
+    "hub verdicts --write": "asks for another document, the canonical index, and names it",
+    "key generate --pub": "a second output: the public half, beside --output",
+    "verify --report": "a second output: the verify report, beside the printed verdict",
+    "push --manifest": "a second output: the manifest, beside the push",
 }  # fmt: skip
 
 #: Key and output flags with a meaning of their own, wherever they appear.
@@ -67,6 +82,10 @@ KEPT_EVERYWHERE: dict[str, str] = {
     "--candidate-out": "a second output: the candidate's view",
     "--secret-out": "a second output: the seed secret",
     "--seed-out": "a second output: the seed",
+    "--export": "a second output: the export a result was computed from",
+    "--log-dir": "a folder that gets one file per member",
+    "--vsa-dir": "a folder that gets one file per push",
+    "--pubkey": "a public key",
     "--log-key": "a public key",
     "--rekor-key": "a public key",
     "--ct-key": "a public key",

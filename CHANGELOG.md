@@ -14,11 +14,13 @@
 - `--writer-format N`, the global flag that was `--format N`; `--format` and
   `--for-legacy` still work, hidden.
 - `--json` writes an object of its own on every command that has a result:
-  `archive`, `bundle`, `repo storage compress` and `reindex`, `enable`,
+  `agent actions --sign`, `archive`, `branch` (create, move, delete), `bundle`,
+  `config` (set, unset, `--trust`), `cost --otlp` and `--statement`,
+  `repo storage compress` and `reindex`, `enable`,
   `disable`, `hook`, `export`, `export evidence`, `export html`, `evidence
   report`, `git push-runs`, `keygen`, `media`, `migrate`, `repo pack`, `plugins
-  export`, `remote login`, the `serve` maintenance actions, `trust timestamp`,
-  `trust policy` and `trust verify-report`. 20 new schemas in `docs/schemas`; no
+  export`, `remote login`, the `serve` maintenance actions, `repo tag -d`,
+  `trust timestamp`, `trust policy` and `trust verify-report`. 25 new schemas in `docs/schemas`; no
   published schema changed. Only the servers and the agent-hook gates are left
   without one.
 - Every flag and argument has help text.
@@ -46,9 +48,19 @@
 - `tine eval run --output`, `tine eval rescore --output` and `tine eval judge
   classify --output` are the destination. They were accepted as an abbreviation
   of `--outputs`.
+- Abbreviations of a flag that a new canonical name also starts with are
+  ambiguous now (exit 2). Write the flag in full: `--outputs` for `--outp`
+  and `--outpu` on `eval run`, `eval rescore` and `eval judge classify`;
+  `--key-id` for `--key` on `project init`, `link` and `fork` and on `review
+  create`, `add`, `gate`, `run` and `runner`; `--key-roles` for `--key-` on
+  `trust bundle create`; `--keyless` for `--key` on `export`.
+- `tine export KIND` runs that kind when the current directory has a folder of
+  that name, unless the folder is a repository.
 
 ### Fixed
 
+- `tine export evidence RUN -o evidence` works a second time.
+- A command that takes `--json` and succeeds never prints plain text or nothing.
 - The MCP tools `cost`, `verify_run` and `agent_show` opened any `.tine` file a
   client named, also outside the repository. They refuse a path that leaves it.
 - An MCP tool whose command failed (`Run not found`) was reported as a success

@@ -79,7 +79,7 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
         ignore.append(out.resolve().relative_to(model.resolve()).as_posix())  # named, not hidden
     try:
         ignore = _oms_sign.clean_ignore(ignore)
-        key = _oms_sign.private_key(Path(args.key).read_bytes(), "--key")
+        key = _oms_sign.private_key(Path(args.key).read_bytes(), "--key-file")
         bundle, summary = _oms_sign.sign_dir(model, key, ignore=ignore, name=args.name,
                                              skip=(out,))  # fmt: skip
     except RecordError as exc:
