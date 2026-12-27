@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Query totals
+## 0.99.17 — Correct query totals (2026-12-27)
 
 **Earlier totals may have been doubled.** `tine import` stores a `running`
 snapshot of a run before the finished one, and `tine query` and `tine stats`
