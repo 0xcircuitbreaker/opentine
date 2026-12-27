@@ -32,7 +32,7 @@ def hold(tmp_path: Path, capsys) -> Hold:
 
 def _run(hold: Hold, name: str, text: str) -> str:
     run = Run(id=name, user_prompt="solve the task")
-    run.add_step(StepKind.think, {"text": text}, {"answer": "done"})
+    run.add_step(StepKind.think, {"text": text}, {"answer": "done", "guess": "x"})
     return hold.repo.put_run(run).run_id
 
 

@@ -170,7 +170,8 @@ CLI_TOOLS: tuple[ToolSpec, ...] = (
         "eval_compare",
         False,
         doc="Compare two eval folders item by item, B against A (`tine eval compare A B --json`). "
-        "`method` adds statistics: paired-bootstrap or permutation.",
+        "`significance` gives n, the test, an interval and whether the change may be called "
+        "significant. `method` adds statistics: paired-bootstrap or permutation.",
         argv=("eval", "compare"),
         params=(
             Param("a", required=True, confine="folder"),

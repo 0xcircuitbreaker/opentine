@@ -2059,7 +2059,9 @@ a bootstrap interval or a permutation p-value, and the regressions. It is
 deterministic given the seed. `--export FILE` writes the paired items, and
 `scripts/eval_compare_reproduce.py FILE` reproduces the numbers exactly.
 `--attest KEY --output FILE` signs the result as an attestation. `--json`
-follows `tine-cli-eval-compare-1`.
+follows `tine-cli-eval-compare-1`. With or without `--ci`, `significance` gives n,
+an exact McNemar or permutation test and an interval per metric, and makes no call
+below 10 items or between evals that are not alike.
 
 `tine promote RUN --baseline LABEL --policy promote.toml --key-file KEY --output DIR
 --baseline-evals DIR --evals DIR --holdout BASE CAND --approval FILE` moves a
@@ -2950,7 +2952,7 @@ tine dataset show DATASET.jsonl
 tine eval run DATASET.jsonl --scorer SPEC --key-file KEY --output DIR [--threshold T]
               [--outputs FILE.jsonl] [--run RUN] [--judge-prompt FILE] [--judge-rubric FILE]
               [--created-at TIME]
-              [--holdout DIR [--repo PATH]]
+              [--repo PATH] [--holdout DIR]
               [--isolate [--expect-closure DIGEST] [--scorer-input FILE]... [--lockfile FILE]
                [--cpu-seconds N] [--memory-mb N] [--timeout S]] [--contract FILE]
               [--epochs N] [--cluster-key FIELD] [--plan FILE] [--continue-on-error]
@@ -3008,9 +3010,12 @@ number in 0..1 or `{"score": n}`; and `llm-judge:PROVIDER[:MODEL]`, whose
 prompt and reply are saved as their own run (tagged `eval-judge`) that the
 verdict names as `judge_run`. The judge must end its reply with
 `SCORE: <0..1>`. An item passes when its score is at least `--threshold`
-(default 1). Every item must name the run it scores (`run`, or `--run`).
+(default 1). Every item must name the run it scores (`run`, or `--run`). An output
+that a run stored in `--repo` did not produce is refused (`eval.run-mismatch`).
 
-The eval folder holds `verdicts.jsonl` and an unsigned `eval.json` summary
+The eval folder holds `verdicts.jsonl`, the signed `result.json` (the result id over
+the outputs and their runs, also held on each stored run:
+[EVALS-PROMOTION.md](EVALS-PROMOTION.md#an-eval-result-is-bound-to-its-run)) and an unsigned `eval.json` summary
 (`tine-eval/1`: eval id, dataset digest, scorer and version, counts, mean
 score). `eval verify` checks every verdict and that the summary matches them;
 every verdict's eval id must be recomputed from its own dataset, scorer,
@@ -3019,7 +3024,8 @@ and no item may repeat (`eval.duplicate-item`). Without `--pubkey` that signer
 is trusted on first use. `eval compare`
 verifies both evals, then lists `regressed` (pass to fail), `fixed`,
 `changed` scores, `only_a`/`only_b` items and the mean-score delta;
-`--exit-code` exits 1 on any regression. A failed verification exits 4.
+`significance` says whether the difference may be called one. `--exit-code` exits 1
+on any regression. A failed verification exits 4.
 `tine-verify.pyz DIR|verdicts.jsonl` and `opentine-verify verdicts.jsonl`
 check the same verdicts without opentine installed.
 

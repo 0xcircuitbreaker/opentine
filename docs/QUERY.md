@@ -105,6 +105,7 @@ hook say: each import is a run, and only `unique_steps` counts the common part o
 | `lineage_variants` | record in `.tine/lineage/variants/` | `oid`, `variant`, `signer`, `signed`, `loop` |
 | `lineage_edges` | parent of a lineage variant | `oid` (the child's record), `child`, `parent` |
 | `evals` | `tine-eval-verdict/1` line | `oid`, `source`, `line`, `eval`, `dataset`, `item`, `run`, `scorer`, `score`, `threshold`, `passed`, `signer`, `signed`, `created_at` |
+| `eval_results` | `opentine.eval-run-result/1` attestation | `oid`, `target` (the scored run), `signer`, `signed`, `result`, `eval`, `dataset`, `scorer`, `scorer_version`, `threshold`, `items`, `passed`, `mean_score`, `exact`, `contained`, `experimental`, `verdicts_sha256`, `created_at`. Under `--verify`: a pinned `scorer` signer without `optimizer` |
 | `experiments` | `opentine.experiment-manifest/1` file | `oid`, `source`, `experiment`, `signer`, `signed`, `model`, `model_version`, `result_rows`, `passed_rows`, `usd`, `created_at` |
 | `experiment_results` | result row of a manifest | `oid` (the manifest), `experiment`, `id`, `verdict`, `path`, `score`, `passed` |
 | `reproductions` | `opentine.reproduce-report/1` file | `oid`, `source`, `experiment`, `manifest`, `signer`, `signed`, `sample`, `agreed`, `disagreed`, `verdict`, `tolerance`, `repeats`, `created_at` |

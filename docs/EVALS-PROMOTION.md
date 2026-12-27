@@ -10,6 +10,75 @@ a verdict: `tine verify`, the pyz and the TS verifier check the envelope
 signature and report the claim `unchecked` (FREEZE.md, ruling (b)). The
 checks live in `tine eval compare` and `tine promote`.
 
+## An eval result is bound to its run
+
+`tine eval run` and `tine eval ci` check every output against the run it names before
+they score or sign anything. When the repository (`--repo`, default `.`) holds the
+run, the output must be something the run recorded:
+
+- `exact`: it equals a value a step returned or a tool call was given, or one nested
+  in it, JSON held in a string included;
+- `contained`: its text stands as a whole word or phrase in one of those values, such
+  as an answer cut out of a longer reply. This is the weaker finding: a one-word
+  output like `yes` is in many runs.
+
+Anything else is refused with `eval.run-mismatch`, exit 1, and nothing is written.
+A prompt is not an output. To score something computed from a run and not recorded in
+it, name it something other than the run. A run the repository does not hold is
+`unchecked`.
+
+The eval id covers the dataset, the scorer, the time and the signer. The **result
+id** adds the outputs:
+
+```
+result = "sha256:" + sha256("opentine.eval-result.v1:" + JCS({eval, dataset,
+         verdicts_sha256, outputs: [{item, run, output: "sha256:<JCS of the output>"}]}))
+```
+
+`result.json` in the eval folder is an attestation by the eval key with claim
+`opentine.eval-result/1`: these fields, and per run how many outputs were `exact`,
+`contained` and `unchecked`. `tine eval verify` recomputes it from the verdicts and
+fails with `eval.summary-mismatch` when it is missing, edited, signed by another key
+or taken from another eval. A folder written before results existed still verifies.
+
+Each scored run that the repository holds also gets an attestation with claim
+`opentine.eval-run-result/1`: the result id, that run's items, passes and mean score,
+and `experimental` (below). The result is then found from the run:
+
+```bash
+tine query "SELECT result, passed, items, mean_score FROM eval_results
+            WHERE target = 'run:sha256:...'" --verify
+```
+
+When the attestation cannot be written, as in a read-only checkout, the eval still
+succeeds with `advisory:eval.result-not-stored`.
+
+## `tine eval compare A B`: is the difference real?
+
+Every comparison, with or without `--ci`, ends with `significance`: `n`, and per
+metric the change (B minus A), its interval, a p-value, the test used and whether the
+change may be called significant.
+
+| Metric | Test | Interval |
+|--------|------|----------|
+| `pass_rate` | `mcnemar-exact`: exact two-sided binomial test of the items that flipped | `newcombe`: Newcombe's score interval for paired proportions (1998, method 10) |
+| `score` | `permutation` (sign flips, as `--ci permutation`) | `paired-bootstrap` (as `--ci paired-bootstrap`) |
+| `score`, more than 1000 items | `paired-z` | `normal` |
+
+n counts items, not verdicts: epochs of one item are averaged, and under a cluster
+key each cluster is one unit. Both metrics then use the `score` row's tests.
+
+A change is significant only when n is at least 10, p is below `--alpha` and the
+interval excludes 0. Otherwise `reason` says why not: `sample-too-small`,
+`not-comparable` (a shared item differs, or the scorer, its version or the threshold
+does), `no-shared-items`, `eval-not-verified`, `interval-unresolved` (too few
+`--resamples` for `--alpha`) or `not-significant`. The two metrics are tested
+separately, each at `--alpha`.
+
+Below 10 items no `--ci` result can be attested, and the text output makes no call.
+`stats` itself follows its published convention and keeps its own `significant`:
+read `significance` for the call.
+
 ## `tine eval compare A B --ci paired-bootstrap|permutation`
 
 ```

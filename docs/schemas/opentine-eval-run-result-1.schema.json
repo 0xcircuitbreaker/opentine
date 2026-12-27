@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-eval-run-result-1.schema.json",
+  "title": "opentine.eval-run-result/1",
+  "description": "The claim an eval leaves on each stored run it scored: the result id, the scores of that run's items, how its outputs were found in it and whether the run was an experiment. A claim convention on an attestation, not an object kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "result",
+    "eval",
+    "dataset",
+    "scorer",
+    "scorer_version",
+    "threshold",
+    "verdicts_sha256",
+    "created_at",
+    "run",
+    "items",
+    "passed",
+    "mean_score",
+    "exact",
+    "contained",
+    "experimental"
+  ],
+  "properties": {
+    "schema": {
+      "const": "opentine.eval-run-result/1"
+    },
+    "result": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "eval": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "dataset": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "scorer": {
+      "type": "string"
+    },
+    "scorer_version": {
+      "type": "string"
+    },
+    "threshold": {
+      "type": "string",
+      "pattern": "^(0|1|0\\.[0-9]*[1-9])$"
+    },
+    "verdicts_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^run:sha256:[0-9a-f]{64}$"
+    },
+    "items": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "passed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mean_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+    },
+    "exact": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contained": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "experimental": {
+      "type": "boolean"
+    }
+  }
+}

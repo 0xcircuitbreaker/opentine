@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from opentine.schemas.defs import BOOL, INT, NUM, SIG, STR, closed, doc, open_, opt
+from opentine.schemas.defs_eval_result import SIGNIFICANCE
 
 _ID: dict[str, Any] = {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"}
 _BLOB: dict[str, Any] = {"type": "string", "pattern": "^blob:sha256:[0-9a-f]{64}$"}
@@ -158,12 +159,15 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "`opentine.eval-compare/1` convention: per metric (`score`, `pass_rate`) both means, "
         "the delta, a paired-bootstrap interval `ci` or a permutation `p_value`, and whether "
         "it is significant, a regression or an improvement; `export` and `attestation` name "
-        "the files `--export` and `--attest --out` wrote.",
+        "the files `--export` and `--attest --out` wrote. `significance` is always there: "
+        "`n` paired items (or clusters) and per metric the change, its interval, the p-value, "
+        "the test and interval used and whether the change may be called significant, or the "
+        "`reason` it may not (fewer than `min_n` items is one).",
         open_(["command", "ok", "a", "b", "regressed", "fixed"], {
             "command": {"const": "eval compare"}, "ok": BOOL, "a": _SIDE, "b": _SIDE,
             "mean_delta": STR, "regressed": _STRS, "fixed": _STRS, "only_a": _STRS,
             "only_b": _STRS, "stats": opt(_STATS), "export": opt(STR),
-            "attestation": STR})),
+            "attestation": STR, "significance": SIGNIFICANCE})),
     "tine-cli-promote-1": doc("tine-cli-promote-1", "tine promote --json",
         "`tine promote TARGET --name NAME` moves a `promotions/<name>` ref (`run_id`, `ref`, "
         "`created`). With `--baseline LABEL` (0.58) it is the signed promotion gate: "

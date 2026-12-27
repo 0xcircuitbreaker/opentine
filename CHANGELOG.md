@@ -12,6 +12,14 @@ tine import trace.json --repo . --ref heads/main --force
 
 ### Added
 
+- `tine eval run` and `eval ci` write a signed `result.json`: a result id over the
+  outputs, their runs and the verdicts. Each scored run the repository holds gets an
+  attestation with it, listed in the new `eval_results` table of `tine query`.
+  `eval verify` checks the file.
+- `tine eval compare` always reports `significance`, in `--json` and text: n, an exact
+  McNemar test with Newcombe's interval for the pass rate, a permutation test with a
+  bootstrap interval for the score. Fewer than 10 items, or evals that are not alike,
+  get no call; epochs and clusters do not count as extra items.
 - `runs/<digest>` refs. `tine log --all`, `tine repo branch -a`, `tine query`,
   `tine repo search`, `tine redact check`, `gc` and `prune` include them, and `tine
   push --runs` pushes them (`--all` stays `heads/*`). OpenTine 0.99.18 and older skip
@@ -26,6 +34,10 @@ tine import trace.json --repo . --ref heads/main --force
 
 ### Changed
 
+- `tine eval run` and `eval ci` refuse an output that the stored run it names did not
+  produce (`eval.run-mismatch`).
+- `tine eval compare --attest` needs at least 10 paired items.
+- The query index has a new format and is rebuilt on the next query.
 - `tine import --repo` stores a run under `runs/<id>`. Only a repository with no
   `heads/main` gets one, at the first imported run. `--fleet` roots, format v4
   and v5 files and `tine mcp-proxy --repo` follow the same rule; Entire
@@ -42,6 +54,10 @@ tine import trace.json --repo . --ref heads/main --force
 
 ### Fixed
 
+- `tine eval compare --ci paired-bootstrap` and the promotion gate gave an interval
+  for an `alpha` that `resamples` cannot resolve, such as 0.001 with 1000: it was the
+  range of the resamples, too narrow for that level. It is refused with the number
+  needed.
 - Purging a blob whose tombstone had come from elsewhere kept the foreign record
   and dropped the one signed here.
 - `tine rewind` and `rewind --tree` wrote version-control and CI files whose name

@@ -1899,7 +1899,7 @@ Score every dataset item and sign one verdict each
 | `--judge-rubric FILE` | llm-judge rubric (0.65) |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--holdout DIR` | Sealed holdout DATASET came from: refuse runs that touched it |
-| `--repo REPO` | Repository holding the scored runs |
+| `--repo REPO` | Repository holding the scored runs; it checks each output against its run and keeps the result |
 | `--lineage NODE` | Lineage node a holdout query counts for |
 | `--isolate` | Run a python: scorer in an isolated child and pin its closure |
 | `--expect-closure DIGEST` | Refuse unless the isolated scorer's closure is this sha256: |

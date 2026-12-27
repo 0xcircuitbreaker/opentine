@@ -1,10 +1,14 @@
-"""The verdict rows of an eval folder by item, for ``tine eval compare``."""
+"""The verdict rows of an eval folder: by item and compared for ``tine eval compare``, and
+checked against ``judge.json`` for ``tine eval verify``."""
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+
+JUDGE = "judge.json"
 
 
 def _usable(row: Any) -> bool:
@@ -25,4 +29,50 @@ def by_item(folder: Path, rows: list[Any]) -> dict[str, dict[str, Any]]:
     return {row["item"]: row for row in rows}
 
 
-__all__ = ["by_item"]
+def judge_check(folder: Path, rows: list[Any]) -> list[dict[str, Any]]:
+    """0.65: ``judge.json`` must be what every verdict's signed ``scorer_version`` pins."""
+    from opentine._judge_provenance import PREFIX, matches
+
+    path = folder / JUDGE if folder.is_dir() else None
+    if path is None or not path.is_file():
+        # A verdict that signs a judge pin needs the document it pins.
+        pinned = [r for r in rows if isinstance(r, dict)
+                  and str(r.get("scorer_version", "")).startswith(PREFIX)]  # fmt: skip
+        if not pinned:
+            return []
+        return [{"line": 0, "item": None, "reason": "eval.summary-mismatch",
+                 "detail": "judge.json is missing for a judge-pinned verdict"}]  # fmt: skip
+    try:
+        doc = json.loads(path.read_bytes())
+    except ValueError:
+        doc = None
+    for number, row in enumerate(rows, 1):
+        version = row.get("scorer_version") if isinstance(row, dict) else None
+        if not isinstance(version, str) or not matches(doc, version):
+            return [{"line": number, "item": row.get("item") if isinstance(row, dict) else None,
+                     "reason": "eval.summary-mismatch",
+                     "detail": "judge.json is not the provenance the verdict signs"}]  # fmt: skip
+    return []
+
+
+def call(folders: tuple[Path, Path], sides: tuple[dict, dict], checks: list[dict[str, Any]],
+         test: dict[str, Any]) -> dict[str, Any]:  # fmt: skip
+    """:func:`opentine._eval_significance.significance` over two eval folders.
+
+    Epochs and clusters come from each folder's signed coverage. *test* may set
+    ``alpha``, ``seed`` and ``resamples``.
+    """
+    from opentine._eval_coverage import read
+    from opentine._eval_significance import significance
+
+    epochs, clusters = [], {}
+    for folder, rows in zip(folders, sides, strict=True):
+        found = read(folder, {str(row.get("signer")) for row in rows.values()}) or {}
+        epochs.append(found.get("epochs", 1))
+        clusters.update(found.get("clusters") or {})
+    left, right = (list(rows.values()) for rows in sides)
+    return significance(left, right, ok=all(c["ok"] for c in checks), epochs=tuple(epochs),
+                        clusters=clusters or None, **test)  # fmt: skip
+
+
+__all__ = ["JUDGE", "by_item", "call", "judge_check"]

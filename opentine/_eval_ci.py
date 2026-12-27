@@ -123,6 +123,8 @@ def _one(entry: dict[str, Any], base: Path, key: Any, out: Path, repo: Any, when
          keys: dict[str, str], spent: list[float]) -> dict:  # fmt: skip
     from opentine import _prompt
     from opentine._eval_dataset import read_jsonl
+    from opentine._eval_origin import CODE, RunMismatch
+    from opentine._eval_result import Scored
     from opentine._eval_run import run_eval
     from opentine._eval_scorers import parse
 
@@ -146,9 +148,15 @@ def _one(entry: dict[str, Any], base: Path, key: Any, out: Path, repo: Any, when
     if entry["outputs"]:
         rows = read_jsonl(base / entry["outputs"])
         outputs = {str(row["id"]): row for row in rows}
-    summary = run_eval(read_jsonl(base / entry["dataset"]), scorer, key, out / entry["name"],
-                       threshold=entry["threshold"], outputs=outputs, default_run=entry["run"],
+    items, folder = read_jsonl(base / entry["dataset"]), out / entry["name"]
+    try:
+        scored = Scored(repo, items, outputs, default_run=entry["run"])
+    except RunMismatch as exc:
+        raise ConfigError(f"eval {entry['name']}: {CODE}: {exc}") from exc
+    summary = run_eval(items, scorer, key, folder, threshold=entry["threshold"],
+                       outputs=outputs, default_run=entry["run"],
                        created_at=when)  # fmt: skip
+    summary = scored.record(folder, key, summary)
     spent.extend(scorer.spent)
     items, passed = summary["items"], summary["passed"]
     rate = Decimal(passed) / Decimal(items) if items else Decimal(0)
@@ -173,13 +181,15 @@ def run_ci(
     *credentials* maps an ``llm-judge`` provider to its model key; ``cost`` is
     what the judge calls cost, in USD (``"0"`` with no judge).
     """
+    from opentine._eval_result import open_store
     from opentine.repository import Repo
 
     entries = load(config)
     base = repo_path
-    repo = None
     if any(entry["judge_prompt"] for entry in entries):
         repo = Repo.open(repo_path)
+    else:
+        repo = open_store(repo_path)
     spent: list[float] = []
     rows = [_one(entry, base, key, out, repo, created_at, credentials or {}, spent)
             for entry in entries]  # fmt: skip
