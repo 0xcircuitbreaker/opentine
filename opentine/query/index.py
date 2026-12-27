@@ -63,7 +63,8 @@ _INDEXES = (
     "CREATE INDEX ingest_audits_segment ON ingest_audits (segment)",
     "CREATE INDEX artifact_provenance_digest ON artifact_provenance (digest)",
 )  # fmt: skip
-_KEYS = {"runs": "PRIMARY KEY (oid)", "steps": "PRIMARY KEY (run, seq)",
+_KEYS = {"runs": "PRIMARY KEY (oid)", "superseded_runs": "PRIMARY KEY (oid)",
+         "steps": "PRIMARY KEY (run, seq)",
          "monitor_verdicts": "PRIMARY KEY (oid)", "oversight_decisions": "PRIMARY KEY (oid)",
          "lineage_variants": "PRIMARY KEY (variant)", "experiments": "PRIMARY KEY (oid)",
          "experiment_results": "PRIMARY KEY (oid, id)",
@@ -187,9 +188,18 @@ def drop(db: sqlite3.Connection, tables: Iterable[str], gone: Iterable[str]) -> 
     db.execute("DELETE FROM indexed WHERE oid IN (SELECT oid FROM gone)")
 
 
-def fill(path: Path, name: str, rows: Iterable[dict[str, Any]], key: str, value: str) -> None:
-    """Replace one table's rows in place and set the ``meta`` *key* that says so."""
+def fill(path: Path, name: str, rows: Iterable[dict[str, Any]], key: str, value: str,
+         *, read_from: dict[str, str]) -> None:  # fmt: skip
+    """Replace one table's rows in place and set the ``meta`` *key* that says so.
+
+    Nothing is written when the index at *path* is no longer the one whose ``meta``
+    was *read_from*: another process may have replaced it since.
+    """
     with closing(sqlite3.connect(path, timeout=10)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        now = dict(db.execute("SELECT key, value FROM meta"))
+        if any(now.get(k) != read_from.get(k) for k in ("format", "objects", "roots")):
+            return
         db.execute(f"DELETE FROM {name}")
         _insert(db, name, rows)
         _set_counts(db)

@@ -34,6 +34,7 @@ from opentine.query.values import tokens as _tokens
 #: The tables and the columns each row has, in order (``oid`` first).
 COLUMNS: dict[str, tuple[str, ...]] = {
     "runs": ("oid", "status", "model", "created_at", "steps", "source_run_id"),
+    "superseded_runs": ("oid", "run"),  # a snapshot left out, and the run it became
     "steps": ("oid", "run", "seq", "kind", "model", "provider", "cost", "duration",
               "time_unix", "input_tokens", "output_tokens", "error",
               "cache_read_tokens", "cache_write_tokens"),

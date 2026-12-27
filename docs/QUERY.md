@@ -52,10 +52,24 @@ and `steps` cover the runs that count, not every stored run object:
   call garbage is not listed. If one of these cannot be read (git is not
   installed, say), the query still answers and is reported `stale` with the
   reason.
-- **Without superseded snapshots.** A snapshot that only a reflog or the op log
-  still names is left out when a later snapshot of the same recording, starting
-  with the same steps, is indexed. Prune keeps such a snapshot for `tine undo`. A
-  snapshot that a ref, a hold or a record names is indexed.
+- **Without superseded snapshots.** A snapshot is left out when a later snapshot of
+  the same recording, starting with the same steps, is indexed, even when a reflog,
+  an annotation, an attestation or a `Tine-Run` commit trailer names the earlier
+  one. `superseded_runs` lists each one left out (`oid`) and the run it became
+  (`run`).
+- **What you name yourself stays.** A snapshot that a branch, a tag or a hold names
+  is indexed beside the later run, and `steps` then has their common steps twice:
+  use `unique_steps`. A remote-tracking ref (`remotes/`) does not count as naming it.
+  When a branch is moved back to a snapshot that has all the steps of the later run,
+  that snapshot is the one listed.
+
+An evaluation or a flag may be about a snapshot. To reach the run it became:
+
+```sh
+tine query "SELECT e.eval, e.passed, r.oid, r.status FROM evals e
+            LEFT JOIN superseded_runs s ON s.oid = e.run
+            JOIN runs r ON r.oid = COALESCE(s.run, e.run)"
+```
 
 Attestations and annotations are always indexed: prune treats each as a root.
 Indexes written before this rule listed every stored run, so a sum over runs that
@@ -75,11 +89,14 @@ tine query "SELECT model, SUM(cost) AS spent FROM unique_steps GROUP BY model"
 
 A session imported twice is two runs with the same steps, and `unique_steps`
 counts it once as long as its steps were recorded alike (a changed price makes a
-new step). `tine stats --repo` totals cost the same way.
+new step). The same holds for a session imported again after it grew, by an import
+hook say: each import is a run, and only `unique_steps` counts the common part once.
+`tine stats --repo` totals cost the same way.
 
 | Table | One row per | Columns |
 | --- | --- | --- |
 | `runs` | `run` object | `oid`, `status`, `model`, `created_at`, `steps`, `source_run_id` |
+| `superseded_runs` | snapshot left out of `runs` | `oid` (the snapshot), `run` (the run it became) |
 | `steps` | step of a run (`event` object) | `oid` (the event), `run`, `seq`, `kind`, `model`, `provider`, `cost`, `duration`, `time_unix`, `input_tokens`, `output_tokens`, `error`, `cache_read_tokens`, `cache_write_tokens` |
 | `unique_steps` (view) | step, however many runs share it | the columns of `steps` without `run` and `seq`, and `runs` (how many hold it) |
 | `costs` (view) | step | `oid`, `run`, `model`, `provider`, `cost`, `input_tokens`, `output_tokens` |

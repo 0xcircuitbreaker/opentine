@@ -135,7 +135,9 @@ def build(repo: Any, dirs: list[str] | None = None, *, workers: int | None = Non
              **qr.lineage_rows(_lineage_files(store)),
              **qu.trend_rows(store, _lineage_files(store)),
              **qx.rows(qx.experiment_files(store, exps)),
-             **qe.rows(qe.elicit_files(store)), CLUSTERS: []}  # fmt: skip
+             **qe.rows(qe.elicit_files(store)), CLUSTERS: [],
+             "superseded_runs": [{"oid": o, "run": r}
+                                 for o, r in now.superseded.items()]}  # fmt: skip
     meta = {"fingerprint": fingerprint, "objects": qi.objects_digest(now.cache.stored),
             "roots": now.roots, "problems": json.dumps(now.problems), "clusters": "pending",
             **sources(store, dirs, exps)}  # fmt: skip
@@ -160,13 +162,15 @@ def fill_clusters(repo: Any) -> dict[str, int]:
     from opentine.query.transcripts import cluster_rows
 
     path = qi.index_path(Path(repo.path))
-    meta = qi.read_meta(path)
-    if meta.get("clusters") == "pending":
+    for _ in range(3):  # again when the index was replaced meanwhile; else it stays pending
+        meta = qi.read_meta(path)
+        if meta.get("clusters") != "pending":
+            break
         with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as db:
             runs = [oid for (oid,) in db.execute("SELECT oid FROM runs ORDER BY oid")]
-        qi.fill(path, CLUSTERS, cluster_rows(repo, runs)[CLUSTERS], "clusters", "built")
-        meta = qi.read_meta(path)
-    return {name: int(n) for name, n in json.loads(meta["counts"]).items()}
+        rows = cluster_rows(repo, runs)[CLUSTERS]
+        qi.fill(path, CLUSTERS, rows, "clusters", "built", read_from=meta)
+    return {name: int(n) for name, n in json.loads(qi.read_meta(path)["counts"]).items()}
 
 
 def usable(repo: Any) -> bool:

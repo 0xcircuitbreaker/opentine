@@ -26,7 +26,7 @@ from typing import Any
 from opentine.kernel import canonical_json
 from opentine.repository._prune_roots import OID_BYTES, UnsafePlan, read_links
 
-FORMAT = 1
+FORMAT = 2
 WIDTH = 33
 _KINDS = ("blob", "event", "run", "attestation", "annotation")
 #: Fields of a run that change as its recorder appends (``trace._run_state``).
@@ -34,14 +34,15 @@ _MUTABLE = {"events", "finished_at", "roots", "status", "tips"}
 _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS links (oid BLOB PRIMARY KEY, links BLOB NOT NULL) WITHOUT ROWID;"
     "CREATE TABLE IF NOT EXISTS snapshots (oid BLOB PRIMARY KEY, recording TEXT NOT NULL,"
-    " events INTEGER NOT NULL, ended INTEGER NOT NULL, finished REAL NOT NULL) WITHOUT ROWID;"
+    " content TEXT NOT NULL, events INTEGER NOT NULL, ended INTEGER NOT NULL,"
+    " finished REAL NOT NULL) WITHOUT ROWID;"
 )
 #: From this many unread objects, *workers* processes share the reading.
 PARALLEL_FROM = 20_000
 CHUNK = 5_000
 
-#: ``(recording, events, ended, finished)`` of one run object.
-Snapshot = tuple[str, int, int, float]
+#: ``(recording, content, events, ended, finished)`` of one run object.
+Snapshot = tuple[str, str, int, int, float]
 
 
 def cache_path(store: Path) -> Path:
@@ -59,15 +60,23 @@ def unpack(packed: bytes) -> Iterator[str]:
         yield f"{kind}:sha256:{packed[start + 1 : start + WIDTH].hex()}"
 
 
+def _digest(value: Any) -> str:
+    return hashlib.sha256(canonical_json(value)).hexdigest()
+
+
 def _snapshot(payload: dict[str, Any], events: int) -> Snapshot:
-    """Snapshots of one recording agree on ``recording``; a fork does not."""
-    if isinstance(name := payload.get("source_run_id"), str):  # a stored ``Run``
-        same: Any = [name, payload.get("created_at")]
-    else:
-        same = {key: value for key, value in payload.items() if key not in _MUTABLE}
+    """Snapshots of one recording agree on ``recording``; a fork does not.
+
+    A stored ``Run`` is told by its id and birth time, whatever was edited between
+    two saves. ``content`` covers every field but those that grow, so with it equal
+    too, one snapshot shows nothing (a prompt, a model) that the other does not.
+    """
+    content = _digest({key: value for key, value in payload.items() if key not in _MUTABLE})
+    name = payload.get("source_run_id")
+    recording = _digest([name, payload.get("created_at")]) if isinstance(name, str) else content
     finished = payload.get("finished_at")
     number = isinstance(finished, int | float) and not isinstance(finished, bool)
-    return (hashlib.sha256(canonical_json(same)).hexdigest(), events,
+    return (recording, content, events,
             int(payload.get("status") in ("completed", "failed")),
             float(finished) if number else 0.0)  # fmt: skip
 
@@ -142,7 +151,7 @@ class LinkCache:
         """The packed ids of *run*'s events, in order."""
         key = pack(run)
         snapshot = self.snapshots.get(key)
-        return self.links.get(key, b"")[: WIDTH * snapshot[1]] if snapshot else b""
+        return self.links.get(key, b"")[: WIDTH * snapshot[2]] if snapshot else b""
 
     def _load(self, path: Path) -> None:
         if not path.is_file():
@@ -168,7 +177,7 @@ class LinkCache:
                 "INSERT OR REPLACE INTO links VALUES (?, ?)", ((k, self.links[k]) for k in keys)
             )
             db.executemany(
-                "INSERT OR REPLACE INTO snapshots VALUES (?, ?, ?, ?, ?)",
+                "INSERT OR REPLACE INTO snapshots VALUES (?, ?, ?, ?, ?, ?)",
                 ((k, *self.snapshots[k]) for k in keys if k in self.snapshots),
             )
             for table in ("links", "snapshots"):

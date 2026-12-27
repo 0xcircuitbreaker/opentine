@@ -33,7 +33,7 @@ def test_the_index_holds_every_table_and_every_row_names_its_oid(capsys, room):
     body = _rebuild(capsys, "--evals", "ev")
     _schemas.validate(body, "tine-cli-query-1")
     assert body["authority"] == "non-authoritative" and body["stale"] is False
-    assert body["counts"] == {"runs": 3, "steps": 6, "monitor_verdicts": 2,
+    assert body["counts"] == {"runs": 3, "superseded_runs": 0, "steps": 6, "monitor_verdicts": 2,
                               "oversight_decisions": 0, "lineage_variants": 0,
                               "lineage_edges": 0, "evals": 4, "experiments": 0,
                               "experiment_results": 0, "reproductions": 0, "sabotage_tasks": 0,
