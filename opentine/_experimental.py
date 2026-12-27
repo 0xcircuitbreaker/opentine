@@ -185,6 +185,8 @@ def evaluated(repo: Any, run: str, signers: set[str] | None = None) -> bool:
 
 def refusals(repo: Any, run: str, signers: set[str] | None = None) -> list[dict[str, str]]:
     """``promote.experimental-run`` when *run* is an experiment not yet cleared."""
+    if not run.startswith("run:"):
+        return []  # the ref update says what a promotion must name
     held = standing(repo, run)
     if held.marked:
         why = f"{held.marked}; record the task again as a normal run and evaluate that"

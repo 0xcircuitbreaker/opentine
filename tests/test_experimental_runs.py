@@ -229,3 +229,7 @@ def test_a_copy_without_the_experiment_ref_is_judged_by_what_it_holds(bench, tmp
         _bundle.unbundle(copy, _bundle.create(bench.repo, refs), "origin")
         copies.append(_experimental.standing(copy, run).ref)
     assert copies == [None, "remotes/origin/experiments/try"]
+    marked = _marked(bench)  # a marker is held by the run and goes with it
+    copy = Repo.init(tmp_path / "marked")
+    _bundle.unbundle(copy, _bundle.create(bench.repo, ["heads/marked"]), "origin")
+    assert _experimental.standing(copy, marked).marked

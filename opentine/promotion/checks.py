@@ -47,7 +47,7 @@ _KEYS = {"label_policy", "test", "alpha", "seed", "resamples", "min_n", "metric"
          "scorer_isolation", "profile", "require_plan", "holdout_queries", "regions",
          "skill_labels", "judge_assurance", "agreement_floor", "agreement_min_items",
          "agreement_min_coverage", "monitor_coverage", "required_monitors", "require_selection",
-         "require_tracks", "track_max_regression", "track_registry"}  # fmt: skip
+         "require_tracks", "track_max_regression", "track_registry", "require_result"}  # fmt: skip
 
 
 def refusal(code: str, detail: str) -> dict[str, str]:

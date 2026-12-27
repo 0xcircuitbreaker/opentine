@@ -137,8 +137,8 @@ def promote(key: Any, policy: dict[str, Any], candidate: str, label: str, *, sta
     from opentine.promotion.skill import gates
 
     pin, unsigned = policy_pin(repo_path, policy, _who(key), list(policy_attestations))
-    refusals = unsigned + guards(repo_path, _who(key), loop, candidate,
-                                 policy["eval_signers"]) + refusals  # fmt: skip
+    refusals = unsigned + guards(repo_path, _who(key), loop, candidate, policy, (
+        baseline, evals, *(holdout or ())), evidence["advisories"]) + refusals  # fmt: skip
     refusals += promote_refusals(repo_path, candidate)
     refusals += sealed(list(sealed_holdouts), canary_lengths, repo_path, candidate,
                        policy=policy, advisories=evidence["advisories"])  # fmt: skip

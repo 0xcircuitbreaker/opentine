@@ -160,7 +160,7 @@ def test_multi_agent_repository_workflow(tmp_path):
     second = recorder.append(_event("span-2", parent="span-1"))
     original = recorder.finalize()
 
-    fork = recorder.fork(first, ref="experiments/alternate", model="glm-5.1")
+    fork = recorder.fork(first, ref="heads/alternate", model="glm-5.1")
     fork.append(_event("span-3", output="alternate"))
     alternate = fork.finalize()
     evaluation = fork.evaluate({"quality": 0.9}, evaluator="judge")

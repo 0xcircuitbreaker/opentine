@@ -422,9 +422,9 @@ tine init .
 tine repo migrate --to-v3 result.tine --repo . --ref heads/main
 tine repo storage fsck --repo .
 tine repo log heads/main --repo .
-tine repo fork heads/main --from-event event:sha256:... --ref experiments/alt --repo .
+tine repo fork heads/main --from-event event:sha256:... --ref heads/alt --repo .
 tine repo resume heads/main --ref experiments/live --repo .
-tine trust promote experiments/alt --name released --repo .
+tine trust promote heads/alt --name released --repo .
 tine repo object run:sha256:... --repo . --resolve-blobs
 tine repo pack --repo . --output run.pack
 ```

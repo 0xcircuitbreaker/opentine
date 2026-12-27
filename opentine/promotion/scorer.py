@@ -36,6 +36,8 @@ def check_policy(policy: dict[str, Any]) -> None:
     if not isinstance(plan, bool) or (profile == "rsi" and not plan):
         raise ValueError("require_plan is a boolean; the rsi profile requires it")
     policy["require_plan"] = plan
+    if not isinstance(policy.setdefault("require_result", False), bool):
+        raise ValueError("require_result is a boolean")  # promote.eval-unbound (guards)
     policy["require_signer_roles"] = profile == "rsi"  # 0.86: pinned scorer keys only
     policy["require_lineage"] = profile == "rsi"  # 0.86: hidden candidates fail closed
     from opentine._regions_pin import check_policy as regions
