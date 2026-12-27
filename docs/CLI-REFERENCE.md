@@ -4249,7 +4249,7 @@ Check a prompt's whole signed history
 | `--strict` | With --verify: unverified fails |
 | `--limit N` | At most N rows |
 | `--max-steps N` | Stop after N thousand SQLite steps |
-| `--refresh` | Rebuild a stale index first |
+| `--refresh` | Update a stale index first |
 | `--rebuild` | index: rebuild it now |
 | `--check` | index: also compare object ids |
 | `--evals DIR` | index: an eval folder to read (repeatable; remembered) |

@@ -225,7 +225,8 @@ listed.
 `tine query` reads the tables `transcript_flags`, `transcript_flag_runs`
 and `transcript_clusters` (docs/QUERY.md). Under `--verify` a flag row is
 `verified` only for a pinned scorer or curator signer without `optimizer`.
-Cluster rows are recomputed when the query index is built (default k, seed
+Cluster rows are recomputed by `tine query index --rebuild`, and after a refresh by
+the first statement that names the table (default k, seed
 0), only while the repository holds at most 2,000 runs.
 
 ## Scale

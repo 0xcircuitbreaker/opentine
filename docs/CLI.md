@@ -172,7 +172,9 @@ durable, each marked with its verification status ([LIVE.md](LIVE.md)).
 `tine stats --repo PATH` is new in 0.36: run inside a v3 repository (or with
 `--repo`), `stats` counts the repository's store (runs, events, blobs, objects,
 canonical bytes, cost; `--json` adds a `store` object and `scope:
-"v3-repository"`) instead of the legacy `.tine_runs` index. `--group-by` takes
+"v3-repository"`) instead of the legacy `.tine_runs` index. Runs are the ones `tine
+query` indexes ([QUERY.md](QUERY.md#which-runs-are-indexed)), and the total cost
+counts a step that a fork shares with its parent once. `--group-by` takes
 `model`, `status` or `day` there; the `ls` filters and `--deep` stay legacy-only.
 Elsewhere `stats` reads the legacy index exactly as before.
 
@@ -2373,7 +2375,7 @@ ITEM is `promotion:LABEL:RUN`, `monitor:ATTESTATION` or
 
 | Command | What it does |
 | --- | --- |
-| `tine query SQL [--repo PATH] [--limit N] [--max-steps N] [--refresh]` | Runs one read-only SQL statement against `.tine/query/index.sqlite` (runs, steps, costs, monitor verdicts, oversight decisions, lineage variants and edges, evals); builds the index when missing; a stale index answers marked `stale` (`--refresh` rebuilds first) |
+| `tine query SQL [--repo PATH] [--limit N] [--max-steps N] [--refresh]` | Runs one read-only SQL statement against `.tine/query/index.sqlite` (runs, steps, unique_steps, costs, monitor verdicts, oversight decisions, lineage variants and edges, evals); builds the index when missing; a stale index answers marked `stale` (`--refresh` updates it first). Only reachable runs are indexed, without superseded snapshots ([QUERY.md](QUERY.md#which-runs-are-indexed)) |
 | `tine query SQL --verify [--strict]` | Re-checks the object behind each returned row's `oid`: `verified`, `unverified` or `failed`; exit 1 on `failed` (`--strict`: also on `unverified`) |
 | `tine query index [--rebuild] [--check] [--evals DIR]... [--experiments DIR]...` | Reports or rebuilds the index and whether it is stale; `--evals` and `--experiments` folders are remembered |
 
