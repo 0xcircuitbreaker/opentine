@@ -62,7 +62,7 @@ PAIRS = (
     (["ls", "--cost-min", "0.1", "--json"], ["log", "--cost-min", "0.1", "--json"]),
     (["cost", "aaa00001"], ["show", "aaa00001", "--cost"]),
     (["cost", "aaa00001", "--json"], ["show", "aaa00001", "--cost", "--json"]),
-    # 0.85: `tine pricing reprice` is the canonical spelling of `tine pricing reprice`.
+    # 0.85: `tine pricing reprice` (`tine price` was removed in 0.99.16).
     (["pricing", "reprice", "bbb00001"], ["show", "bbb00001", "--price"]),
     (
         ["pricing", "reprice", "bbb00001", "--at", "2026-07-15", "--json"],

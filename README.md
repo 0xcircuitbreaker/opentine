@@ -763,8 +763,8 @@ plugins, pricing, git
 Also listed: `ls`, `hook`, `code-graph`, `stats`, `promote`, `fleet`, `budget`,
 `custody`, `dataset`, `policy`, `stop`, `fan-out`. The low-level `repo-*` verbs are
 hidden `tine repo` members (`tine repo show|diff|fork|resume|search|log|verify`),
-shown only by `tine help --all`; `tine repo show` and the other old spellings keep
-working without a notice.
+shown only by `tine help --all`; the old hyphenated spellings (`repo-show` and
+the rest) were removed in 0.99.16.
 
 Named trust policies keep verification flags in one place: store them once with
 `tine trust policy set prod --pubkey release.pub`, then `tine verify RUN --policy prod`
@@ -991,7 +991,7 @@ tine ui 3f9c2a --open   # one run, opened in the browser
 Verify anywhere, offline, and hand over an evidence folder. `--offline` runs
 every check that needs no network and states each one's trust basis;
 `--locate` says where a broken run broke (or that it cannot tell); a directory
-or repository gets one report with a Merkle root; `evidence export` writes the
+or repository gets one report with a Merkle root; `export evidence` writes the
 runs with their reports, timeline, trust material and a signed custody record:
 
 ```text
@@ -1105,7 +1105,7 @@ enumerated in `opentine/commands/json.py` — for the two commands that compare 
 in `opentine/commands/json_flow.py`, for `import` and `tag` in
 `opentine/commands/json_surface.py`, and for `pricing` in
 `opentine/commands/json_pricing.py` — and are added to but never renamed
-within a major version. Five v3 plumbing verbs — `fsck`, `object`,
+within a major version. Five v3 plumbing verbs — `fsck`, `repo object`,
 `repo migrate --to-v3`, `fetch`, and `push` — take no `--json` flag *by design*: they are
 machine reports with no human rendering to replace, so they always print bare
 JSON. Their exact bytes predate the shared writer and are pinned by tests, so

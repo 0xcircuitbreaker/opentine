@@ -20,9 +20,9 @@ from typing import Any
 from opentine.commands.common import console
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 
-# CLI layout batch 2 (0.99.10): ``tine hub verdicts|delist-verdict|export`` is the canonical
-# spelling of ``tine hub verdicts|report|export`` (a group rewrite onto this parser). The
-# --json schema is keyed by the argv typed: the old spelling keeps ``tine-cli-feed-hub/1``.
+# CLI layout batch 2 (0.99.10): ``tine hub verdicts|delist-verdict|export`` is rewritten
+# onto this parser's ``hub|report|export``. Those ``tine feed`` spellings were removed in
+# 0.99.16, so every --json here is ``tine-cli-hub-verdicts/1``.
 CANONICAL = {"hub": "hub verdicts", "report": "hub delist-verdict", "export": "hub export"}
 HUB_SCHEMA = "tine-cli-hub-verdicts/1"
 VERBS = ("publish", "show", "cosign", "push", "subscribe", "status", "hub", "report", "export")

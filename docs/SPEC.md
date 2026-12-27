@@ -3918,7 +3918,7 @@ upload-pack or receive-pack for code. A client pins a remote's project with
   parameters. Every JSON answer carries `mirror: {upstream, slot, synced_at,
   status, reasons, computed_by: "host", label}`; `raw` carries the same in
   `X-OpenTine-Upstream`, `X-OpenTine-Synced-At` and `X-OpenTine-Computed-By`.
-  `search` ranks the default branch head's text files with the `repo-search
+  `search` ranks the default branch head's text files with the `tine repo search
   --hybrid` fusion (BM25 and `hash-ngram/1` vectors, reciprocal rank fusion),
   from an index kept inside the tenant's mirror.
 - Push, git smart HTTP (`info/refs`, `git-upload-pack`, `git-receive-pack`),
