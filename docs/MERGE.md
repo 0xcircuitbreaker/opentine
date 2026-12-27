@@ -69,7 +69,7 @@ branch's promotion of that run from landing.
 ## Applying a merge
 
 ```
-tine merge-history apply --base BASE.json --theirs THEIRS.json --key KEY \
+tine merge-history apply --base BASE.json --theirs THEIRS.json --key-file KEY \
     [--target REF | --subject RUN] [--theirs-state DIR] [--theirs-lineage DIR]
 ```
 

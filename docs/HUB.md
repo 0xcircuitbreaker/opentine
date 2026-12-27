@@ -25,16 +25,16 @@ record the same way. The signer field must name the key that signed.
 ## Commands
 
 ```
-tine hub list ITEM --kind run|verdict --title T [--tag TAG]... --key KEY [--at TIME] --repo PATH
-tine hub list - --kind eval --eval DIR --title T [--tag TAG]... --key KEY --repo PATH
-tine hub report LISTING --reason T [--feed PATH]... --key KEY --repo PATH
-tine hub delist LISTING --reason T [--feed PATH]... --key KEY --repo PATH
+tine hub list ITEM --kind run|verdict --title T [--tag TAG]... --key-file KEY [--at TIME] --repo PATH
+tine hub list - --kind eval --eval DIR --title T [--tag TAG]... --key-file KEY --repo PATH
+tine hub report LISTING --reason T [--feed PATH]... --key-file KEY --repo PATH
+tine hub delist LISTING --reason T [--feed PATH]... --key-file KEY --repo PATH
 tine hub records [--output FILE] --repo PATH
 tine hub index [--feed PATH]... [--log-vkey VKEY]... [--no-local] [--output FILE] --repo PATH
 tine hub search [TEXT] --index FILE [--kind K] [--tag TAG]
 tine hub verdicts [--query TEXT] [--write FILE] --repo PATH
 tine hub delist-verdict VERDICT --reason TEXT --repo PATH
-tine hub export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] --repo PATH
+tine hub export --format hf-eval-results|eee [--bundle-url URL] [--output FILE] --repo PATH
 ```
 
 `hub verdicts`, `hub delist-verdict` and `hub export` work on the federated verdicts of

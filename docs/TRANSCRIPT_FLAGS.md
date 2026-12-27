@@ -97,7 +97,7 @@ flags.
 
 ## Behaviour flags
 
-`tine transcripts label LABEL --key KEY` with evidence from any of:
+`tine transcripts label LABEL --key-file KEY` with evidence from any of:
 
 - `--run RUN` (repeatable): named runs;
 - `--cluster ID [--k N --seed S]`: the members of that cluster, recomputed at

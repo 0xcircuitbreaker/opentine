@@ -10,8 +10,8 @@ refuse the next action once a limit is reached.
 
 ```sh
 tine budget sign-policy loop:opt --serial 1 --tokens 200000 --money-usd 25 \
-  --wall-clock-s 86400 --on-limit escalate --key policy.key --out budget.json
-tine budget apply budget.json --key runner.key --repo .
+  --wall-clock-s 86400 --on-limit escalate --key-file policy.key --output budget.json
+tine budget apply budget.json --key-file runner.key --repo .
 ```
 
 A policy is an `opentine-budget-policy/1` document:
@@ -52,7 +52,7 @@ attempt is routed to oversight (below).
 ## Ledger
 
 ```sh
-tine budget record loop:opt run1.tine run2.tine --key runner.key --repo .
+tine budget record loop:opt run1.tine run2.tine --key-file runner.key --repo .
 tine budget ledger loop:opt --repo . --json
 ```
 
@@ -108,7 +108,7 @@ only an over-budget subject has its next action refused. A refused
 limit-raise keeps the lower limit in force, so the over-budget check still
 denies.
 
-With `--key`, `status` and `check` record each new `fail:` finding as a held
+With `--key-file`, `status` and `check` record each new `fail:` finding as a held
 `flag` entry, once per flagged entry. The flag is also held under
 `budget-flag:SUBJECT`, and the oversight queue lists it as item
 `budget:ANNOTATION` with source `budget`. To route those items, add a route
@@ -123,7 +123,7 @@ tier = "high"
 ## Hooks and the MCP proxy
 
 ```sh
-tine budget gate loop:opt --key runner.key --agent claude-code --repo .   # PreToolUse hook
+tine budget gate loop:opt --key-file runner.key --agent claude-code --repo .   # PreToolUse hook
 tine mcp-proxy --budget loop:opt --budget-key runner.key --repo . -- my-mcp-server
 ```
 
@@ -151,8 +151,8 @@ denied within one step.
 tine budget sign-policy agent:bot --serial 2 --tokens 500000 --money-usd 10 \
   --allow-model gpt-4o-mini --allow-model 'claude-haiku-4*' \
   --model-alias fast=gpt-4o-mini --judge-tokens 50000 --judge-money-usd 1 \
-  --key policy.key --out policy.json
-tine budget apply policy.json --key runner.key --repo .
+  --key-file policy.key --output policy.json
+tine budget apply policy.json --key-file runner.key --repo .
 tine record --budget agent:bot --budget-key runner.key --repo . -- python agent.py
 ```
 

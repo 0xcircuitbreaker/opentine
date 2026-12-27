@@ -13,7 +13,7 @@ another `tine serve` you run yourself, or to a plain local repository, and
 ```sh
 # 1. Export: needs a token that may read the tenant (and list its share links).
 tine share tenant export --remote https://tine.example/v1/tenants/acme \
-    --token-file ~/.config/opentine/acme.token --out acme-export
+    --token-file ~/.config/opentine/acme.token --output acme-export
 
 # 2a. Import into a fresh tine serve (a writer token, the same tenant name) ...
 tine share tenant import acme-export --remote https://new.example/v1/tenants/acme \

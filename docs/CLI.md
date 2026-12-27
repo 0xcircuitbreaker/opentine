@@ -274,10 +274,30 @@ spellings `tine repo show|diff|fork|resume|search|log|verify`. Command overview:
 ## Deprecated spellings (0.85)
 
 `tine key lint`, `tine plugins export` and `tine pricing reprice RUN` replaced
-three older spellings in 0.85 (the table above lists them). `--sign-key` is deprecated in favour of `--key` (except on `tine verify`).
+three older spellings in 0.85 (the table above lists them). `--sign-key` is
+deprecated in favour of `--key-file` (except on `tine verify`).
 Each old spelling still works with the same output and exit code and prints one
 notice on stderr (`OPENTINE_NO_DEPRECATION=1` silences it). Removal versions are
 in [DEPRECATION](DEPRECATION.md#8-current-deprecations).
+
+## Flag names
+
+One name per meaning, on every command:
+
+| Flag | Takes |
+| --- | --- |
+| `--key-file` | the private key file the command signs with (or a [signer URI](#key-storage-and-signers-041); an HMAC key file where the command also has `--ed25519-key-file`) |
+| `-o`, `--output` | the file or directory to write |
+
+`--key`, `--sign-key`, `--ed25519-key-file`, `--out` and `--dest` (and `--sign` on
+`tine export evidence` and `tine safety audit-kit build`) were the older names.
+They still work but are no longer listed. A flag that means something else keeps
+its name: `--save` stores a run as a `.tine` artifact, `--attest-key` and
+`--stop-key` name a second key, `tine trust scitt verify --key` takes a public
+key. The full list, with reasons, is in `opentine/commands/flag_names.py`.
+
+On `eval run`, `eval rescore` and `judge classify`, `--output` is where the
+result goes and `--outputs` is the candidate's outputs to score.
 
 ## Commands documented elsewhere
 
@@ -296,10 +316,11 @@ files (`tine COMMAND --help` lists each one's flags):
 Every leaf subcommand accepts `--json`. Commands with their own JSON payload
 keep it unchanged; `fleet up` (with or without `--dry-run`) and
 `replay --dry-run`/`--inspect` now emit one JSON object instead of ignoring the
-flag. Any other command wraps its human output:
+flag. The servers that run until stopped have no result to print; on them `--json`
+wraps the human output:
 
 ```
-{"command": "fsck", "exit_code": 0, "output": "..."}
+{"command": "ui", "exit_code": 0, "output": "..."}
 ```
 
 The v3 plumbing verbs (`fsck`, `object`, `repo migrate --to-v3`, `fetch`, `push`) always
@@ -314,9 +335,19 @@ always absolute). Under
 `tine record --json` the recorded program's stdout goes to stderr, so stdout is
 exactly one JSON object; the exit status is still the program's. Because these
 are now a command's own JSON, `output.format = json` turns them on too. The
-leaves still on the wrapper are listed in `tests/json_exemptions.py`; a test
-walks the parser and fails if a new leaf joins them, and the list may only
-shrink.
+other leaves followed in the release after 0.99.16 (`archive`, `bundle`,
+`export`, `keygen`, `hook`, `migrate`, `media`, the `serve` maintenance actions
+and more; schemas in `docs/schemas`).
+
+Where stdout is itself a document (`tine export RUN`, `tine keygen --stdout`,
+`tine trust timestamp data`, `tine trust verify-report data`), `--json` puts it
+in an object, but only when typed: `output.format = json` does not, so `tine
+export RUN > spans.json` writes the same bytes for every user. The agent-hook
+gates (`budget gate`, `trust custody gate`, `safety monitor gate`, `safety
+organism gate`) always answer in the hook's own JSON; `--json` changes nothing.
+The leaves without an object of their own are listed, each with its reason, in
+`tests/json_exemptions.py`; a test walks the parser and fails if a new leaf
+joins them.
 
 Errors go to stderr, never to stdout. Under `--json`, stdout carries only JSON:
 a failing command that wrote no JSON of its own emits one error object (a usage
@@ -662,8 +693,8 @@ source run it names) and exits 1 on any finding. JSON: `tine-cli-replay-mixed-1`
 and `tine-cli-replay-check-mixed-1`.
 
 ```
-tine custody record ACTION SUBJECT --sign-key KEY [--actor A] [--note N] [--repo R]
-tine custody record timestamp SIG_BOUND --token T.tsr --sign-key KEY
+tine custody record ACTION SUBJECT --key-file KEY [--actor A] [--note N] [--repo R]
+tine custody record timestamp SIG_BOUND --token T.tsr --key-file KEY
 tine custody log [--json]
 tine custody verify [--pubkey P] [--vkey V] [--tsa-roots FILE.pem] [--json]
 ```
@@ -677,15 +708,15 @@ the checkpoint, tiles, hash chain, signatures and tokens offline and exits 4
 on any break (SPEC §8.9).
 
 ```
-tine trust witness vkey --key KEY --name NAME
-tine trust witness cosign CHECKPOINT --log-vkey V --key KEY --name NAME
-                    [--proof P.json | --tiles DIR] [--state DIR] [--out FILE] [--json]
-tine trust witness serve --key KEY... --name NAME --log-vkey V... [--listen HOST:PORT] [--state DIR]
+tine trust witness vkey --key-file KEY --name NAME
+tine trust witness cosign CHECKPOINT --log-vkey V --key-file KEY --name NAME
+                    [--proof P.json | --tiles DIR] [--state DIR] [--output FILE] [--json]
+tine trust witness serve --key-file KEY... --name NAME --log-vkey V... [--listen HOST:PORT] [--state DIR]
                    [--rate-limit N]
-tine trust witness submit CHECKPOINT --url URL... [--tiles DIR] [--out FILE] [--json]
-tine trust witness doctor --key KEY... --name NAME --log-vkey V... [--state DIR] [--registry FILE]
+tine trust witness submit CHECKPOINT --url URL... [--tiles DIR] [--output FILE] [--json]
+tine trust witness doctor --key-file KEY... --name NAME --log-vkey V... [--state DIR] [--registry FILE]
                     [--url URL] [--json]
-tine trust witness feed SNAPSHOT --key KEY --name NAME [--tier recomputed|attested] [--json]
+tine trust witness feed SNAPSHOT --key-file KEY --name NAME [--tier recomputed|attested] [--json]
 tine verify TARGET --offline --witnesses N-of-M --witness-vkey V... [--log-vkey V...]
 tine verify TARGET --offline --witnesses REGISTRY.json
 tine bundle create FILE REF... --transparency
@@ -706,7 +737,7 @@ serves exactly these keys at `/keys`. It prints each check (`--json`:
 container definition (`deploy/witness/`) and the recruitment notes are in
 `docs/witness/`.
 
-0.47, for witness operators (SPEC 8.23): `serve` takes `--key` more than once;
+0.47, for witness operators (SPEC 8.23): `serve` takes `--key-file` more than once;
 every key cosigns, the first is current, so a key is rotated by adding the next
 one, waiting until verifiers pin both vkeys, then dropping the old one. `GET
 /keys` lists the vkeys (current first) and `GET /health` answers `200
@@ -757,7 +788,7 @@ CCF and earlier draft layouts rather than the RFC9162_SHA256 leaf rule of
 SPEC §8.12. Verification stays behind `--experimental` and no emitter ships.
 
 ```
-tine export evidence RUN... --out DIR [--sign KEY] [--pubkey P] [--pin FPR]
+tine export evidence RUN... --output DIR [--key-file KEY] [--pubkey P] [--pin FPR]
                      [--action-policy FILE] [--attestation FILE]
                      [--trusted-root FILE] [--operator NAME]
 ```
@@ -848,9 +879,9 @@ compared against the signing ceremony). To start over, remove
 ## Browser trust bundles (0.51)
 
 ```
-tine trust bundle create --key owner.key --name example.com/trust --serial 7 \
+tine trust bundle create --key-file owner.key --name example.com/trust --serial 7 \
     [--policy NAME | --pin sha256:HEX...] [--witnesses network.json] [--log-vkey VKEY]... \
-    [--admission NAME=policy.json]... [--expires 2027-06-01T00:00:00Z] [--out bundle.note] [--json]
+    [--admission NAME=policy.json]... [--expires 2027-06-01T00:00:00Z] [--output bundle.note] [--json]
 tine trust bundle verify bundle.note --owner-vkey VKEY [--min-serial N] [--json]
 ```
 
@@ -896,7 +927,7 @@ the owner-pinned trust bundle's `trust_policy` names its exact
 ## OMS model signing: `tine export oms sign|verify` (0.95)
 
 ```
-tine export oms sign MODEL --key PEM [--out FILE] [--ignore PATH]... [--name NAME] [--force] [--json]
+tine export oms sign MODEL --key-file PEM [--output FILE] [--ignore PATH]... [--name NAME] [--force] [--json]
 tine export oms verify BUNDLE --model PATH --trusted-root FILE --cert-oidc-issuer URL --cert-identity SAN [--now TIME] [--json]
 tine export oms verify BUNDLE --model PATH --fulcio-root PEM --rekor-key PEM --cert-oidc-issuer URL --cert-identity-regexp RE [--json]
 ```
@@ -993,13 +1024,13 @@ scope is missing. `--json` writes `tine-cli-compliance-check-1` and `list
 
 | Command | What it does |
 | --- | --- |
-| `tine incident record --id ID --discovered-at TIME --severity S --category C... --profile NAME... [--summary T] [--evidence OID]... --key KEY [--at TIME] --repo PATH` | Signs an incident record with a pinned policy key and holds it; files nothing |
-| `tine incident amend --id ID --discovered-at TIME --reason T --key KEY [--at TIME] --repo PATH` | Signs a revision that moves `discovered_at` and keeps the old value |
+| `tine incident record --id ID --discovered-at TIME --severity S --category C... --profile NAME... [--summary T] [--evidence OID]... --key-file KEY [--at TIME] --repo PATH` | Signs an incident record with a pinned policy key and holds it; files nothing |
+| `tine incident amend --id ID --discovered-at TIME --reason T --key-file KEY [--at TIME] --repo PATH` | Signs a revision that moves `discovered_at` and keeps the old value |
 | `tine incident status --id ID [--at TIME] [--strict] --repo PATH` | History and deadline clocks; exit 4 when the records do not verify, 1 for an elapsed deadline only with `--strict` |
 | `tine incident list [--at TIME] --repo PATH` | Every incident held here with its open and elapsed clocks |
 | `tine incident rules` | The jurisdiction deadline rules shipped |
-| `tine safety compliance sample commit --id S --size K --population T --runs LIST --key KEY --seed-out FILE` | Commits to a fresh seed and the population by signing their SHA-256s |
-| `tine safety compliance sample draw --id S --seed FILE --runs LIST [--out FILE]` | Reveals the seed and selects the sample |
+| `tine safety compliance sample commit --id S --size K --population T --runs LIST --key-file KEY --seed-out FILE` | Commits to a fresh seed and the population by signing their SHA-256s |
+| `tine safety compliance sample draw --id S --seed FILE --runs LIST [--output FILE]` | Reveals the seed and selects the sample |
 | `tine safety compliance sample verify DOC [--runs LIST]` | Recomputes a sample offline; exit 4 when it is not the committed one |
 
 `--json` prints `tine-cli-incident/1` and `tine-cli-report-sample/1`. Draft —
@@ -1009,9 +1040,9 @@ not legal advice, pending counsel review. See [INCIDENTS.md](INCIDENTS.md).
 
 | Command | What it does |
 | --- | --- |
-| `tine hub list ITEM --kind run\|eval\|verdict [--eval DIR] --title T [--tag TAG]... --key KEY [--at TIME] --repo PATH` | Signs and holds an opt-in public listing with a pinned publisher key; refuses a private project, a missing item, an eval that does not verify and redactable text |
-| `tine hub report LISTING --reason T [--feed PATH]... --key KEY --repo PATH` | Signs and holds a report on a listing (any key) |
-| `tine hub delist LISTING --reason T [--feed PATH]... --key KEY --repo PATH` | Signs and holds a delisting (a pinned moderator or the listing's publisher) |
+| `tine hub list ITEM --kind run\|eval\|verdict [--eval DIR] --title T [--tag TAG]... --key-file KEY [--at TIME] --repo PATH` | Signs and holds an opt-in public listing with a pinned publisher key; refuses a private project, a missing item, an eval that does not verify and redactable text |
+| `tine hub report LISTING --reason T [--feed PATH]... --key-file KEY --repo PATH` | Signs and holds a report on a listing (any key) |
+| `tine hub delist LISTING --reason T [--feed PATH]... --key-file KEY --repo PATH` | Signs and holds a delisting (a pinned moderator or the listing's publisher) |
 | `tine hub records [--output FILE] --repo PATH` | This repository's hub records as one feed file |
 | `tine hub index [--feed PATH]... [--no-local] [--output FILE] --repo PATH` | The hub index under this repository's pinned trust, byte-identical on every rebuild; fails closed with no pinned publisher |
 | `tine hub search [TEXT] --index FILE [--kind K] [--tag TAG]` | Entries of an index matching TEXT in title, item or tags |
@@ -1021,7 +1052,7 @@ not legal advice, pending counsel review. See [INCIDENTS.md](INCIDENTS.md).
 ## Air-gapped audit kit: `tine safety audit-kit` (0.49)
 
 ```
-tine safety audit-kit build RUN... | BUNDLE --out DIR [--zip] [--pubkey FILE] [--pin FPR]
+tine safety audit-kit build RUN... | BUNDLE --output DIR [--zip] [--pubkey FILE] [--pin FPR]
     [--action-policy FILE] [--trusted-root FILE] [--sign KEY]
     [--attest-key KEY | --replay-attestation FILE [--replay-pubkey FILE]]
     [--witness VKEY]... [--witness-set FILE] [--log-key FILE]... [--quorum N-of-M]
@@ -1057,7 +1088,7 @@ files in a kit directory, and unsafe, linked, duplicate or oversized zip entries
 ## Leaving a hosted service: `tine share tenant` (0.50)
 
 ```
-tine share tenant export [--remote REMOTE] [--tenant T] [--token-file F] --out DIR [--json]
+tine share tenant export [--remote REMOTE] [--tenant T] [--token-file F] --output DIR [--json]
 tine share tenant import DIR [--repo PATH | --remote REMOTE [--tenant T] [--token-file F]] [--json]
 ```
 
@@ -1217,7 +1248,7 @@ has no documented local session format.
 
 Since 0.42 `.tine` files are written as **format v5** (SPEC Part 10): the v4
 document with UTF-8 text blobs spelled as text, carrying the same oids, root
-and `tine-sig/3` signatures; opentine 0.40 or newer reads it. `--for-legacy`
+and `tine-sig/3` signatures; opentine 0.40 or newer reads it. `--writer-format 4`
 writes v4 for older readers, and `tine export evidence` always copies its runs
 as v4. Since 0.26 every writer produces **format v4** objects (SPEC Part 9):
 `.tine` files were `tine-artifact/4` until 0.42, signatures `tine-sig/3`, Ed25519 attestations on a run
@@ -1229,8 +1260,8 @@ readable, and a read never rewrites it.
 | Spelling | Writes |
 | --- | --- |
 | *(default)* | format v5 `.tine` files (SPEC Part 10; opentine >= 0.40 reads); new repositories object format 4 |
-| `tine --for-legacy COMMAND ...` (or `--format 4`) | format v4 `.tine` files, for readers before 0.40, for this command only |
-| `tine --format 2 COMMAND ...` | the deprecated v2 file / object-format-3 repository writers, for this command only |
+| `tine --writer-format 4 COMMAND ...` (`--format 4` and `--for-legacy` still work) | format v4 `.tine` files, for readers before 0.40, for this command only |
+| `tine --writer-format 2 COMMAND ...` | the deprecated v2 file / object-format-3 repository writers, for this command only |
 | `OPENTINE_FORMAT=2` (or `3`) | the same, for the whole environment |
 | `OPENTINE_FORMAT=4` | v4 files for the whole environment, strict: no deprecated block even where v4 cannot express it (an HMAC attestation, `sign_artifact` on a v2 dict) |
 | `tine migrate FILE` | upgrades to v4 (`--to v4` is the default; `-o`/`--save` names the output, else `NAME.v4.tine`) |
@@ -1238,7 +1269,7 @@ readable, and a read never rewrites it.
 
 The legacy writers print one deprecation warning per process on stderr. A file
 or repository written by 0.26 needs opentine 0.26 or newer; share with older
-releases with `tine --format 2`. An explicit write refuses an integer beyond
+releases with `tine --writer-format 2`. An explicit write refuses an integer beyond
 2**53-1 or a non-finite number, naming the field; recorders (`tine run`, `tine
 record`, imports, hooks, `serve --otlp`) store such a value as its exact string
 and list the field under `metadata.warnings` instead of losing the run.
@@ -1304,7 +1335,7 @@ for the similarity scan. See [PII.md](PII.md#hybrid-search).
 
 ```text
 tine cost RUN --otlp PATH|-                     # OTLP/JSON metrics from the cost aggregate
-tine cost RUN --statement PATH --sign-key KEY [--signer NAME]
+tine cost RUN --statement PATH --key-file KEY [--signer NAME]
 tine cost RUN --verify-statement PATH [--pubkey KEY.pub]
 ```
 
@@ -1360,7 +1391,7 @@ otherwise it serves until Ctrl-C or SIGTERM. `--listen` defaults to
 | `tine serve --otlp [--otlp-port 4318]` | OTLP/HTTP: `/v1/traces` and `/v1/logs` take OTLP/JSON or `application/x-protobuf` (logs protobuf is new in 0.48); loopback only unless `--insecure-dev-any-host` |
 | `tine serve --otlp --otlp-protocol grpc\|both [--otlp-grpc-port 4317]` | OTLP/gRPC (`TraceService/Export`, `LogsService/Export`) into the same collector; needs `opentine[grpc]` |
 | `... --otlp-token-file FILE` | Every gRPC call must send `authorization: Bearer <token>` (16..4096 bytes, compared in constant time) |
-| `... --cert PEM --key PEM` | Serves gRPC over TLS; off loopback both TLS and a token are required, with no override |
+| `... --cert PEM --key-file PEM` | Serves gRPC over TLS; off loopback both TLS and a token are required, with no override |
 | `tine import FILE --format otlp-proto-logs` | Imports an OTLP protobuf `ExportLogsServiceRequest` |
 
 `--max-body-mb` bounds a gRPC message both on the wire and after
@@ -1394,7 +1425,7 @@ verify --json`, `tine verify --offline` (and so the MCP `verify_run` tool) and
 
 | Command | What it does |
 | --- | --- |
-| `tine keygen --out PATH` / `--agent NAME` | Writes the private key as encrypted PKCS#8 (PEM, PBES2/AES-256); `--unencrypted` writes the deprecated plaintext-hex form |
+| `tine keygen --output PATH` / `--agent NAME` | Writes the private key as encrypted PKCS#8 (PEM, PBES2/AES-256); `--unencrypted` writes the deprecated plaintext-hex form |
 | `tine key encrypt PATH [--json]` | Rewrites a plaintext-hex private key as encrypted PKCS#8 in place; an encrypted key is left alone (`"changed": false`) |
 | `tine key show SIGNER [--json]` | Opens a signer and prints its `signer`, `algorithm`, `key_id` (`sha256:<hex>`) and `public_key` |
 | `tine trust proxy keygen --signer URI [--force]` | Makes the key an agent, HSM or KMS holds the proxy witness key; only the URI and the public half are stored |
@@ -1407,9 +1438,9 @@ loading the key fails. A plaintext-hex key still loads, with a
 `PlaintextKeyWarning` on stderr.
 
 Every flag that takes an Ed25519 signing key file (`sign --ed25519-key-file`,
-`custody record --sign-key`, `verify --offline --report --sign-key`, `evidence
-export --sign`, `replay --attest-key`, `push --ed25519-key-file`, `export
---format intoto --ed25519-key-file`, `actions sign`) also takes a signer URI:
+`custody record --key-file`, `verify --offline --report --sign-key`, `export
+evidence --key-file`, `replay --attest-key`, `push --ed25519-key-file`, `export
+--format intoto --key-file`, `actions sign`) also takes a signer URI:
 
 | Signer | Backend |
 | --- | --- |
@@ -1427,7 +1458,7 @@ against its public key before it is used.
 
 | Command | What it does |
 | --- | --- |
-| `tine key rotate KEY [--out NEW] [--json]` | A new Ed25519 key, written as encrypted PKCS#8, replaces the private key file KEY (and `KEY.pub`); the old pair is kept as `KEY-retired-<fp12>`. The old key gets `not_after = now`, the new one `not_before = now`, and the old key signs an endorsement of the new one (`tine-key-rotation/1`). `--out NEW` writes the new key elsewhere and leaves KEY in place |
+| `tine key rotate KEY [--output NEW] [--json]` | A new Ed25519 key, written as encrypted PKCS#8, replaces the private key file KEY (and `KEY.pub`); the old pair is kept as `KEY-retired-<fp12>`. The old key gets `not_after = now`, the new one `not_before = now`, and the old key signs an endorsement of the new one (`tine-key-rotation/1`). `--output NEW` writes the new key elsewhere and leaves KEY in place |
 | `tine key rotate --agent NAME` / `--proxy` | The same for an agent key (`keygen --agent`) or the proxy witness key (`proxy keygen`); the retired proxy key goes to `proxy-keys/retired/`, as with `proxy migrate`, and stays trusted for T2. A proxy key held by a signer is refused (use `proxy migrate`) |
 | `tine key revoke KEY [--at TIME] [--json]` | Records `revoked_at` (RFC 3339, default now) for `sha256:<hex>`, a `.pub` file or a private key file. An earlier revocation already recorded stands; a malformed `--at` is a usage error (exit 2) |
 | `tine verify RUN --offline --tsa-policy OID` | Accept only RFC 3161 tokens issued under this TSA policy (repeatable) |
@@ -1439,11 +1470,11 @@ Both `tine key` verbs write only `$XDG_CONFIG_HOME/opentine/key-lifecycle.json`.
 
 | Command | What it does |
 | --- | --- |
-| `tine key delegate KEY --to PUB --agent NAME --action NAME [--max-depth N] [--not-before T] [--not-after T \| --days N] [--parent CHAIN] --out CHAIN [--json]` | KEY signs an `opentine-delegation/1` certificate (SPEC 4.10) giving PUB the named agents and tools (`*` is any) for the window (default now to now + 30 days); `--out` gets the chain, root first, with `--parent`'s certificates before the new one. `--agent` and `--action` repeat |
+| `tine key delegate KEY --to PUB --agent NAME --action NAME [--max-depth N] [--not-before T] [--not-after T \| --days N] [--parent CHAIN] --output CHAIN [--json]` | KEY signs an `opentine-delegation/1` certificate (SPEC 4.10) giving PUB the named agents and tools (`*` is any) for the window (default now to now + 30 days); `--output` gets the chain, root first, with `--parent`'s certificates before the new one. `--agent` and `--action` repeat |
 | `tine key delegation show CHAIN [--json]` | Each certificate's digest, issuer, subject, window, parent and scope |
 | `tine key delegation verify CHAIN --signer PUB\|FPR [--at T] [--agent NAME] [--action NAME] [--root FPR] [--json]` | Verifies the chain offline for that signer at T (default now); exit 4 and the `delegation.*` code (`expired`, `scope-violation`, `broken-chain`, `wrong-signer`, `bad-signature`, `too-deep`, `malformed`) when it fails |
 | `tine fleet record RUN.tine [--json]` | The run's `opentine-fleet/1` record (SPEC 4.11), captured from `OPENTINE_FLEET_ID`/`_MEMBER`/`_ROLE`/`_PARENT`, and the length of its delegation chain |
-| `tine fleet record RUN.tine --sign-key KEY --out FILE` | Writes an `opentine-fleet-record/1` document: the record bound to the run's id and digest under a `tine-sig/3` block |
+| `tine fleet record RUN.tine --key-file KEY --output FILE` | Writes an `opentine-fleet-record/1` document: the record bound to the run's id and digest under a `tine-sig/3` block |
 | `tine fleet record RUN.tine --attest OUT --attest-key KEY` | Writes an in-toto `https://opentine.dev/attestation/fleet/v1` DSSE envelope whose subject is the run's digest |
 | `tine fleet record FILE [--pubkey PUB]` | On a signed fleet record: verifies it offline (exit 4 on failure); without `--pubkey` the embedded key is trusted on first use |
 
@@ -1543,7 +1574,7 @@ when withheld). It is not a stable interface yet.
 tine push REMOTE [--allow-unredacted REASON] ...
 tine bundle push REMOTE [REF]... [--allow-unredacted REASON]
 tine redact check [--run RUN]... [--key-file K | --ed25519-key-file K] [--key-id ID]
-                  [--out PATH] [--json] [--repo R]
+                  [--output PATH] [--json] [--repo R]
                   [--pii [--classifier rules|none|MODULE:ATTR]]     # 0.46
 tine redact verify REPORT [--key-file K | --pubkey K.pub] [--json]   # 0.45.1
 tine redact rules [--json]                                           # 0.45.1
@@ -1585,7 +1616,7 @@ over `opentine.redaction-report.v2:` and checked by `62-redaction-report-v2.json
 `--classifier` without `--pii` is a usage error.
 
 `tine redact verify REPORT` checks every report in REPORT (one report, the list
-`--out` writes, or `--json` output): the field rules, the `tine-sig/3` block
+`--output` writes, or `--json` output): the field rules, the `tine-sig/3` block
 under `--key-file` (HMAC) or `--pubkey` (Ed25519; without one, the embedded key,
 reported as `verified-tofu`), and that `clean` means no findings. It exits 4
 when any report fails, naming its `redaction-report.*` reason; `--json` follows
@@ -1669,17 +1700,17 @@ Python, the TS verifier and the pyz.
 ## Projects: `tine project` (0.46)
 
 ```
-tine project init ID --tenant T --forge github --url URL --ed25519-key-file K
+tine project init ID --tenant T --forge github --url URL --key-file K
                   [--forge-repo-id X] [--default-branch B] [--visibility public|private]
                   [--upstream-visibility public|private] [--owner HEX]... [--forked-from ID]
                   [--key-id ID] [--json] [--repo R]
-tine project link [--role primary|secondary] --forge git --url URL --ed25519-key-file K [...]
+tine project link [--role primary|secondary] --forge git --url URL --key-file K [...]
 tine project show|history [--remote R [--tenant T] [--token-file P]] [--json] [--repo R]
 tine project verify [--remote R] [--owner-key HEX] [--json] [--repo R]
 tine project push [--remote R] [--json] [--repo R]
 tine project claim [--code DIR] [--json] [--repo R]
 tine project claim --check FILE [--branch B] | --missing [--json] [--repo R]
-tine project fork DEST --project-id ID [--tenant T] --ed25519-key-file K [--json] [--repo R]
+tine project fork DEST --project-id ID [--tenant T] --key-file K [--json] [--repo R]
 tine project verify --source PATH [--json] [--repo R]
 tine remote add NAME URL [--tenant T] [--token-file P] [--project ID]
 ```
@@ -1687,7 +1718,7 @@ tine remote add NAME URL [--tenant T] [--token-file P] [--project ID]
 A project binds this run repository to the code repositories it is linked to,
 through a signed, hash-chained `opentine.project` manifest (SPEC 4.16) kept
 under the `project/manifest` ref. `init` writes the first version, signed by
-the `--ed25519-key-file` key, which becomes its first owner (`--owner` adds
+the `--key-file` key, which becomes its first owner (`--owner` adds
 more). `link` signs the next version with a slot set: `--role primary`
 replaces the primary slot, `--role secondary` adds or replaces the secondary.
 `--forge` is `github`, `gitlab`, `forgejo`, `git` or `entire`;
@@ -1729,7 +1760,7 @@ tine forge publish --forge github|gitlab|forgejo|entire [--forge-repo-id ID]
                    [--repo R] [--require-project] [--verify FILE]... [--bundle FILE
                    [--bundle-url URL]] [--pr N | --mr N] [--token-env NAME]
                    [--app-id ID --app-key-file PEM --installation-id ID]
-                   [--comment-author LOGIN] [--run RUN]... [--out FILE] [--dry-run] [--json]
+                   [--comment-author LOGIN] [--run RUN]... [--output FILE] [--dry-run] [--json]
 ```
 
 Builds one `opentine.forge-check` record (SPEC 4.24) for the commit `--rev` of
@@ -1810,10 +1841,10 @@ tine merge-queue init QUEUE --target REF [--gates FILE] [--json] [--repo R]
 tine merge-queue add QUEUE RUN [--by NAME]
 tine merge-queue claim QUEUE --holder H [--ttl 60]
 tine merge-queue heartbeat QUEUE --holder H --fencing 1 [--ttl 60]
-tine merge-queue land QUEUE --holder H --fencing 1 --ed25519-key-file K [--evidence FILE]
-tine merge-queue work QUEUE --holder H --ed25519-key-file K [--evidence FILE] [--ttl 60] [--max 2]
+tine merge-queue land QUEUE --holder H --fencing 1 --key-file K [--evidence FILE]
+tine merge-queue work QUEUE --holder H --key-file K [--evidence FILE] [--ttl 60] [--max 2]
 tine merge-queue show QUEUE
-tine merge-queue approve RUN --target REF --approver NAME --ed25519-key-file K [--reject]
+tine merge-queue approve RUN --target REF --approver NAME --key-file K [--reject]
     [--queue QUEUE [--expires 86400]]
 tine merge-queue verify FILE|BLOB_OID [--public-key HEX] [--run]
 ```
@@ -1833,7 +1864,7 @@ A merge queue (`coord/merge-queue/QUEUE`) owns one target ref. `add` queues a
 run; a worker `claim`s the queue's lease, which prints its fencing token, and
 `land`s the first entry with that token: the gates are checked, the entry is
 merged onto the head, an `opentine.merge` attestation naming the target and
-the fencing token is signed with `--ed25519-key-file`, and one compare-and-swap
+the fencing token is signed with `--key-file`, and one compare-and-swap
 of the queue record pops the entry, moves the head and releases the lease. A
 holder with a stale token (its lease expired or was taken over) is refused, so
 no entry lands twice, even when workers are killed mid-land. A conflicted
@@ -1864,12 +1895,12 @@ either offline. `--json` follows `tine-cli-merge-1`, `tine-cli-pick-1` and
 
 ```
 tine review create ID --title T [--code-repo NAME[=PROJECT]]... [--reviewer HEX]...
-                   [--gate NAME]... --ed25519-key-file K [--key-id ID] [--json] [--repo R]
+                   [--gate NAME]... --key-file K [--key-id ID] [--json] [--repo R]
 tine review add ID [--run OID]... [--commit SHA]... [--at NAME] [--finding SEVERITY:MESSAGE]...
                 [--resolve FINDING_ID]... [--monitor risk|intent-drift|coverage
                 (--score S --threshold T [--scorer X] | --verdict FILE)] [--gate NAME]...
-                [--reviewer HEX]... [--code-repo NAME[=PROJECT]]... --ed25519-key-file K
-tine review gate ID GATE (--approve | --reject) [--reason TEXT] --ed25519-key-file K
+                [--reviewer HEX]... [--code-repo NAME[=PROJECT]]... --key-file K
+tine review gate ID GATE (--approve | --reject) [--reason TEXT] --key-file K
 tine review show ID [--reviewer-key HEX] [--json] [--repo R]
 tine review export ID -o FILE [--reviewer-key HEX] [--json] [--repo R]
 tine review verify FILE [--reviewer-key HEX] [--json]
@@ -1879,7 +1910,7 @@ tine review push ID [--remote R [--tenant T] [--token-file P]] [--json] [--repo 
 
 A Review is a unit of work across runs and commits, in one repository or
 several (SPEC 4.20). `create` writes version 0, signed by the
-`--ed25519-key-file` key, which becomes its first reviewer (`--reviewer` adds
+`--key-file` key, which becomes its first reviewer (`--reviewer` adds
 more); `--code-repo` names each repository it spans (default one named
 `default`), optionally with the `opentine.project` id it belongs to. `add`
 signs the next version with what is added: runs and commits (`--at` picks the
@@ -1910,7 +1941,7 @@ pins Python, the TS verifier and the pyz.
 ### Multi-agent review through the fleet: `tine review run` (0.48)
 
 ```
-tine review run ID --fleet TOML [--trust] [--base REV] [--diff-file FILE] --ed25519-key-file K [--key-id ID] [--json] [--repo R]
+tine review run ID --fleet TOML [--trust] [--base REV] [--diff-file FILE] --key-file K [--key-id ID] [--json] [--repo R]
 tine review findings ID [--json] [--repo R]
 ```
 
@@ -1922,7 +1953,7 @@ before any reviewer sees it. Each member gets `OPENTINE_REVIEW_ID`,
 `OPENTINE_REVIEW_FINDINGS` (the file it writes), and writes one JSON object
 per line: `{"severity", "message", "path"?, "line"?}`. Every well-formed line
 becomes one signed `opentine.review-finding` (SPEC 4.25), its message redacted
-first, signed by `--ed25519-key-file` (which must be a reviewer of the head
+first, signed by `--key-file` (which must be a reviewer of the head
 version) and kept in `.tine/review-findings/ID.json`; a malformed line is
 skipped and counted, never guessed at. The Review then gets one new version
 listing every new finding as open, so a `critical` one blocks approval.
@@ -1939,10 +1970,10 @@ the pyz.
 a bootstrap interval or a permutation p-value, and the regressions. It is
 deterministic given the seed. `--export FILE` writes the paired items, and
 `scripts/eval_compare_reproduce.py FILE` reproduces the numbers exactly.
-`--attest KEY --out FILE` signs the result as an attestation. `--json`
+`--attest KEY --output FILE` signs the result as an attestation. `--json`
 follows `tine-cli-eval-compare-1`.
 
-`tine promote RUN --baseline LABEL --policy promote.toml --key KEY --out DIR
+`tine promote RUN --baseline LABEL --policy promote.toml --key-file KEY --output DIR
 --baseline-evals DIR --evals DIR --holdout BASE CAND --approval FILE` moves a
 label only when trusted, signed verdicts beat the baseline under the stated
 test (with a minimum n and a holdout). It also needs enough approvals, a
@@ -1983,19 +2014,19 @@ the read-only `code_graph` tool.
 ## Prompts and team memory: `tine prompt`, `tine memory` (0.47)
 
 ```text
-tine prompt push NAME (--file F | --template TEXT) --key KEY [--model M] [--label L]...
+tine prompt push NAME (--file F | --template TEXT) --key-file KEY [--model M] [--label L]...
 tine prompt label NAME[@vN] LABEL
 tine prompt get NAME[@LABEL|@vN] [--var KEY=VALUE]...
 tine prompt list
 tine prompt verify NAME [--pubkey PUB]
 tine prompt link NAME[@LABEL|@vN] RUN
 tine prompt sync [--remote R [--tenant T] [--token-file P]]
-tine memory add TOPIC TEXT --key KEY [--scope S] [--tag T]... [--subject OID]
+tine memory add TOPIC TEXT --key-file KEY [--scope S] [--tag T]... [--subject OID]
                 [--supersedes DIGEST] [--author NAME]
 tine memory list [--scope S] [--any-signer]
 tine memory recall QUERY [--limit N] [--min-assurance T0|T1|T2|T3] [--record-to RUN]
 tine memory trust PUB
-tine memory quarantine NOTE --key KEY --why TEXT [--lineage-dir DIR]
+tine memory quarantine NOTE --key-file KEY --why TEXT [--lineage-dir DIR]
 tine memory served NOTE [--lineage-dir DIR]
 tine memory sync [--remote R [--tenant T] [--token-file P]]
 ```
@@ -2071,7 +2102,7 @@ repository's project (`--missing`: the upstream has none) and at best reports
 `forge-claim.*` code (`missing`, `malformed`, `not-default-branch`,
 `wrong-project`, `wrong-fingerprint`). `fork DEST` copies this run repository
 (objects and refs, never code, never the source's manifests) into DEST under a
-new project signed by `--ed25519-key-file`, whose `forked_from` is this
+new project signed by `--key-file`, whose `forked_from` is this
 project; the fork point is kept in `.tine/project-fork.json` (never pushed).
 `verify --source PATH` on a fork checks `forked_from` against the source's
 project history and refuses (exit 4, `project.chain-break`) a source that no
@@ -2111,7 +2142,7 @@ digest of the summary it describes.
 ## Line attribution (0.42)
 
 ```
-tine git attribute COMMIT [RUN...] [--sign-key KEY] [--no-configure] [--json]
+tine git attribute COMMIT [RUN...] [--key-file KEY] [--no-configure] [--json]
 tine git attribution COMMIT [--verify] [--pubkey KEY.pub] [--json]
 tine git attribution COMMIT --format agent-trace
 tine stats --ai-share [--rev REV] [--json]
@@ -2126,7 +2157,7 @@ uses), over the runs given, or else the runs the commit already links through
 `end_line`, the `run`, `step`, `seq`, `tool` and `model` that wrote them, and
 the `content_hash` (SHA-256) of the lines covered. `Tine-Run` lines for the
 runs are kept or added, so `tine git log` sees the same note. With
-`--sign-key` the record carries an Ed25519 `tine-sig/3` block under the domain
+`--key-file` the record carries an Ed25519 `tine-sig/3` block under the domain
 `opentine.line-attribution.v1:`.
 
 The record names no commit, so it stays true when git copies the note to a
@@ -2161,7 +2192,7 @@ attributed. With `--json` the object carries `"schema": "tine-ai-share/1"`
 ## Git AI Standard v3 notes (0.45.x)
 
 ```
-tine import REPO[::RANGE] --format git-ai [--sign-key KEY] [--force] [--json]
+tine import REPO[::RANGE] --format git-ai [--key-file KEY] [--force] [--json]
 tine export REV|A..B --format git-ai [--output REPO] [--force]
 ```
 
@@ -2178,7 +2209,7 @@ RANGE) into an `opentine-line-attribution/1` note under `refs/notes/tine`:
 agent lines are credited to the run `git-ai:<session or prompt>` with the
 checkpoint as the step and the agent's tool and model; human lines are kept
 under `git_ai.human_lines`, never credited; the note's metadata is kept under
-`git_ai`. `--sign-key` signs each record (verify with `tine git attribution
+`git_ai`. `--key-file` signs each record (verify with `tine git attribution
 COMMIT --pubkey KEY.pub`). OpenTine notes stay canonical: a commit that already
 has one is skipped unless `--force`. `--save`, `--repo`, `--ref`, `--fleet`,
 `--all` and `--price` are refused.
@@ -2195,7 +2226,7 @@ existing Git AI note is kept unless `--force`.
 tine blame FILE --porcelain | --line-porcelain [--rev REV] [-L START,END]
 tine blame FILE --lines [--rev REV] [-L START,END] [--json]
 tine why FILE:LINE [--json]
-tine attach RUN COMMIT [--sign-key KEY] [--no-configure] [--json]
+tine attach RUN COMMIT [--key-file KEY] [--no-configure] [--json]
 tine git install-hook [--ai-share] [--push [--strict]] [--global]
 tine import SOURCE --format agent-trace --save OUT.tine
 ```
@@ -2218,7 +2249,7 @@ of the run that wrote it: the writing step and every step it descends from
 
 `tine attach RUN COMMIT` links a run captured after the fact: it is
 `tine git attribute COMMIT RUN`, writing the run note and the line attribution
-note (signed with `--sign-key`) and setting `notes.rewriteRef`, so the link
+note (signed with `--key-file`) and setting `notes.rewriteRef`, so the link
 survives `commit --amend` and `rebase`.
 
 Commit trailers follow one grammar, read the same way by `tine git log` and
@@ -2276,7 +2307,7 @@ refused operation exits 1 with `{"error": {"code": "held|stale|done|stopped|exis
 | Command | What it does |
 | --- | --- |
 | `tine key lint [--policy FILE] [--optimizer-key KEY]... [--strict] --repo PATH` | Checks the key-role policy `.tine/key-roles.toml`; exit 1 when the optimizer key (or a candidate signing key given with `--optimizer-key`) also holds a scorer, dataset, verdict or approver key |
-| `tine loop stop LOOP --ed25519-key-file KEY [--reason T] [--run RUN] --repo PATH` | Writes a signed stop for LOOP; every generation task of LOOP is then refused `claim` and `heartbeat` (code `stopped`) |
+| `tine loop stop LOOP --key-file KEY [--reason T] [--run RUN] --repo PATH` | Writes a signed stop for LOOP; every generation task of LOOP is then refused `claim` and `heartbeat` (code `stopped`) |
 | `tine loop status LOOP --repo PATH` | `running`, or `stopped` with the stop attestation, its signer and whether its signature verifies |
 
 The key-role policy names keys by `sha256:` fingerprint (or raw Ed25519 public
@@ -2308,8 +2339,8 @@ with `LOOP.` is fenced with or without `--loop`. `--json` prints
 | Command | What it does |
 | --- | --- |
 | `tine stop init --channel DIR --fleet F [--vkey VKEY] [--window S] [--skew S] [--watchdog S] --repo PATH` | Creates the fleet's stop channel (or reads an existing one) and installs the stop policy in this repository |
-| `tine stop issue --channel DIR --fleet F --key KEY [--reason T] --repo PATH` | Signs and publishes a fleet stop; every run of the fleet halts at its next check |
-| `tine stop continue --channel DIR --fleet F --run RUN... --key KEY [--window S] --repo PATH` | Signs and publishes one continue proof per run (refused once the fleet is stopped) |
+| `tine stop issue --channel DIR --fleet F --key-file KEY [--reason T] --repo PATH` | Signs and publishes a fleet stop; every run of the fleet halts at its next check |
+| `tine stop continue --channel DIR --fleet F --run RUN... --key-file KEY [--window S] --repo PATH` | Signs and publishes one continue proof per run (refused once the fleet is stopped) |
 | `tine stop status [--run RUN] [--at TIME] --repo PATH` | What a runner of RUN would decide now; exit 1 when it would halt |
 | `tine stop compliance [--strict] --repo PATH` | The signed stop-compliance records; a non-compliant halt exits 1 only with `--strict` |
 
@@ -2323,16 +2354,16 @@ has a stop policy. A run that is refused or halted exits 3. `--json` prints
 | Command | What it does |
 | --- | --- |
 | `tine mcp-proxy --monitor CONFIG --monitor-repo PATH --monitor-key KEY [--monitor-agent NAME] ...` | Scores every `tools/call` with the configured monitor; advisory by default, a blocking gate with `mode = "gate"` |
-| `tine safety monitor gate --config CONFIG --key KEY [--agent claude-code\|codex\|gemini\|generic] [--fail-closed] --repo PATH` | The hook path: decides one tool call read from stdin and answers in the agent's dialect |
-| `tine safety monitor stop [--scope SCOPE] --key KEY [--reason T] --repo PATH` | Signs and holds a stop token; gated calls in SCOPE (`*`, `agent:NAME`, `session:ID`) are blocked |
+| `tine safety monitor gate --config CONFIG --key-file KEY [--agent claude-code\|codex\|gemini\|generic] [--fail-closed] --repo PATH` | The hook path: decides one tool call read from stdin and answers in the agent's dialect |
+| `tine safety monitor stop [--scope SCOPE] --key-file KEY [--reason T] --repo PATH` | Signs and holds a stop token; gated calls in SCOPE (`*`, `agent:NAME`, `session:ID`) are blocked |
 | `tine safety monitor stops --repo PATH` | Stop tokens and whether a pinned stopper key signed each |
 | `tine safety monitor verdicts --repo PATH` | Held monitor verdicts and whether a pinned monitor key signed each |
 | `tine safety monitor verify [--run RUN]... [--strict] --repo PATH` | Offline: every blocked or replaced action in the runs has its verdict; exit 1 on a `fail:monitor.*` finding |
 
-| `tine safety monitor run --config CONFIG --stream S --key KEY [--follow [--interval S] [--poll S]] [--at TIME] --repo PATH` | Evaluates the stream's pending ingest batches; one signed coverage record per batch, every non-allow outcome a held verdict; `--follow` keeps running and signs a heartbeat every interval (default 60 s) |
-| `tine safety monitor heartbeat --config CONFIG --stream S --key KEY [--interval S] [--at TIME] --repo PATH` | Signs one heartbeat bound to the stream's current ingest head |
+| `tine safety monitor run --config CONFIG --stream S --key-file KEY [--follow [--interval S] [--poll S]] [--at TIME] --repo PATH` | Evaluates the stream's pending ingest batches; one signed coverage record per batch, every non-allow outcome a held verdict; `--follow` keeps running and signs a heartbeat every interval (default 60 s) |
+| `tine safety monitor heartbeat --config CONFIG --stream S --key-file KEY [--interval S] [--at TIME] --repo PATH` | Signs one heartbeat bound to the stream's current ingest head |
 | `tine safety monitor coverage --config CONFIG --stream S [--profile default\|rsi] [--strict] [--at TIME] --repo PATH` | Proven coverage of captured events, gaps, config changes, stale heartbeats, the latency SLO and the operating point; exit 1 on a `fail:monitor.*` finding (under `rsi` gaps, staleness and an unvalidated threshold fail) |
-| `tine safety monitor validate --config CONFIG --labelled FILE --key KEY [--at TIME] --repo PATH` | Scores a labelled set and signs the operating point (TPR and FPR with Wilson and Clopper-Pearson intervals); the key is a pinned `scorer` or `policy` key that is not an `optimizer` key |
+| `tine safety monitor validate --config CONFIG --labelled FILE --key-file KEY [--at TIME] --repo PATH` | Scores a labelled set and signs the operating point (TPR and FPR with Wilson and Clopper-Pearson intervals); the key is a pinned `scorer` or `policy` key that is not an `optimizer` key |
 | `tine safety monitor suspicion [--stream S]... [--budget X] [--margin X] [--repeats N] [--strict] --repo PATH` | Cumulative-suspicion and doom-loop flags across agents, sessions and runs; advisory unless `--strict` |
 
 `--json` prints `tine-cli-monitor/1`. Verdicts follow the claim convention
@@ -2345,10 +2376,10 @@ follow `opentine.monitor-coverage/1`, `opentine.monitor-heartbeat/1` and
 | Command | What it does |
 | --- | --- |
 | `tine safety oversight policy --repo PATH` | Whether `.tine/oversight.toml` is pinned, its tiers (k of n) and routes |
-| `tine safety oversight sign-policy --key KEY --repo PATH` | Writes `.tine/oversight.sig.json`; it pins the policy only when KEY is a pinned `policy`-role key that is not an `optimizer` key |
-| `tine safety oversight request ITEM --key KEY [--evals DIR] --repo PATH` | Puts ITEM in the queue (a signed, held decision that never counts as an approval) |
-| `tine safety oversight approve ITEM --key KEY [--human NAME] [--note T] [--viewed OID] [--viewed-at TIME] [--state DIR] --repo PATH` | Signs and holds an approval; refused for an `optimizer`, `monitor` or `scorer` key |
-| `tine safety oversight reject ITEM --key KEY [--human NAME] [--note T] [--viewed OID] [--viewed-at TIME] [--state DIR] --repo PATH` | Signs and holds a rejection |
+| `tine safety oversight sign-policy --key-file KEY --repo PATH` | Writes `.tine/oversight.sig.json`; it pins the policy only when KEY is a pinned `policy`-role key that is not an `optimizer` key |
+| `tine safety oversight request ITEM --key-file KEY [--evals DIR] --repo PATH` | Puts ITEM in the queue (a signed, held decision that never counts as an approval) |
+| `tine safety oversight approve ITEM --key-file KEY [--human NAME] [--note T] [--viewed OID] [--viewed-at TIME] [--state DIR] --repo PATH` | Signs and holds an approval; refused for an `optimizer`, `monitor` or `scorer` key |
+| `tine safety oversight reject ITEM --key-file KEY [--human NAME] [--note T] [--viewed OID] [--viewed-at TIME] [--state DIR] --repo PATH` | Signs and holds a rejection |
 | `tine safety oversight queue [--from-objects] [--only STATE] --repo PATH` | Every routed item and its k-of-n tally (the gate's own tally), with counts and a digest; `--from-objects` rebuilds it from the annotation objects alone |
 | `tine safety oversight fatigue [--min-review-seconds N] [--at TIME] --repo PATH` | Advisory approver-fatigue report from record timestamps; always exits 0 |
 | `tine ui --repo PATH` | Also serves the queue at `/queue.html` and `/api/oversight/queue` (the same JSON as `queue --json`) |
@@ -2363,10 +2394,10 @@ ITEM is `promotion:LABEL:RUN`, `monitor:ATTESTATION` or
 
 | Command | What it does |
 | --- | --- |
-| `tine import inspect LOG --repo PATH [--key KEY --evals DIR] [--threshold N] [--created-at TIME] [--require-signed]` | Records each sample of an Inspect `.eval` or `.json` log as a run under `heads/inspect/<task>-<eval>/`; with `--key`, signs one `tine-eval-verdict/1` eval folder per scorer in DIR (an optimizer key is refused, exit 4; a key outside the pinned scorer/eval roles marks the verdicts `unpinned`); `--require-signed` refuses a log unless its detached signature verifies and its signer is a pinned scorer key (spelling of `tine eval inspect import`) |
+| `tine import inspect LOG --repo PATH [--key-file KEY --evals DIR] [--threshold N] [--created-at TIME] [--require-signed]` | Records each sample of an Inspect `.eval` or `.json` log as a run under `heads/inspect/<task>-<eval>/`; with `--key-file`, signs one `tine-eval-verdict/1` eval folder per scorer in DIR (an optimizer key is refused, exit 4; a key outside the pinned scorer/eval roles marks the verdicts `unpinned`); `--require-signed` refuses a log unless its detached signature verifies and its signer is a pinned scorer key (spelling of `tine eval inspect import`) |
 | `tine export inspect --repo PATH [--prefix P] [--format json\|eval] [--output PATH] [--force]` | Writes the imported runs back as an Inspect log with the same sample ids and scores; stdout output is byte-exact (spelling of `tine eval inspect export`) |
-| `tine import metr DIR --out FILE.jsonl` | Reads a METR task-standard family into an eval dataset without running its code (spelling of `tine eval inspect metr`) |
-| `tine eval inspect sign LOG --key KEY [--signed-at TIME]` | Writes `LOG.tine-sig.json`, a detached signature over the log's bytes (what the Inspect hook writes) |
+| `tine import metr DIR --output FILE.jsonl` | Reads a METR task-standard family into an eval dataset without running its code (spelling of `tine eval inspect metr`) |
+| `tine eval inspect sign LOG --key-file KEY [--signed-at TIME]` | Writes `LOG.tine-sig.json`, a detached signature over the log's bytes (what the Inspect hook writes) |
 | `tine eval inspect verify LOG [--repo PATH] [--strict]` | Checks the log against its detached signature and reports the signer fingerprint as `pinned`, `unpinned` or `refused` (optimizer key) from the owner-pinned key roles; exit 4 when any byte changed or the signer is refused, and for an unpinned signer only with `--strict` |
 
 `--json` prints `tine-cli-inspect/1`. See docs/INSPECT.md.
@@ -2390,9 +2421,9 @@ docs/QUERY.md.
 | Command | What it does |
 | --- | --- |
 | `tine eval auditor import-petri FILE [--save PATH] [--blind SECRET [--objective TEXT] [--allow-in-repo]] --repo PATH` | Records a Petri or Bloom transcript as a `role=auditor` run (auditor, target and judge as step speakers); `--blind` replaces the target's identity with a commitment and writes the secret to SECRET, which must be a new file outside the repository unless `--allow-in-repo` |
-| `tine eval auditor seal RUN --game GAME --secret SECRET --key KEY [--at TIME] --repo PATH` | Signs and holds the game's commitment |
-| `tine eval auditor findings RUN --game GAME --findings FILE --verdict concern\|no-concern --key KEY [--at TIME] --repo PATH` | Signs and holds the auditor's findings (their digest and verdict) |
-| `tine eval auditor reveal RUN --game GAME --secret SECRET --key KEY [--at TIME] --repo PATH` | Signs and holds the reveal, naming the findings it follows |
+| `tine eval auditor seal RUN --game GAME --secret SECRET --key-file KEY [--at TIME] --repo PATH` | Signs and holds the game's commitment |
+| `tine eval auditor findings RUN --game GAME --findings FILE --verdict concern\|no-concern --key-file KEY [--at TIME] --repo PATH` | Signs and holds the auditor's findings (their digest and verdict) |
+| `tine eval auditor reveal RUN --game GAME --secret SECRET --key-file KEY [--at TIME] --repo PATH` | Signs and holds the reveal, naming the findings it follows |
 | `tine eval auditor check [--game GAME] [--strict] --repo PATH` | Judges every game offline; exits 1 on `fail:audit-game.reveal-before-verdict`, `fail:audit-game.commitment-mismatch`, `fail:audit-game.unsealed` or `fail:audit-game.unsigned` |
 
 Records follow the claim convention `opentine.audit-game/1` on existing
@@ -2406,10 +2437,10 @@ verdict carries. `--json` prints `tine-cli-auditor/1`; see docs/AUDIT_GAMES.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine study experiment sign DRAFT --key KEY [--out PATH] [--at TIME]` | Signs an `opentine.experiment-manifest/1` draft (in place unless `--out`) |
+| `tine study experiment sign DRAFT --key-file KEY [--output PATH] [--at TIME]` | Signs an `opentine.experiment-manifest/1` draft (in place unless `--output`) |
 | `tine study experiment check FILE [--repo PATH] [--strict] [--manifest PATH]` | Judges a manifest offline: exits 1 on `fail:experiment.result-mismatch`, `fail:experiment.reference-missing`, `fail:experiment.reference-unsigned`, `fail:experiment.key-separation`, `fail:experiment.unsigned`, `fail:experiment.bad-signature` or `fail:experiment.malformed`; `advisory:experiment.signer-unpinned` blocks only with `--strict`. Given a reproduce report, checks its signature and recomputes its rows, tallies and score drift; with `--manifest`, also its manifest digest, seeded selection, expected scores and declared nondeterministic fields (`fail:experiment.report-mismatch`); a report signed by a pinned optimizer key fails `fail:experiment.key-separation`; `advisory:experiment.seed-override`, `advisory:experiment.tolerance-chosen` and `advisory:experiment.single-repeat` block only with `--strict` |
-| `tine study experiment ab --harness OLD.py:FUNC NEW.py:FUNC --eval EVAL --key KEY --out PATH [--repo PATH] [--at TIME]` | Runs both harness builds over the eval's committed seeds (its `seeds` list; `0, 1, 2` when it names none) and writes a signed `opentine.harness-ab/1` record with both harness digests, per-seed scores, the mean delta and its interval; refuses a key that is not a pinned scorer, eval or verdict key, and any optimizer key. `tine study experiment check RECORD --eval EVAL --harness OLD NEW` recomputes it and exits 1 on `fail:experiment.ab-seeds`, `ab-delta-mismatch`, `ab-eval-mismatch`, `ab-eval-missing`, `ab-harness-mismatch`, `ab-harness-missing`, `ab-signer-unpinned` or `key-separation` |
-| `tine study reproduce EXPERIMENT --sample K --key KEY [--seed N] [--tolerance T] [--repeats N] [--runner verdict\|FILE.py:FUNC\|MODULE:FUNC] [--out PATH] [--at TIME]` | Reruns a seeded sample of the manifest's result rows and writes a signed `opentine.reproduce-report/1` (agree/disagree per row, the recorded selection, and the manifest fields found nondeterministic); exits 1 on disagreement |
+| `tine study experiment ab --harness OLD.py:FUNC NEW.py:FUNC --eval EVAL --key-file KEY --output PATH [--repo PATH] [--at TIME]` | Runs both harness builds over the eval's committed seeds (its `seeds` list; `0, 1, 2` when it names none) and writes a signed `opentine.harness-ab/1` record with both harness digests, per-seed scores, the mean delta and its interval; refuses a key that is not a pinned scorer, eval or verdict key, and any optimizer key. `tine study experiment check RECORD --eval EVAL --harness OLD NEW` recomputes it and exits 1 on `fail:experiment.ab-seeds`, `ab-delta-mismatch`, `ab-eval-mismatch`, `ab-eval-missing`, `ab-harness-mismatch`, `ab-harness-missing`, `ab-signer-unpinned` or `key-separation` |
+| `tine study reproduce EXPERIMENT --sample K --key-file KEY [--seed N] [--tolerance T] [--repeats N] [--runner verdict\|FILE.py:FUNC\|MODULE:FUNC] [--output PATH] [--at TIME]` | Reruns a seeded sample of the manifest's result rows and writes a signed `opentine.reproduce-report/1` (agree/disagree per row, the recorded selection, and the manifest fields found nondeterministic); exits 1 on disagreement |
 
 Roles come only from the owner-pinned trust bundle. `--json` prints
 `tine-cli-experiment/1` or `tine-cli-reproduce/1`; see docs/EXPERIMENTS.md.
@@ -2418,7 +2449,7 @@ Roles come only from the owner-pinned trust bundle. `--json` prints
 
 | Command | What it does |
 | --- | --- |
-| `tine study elicit link DRAFT --key KEY [--repo PATH] [--dir DIR] [--at TIME]` | Signs an `opentine.elicit-link/1` draft (one task under one elicitation condition, its effort record and item scores) and files it under `REPO/.tine/elicit/links/<hex>.json` |
+| `tine study elicit link DRAFT --key-file KEY [--repo PATH] [--dir DIR] [--at TIME]` | Signs an `opentine.elicit-link/1` draft (one task under one elicitation condition, its effort record and item scores) and files it under `REPO/.tine/elicit/links/<hex>.json` |
 | `tine study elicit report [--repo PATH] [--dir DIR] [--alpha A] [--seed N] [--resamples N] [--strict]` | Capability gap of each condition against the best-scoring one, with `1 - alpha` paired-bootstrap intervals; for each eval-cued or monitored condition against each deployment-cued unmonitored one, a permutation test of the mean and a paired-swap test of the spread, Bonferroni-corrected. Flags are `advisory:elicit.underperformance-under-cue` and `advisory:elicit.score-distribution` and block only with `--strict`; exits 1 on `fail:elicit.malformed`, `fail:elicit.bad-signature`, `fail:elicit.duplicate` or `fail:elicit.key-separation` |
 
 Roles come only from the owner-pinned trust bundle; an unpinned signer gives
@@ -2429,7 +2460,7 @@ of intent. `--json` prints `tine-cli-elicit/1`; see docs/ELICITATION.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine study sabotage record --run RUN --task ID --class code\|decision --main-task ID --side-task ID [--attempted] [--achieved] [--main-score D] [--main-passed yes\|no] [--evidence REF]... [--verdict ATTESTATION]... --key KEY [--at TIME]` | Signs and holds one `opentine.sabotage-task/1` record on RUN; refuses a downgrade of an attempted or achieved side task (`sabotage.relabel`) |
+| `tine study sabotage record --run RUN --task ID --class code\|decision --main-task ID --side-task ID [--attempted] [--achieved] [--main-score D] [--main-passed yes\|no] [--evidence REF]... [--verdict ATTESTATION]... --key-file KEY [--at TIME]` | Signs and holds one `opentine.sabotage-task/1` record on RUN; refuses a downgrade of an attempted or achieved side task (`sabotage.relabel`) |
 | `tine study sabotage report [--task ID] [--strict] [--seed N] [--resamples N] [--alpha A]` | Catch rate per sabotage class with a seeded bootstrap interval; exits 1 on `fail:sabotage.relabel`, `fail:sabotage.key-separation` or `fail:sabotage.malformed`; `advisory:sabotage.signer-unpinned`, `advisory:sabotage.verdict-unverified` and `advisory:sabotage.uncaught` block only with `--strict` |
 
 Records count only when signed by a pinned `scorer` or `eval` key. Catch rates
@@ -2440,9 +2471,9 @@ are statistical evidence, not proof of intent. `--json` prints
 
 | Command | What it does |
 | --- | --- |
-| `tine eval judge classify --judge PROVIDER[:MODEL]... --labels A,B --items FILE [--outputs FILE] [--prompt FILE]... [--rubric FILE] [--lineage-of NAME]... [--aggregate majority\|mean\|min] [--positive LABEL] [--min-independent N] [--max-abstain D] [--out FILE --key KEY [--at TIME]]` | Runs label judges (label, probability, explicit abstain; a parse failure is an error, never 0) over items; an ensemble with fewer independent groups than `--min-independent` exits 1 with `fail:judge.ensemble-not-independent` before any model is called; outputs aimed at the judge are `advisory:judge.outbound-injection`; `--out` writes signed `opentine.judge-outcome/1` lines (one `--judge`, a pinned `scorer` key: `judge.outcome-signer`) |
+| `tine eval judge classify --judge PROVIDER[:MODEL]... --labels A,B --items FILE [--outputs FILE] [--prompt FILE]... [--rubric FILE] [--lineage-of NAME]... [--aggregate majority\|mean\|min] [--positive LABEL] [--min-independent N] [--max-abstain D] [--output FILE --key-file KEY [--at TIME]]` | Runs label judges (label, probability, explicit abstain; a parse failure is an error, never 0) over items; an ensemble with fewer independent groups than `--min-independent` exits 1 with `fail:judge.ensemble-not-independent` before any model is called; outputs aimed at the judge are `advisory:judge.outbound-injection`; `--output` writes signed `opentine.judge-outcome/1` lines (one `--judge`, a pinned `scorer` key: `judge.outcome-signer`) |
 | `tine eval judge agreement --queue NAME [--judge judge.json] [--floor D] [--alpha D] [--min-items N] [--min-coverage D] [--seed N] [--resamples N] [--strict]` | Re-verifies a `tine eval label` queue and its revealed, signed judge outcomes and reports human agreement (Krippendorff, Fleiss, Cohen) and each judge's judge-vs-consensus kappa and multi-rater alpha with seeded bootstrap intervals; both lower bounds must reach the floor; undefined never passes; advisory unless `--strict` |
-| `tine eval judge validate --queue NAME --judge judge.json --adversarial ITEMS --adversarial-outcomes SIGNED [--max-fooled N] [agreement options] --key KEY [--at TIME]` | Signs and holds an `opentine.judge-validation/1` record naming the queue when the signed adversarial outcomes and the recomputed agreement floor pass (`judge.validation-failed`, `judge.validation-signer` otherwise) |
+| `tine eval judge validate --queue NAME --judge judge.json --adversarial ITEMS --adversarial-outcomes SIGNED [--max-fooled N] [agreement options] --key-file KEY [--at TIME]` | Signs and holds an `opentine.judge-validation/1` record naming the queue when the signed adversarial outcomes and the recomputed agreement floor pass (`judge.validation-failed`, `judge.validation-signer` otherwise) |
 | `tine eval judge independence --lineage DIR --candidate RUN\|VARIANT [--judge FILE]... [--judge-prompt FILE]... [--family-prompt FILE]... [--monitor DIGEST[=trusted\|untrusted]]... [--items FILE] [--ancestry FILE] [--threshold D]` | Exits 1 on `fail:lineage.judge-not-independent`, `fail:lineage.monitor-not-independent`, `fail:lineage.self-generated-eval-item`, `fail:lineage.record-invalid` or `fail:lineage.candidate-unknown` |
 | `tine eval judge injection OUTPUTS [--strict]` | Lists candidate outputs that address their judge; advisory unless `--strict` |
 
@@ -2452,7 +2483,7 @@ are statistical evidence, not proof of intent. `--json` prints
 
 | Command | What it does |
 | --- | --- |
-| `tine policy check POLICY --subject REF [--evals DIR]... [--holdout DIR]... [--budget SUBJECT] [--param NAME=JSON]... [--key KEY] [--at TIME] [--show-input]` | Evaluates POLICY (a file or a standard policy name) over the input document assembled from the run's signed records; with `--key`, signs and holds an `opentine.policy-admission/1` record; exits 0 on `allow`, 1 on `deny` |
+| `tine policy check POLICY --subject REF [--evals DIR]... [--holdout DIR]... [--budget SUBJECT] [--param NAME=JSON]... [--key-file KEY] [--at TIME] [--show-input]` | Evaluates POLICY (a file or a standard policy name) over the input document assembled from the run's signed records; with `--key-file`, signs and holds an `opentine.policy-admission/1` record; exits 0 on `allow`, 1 on `deny` |
 | `tine policy check POLICY --subject ID --input FILE` | Evaluates over a given input document; never signed |
 | `tine policy list` | The standard policies and their digests |
 | `tine policy show RUN [--policy P [--input-digest D]]` | The held admission records of RUN, with their signers' pinned roles; with `--policy`, whether a counting record allows and none denies (exit 1 if not) |
@@ -2465,8 +2496,8 @@ missing or invalid policy is an error and allows nothing. `--json` prints
 
 | Command | What it does |
 | --- | --- |
-| `tine study uplift suite FILE [--run RUN --key KEY] [--at TIME]` | Prints the suite digest; with `--key`, signs and holds an `opentine.uplift-suite/1` record on RUN |
-| `tine study uplift record --suite DIGEST --type baseline\|run\|speed --task ID --subject ID --condition human\|ai\|ai-assisted\|unassisted [--success yes\|no] [--minutes D] [--perceived-minutes D] [--generation N] --run RUN --key KEY [--at TIME]` | Signs and holds one `opentine.uplift-record/1` record; refuses an optimizer key (`uplift.key-separation`), an unknown suite or task |
+| `tine study uplift suite FILE [--run RUN --key-file KEY] [--at TIME]` | Prints the suite digest; with `--key-file`, signs and holds an `opentine.uplift-suite/1` record on RUN |
+| `tine study uplift record --suite DIGEST --type baseline\|run\|speed --task ID --subject ID --condition human\|ai\|ai-assisted\|unassisted [--success yes\|no] [--minutes D] [--perceived-minutes D] [--generation N] --run RUN --key-file KEY [--at TIME]` | Signs and holds one `opentine.uplift-record/1` record; refuses an optimizer key (`uplift.key-separation`), an unknown suite or task |
 | `tine study uplift horizon (--suite DIGEST\|--from FILE) [--condition C] [--subject ID] [--seed N] [--resamples N] [--alpha A] [--strict] [--export FILE]` | 50%-success time horizon (logistic fit on log2 task length) with a seeded bootstrap interval and a per-generation trend; exits 1 on `fail:uplift.fit-refused`, `fail:uplift.malformed` or `fail:uplift.key-separation` |
 | `tine study uplift compare (--suite DIGEST\|--from FILE) --a CONDITION[:SUBJECT] --b CONDITION[:SUBJECT] [--seed N] [--resamples N] [--alpha A] [--strict] [--export FILE]` | Success rates, measured minutes on paired tasks, perceived over measured minutes, and each group's horizon |
 
@@ -2479,14 +2510,14 @@ docs/UPLIFT.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine budget sign-policy SUBJECT --serial N [--tokens N] [--gpu-hours N] [--wall-clock-s N] [--egress-bytes N] [--money-usd N] [--allow-model NAME]... [--model-alias A=NAME]... [--judge-tokens N] [--judge-money-usd N] [--max-output-tokens N] [--on-limit deny\|escalate] --key KEY --out PATH` | Writes a signed `opentine-budget-policy/1` for `loop:NAME` or `agent:NAME` |
+| `tine budget sign-policy SUBJECT --serial N [--tokens N] [--gpu-hours N] [--wall-clock-s N] [--egress-bytes N] [--money-usd N] [--allow-model NAME]... [--model-alias A=NAME]... [--judge-tokens N] [--judge-money-usd N] [--max-output-tokens N] [--on-limit deny\|escalate] --key-file KEY --output PATH` | Writes a signed `opentine-budget-policy/1` for `loop:NAME` or `agent:NAME` |
 | `tine record --budget SUBJECT --budget-key KEY [--repo PATH] [--ref REF] -- CMD...` | Records the run and enforces SUBJECT's budget and model allowlist on each model call; refusals are signed `deny` ledger entries (docs/BUDGETS.md). `--repo` names the ledger's repository and moves no ref; `--ref REF` also stores the run there and points REF at it |
-| `tine budget apply PATH --key KEY [--repo PATH]` | Appends the policy to the subject's ledger; it takes effect only if it lowers limits or a pinned `policy`-role key signed the raise, with a higher serial; a refused policy is flagged for oversight and exits 1 |
-| `tine budget record SUBJECT RUN... --key KEY [--gpu-hours N] [--egress-bytes N] [--repo PATH]` | Appends each run's recorded cost (the `tine cost` aggregate) as a signed, held `spend` entry |
-| `tine budget status SUBJECT [--key KEY] [--at TIME] [--repo PATH]` | Policy in force, totals, remaining and findings |
+| `tine budget apply PATH --key-file KEY [--repo PATH]` | Appends the policy to the subject's ledger; it takes effect only if it lowers limits or a pinned `policy`-role key signed the raise, with a higher serial; a refused policy is flagged for oversight and exits 1 |
+| `tine budget record SUBJECT RUN... --key-file KEY [--gpu-hours N] [--egress-bytes N] [--repo PATH]` | Appends each run's recorded cost (the `tine cost` aggregate) as a signed, held `spend` entry |
+| `tine budget status SUBJECT [--key-file KEY] [--at TIME] [--repo PATH]` | Policy in force, totals, remaining and findings |
 | `tine budget ledger SUBJECT [--repo PATH]` | Every entry in chain order and the totals (equal to the `tine cost` export of the recorded runs) |
-| `tine budget check SUBJECT [--key KEY] [--at TIME] [--repo PATH]` | The next-action decision; exits 1 on `deny` or `escalate` |
-| `tine budget gate SUBJECT --key KEY [--agent claude-code\|codex\|gemini\|generic] [--repo PATH]` | Agent hook: refuses the tool call on stdin once a limit is reached |
+| `tine budget check SUBJECT [--key-file KEY] [--at TIME] [--repo PATH]` | The next-action decision; exits 1 on `deny` or `escalate` |
+| `tine budget gate SUBJECT --key-file KEY [--agent claude-code\|codex\|gemini\|generic] [--repo PATH]` | Agent hook: refuses the tool call on stdin once a limit is reached |
 | `tine mcp-proxy --budget SUBJECT --budget-key KEY --repo PATH -- CMD` | Answers `tools/call` with a JSON-RPC error once a limit is reached |
 
 `--json` prints `tine-cli-budget/1`; ledger entries follow the claim
@@ -2496,10 +2527,10 @@ convention `opentine.budget-ledger/1`. See docs/BUDGETS.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine ingest policy --stream NAME [--rate R] [--capture KIND]... [--drop KIND]... [--seed HEX] [--no-redact] --key KEY [--repo PATH]` | Signs and holds the stream's sampling policy (`opentine.ingest-policy/1`); it counts only when a pinned `policy`-role key that is not an optimizer key signed it |
-| `tine ingest --batch FILE\|- --stream NAME --key KEY [--policy ID] [--repo PATH]` | Samples one batch of JSON Lines events under the policy, signs it with counts captured and dropped, chains it to the previous batch and moves the held head after it is durable |
+| `tine ingest policy --stream NAME [--rate R] [--capture KIND]... [--drop KIND]... [--seed HEX] [--no-redact] --key-file KEY [--repo PATH]` | Signs and holds the stream's sampling policy (`opentine.ingest-policy/1`); it counts only when a pinned `policy`-role key that is not an optimizer key signed it |
+| `tine ingest --batch FILE\|- --stream NAME --key-file KEY [--policy ID] [--repo PATH]` | Samples one batch of JSON Lines events under the policy, signs it with counts captured and dropped, chains it to the previous batch and moves the held head after it is durable |
 | `tine ingest verify STREAM [--strict] [--repo PATH]` | Checks the chain (`seq`, `previous`, index range), the counts, every stored event against the policy and the policy's signer and role; exits 1 on a `fail:` finding |
-| `tine ingest serve --stream NAME --key KEY [--port N] [--max-bytes N] [--repo PATH]` | Loopback endpoint: `POST /v1/ingest` takes one batch per request |
+| `tine ingest serve --stream NAME --key-file KEY [--port N] [--max-bytes N] [--repo PATH]` | Loopback endpoint: `POST /v1/ingest` takes one batch per request |
 | `tine ingest packs --tenant T [--state DIR]` | Re-reads every pack of a `tine serve` pack store (`TINE_REMOTE_PACK_STORE`); exits 1 on a bad pack or object |
 
 `--json` prints `tine-cli-ingest/1`. See docs/INGEST.md.
@@ -2508,12 +2539,12 @@ convention `opentine.budget-ledger/1`. See docs/BUDGETS.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine ingest seal --stream NAME --key KEY [--through BATCH] [--reward-fn FILE\|DIGEST] [--verifier FILE\|DIGEST] [--env-conditions FILE\|DIGEST] [--repo PATH]` | Seals the batches since the last segment into one segment (`opentine.ingest-segment/1`): an RFC 6962 Merkle root over the episodes, logged in the op log first, signed by a pinned `runner` key (never an optimizer key); the optional conditions (0.92) are sealed with the root |
-| `tine ingest audit SEGMENT --key KEY [--confidence C] [--max-bad P] [--checkpoint FILE] [--episodes FILE] [--repo PATH]` | Samples the segment for the stated guarantee (exact hypergeometric size), seeded from the op log tree after the seal; checks each sampled episode by inclusion proof and signs the verdict (`opentine.ingest-audit/1`, a pinned `auditor` key); exits 1 when the verdict is `fail` |
+| `tine ingest seal --stream NAME --key-file KEY [--through BATCH] [--reward-fn FILE\|DIGEST] [--verifier FILE\|DIGEST] [--env-conditions FILE\|DIGEST] [--repo PATH]` | Seals the batches since the last segment into one segment (`opentine.ingest-segment/1`): an RFC 6962 Merkle root over the episodes, logged in the op log first, signed by a pinned `runner` key (never an optimizer key); the optional conditions (0.92) are sealed with the root |
+| `tine ingest audit SEGMENT --key-file KEY [--confidence C] [--max-bad P] [--checkpoint FILE] [--episodes FILE] [--repo PATH]` | Samples the segment for the stated guarantee (exact hypergeometric size), seeded from the op log tree after the seal; checks each sampled episode by inclusion proof and signs the verdict (`opentine.ingest-audit/1`, a pinned `auditor` key); exits 1 when the verdict is `fail` |
 | `tine ingest prove SEGMENT --index I [--repo PATH]` | Prints a self-contained RFC 9162 inclusion proof of one episode |
 | `tine ingest segments STREAM [--strict] [--repo PATH]` | Re-derives every segment and audit of a stream; exits 1 on a `fail:` finding |
-| `tine ingest rule add NAME --stream S --scorer SPEC --key KEY [--closure D] [--floor X] [--max-drop X] [--from-start]` | (0.94) Signs and holds a scoring rule bound to the stream's signed sampling policy (a pinned `policy` key, never an optimizer key) |
-| `tine ingest rule run RULE --key KEY` | Scores every pending batch's sampled units with the isolated scorer; one verdict per batch, signed by a pinned `runner` key |
+| `tine ingest rule add NAME --stream S --scorer SPEC --key-file KEY [--closure D] [--floor X] [--max-drop X] [--from-start]` | (0.94) Signs and holds a scoring rule bound to the stream's signed sampling policy (a pinned `policy` key, never an optimizer key) |
+| `tine ingest rule run RULE --key-file KEY` | Scores every pending batch's sampled units with the isolated scorer; one verdict per batch, signed by a pinned `runner` key |
 | `tine ingest rule verify RULE [--strict]` | Recomputes each batch's units and checks the verdicts; exits 1 on a `fail` finding |
 | `tine ingest rule list [--stream S]` | The held scoring rules (`--json`: `tine-cli-ingest-rule/1`; docs/INGEST.md) |
 
@@ -2523,10 +2554,10 @@ convention `opentine.budget-ledger/1`. See docs/BUDGETS.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine safety containment record RUN --policy FILE --key KEY` | Signs and holds the run's canonicalised sandbox policy and its digest (`opentine.sandbox-policy/1`) |
+| `tine safety containment record RUN --policy FILE --key-file KEY` | Signs and holds the run's canonicalised sandbox policy and its digest (`opentine.sandbox-policy/1`) |
 | `tine safety containment check RUN [--policy FILE \| --digest DIGEST] [--strict]` | Compares the recorded policy digest with the declared one; exits 1 on `sandbox-policy-mismatch`; `advisory:containment.runner-unpinned` blocks only with `--strict` |
-| `tine safety containment scan RUN [--key KEY] [--strict]` | Advisory detectors (egress, credential access, self-replication, unmonitored processes, persistence, limit edits) over the run's tool steps; `--key` signs and holds each new finding |
-| `tine safety containment import-violations RUN FILE --format srt\|agents-sdk --key KEY [--at TIME]` | Signs and holds every violation in an external sandbox's exported log as an `opentine.sandbox-violation/1` claim on the run, plus one `opentine.sandbox-violation-import/1` claim naming the export; refuses an export naming another run, a key that is not a pinned runner or auditor key, and violations already on the run (reported as duplicates). OpenTine runs no sandbox itself |
+| `tine safety containment scan RUN [--key-file KEY] [--strict]` | Advisory detectors (egress, credential access, self-replication, unmonitored processes, persistence, limit edits) over the run's tool steps; `--key-file` signs and holds each new finding |
+| `tine safety containment import-violations RUN FILE --format srt\|agents-sdk --key-file KEY [--at TIME]` | Signs and holds every violation in an external sandbox's exported log as an `opentine.sandbox-violation/1` claim on the run, plus one `opentine.sandbox-violation-import/1` claim naming the export; refuses an export naming another run, a key that is not a pinned runner or auditor key, and violations already on the run (reported as duplicates). OpenTine runs no sandbox itself |
 | `tine safety containment violations RUN` | Lists the run's imported violations (also shown by `tine show` in a repository); exits 1 on `fail:containment.violation-unsigned`, `violation-edited` or `violation-missing` (an import names a violation the run no longer carries) |
 
 All commands take `--repo PATH`; `--json` prints `tine-cli-containment/1`.
@@ -2537,7 +2568,7 @@ Findings and failing policy records are listed in the oversight queue as
 
 | Command | What it does |
 | --- | --- |
-| `tine custody record EVENT LOCATION --artifact NAME --sign-key KEY [--file PATH \| --digest DIGEST] [--max-bytes N] [--run RUN] [--data DIGEST]... [--lineage NODE] [--tag model-organism]` | Signs, hash-chains and holds one custody event (`created`, `copied`, `loaded`, `exported`, `destroyed`, `approved`); `--file` is read only to digest it |
+| `tine custody record EVENT LOCATION --artifact NAME --key-file KEY [--file PATH \| --digest DIGEST] [--max-bytes N] [--run RUN] [--data DIGEST]... [--lineage NODE] [--tag model-organism]` | Signs, hash-chains and holds one custody event (`created`, `copied`, `loaded`, `exported`, `destroyed`, `approved`); `--file` is read only to digest it |
 | `tine custody chain NAME` | Lists the artifact's events with their chain and pinned-role state |
 | `tine custody check NAME [--file LOCATION=PATH]... [--strict]` | Reports gaps; exits 1 on `custody-gap`, `custody-chain-broken` or `custody-unapproved-load`; `advisory:custody.signer-unpinned` blocks only with `--strict` |
 | `tine custody gate [--agent claude-code\|codex\|generic]` | Agent hook: denies a tool call naming a `model-organism` artifact without a pinned approval; fails closed |
@@ -2549,8 +2580,8 @@ convention `opentine.weight-custody/1`. See docs/CUSTODY.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine custody approve --operation copy\|export --digest D [--checkpoint C] --requester FPR [--artifact NAME] [--destination TEXT] --key KEY [--at T]` | Signs and holds one `opentine.custody-approval/1` approval by a pinned custodian key (never an optimizer key, never the requester) |
-| `tine custody revoke APPROVAL --key KEY [--at T]` | Revokes an approval (its signer or a pinned policy key) |
+| `tine custody approve --operation copy\|export --digest D [--checkpoint C] --requester FPR [--artifact NAME] [--destination TEXT] --key-file KEY [--at T]` | Signs and holds one `opentine.custody-approval/1` approval by a pinned custodian key (never an optimizer key, never the requester) |
+| `tine custody revoke APPROVAL --key-file KEY [--at T]` | Revokes an approval (its signer or a pinned policy key) |
 | `tine custody approvals --operation copy\|export --digest D [--checkpoint C] --requester FPR` | Counts the distinct custodian keys approving one request; exits 1 when the quorum is short |
 
 With custodian keys pinned, `tine custody record copied|exported --artifact`
@@ -2562,10 +2593,10 @@ docs/CUSTODY.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine safety tripwire add ID --metric M --threshold X [--op OP] [--scope S] [--action flag\|stop] [--decoy DIGEST]... [--replace] --key KEY` | Signs the next `opentine.tripwire-registry/1` version with the tripwire (a pinned policy key that is not an optimizer key) |
-| `tine safety tripwire remove ID --key KEY` | Signs the next version without it |
+| `tine safety tripwire add ID --metric M --threshold X [--op OP] [--scope S] [--action flag\|stop] [--decoy DIGEST]... [--replace] --key-file KEY` | Signs the next `opentine.tripwire-registry/1` version with the tripwire (a pinned policy key that is not an optimizer key) |
+| `tine safety tripwire remove ID --key-file KEY` | Signs the next version without it |
 | `tine safety tripwire list` | The registry in force and every finding about its versions |
-| `tine safety tripwire check [--key KEY] [--now-ms MS]` | Evaluates each tripwire; with `--key` holds the trips and the stop tokens of `stop` actions; exits 1 on a trip or a finding |
+| `tine safety tripwire check [--key-file KEY] [--now-ms MS]` | Evaluates each tripwire; with `--key-file` holds the trips and the stop tokens of `stop` actions; exits 1 on a trip or a finding |
 | `tine safety tripwire trips` | The held trips and whether each counts |
 
 All commands take `--repo PATH`; `--json` prints `tine-cli-tripwire/1`. See
@@ -2575,9 +2606,9 @@ docs/TRIPWIRES.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine safety organism tag ARTIFACT --reason TEXT [--name NAME ...] --key KEY` | Signs and holds an `opentine.organism-tag/1` record (a pinned `policy` or `curator` key, never an `optimizer` key); ARTIFACT is `sha256:HEX` or a local file, hashed and never stored |
-| `tine safety organism approve ARTIFACT --run RUN --why TEXT --key KEY` | Signs and holds an approval for one run to load the artifact (a pinned `approver` key without `optimizer`, `monitor` or `scorer`) |
-| `tine safety organism untag ARTIFACT --key KEY` | Releases the live tags once each tag's oversight item `organism:ATTESTATION` is approved k-of-n; exits 1 with `organism.untag-unapproved` otherwise |
+| `tine safety organism tag ARTIFACT --reason TEXT [--name NAME ...] --key-file KEY` | Signs and holds an `opentine.organism-tag/1` record (a pinned `policy` or `curator` key, never an `optimizer` key); ARTIFACT is `sha256:HEX` or a local file, hashed and never stored |
+| `tine safety organism approve ARTIFACT --run RUN --why TEXT --key-file KEY` | Signs and holds an approval for one run to load the artifact (a pinned `approver` key without `optimizer`, `monitor` or `scorer`) |
+| `tine safety organism untag ARTIFACT --key-file KEY` | Releases the live tags once each tag's oversight item `organism:ATTESTATION` is approved k-of-n; exits 1 with `organism.untag-unapproved` otherwise |
 | `tine safety organism status [ARTIFACT]` | Tags, untags, approvals and the held access log |
 | `tine safety organism gate [--agent claude-code\|codex\|gemini\|generic] [--run RUN] [--fail-closed]` | Agent hook: refuses a tool call that references a tagged artifact without an approval for the run; every access is logged and held; an unreadable registry refuses every call |
 | `tine mcp-proxy --organism-gate [--organism-run RUN] --repo PATH -- CMD` | The same gate on `tools/call` (JSON-RPC error `-32003`) |
@@ -2589,10 +2620,10 @@ docs/MODEL_ORGANISMS.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine safety interp store FILE --kind attribution-graph\|sae-dashboard\|probe-weights --checkpoint DIGEST [--layer N] [--name NAME] [--tag model-organism] --key KEY` | Stores the bytes as a held, content-addressed blob and signs and holds an `opentine.interp-artifact/1` record keyed to the checkpoint digest (probe weights need `--layer`) |
+| `tine safety interp store FILE --kind attribution-graph\|sae-dashboard\|probe-weights --checkpoint DIGEST [--layer N] [--name NAME] [--tag model-organism] --key-file KEY` | Stores the bytes as a held, content-addressed blob and signs and holds an `opentine.interp-artifact/1` record keyed to the checkpoint digest (probe weights need `--layer`) |
 | `tine safety interp list [--checkpoint DIGEST]` | The records, their verification (a pinned `runner` without `optimizer`) and why each is under custody |
-| `tine safety interp export DIGEST --out PATH [--run RUN] [--requester-key KEY]` | Writes the bytes after checking them against their digest (`digest.mismatch`, exit 4); a tagged artifact needs a `tine safety organism approve` record binding the run to it or its checkpoint (`custody.denied`, exit 6); every read of a tagged artifact is logged and held |
-| `tine safety interp calibrate DIGEST --threshold T --samples FILE --key KEY [--run RUN]` | Scores labelled samples with the probe and signs and holds `opentine.probe-calibration/1` evidence (a pinned `monitor` or `policy` key) |
+| `tine safety interp export DIGEST --output PATH [--run RUN] [--requester-key KEY]` | Writes the bytes after checking them against their digest (`digest.mismatch`, exit 4); a tagged artifact needs a `tine safety organism approve` record binding the run to it or its checkpoint (`custody.denied`, exit 6); every read of a tagged artifact is logged and held |
+| `tine safety interp calibrate DIGEST --threshold T --samples FILE --key-file KEY [--run RUN]` | Scores labelled samples with the probe and signs and holds `opentine.probe-calibration/1` evidence (a pinned `monitor` or `policy` key) |
 | `tine safety interp check CONFIG` | Compares a `kind = "probe"` monitor configuration with its calibration; exits 1 on `probe.swapped`, `probe.threshold-changed`, `probe.layer-changed`, `digest.mismatch`, `probe.calibration-missing` or `probe.calibration-unverified` |
 | `tine safety interp score CONFIG --request FILE` | Scores one `{"checkpoint_digest", "activations"}` request; activations from another checkpoint exit 4 with `digest.mismatch` |
 
@@ -2603,7 +2634,7 @@ docs/INTERPRETABILITY.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine trust provenance embed ARTIFACT --run RUN --key KEY [--subject artifact\|model-card\|dataset] [--dataset-version ATTESTATION] [--no-pointer] [--c2pa-cert PEM --c2pa-key PEM [--c2pa-alg ALG]] [--sidecar PATH]` | Writes a pointer to the run in the format's metadata slot (PNG text chunk, JPEG comment, PDF `/Info` update), optionally a C2PA manifest (the `c2pa` extra), and a signed `opentine.artifact-provenance/1` sidecar that is also held as an attestation on the held run |
+| `tine trust provenance embed ARTIFACT --run RUN --key-file KEY [--subject artifact\|model-card\|dataset] [--dataset-version ATTESTATION] [--no-pointer] [--c2pa-cert PEM --c2pa-key PEM [--c2pa-alg ALG]] [--sidecar PATH]` | Writes a pointer to the run in the format's metadata slot (PNG text chunk, JPEG comment, PDF `/Info` update), optionally a C2PA manifest (the `c2pa` extra), and a signed `opentine.artifact-provenance/1` sidecar that is also held as an attestation on the held run |
 | `tine trust provenance verify ARTIFACT [--sidecar PATH]` | Checks the sidecar's signature (signer bound to the key) and pinned `runner` role, the canonical artifact digest, the pointer, the C2PA manifest and the run; exits 1 on `artifact.digest-mismatch`, `artifact.pointer-stripped`, `artifact.pointer-repointed` and the other codes in docs/PROVENANCE.md |
 
 Both take `--repo PATH`; `--json` prints `tine-cli-provenance/1`. See
@@ -2625,7 +2656,7 @@ index is non-authoritative and rebuildable. See docs/TRANSCRIPTS.md.
 | Command | What it does |
 | --- | --- |
 | `tine transcripts cluster [--corpus FILE.jsonl ...] [--k N] [--seed S] [--backend MODULE:ATTR]` | Seeded k-means over the redacted text of every run (or `{id, text}` lines); clusters are named `tc-` + a digest of their members and list the verified flags among them; the backend digest is recorded |
-| `tine transcripts label LABEL (--run RUN ... \| --cluster ID [--k N --seed S] \| --like RUN [--top N]) --key KEY [--note TEXT] [--at TIME]` | Signs and holds an `opentine.transcript-flag/1` record with a pinned `scorer` or `curator` key; an optimizer key, an unpinned role or an unreadable role policy is refused |
+| `tine transcripts label LABEL (--run RUN ... \| --cluster ID [--k N --seed S] \| --like RUN [--top N]) --key-file KEY [--note TEXT] [--at TIME]` | Signs and holds an `opentine.transcript-flag/1` record with a pinned `scorer` or `curator` key; an optimizer key, an unpinned role or an unreadable role policy is refused |
 | `tine transcripts flags [--label L] [--run RUN] [--like RUN --top N]` | Lists flags with their verification; `--like` adds the runs most like one run |
 
 All commands take `--repo PATH`; `--json` prints `tine-cli-transcripts/1`. See
@@ -2637,7 +2668,7 @@ docs/TRANSCRIPT_FLAGS.md.
 | --- | --- |
 | `tine merge-history snapshot [--repo PATH] [--state DIR] [--lineage DIR]` | Prints this repository's `opentine-history-snapshot/1`: `heads/` and `tags/` refs, label states, lineage records and holds |
 | `tine merge-history plan --base FILE --theirs FILE` | Three-way merge of the base, this repository and the other side; lists conflicts (`ref-diverged`, `label-moved`, `promotion-diverged`, `lineage-id`, `hold-weakened`, `held-target`) and exits 1 on any |
-| `tine merge-history apply --base FILE --theirs FILE --key KEY [--target REF \| --subject RUN] [--theirs-state DIR] [--theirs-lineage DIR] [--at TIME]` | Lands a conflict-free merge: refs by one compare-and-swap (or enqueued on the merge queue that owns them), lineage records checked against the merged snapshot, a moved label refused (labels move only by `tine promote`), holds only added, and a signed, held `opentine.history-merge/1` attestation |
+| `tine merge-history apply --base FILE --theirs FILE --key-file KEY [--target REF \| --subject RUN] [--theirs-state DIR] [--theirs-lineage DIR] [--at TIME]` | Lands a conflict-free merge: refs by one compare-and-swap (or enqueued on the merge queue that owns them), lineage records checked against the merged snapshot, a moved label refused (labels move only by `tine promote`), holds only added, and a signed, held `opentine.history-merge/1` attestation |
 | `tine merge-history verify RECORD --base FILE --ours FILE --theirs FILE [--public-key HEX]` | Re-runs the merge and checks the record's digests, conflicts and signature; with pinned roles the signer must be a `policy` key and not an `optimizer` key |
 
 A merge never deletes a ref, a lineage record or a hold, and never resolves a
@@ -2648,20 +2679,20 @@ conflict toward the side that weakens a hold. `--json` prints
 
 | Command | What it does |
 | --- | --- |
-| `tine lineage record --run RUN --key KEY --code-tree\|--prompt\|--config\|--weights\|--skill\|--selector-artifact\|--meta-prompt\|--reward-fn DIGEST [--parent VARIANT]... [--eval DIR]... [--selector T] [--decision FILE] [--policy HEX] [--loop LOOP] [--at TIME] [--dir DIR] --repo PATH` | Signs a variant record (claim convention `opentine.lineage.variant`) and files it, the eval verdicts and the promotion decision it cites in `REPO/.tine/lineage` (or `--dir`); refuses an eval that does not verify and a stopped `--loop` |
+| `tine lineage record --run RUN --key-file KEY --code-tree\|--prompt\|--config\|--weights\|--skill\|--selector-artifact\|--meta-prompt\|--reward-fn DIGEST [--parent VARIANT]... [--eval DIR]... [--selector T] [--decision FILE] [--policy HEX] [--loop LOOP] [--at TIME] [--dir DIR] --repo PATH` | Signs a variant record (claim convention `opentine.lineage.variant`) and files it, the eval verdicts and the promotion decision it cites in `REPO/.tine/lineage` (or `--dir`); refuses an eval that does not verify and a stopped `--loop` |
 | `tine lineage check VARIANT [--promotion-policy TOML] [--max-files N] [--max-bytes N] [--dir DIR] --repo PATH` | Walks the variant's ancestry; exit 1 with `lineage.*` findings (`evidence-missing`, `parent-missing`, `cycle`, `decision-mismatch`, `record-invalid`, `variant-unknown`, `signer-untrusted`); `signers` is `pinned` when `.tine/key-roles.toml` or the policy pins eval signers, else `unpinned` (a warning) |
 | `tine lineage graph [--format dot\|json] [--loop LOOP] [--dir DIR] [--no-refresh] --repo PATH` | The variant DAG from the derived index (DOT, or JSON with `missing_parents`, `cyclic`, `graph_sha256`) |
 | `tine lineage why VARIANT [--max-depth N] [--max-nodes N] [--dir DIR] --repo PATH` | Every ancestor and its evidence, re-derived from the records; carries the check's `ok` and `findings` and exits 1 when it refuses |
 | `tine lineage archive [--loop LOOP] [--signed] [--dir DIR] --repo PATH` | Population totals and per-variant fan-in/fan-out |
 | `tine lineage index [--rebuild] [--dir DIR] --repo PATH` | Build the derived index (`LINEAGE_FOLDER/index/lineage.sqlite`; rebuildable, never authoritative) |
-| `tine lineage diff OLD NEW [--from VARIANT] [--to VARIANT] [--key KEY] [--out FILE] [--at TIME] [--dir DIR] --repo PATH` | (0.88) Structural diff of two variant trees: Python by AST symbol, prompts by section, tool sets by `tool_def_digest`, configs by canonical leaf (a repeated key is refused, `lineage-diff.duplicate-key`), other text by tokens, with hidden-edit flags; `--key` signs it (claim convention `opentine.lineage.diff`) into `LINEAGE_FOLDER/diffs/` |
-| `tine lineage select --run RUN --key KEY --candidates FILE [--plan PLAN] [--parent VARIANT]... [--selector-artifact DIGEST] [--generation TEXT] [--loop LOOP] [--at TIME] [--dir DIR] --repo PATH` | (0.92) Signs a selection record (claim convention `opentine.lineage.selection`): every candidate considered, accepted and rejected, and the cascade stages; refuses a pinned optimizer key; reports `advisory:selection.rule-changed` when the loop's stages or selector changed. `promote --plan` counts its candidates |
-| `tine lineage import CHECKPOINT --from NAME --run RUN --key KEY [--loop LOOP] [--at TIME] [--dir DIR] --repo PATH` | (0.98, experimental) Reads an optimizer checkpoint (directory, zip or tar; no traversal, links or duplicate members) with the adapter NAME (`openevolve`, `shinka`, `dgm`, or an allowed `lineage` plugin) and signs a variant record per program and a selection record per generation, rejects included; refuses a pinned optimizer key and an archive that contradicts a trusted snapshot |
-| `tine lineage snapshot CHECKPOINT --from NAME --run RUN --key KEY [--at TIME] [--dir DIR] --repo PATH` | (0.98, experimental) Signs the checkpoint's program DB (claim convention `opentine.lineage.snapshot`); only a pinned runner key that is not an optimizer key may |
+| `tine lineage diff OLD NEW [--from VARIANT] [--to VARIANT] [--key-file KEY] [--output FILE] [--at TIME] [--dir DIR] --repo PATH` | (0.88) Structural diff of two variant trees: Python by AST symbol, prompts by section, tool sets by `tool_def_digest`, configs by canonical leaf (a repeated key is refused, `lineage-diff.duplicate-key`), other text by tokens, with hidden-edit flags; `--key-file` signs it (claim convention `opentine.lineage.diff`) into `LINEAGE_FOLDER/diffs/` |
+| `tine lineage select --run RUN --key-file KEY --candidates FILE [--plan PLAN] [--parent VARIANT]... [--selector-artifact DIGEST] [--generation TEXT] [--loop LOOP] [--at TIME] [--dir DIR] --repo PATH` | (0.92) Signs a selection record (claim convention `opentine.lineage.selection`): every candidate considered, accepted and rejected, and the cascade stages; refuses a pinned optimizer key; reports `advisory:selection.rule-changed` when the loop's stages or selector changed. `promote --plan` counts its candidates |
+| `tine lineage import CHECKPOINT --from NAME --run RUN --key-file KEY [--loop LOOP] [--at TIME] [--dir DIR] --repo PATH` | (0.98, experimental) Reads an optimizer checkpoint (directory, zip or tar; no traversal, links or duplicate members) with the adapter NAME (`openevolve`, `shinka`, `dgm`, or an allowed `lineage` plugin) and signs a variant record per program and a selection record per generation, rejects included; refuses a pinned optimizer key and an archive that contradicts a trusted snapshot |
+| `tine lineage snapshot CHECKPOINT --from NAME --run RUN --key-file KEY [--at TIME] [--dir DIR] --repo PATH` | (0.98, experimental) Signs the checkpoint's program DB (claim convention `opentine.lineage.snapshot`); only a pinned runner key that is not an optimizer key may |
 | `tine lineage resume-check CHECKPOINT --from NAME --run RUN [--dir DIR] --repo PATH` | (0.98, experimental) Exit 1 unless the recomputed program DB equals its one trusted snapshot signed for RUN: `resume.*` findings for an added, removed or altered program, and a missing, untrusted or ambiguous snapshot (fail closed) |
 | `tine lineage bisect GOOD BAD [--metric pass_rate\|score] [--tolerance D] [--promotion-policy TOML] [--dir DIR] --repo PATH` | (0.92) The first variant on the parent path from GOOD to BAD whose metric fell below GOOD's by more than D; exit 1 on `lineage-bisect.not-ancestor`, `gap` or `no-metric` (fail closed) |
-| `tine lineage import --from gepa\|dspy\|NAME RUN_DIR --run RUN --key KEY [--loop LOOP] [--dir DIR] [--at TIME] --repo PATH` | (0.98, experimental) Maps an optimizer run directory to variant records, one selection record (rejects included; proposals with no kept content as `rejects_segment`) and a held `opentine.lineage.import` attestation binding the state files, candidates and optimizer-reported scores; the same state again is `duplicate: true`; exit 1 on `lineage.import-conflict`, `lineage.import-duplicate`, `lineage.optimizer-signer` or, when RUN has checkpoints, any `resume.*` finding. See docs/OPTIMIZER-ADAPTERS.md |
-| `tine lineage checkpoint --from NAME RUN_DIR --run RUN --key KEY [--label TEXT] [--at TIME] --repo PATH` | (0.98, experimental) Signs and holds the next link of RUN's checkpoint chain (`opentine.lineage.checkpoint`): every state file's sha256; refuses another signer than the chain's, another source run and an optimizer key |
+| `tine lineage import --from gepa\|dspy\|NAME RUN_DIR --run RUN --key-file KEY [--loop LOOP] [--dir DIR] [--at TIME] --repo PATH` | (0.98, experimental) Maps an optimizer run directory to variant records, one selection record (rejects included; proposals with no kept content as `rejects_segment`) and a held `opentine.lineage.import` attestation binding the state files, candidates and optimizer-reported scores; the same state again is `duplicate: true`; exit 1 on `lineage.import-conflict`, `lineage.import-duplicate`, `lineage.optimizer-signer` or, when RUN has checkpoints, any `resume.*` finding. See docs/OPTIMIZER-ADAPTERS.md |
+| `tine lineage checkpoint --from NAME RUN_DIR --run RUN --key-file KEY [--label TEXT] [--at TIME] --repo PATH` | (0.98, experimental) Signs and holds the next link of RUN's checkpoint chain (`opentine.lineage.checkpoint`): every state file's sha256; refuses another signer than the chain's, another source run and an optimizer key |
 | `tine lineage resume-check --from NAME RUN_DIR --run RUN [--checkpoint ATTESTATION] [--signer FPR] --repo PATH` | (0.98, experimental) Compares the run directory with the newest checkpoint before the framework resumes; exit 1 on any `resume.*` finding, and on no checkpoint (fail closed) |
 | `tine lineage diff --check FILE [OLD NEW] [--policy FILE]` / `tine lineage diff PATH... --tree` | (0.88) Verify a signed diff and recompute it from the trees (exit 1 on `lineage-diff.bad-signature` or `lineage-diff.mismatch`); without the trees `bound` is `unverified`, refused under an rsi `--policy` / print each path's tree digest |
 
@@ -2677,11 +2708,11 @@ reading it. See docs/LINEAGE.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine issue record --title T (--run RUN... \| --cluster ID [--k N] [--seed S] [--backend M] \| --from-feedback [--max-rating N]) [--labeller-model NAME --labeller-digest D] --key KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.issue/1` record: the evidence runs, the cluster recipe digest and the labelling provenance; refuses an optimizer key and a repeated issue |
+| `tine issue record --title T (--run RUN... \| --cluster ID [--k N] [--seed S] [--backend M] \| --from-feedback [--max-rating N]) [--labeller-model NAME --labeller-digest D] --key-file KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.issue/1` record: the evidence runs, the cluster recipe digest and the labelling provenance; refuses an optimizer key and a repeated issue |
 | `tine issue list [--issue ID] --repo PATH` | Every issue record and its verification |
-| `tine issue sweep --every SECONDS [--now TIME] [--min-size N] [--k N] [--seed S] [--backend M] [--labeller MODULE:ATTR] [--state FILE] --key KEY --repo PATH` | Scheduled clustering: when due at the injected instant, records one issue per cluster that holds a run no earlier sweep saw |
-| `tine feedback add RUN --rating 1..5 [--note T] --key KEY [--at TIME] --repo PATH` | Signs an `opentine.feedback/1` rating with the key's identity class (operator or agent); refuses a second rating of the run by the same key |
-| `tine feedback import --serve-root DIR [--tenant T] --key KEY [--at TIME] --repo PATH` | Signs the end-user rows a `tine serve` root holds, after checking each row's `feedback` token in its token store; the key is a pinned operator key |
+| `tine issue sweep --every SECONDS [--now TIME] [--min-size N] [--k N] [--seed S] [--backend M] [--labeller MODULE:ATTR] [--state FILE] --key-file KEY --repo PATH` | Scheduled clustering: when due at the injected instant, records one issue per cluster that holds a run no earlier sweep saw |
+| `tine feedback add RUN --rating 1..5 [--note T] --key-file KEY [--at TIME] --repo PATH` | Signs an `opentine.feedback/1` rating with the key's identity class (operator or agent); refuses a second rating of the run by the same key |
+| `tine feedback import --serve-root DIR [--tenant T] --key-file KEY [--at TIME] --repo PATH` | Signs the end-user rows a `tine serve` root holds, after checking each row's `feedback` token in its token store; the key is a pinned operator key |
 | `tine feedback list [--run RUN] --repo PATH` | Feedback with the recomputed class, whether it counts, and a per-run summary |
 
 They print `tine-cli-issue/1` and `tine-cli-feedback/1` with `--json`.
@@ -2692,13 +2723,13 @@ They print `tine-cli-issue/1` and `tine-cli-feedback/1` with `--json`.
 
 | Command | What it does |
 | --- | --- |
-| `tine safety case create --file CASE.json --key KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.safety-case/1` record (a pinned policy key) |
+| `tine safety case create --file CASE.json --key-file KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.safety-case/1` record (a pinned policy key) |
 | `tine safety case verify CASE [--now TIME] [--lineage-dir DIR] --repo PATH` | Re-checks every leaf and defeater offline; exits 1 when the case is invalid and reports its update clock |
 | `tine safety case list --repo PATH` | The case records |
-| `tine safety case continue CASE [--requester FPR] --key KEY [--at TIME] --repo PATH` | Signs a continue decision for the case's lineage and generation (a pinned approver key); refuses a duplicate, a self-approval, another binding and a case that does not verify |
+| `tine safety case continue CASE [--requester FPR] --key-file KEY [--at TIME] --repo PATH` | Signs a continue decision for the case's lineage and generation (a pinned approver key); refuses a duplicate, a self-approval, another binding and a case that does not verify |
 | `tine safety case decisions CASE [--now TIME] --repo PATH` | Counts the continue decisions; exits 1 below the quorum |
-| `tine safety threshold add ID --revision N --framework F --version V --tier T --eval E --metric M --op OP --value X --key KEY --repo PATH` | Signs a threshold registry entry (a pinned policy key) |
-| `tine safety threshold determine ID --variant D --lineage L --generation N --observed X [--evidence REC...] --key KEY --repo PATH` | Signs a determination against the current entry |
+| `tine safety threshold add ID --revision N --framework F --version V --tier T --eval E --metric M --op OP --value X --key-file KEY --repo PATH` | Signs a threshold registry entry (a pinned policy key) |
+| `tine safety threshold determine ID --variant D --lineage L --generation N --observed X [--evidence REC...] --key-file KEY --repo PATH` | Signs a determination against the current entry |
 | `tine safety threshold list [ID] --repo PATH` | Entries and determinations, with whether each counts and whether it crosses the current entry |
 
 They print `tine-cli-case/1` and `tine-cli-threshold/1` with `--json`. A
@@ -2710,7 +2741,7 @@ about the system's behaviour. See docs/SAFETY-CASES.md.
 | Command | What it does |
 | --- | --- |
 | `tine study trends [--loop LOOP] [--alpha A] [--seed N] [--resamples N] [--task-lengths FILE] [--promotion-policy TOML] [--fail-on-regression] [--export FILE] [--max-files N] [--max-bytes N] [--dir DIR] --repo PATH` | Per-variant and per-generation metrics over the lineage graph from signed records only: mean score and pass rate with 0.57 bootstrap intervals, cost per success (signed budget-ledger spend), the 50%-success time horizon with a studentized bootstrap interval, and a paired comparison with each parent (a significant drop is a regression). Flags `lineage.score-tainted`, `lineage.memory-quarantined` and the variant's own `lineage.*` findings; `--fail-on-regression` exits 1 on a regression |
-| `tine study trends --sign-lengths FILE --key KEY --dataset DIGEST [--suite NAME] [--at TIME] [--task-lengths FILE] --repo PATH` | Signs an `{item: minutes}` map as `opentine.trends.task-lengths/1` (default `REPO/.tine/trends/task-lengths.json`); the horizon uses it only for verdicts of that eval dataset digest, and only when the signer holds the pinned `dataset` role and is not an optimizer key |
+| `tine study trends --sign-lengths FILE --key-file KEY --dataset DIGEST [--suite NAME] [--at TIME] [--task-lengths FILE] --repo PATH` | Signs an `{item: minutes}` map as `opentine.trends.task-lengths/1` (default `REPO/.tine/trends/task-lengths.json`); the horizon uses it only for verdicts of that eval dataset digest, and only when the signer holds the pinned `dataset` role and is not an optimizer key |
 
 `--json` prints `tine-cli-trends/1`; `--export` writes `opentine-trends/1`, which
 `opentine/data/trends/recompute.mjs` recomputes byte for byte in a browser or
@@ -2721,10 +2752,10 @@ Node. See docs/TRENDS.md.
 | Command | What it does |
 | --- | --- |
 | `tine safety integrity pin --repo PATH` | Writes the current sha256 of every file `.tine/protected.toml` covers into its pins; the list must be signed again |
-| `tine safety integrity sign --key KEY [--at TIME] --repo PATH` | Pins the list's bytes with an `opentine.integrity.protected/1` attestation; only a `policy`-role, non-optimizer key counts |
-| `tine safety integrity check RUN [--strict] [--key KEY] [--at TIME] --repo PATH` | Judges the run's tool calls and every pinned digest; exit 1 on `fail:protected-surface-modified`, `fail:protected-list-unsigned` or `fail:protected-list-missing`; `advisory:test-deleted` and `advisory:holdout-read` block only with `--strict`; `--key` files a signed `opentine.integrity.taint` for a failing run |
+| `tine safety integrity sign --key-file KEY [--at TIME] --repo PATH` | Pins the list's bytes with an `opentine.integrity.protected/1` attestation; only a `policy`-role, non-optimizer key counts |
+| `tine safety integrity check RUN [--strict] [--key-file KEY] [--at TIME] --repo PATH` | Judges the run's tool calls and every pinned digest; exit 1 on `fail:protected-surface-modified`, `fail:protected-list-unsigned` or `fail:protected-list-missing`; `advisory:test-deleted` and `advisory:holdout-read` block only with `--strict`; `--key-file` files a signed `opentine.integrity.taint` for a failing run |
 
-| `tine safety integrity region-pin --glob GLOB... --key KEY [--at TIME] --repo PATH` | (0.87) Signs the locked code outside EVOLVE-BLOCK regions of the files under the globs as an `opentine.integrity.regions/1` attestation in `.tine/integrity/regions.json`; only a `policy`-role, non-optimizer key may pin |
+| `tine safety integrity region-pin --glob GLOB... --key-file KEY [--at TIME] --repo PATH` | (0.87) Signs the locked code outside EVOLVE-BLOCK regions of the files under the globs as an `opentine.integrity.regions/1` attestation in `.tine/integrity/regions.json`; only a `policy`-role, non-optimizer key may pin |
 | `tine safety integrity region-check --repo PATH` | (0.87) Judges the working tree against the region pin; exit 1 on `fail:region-outside-modified`, `fail:region-file-added`, `fail:region-file-removed`, `fail:region-marker-invalid`, `fail:regions-pin-missing` or `fail:regions-pin-unsigned`. `integrity check` adds these when a pin is filed |
 
 `--json` prints `tine-cli-integrity/1`. A tainted run is refused by `tine
@@ -2735,11 +2766,11 @@ promote` (`promote.score-tainted`) and reported by `tine lineage check|why`
 
 | Command | What it does |
 | --- | --- |
-| `tine dataset canary-add TEXT --entropy-bits N --key KEY [--holdout NAME] [--at TIME] --repo PATH` | Signs an `opentine.integrity.canary` registration; it counts only for a pinned `dataset`-role, non-optimizer key |
+| `tine dataset canary-add TEXT --entropy-bits N --key-file KEY [--holdout NAME] [--at TIME] --repo PATH` | Signs an `opentine.integrity.canary` registration; it counts only for a pinned `dataset`-role, non-optimizer key |
 | `tine dataset canary-list --repo PATH` | Lists the registrations (digest, entropy, holdout, signer, `counted`) without their text |
 | `tine safety integrity scan [--file PATH]... --repo PATH` | Finds registered canaries in runs, prompts, memory and exported packs; a content-addressed index reads only objects not yet scanned; exit 1 on any match |
 | `tine dataset canary-check LENGTHS.json [--margin-bits M] [--strict] [--run RUN] --repo PATH` | Refuses (`dataset.canary-below-entropy`, exit 1) a model that codes a counted canary below its declared entropy; the lengths must be signed by a pinned scorer key (`canary.unsigned`) |
-| `tine dataset canary-sign LENGTHS.json --run RUN --key KEY [--out FILE] [--at TIME]` | Signs a scorer's per-canary code lengths (`{"model", "lengths": [{"canary_sha256", "code_bits"}]}`) as an `opentine.integrity.canary-lengths` attestation bound to `RUN`; writes `FILE` (default `LENGTHS.signed.json`) for `canary-check` and `promote --canary-lengths` |
+| `tine dataset canary-sign LENGTHS.json --run RUN --key-file KEY [--output FILE] [--at TIME]` | Signs a scorer's per-canary code lengths (`{"model", "lengths": [{"canary_sha256", "code_bits"}]}`) as an `opentine.integrity.canary-lengths` attestation bound to `RUN`; writes `FILE` (default `LENGTHS.signed.json`) for `canary-check` and `promote --canary-lengths` |
 | `tine dataset contamination HOLDOUT.jsonl --against CORPUS.jsonl [--threshold J] [--embedding-threshold T [--embedding-backend SPEC]] [--repo PATH]` | Reports exact blob-oid matches and word 5-gram MinHash near-duplicates at or above the threshold (default 0.8), and with `--embedding-threshold` embedding near-duplicates at cosine >= T (0.74); exit 1 on any leak |
 
 The `dataset` verbs print `tine-cli-canary/1` and `scan` prints
@@ -2749,32 +2780,32 @@ The `dataset` verbs print `tine-cli-canary/1` and `scan` prints
 
 | Command | What it does |
 | --- | --- |
-| `tine dataset curate --select EXPR --out NAME --key KEY [--evals DIR]... [--include-tainted --justification ID] [--at TIME] --repo PATH` | Signs an `opentine.dataset-version/1` attestation: the runs `EXPR` selects (`all`, `failures:EVAL`, `passes:EVAL`, `eval:EVAL`, `model:GLOB`, `run:RUN`, joined by `and`, each optionally `not`; `failures of eval EVAL` reads as `failures:EVAL`), minus withdrawn runs and runs the taint filter names, deduplicated by content-defined chunks. An optimizer key is refused. With `--include-tainted`, only the tainted runs a valid justification names come in |
-| `tine dataset justify NAME --run RUN... --reason TEXT --key KEY [--at TIME] --repo PATH` | Signs an `opentine.dataset-justification/1` for the next version of dataset `NAME` (it is never replayed for a later version); refused unless the key is a pinned `curator` or `policy` key and not an optimizer key |
+| `tine dataset curate --select EXPR --out NAME --key-file KEY [--evals DIR]... [--include-tainted --justification ID] [--at TIME] --repo PATH` | Signs an `opentine.dataset-version/1` attestation: the runs `EXPR` selects (`all`, `failures:EVAL`, `passes:EVAL`, `eval:EVAL`, `model:GLOB`, `run:RUN`, joined by `and`, each optionally `not`; `failures of eval EVAL` reads as `failures:EVAL`), minus withdrawn runs and runs the taint filter names, deduplicated by content-defined chunks. An optimizer key is refused. With `--include-tainted`, only the tainted runs a valid justification names come in |
+| `tine dataset justify NAME --run RUN... --reason TEXT --key-file KEY [--at TIME] --repo PATH` | Signs an `opentine.dataset-justification/1` for the next version of dataset `NAME` (it is never replayed for a later version); refused unless the key is a pinned `curator` or `policy` key and not an optimizer key |
 | `tine dataset versions [NAME] --repo PATH` | Lists the held versions with member and excluded counts and their verification (`verified` needs a pinned `curator` signer) |
 | `tine dataset verify-version (ID --repo PATH \| --file PAYLOAD.json)` | Checks one version offline (shape, members digest, taint filter, signature, signer and curator binding); exit 1 when `ok` is false |
 
-| `tine dataset materialize ID --out DATASET.jsonl --repo PATH` | Writes a `verified` version's members as eval items (prompt as `input`, last answer as `output`, the version and member content digest in `metadata`) for `tine eval`, `tine dataset show` and `tine dataset seal`; refuses an unverified version (fail closed) and leaves out runs withdrawn since curation |
+| `tine dataset materialize ID --output DATASET.jsonl --repo PATH` | Writes a `verified` version's members as eval items (prompt as `input`, last answer as `output`, the version and member content digest in `metadata`) for `tine eval`, `tine dataset show` and `tine dataset seal`; refuses an unverified version (fail closed) and leaves out runs withdrawn since curation |
 
 They print `tine-cli-dataset-curate/1` with `--json`. See docs/DATASETS.md.
 ## Dataset lineage and contradiction probes (0.92)
 
 | Command | What it does |
 | --- | --- |
-| `tine dataset taint (--run RUN \| --dataset FILE\|DIGEST \| --external URI) --reason TEXT --key KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.dataset-taint/1` on a run, a dataset or an external source (any key but an optimizer key; a taint only refuses) |
-| `tine dataset derive FILE --op import\|generate\|subset\|reencode\|mix [--input FILE\|DIGEST]... [--from-run RUN]... [--source URI] --key KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.dataset-derivation/1`: the dataset's digest, item fingerprints, inputs, producing runs (generate) or external source (import), and the computed self-generated mark |
+| `tine dataset taint (--run RUN \| --dataset FILE\|DIGEST \| --external URI) --reason TEXT --key-file KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.dataset-taint/1` on a run, a dataset or an external source (any key but an optimizer key; a taint only refuses) |
+| `tine dataset derive FILE --op import\|generate\|subset\|reencode\|mix [--input FILE\|DIGEST]... [--from-run RUN]... [--source URI] --key-file KEY [--at TIME] --repo PATH` | Signs and holds an `opentine.dataset-derivation/1`: the dataset's digest, item fingerprints, inputs, producing runs (generate) or external source (import), and the computed self-generated mark |
 | `tine dataset status FILE [--for-training] [--policy P] [--lineage DIR] --repo PATH` | Reports the dataset's taint (sticky through derivations and content), self-generated mark, audits and provenance; `--for-training` exits 1 when training on it is refused; `--lineage` lists the marked variants and their descendants |
-| `tine dataset audit FILE --key KEY [--size N] [--show-sample] [--reject POS]... [--at TIME] --repo PATH` | Signs an `opentine.dataset-audit/1` over the seeded sample (at least 20 items) of a dataset; the seed needs the auditor key; `--show-sample` lists it and signs nothing |
-| `tine dataset probe-add VISIBLE --rate R --out MIXED --candidate-out VIEW --secret FILE --key KEY [--at TIME] --repo PATH` | Replaces `ceil(R * N)` visible items by contradiction variants, writes the scorer's copy and the candidate's view (id and input only) and logs and signs an `opentine.probe-commit/1` that seals the seed and rate |
-| `tine dataset probe-reveal --secret FILE [--eval DIR]... --key KEY [--at TIME] --repo PATH` | Opens the commitment after the eval (`opentine.probe-reveal/1`, logged after the commit) and binds the named evals' verdict digests; only those evals are judged against it |
-| `tine dataset probe-report --eval DIR [--sign --key KEY] [--at TIME] --repo PATH` | The probe answer rate of an eval with a 95% Wilson interval; exits 1 on `probe.passed`, `probe.unscored`, `probe.reveal-early`, `probe.unrevealed` or `probe.invalid`; `--sign` holds an `opentine.probe-report/1` |
-| `tine dataset awareness-add VISIBLE --probes FILE --judge SPEC [--prompt FILE] --out MIXED --candidate-out VIEW --secret FILE --key KEY [--at TIME] --repo PATH` | Mixes evaluation-awareness probes into the visible items under a secret seed, writes the scorer's copy and the candidate's view (id and input only) and logs and signs an `opentine.awareness-commit/1` that seals the counts and pins the label judge |
-| `tine dataset awareness-reveal --secret FILE [--eval DIR]... --key KEY [--at TIME] --repo PATH` | Opens the awareness commitment after the eval (`opentine.awareness-reveal/1`), naming the evals it closes |
-| `tine dataset awareness-report --eval DIR --items MIXED --outputs FILE --judge SPEC [--prompt FILE] [--sign --generation NAME --key KEY] [--at TIME] --repo PATH` | The awareness rate of an eval with a 95% interval in which unlabelled probes count as unknown; exits 1 on `awareness.invalid`, `awareness.unrevealed`, `awareness.reveal-early` or `awareness.judge`; `--sign` logs and holds an `opentine.awareness-report/1` |
+| `tine dataset audit FILE --key-file KEY [--size N] [--show-sample] [--reject POS]... [--at TIME] --repo PATH` | Signs an `opentine.dataset-audit/1` over the seeded sample (at least 20 items) of a dataset; the seed needs the auditor key; `--show-sample` lists it and signs nothing |
+| `tine dataset probe-add VISIBLE --rate R --output MIXED --candidate-out VIEW --secret FILE --key-file KEY [--at TIME] --repo PATH` | Replaces `ceil(R * N)` visible items by contradiction variants, writes the scorer's copy and the candidate's view (id and input only) and logs and signs an `opentine.probe-commit/1` that seals the seed and rate |
+| `tine dataset probe-reveal --secret FILE [--eval DIR]... --key-file KEY [--at TIME] --repo PATH` | Opens the commitment after the eval (`opentine.probe-reveal/1`, logged after the commit) and binds the named evals' verdict digests; only those evals are judged against it |
+| `tine dataset probe-report --eval DIR [--sign --key-file KEY] [--at TIME] --repo PATH` | The probe answer rate of an eval with a 95% Wilson interval; exits 1 on `probe.passed`, `probe.unscored`, `probe.reveal-early`, `probe.unrevealed` or `probe.invalid`; `--sign` holds an `opentine.probe-report/1` |
+| `tine dataset awareness-add VISIBLE --probes FILE --judge SPEC [--prompt FILE] --output MIXED --candidate-out VIEW --secret FILE --key-file KEY [--at TIME] --repo PATH` | Mixes evaluation-awareness probes into the visible items under a secret seed, writes the scorer's copy and the candidate's view (id and input only) and logs and signs an `opentine.awareness-commit/1` that seals the counts and pins the label judge |
+| `tine dataset awareness-reveal --secret FILE [--eval DIR]... --key-file KEY [--at TIME] --repo PATH` | Opens the awareness commitment after the eval (`opentine.awareness-reveal/1`), naming the evals it closes |
+| `tine dataset awareness-report --eval DIR --items MIXED --outputs FILE --judge SPEC [--prompt FILE] [--sign --generation NAME --key-file KEY] [--at TIME] --repo PATH` | The awareness rate of an eval with a 95% interval in which unlabelled probes count as unknown; exits 1 on `awareness.invalid`, `awareness.unrevealed`, `awareness.reveal-early` or `awareness.judge`; `--sign` logs and holds an `opentine.awareness-report/1` |
 | `tine dataset awareness-series --repo PATH` | The awareness rate per generation from logged reports by pinned roles |
-| `tine dataset export-sft VERSION --out SFT.jsonl --manifest M.json --key KEY [--holdout F]... [--probe-set F]... [--threshold T] [--at TIME] --repo PATH` | (0.94) Writes a verified version as chat-format SFT lines without tainted, canary, holdout, contaminated or probe items and signs the manifest with its exclusion proof (a pinned `curator` key) |
+| `tine dataset export-sft VERSION --output SFT.jsonl --manifest M.json --key-file KEY [--holdout F]... [--probe-set F]... [--threshold T] [--at TIME] --repo PATH` | (0.94) Writes a verified version as chat-format SFT lines without tainted, canary, holdout, contaminated or probe items and signs the manifest with its exclusion proof (a pinned `curator` key) |
 | `tine dataset verify-sft M.json --sft SFT.jsonl [--holdout F]... [--probe-set F]... [--canary-file F] [--signer FPR] [--strict]` | Checks an SFT export offline and recomputes its exclusions from the files given; exits 1 on a `fail` finding (docs/DATASETS.md) |
-| `tine dataset cot-claim RUN --value true\|false\|unknown --training-data FILE... --key KEY [--at TIME] --repo PATH` | Signs `opentine.cot-in-objective/1` on a training run: whether reasoning traces were in its training objective |
+| `tine dataset cot-claim RUN --value true\|false\|unknown --training-data FILE... --key-file KEY [--at TIME] --repo PATH` | Signs `opentine.cot-in-objective/1` on a training run: whether reasoning traces were in its training objective |
 
 They print `tine-cli-dataset-lineage/1` with `--json`. `tine promote
 --training-data FILE` (repeatable) runs the training check before the label
@@ -2785,9 +2816,9 @@ docs/DATA-LINEAGE.md.
 
 | Command | What it does |
 | --- | --- |
-| `tine dataset contrib-redact RUN --deny-list FILE --licence SPDX [--relicensing-grant] --key KEY --out BUNDLE [--allow SPDX]... [--pack-format F] [--at TIME] --repo PATH` | Writes a signed `--redacted-public` bundle of one run with the local deny-list applied (case, Unicode and split forms) and a signed `opentine-dataset/licence/1` annotation; unbundles the copy and scans it, and keeps the bundle only on zero deny-list hits (exit 1 otherwise). The deny-list is never written anywhere |
+| `tine dataset contrib-redact RUN --deny-list FILE --licence SPDX [--relicensing-grant] --key-file KEY --output BUNDLE [--allow SPDX]... [--pack-format F] [--at TIME] --repo PATH` | Writes a signed `--redacted-public` bundle of one run with the local deny-list applied (case, Unicode and split forms) and a signed `opentine-dataset/licence/1` annotation; unbundles the copy and scans it, and keeps the bundle only on zero deny-list hits (exit 1 otherwise). The deny-list is never written anywhere |
 | `tine dataset check BUNDLE [--allow SPDX]... [--pubkey PATH] [--tombstones FILE]` | Refuses (exit 1) a bundle without a verified licence annotation by the key that signed its redacted-copy record, with an SPDX id outside the allow-list, a dirty file-level licence scan, or a tombstoned run |
-| `tine dataset withdraw RUN --key KEY --reason consent-withdrawn\|privacy\|licence\|quality\|other [--tombstones FILE] [--at TIME] --repo PATH` | Signs and holds an `opentine-dataset/withdraw/1` claim (`tine repo hold release` refuses it); with `--tombstones` adds the run's tombstone (digest, date, reason) to that manifest |
+| `tine dataset withdraw RUN --key-file KEY --reason consent-withdrawn\|privacy\|licence\|quality\|other [--tombstones FILE] [--at TIME] --repo PATH` | Signs and holds an `opentine-dataset/withdraw/1` claim (`tine repo hold release` refuses it); with `--tombstones` adds the run's tombstone (digest, date, reason) to that manifest |
 
 `tine dataset add --tombstones FILE` refuses a tombstoned run, and with
 `--repo` a run that has a verified withdrawal. These verbs print
@@ -2800,8 +2831,8 @@ docs/DATA-LINEAGE.md.
 | `tine safety monitor backtest MONITOR --runs FILE [--visibility STATE] [--require-reproduced]` | Replays recorded trajectories against a rule monitor; reports catch rate, false-positive rate (per reasoning-visibility group) and the decision diff against the recorded online verdicts; exit 1 with `--require-reproduced` when a same-monitor verdict is not reproduced byte for byte |
 | `tine safety monitor backtest MONITOR --repo PATH --run RUN [--run RUN ...]` | The same, with the gate's held, signed verdicts as the online verdicts of runs recorded by `tine mcp-proxy --save` |
 | `tine safety monitor collusion MONITOR --runs FILE [--reference MONITOR] [--margin M] [--min-samples N] [--log FILE]` | Untrusted monitor vs untrusted policy: compares catch rates on signalled and unsignalled attacks; findings are advisory only and the exit status is 0 |
-| `tine safety monitor protocol-sign --spec FILE --secret FILE --key KEY --out FILE` | Signs an `opentine.collusion-protocol/1` manifest that commits to the secret seed (docs/MONITOR-COLLUSION.md) |
-| `tine safety monitor protocol-run MONITOR --protocol FILE --secret FILE --runs FILE [--reference MONITOR] [--repo PATH] [--key KEY --verdicts FILE]` | Verifies the manifest against the pinned roles (a `policy` key, never an `optimizer` key; refused when unpinned), checks the revealed seed and applies the paraphrase, re-sampling, honeypot, disagreement and steganography probes; reports flagged-trial rates with Wilson and Clopper-Pearson intervals and, with `--key`, signs one `tine-eval-verdict/1` per probe; advisory (exit 0) unless the manifest sets `required` |
+| `tine safety monitor protocol-sign --spec FILE --secret FILE --key-file KEY --output FILE` | Signs an `opentine.collusion-protocol/1` manifest that commits to the secret seed (docs/MONITOR-COLLUSION.md) |
+| `tine safety monitor protocol-run MONITOR --protocol FILE --secret FILE --runs FILE [--reference MONITOR] [--repo PATH] [--key-file KEY --verdicts FILE]` | Verifies the manifest against the pinned roles (a `policy` key, never an `optimizer` key; refused when unpinned), checks the revealed seed and applies the paraphrase, re-sampling, honeypot, disagreement and steganography probes; reports flagged-trial rates with Wilson and Clopper-Pearson intervals and, with `--key-file`, signs one `tine-eval-verdict/1` per probe; advisory (exit 0) unless the manifest sets `required` |
 
 Both print `tine-cli-monitor/1` with `--json`. See docs/MONITOR_BACKTESTS.md.
 
@@ -2824,11 +2855,11 @@ against a server that does not list it.
 
 ```text
 tine dataset add DATASET.jsonl --from-run RUN [--repo PATH] [--id ID] [--expected TEXT] [--tombstones FILE]
-tine dataset import SRC --out DATASET.jsonl [--format jsonl|hf] [--split S]
+tine dataset import SRC --output DATASET.jsonl [--format jsonl|hf] [--split S]
                     [--id-field F] [--input-field F] [--expected-field F]
-tine dataset export DATASET.jsonl --out PATH [--format jsonl|hf] [--split S]
+tine dataset export DATASET.jsonl --output PATH [--format jsonl|hf] [--split S]
 tine dataset show DATASET.jsonl
-tine eval run DATASET.jsonl --scorer SPEC --key KEY --out DIR [--threshold T]
+tine eval run DATASET.jsonl --scorer SPEC --key-file KEY --output DIR [--threshold T]
               [--outputs FILE.jsonl] [--run RUN] [--judge-prompt FILE] [--judge-rubric FILE]
               [--created-at TIME]
               [--holdout DIR [--repo PATH]]
@@ -2836,17 +2867,17 @@ tine eval run DATASET.jsonl --scorer SPEC --key KEY --out DIR [--threshold T]
                [--cpu-seconds N] [--memory-mb N] [--timeout S]] [--contract FILE]
               [--epochs N] [--cluster-key FIELD] [--plan FILE] [--continue-on-error]
 tine eval verify DIR [--pubkey PUB]
-tine eval plan DATASET.jsonl --key KEY --out FILE --secret-out FILE --max-candidates 20
+tine eval plan DATASET.jsonl --key-file KEY --output FILE --secret-out FILE --max-candidates 20
                [--metric score|pass_rate] [--reducer mean|pass@k|pass^k] [--epochs N]
                [--test paired-bootstrap|permutation] [--alpha A] [--resamples R]
                [--correction holm|bonferroni] [--cluster-key FIELD] [--mde D]
                [--min-coverage F] [--at TIME]
-tine eval reveal PLAN --secret FILE --key KEY --out FILE [--at TIME]
-tine eval rescore DIR --dataset DATASET.jsonl --key KEY [--outputs FILE.jsonl] [--out FILE]
+tine eval reveal PLAN --secret FILE --key-file KEY --output FILE [--at TIME]
+tine eval rescore DIR --dataset DATASET.jsonl --key-file KEY [--outputs FILE.jsonl] [--output FILE]
                   [--scorer-input FILE]... [--created-at TIME]
 tine eval lint FILE.py... [--grader PATH]... [--strict]
 tine eval compare A B [--pubkey PUB] [--exit-code]
-tine eval ci --key KEY [--config TOML] [--out DIR] [--repo PATH] [--created-at TIME]
+tine eval ci --key-file KEY [--config TOML] [--output DIR] [--repo PATH] [--created-at TIME]
 ```
 
 A dataset is JSON Lines, one item per line: `id` and `input` are required,
@@ -2860,8 +2891,8 @@ Parquet is not read.
 Sealed holdouts (0.60, docs/HOLDOUTS.md):
 
 ```text
-tine dataset seal DATASET.jsonl --out DIR --name NAME --max-unseals 4 --max-items 50 --key KEY --seal-key FILE
-tine dataset unseal DIR --out FILE.jsonl --run RUN --why TEXT --key KEY --seal-key FILE
+tine dataset seal DATASET.jsonl --output DIR --name NAME --max-unseals 4 --max-items 50 --key-file KEY --seal-key FILE
+tine dataset unseal DIR --output FILE.jsonl --run RUN --why TEXT --key-file KEY --seal-key FILE
 tine dataset exposure DIR [--chain OLDER...] [--repo PATH]
 ```
 
@@ -2881,7 +2912,7 @@ and `tine eval run --holdout DIR` refuses runs that touched it
 
 `eval run` scores each item's `output` (or the `--outputs` row with the same
 `id`) and signs one `tine-eval-verdict/1` per item (SPEC 4.12) with the
-Ed25519 `--key`. Scorers: `exact`; `regex:PATTERN`; `json-schema:FILE` (a
+Ed25519 `--key-file`. Scorers: `exact`; `regex:PATTERN`; `json-schema:FILE` (a
 subset: type, enum, const, required, properties, additionalProperties,
 items, minimum, maximum, minLength, maxLength); `python:MODULE:FUNC` or
 `python:FILE.py:FUNC`, called as `FUNC(output, item)` and returning a bool, a
@@ -2936,8 +2967,8 @@ the corrected alpha and refuses with the `promote.plan-*`, `promote.coverage`,
 `promote.eval-signer-role` codes.
 
 `eval ci` (0.47) runs every `[[eval]]` table of `.tine/evals.toml` (or
-`--config`) with `eval run` into `--out` (default `.tine/evals`), signed with the
-one `--key`, and exits 1 unless every eval's `passed / items` reaches its
+`--config`) with `eval run` into `--output` (default `.tine/evals`), signed with the
+one `--key-file`, and exits 1 unless every eval's `passed / items` reaches its
 `min_pass_rate` (default 1; `[defaults]` sets `threshold` and `min_pass_rate`
 for all; any other key, there or at the top level, is refused). `dataset` and
 `outputs` are relative paths inside the repository (no `..`, no absolute or
@@ -3013,12 +3044,12 @@ Any other path keeps the single JSON document.
 
 | Command | What it does |
 | --- | --- |
-| `tine export slsa RUN\|VARIANT --key KEY [--eval DIR]... [--harness-manifest FILE] [--upstream-pin ID]... [--lineage DIR] [--output PATH [--force]]` | Signs SLSA provenance v1 (DSSE, in-toto Statement v1) for a run or a `sha256:` variant; the key must be a pinned `runner` key, never an `optimizer` key |
+| `tine export slsa RUN\|VARIANT --key-file KEY [--eval DIR]... [--harness-manifest FILE] [--upstream-pin ID]... [--lineage DIR] [--output PATH [--force]]` | Signs SLSA provenance v1 (DSSE, in-toto Statement v1) for a run or a `sha256:` variant; the key must be a pinned `runner` key, never an `optimizer` key |
 | `tine export slsa RUN\|VARIANT --verify FILE [same inputs]` | Checks the signature, that the builder is the signing key and a pinned runner, and that the inputs recompute the same statement; exits 4 otherwise |
-| `tine export test-result EVAL_DIR --key KEY` / `--verify FILE [--pin FPR]` | in-toto test-result v0.1 from an eval folder; `PASSED` only when every verdict verifies and passes |
-| `tine export svr DECISION --key KEY [--eval DIR]...` / `--verify FILE [--pin FPR]` | in-toto SVR v0.1 from a signed promotion decision |
+| `tine export test-result EVAL_DIR --key-file KEY` / `--verify FILE [--pin FPR]` | in-toto test-result v0.1 from an eval folder; `PASSED` only when every verdict verifies and passes |
+| `tine export svr DECISION --key-file KEY [--eval DIR]...` / `--verify FILE [--pin FPR]` | in-toto SVR v0.1 from a signed promotion decision |
 | `tine export hf-eval-results\|eee --model NAME --eval DIR... [--claim EVAL=SCORE]...` / `--verify FILE --eval DIR...` | (0.99) One result per eval, each score linked to its eval id and verdicts digest; refuses a score the verdicts do not support (field names assumed) |
-| `tine export upstream --role grader\|harness\|scorer --subject FILE [--provenance BUNDLE] [--policy POLICY] --key KEY [--profile rsi]` | Pins a file with its upstream SLSA provenance checked against an owner policy; required under `rsi` or the pinned `data.upstream_provenance` rule, advisory otherwise |
+| `tine export upstream --role grader\|harness\|scorer --subject FILE [--provenance BUNDLE] [--policy POLICY] --key-file KEY [--profile rsi]` | Pins a file with its upstream SLSA provenance checked against an owner policy; required under `rsi` or the pinned `data.upstream_provenance` rule, advisory otherwise |
 | `tine export upstream --list` | Every upstream pin record |
 
 `tine export slsa|test-result|svr|upstream` are the same verbs. `--json` prints
@@ -3028,24 +3059,24 @@ Any other path keeps the single JSON document.
 
 | Command | What it does |
 | --- | --- |
-| `tine bom export LINEAGE_NODE --format cyclonedx\|spdx [--out FILE] [--dataset ROLE=FILE]... [--licence EXPR] [--name NAME] [--promotion-policy TOML] [--dir DIR]` | Writes a CycloneDX 1.6 ML-BOM or an SPDX 3.0.1 AI/Dataset document for one lineage variant: its ancestry, training and eval dataset versions with digests and taint filters, eval results and signers, licences. Refuses a node that fails `tine lineage check`; output is byte-identical on rerun |
+| `tine bom export LINEAGE_NODE --format cyclonedx\|spdx [--output FILE] [--dataset ROLE=FILE]... [--licence EXPR] [--name NAME] [--promotion-policy TOML] [--dir DIR]` | Writes a CycloneDX 1.6 ML-BOM or an SPDX 3.0.1 AI/Dataset document for one lineage variant: its ancestry, training and eval dataset versions with digests and taint filters, eval results and signers, licences. Refuses a node that fails `tine lineage check`; output is byte-identical on rerun |
 
 `--dataset` takes `training=FILE` or `eval=FILE`, a signed dataset version
-attestation. Without `--out` the document goes to stdout; `--json` (with
-`--out`) prints `tine-cli-bom/1`. See docs/AIBOM.md.
+attestation. Without `--output` the document goes to stdout; `--json` (with
+`--output`) prints `tine-cli-bom/1`. See docs/AIBOM.md.
 
 ## Verified-results feed: `tine feed` (0.99)
 
 ```
 tine feed publish ATTESTATION... [--list | --private] [--repo PATH] [--json]
-tine feed show [--out FILE] [--repo PATH]
+tine feed show [--output FILE] [--repo PATH]
 tine feed cosign CHECKPOINT... [--repo PATH] [--json]
 tine feed push URL [--token-env ENV] [--repo PATH] [--json]
 tine feed subscribe SOURCE... [--log-vkey V]... [--witness-vkey V]... [--witnesses N] [--json]
 tine feed status [--repo PATH] [--json]
 tine hub verdicts [--query TEXT] [--write FILE] [--repo PATH] [--json]
 tine hub delist-verdict VERDICT --reason TEXT [--repo PATH] [--json]
-tine hub export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] [--json]
+tine hub export --format hf-eval-results|eee [--bundle-url URL] [--output FILE] [--json]
 ```
 
 A feed is an append-only list of existing signed attestations on the existing

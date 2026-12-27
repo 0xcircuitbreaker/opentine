@@ -16,9 +16,9 @@ Three kinds are stored:
 | `probe-weights` | the weights of a probe, in the `opentine-linear-probe/1` format below |
 
 ```
-tine safety interp store graph.json --kind attribution-graph --checkpoint sha256:<ckpt> --key runner.hex
+tine safety interp store graph.json --kind attribution-graph --checkpoint sha256:<ckpt> --key-file runner.hex
 tine safety interp list --checkpoint sha256:<ckpt>
-tine safety interp export sha256:<artifact> --out graph.json --run <run>
+tine safety interp export sha256:<artifact> --output graph.json --run <run>
 ```
 
 The bytes are stored as a content-addressed **blob** and named by their own
@@ -111,7 +111,7 @@ controls what the probe sees.
 ### Calibration evidence
 
 ```
-tine safety interp calibrate sha256:<probe> --threshold 0.5 --samples labelled.json --key monitor.hex
+tine safety interp calibrate sha256:<probe> --threshold 0.5 --samples labelled.json --key-file monitor.hex
 tine safety interp check monitor.toml
 tine safety interp score monitor.toml --request request.json
 ```

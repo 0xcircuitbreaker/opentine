@@ -108,7 +108,7 @@ import does not record them.
   differs from the pinned release, the import adds
   `advisory:lineage.import-version`.
 
-## `tine lineage import --from NAME RUN_DIR --run RUN --key KEY`
+## `tine lineage import --from NAME RUN_DIR --run RUN --key-file KEY`
 
 RUN is the optimizer's run in the repository. Signed with KEY, the import
 writes:
@@ -149,7 +149,7 @@ if the import should be checked against one.
 
 ## `tine lineage checkpoint` and `tine lineage resume-check`
 
-`checkpoint --from NAME RUN_DIR --run RUN --key KEY [--label TEXT]` hashes
+`checkpoint --from NAME RUN_DIR --run RUN --key-file KEY [--label TEXT]` hashes
 every file the adapter's `state_globs` match. It refuses symlinks and paths
 that leave the directory. It signs the file list as an attestation on RUN
 under `opentine.lineage.checkpoint`

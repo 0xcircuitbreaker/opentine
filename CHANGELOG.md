@@ -1,5 +1,49 @@
 # Changelog
 
+## Unreleased — Consistent flags and an MCP server
+
+### Added
+
+- One name per flag: `--key-file` for the private key a command signs with and
+  `-o`/`--output` for the path it writes. `--key`, `--sign-key`,
+  `--ed25519-key-file`, `--out`, `--dest` and (on `tine export evidence` and
+  `tine safety audit-kit build`) `--sign` still work everywhere they did, but
+  help, usage and errors show only the canonical name. `--ed25519-key-file`
+  stays where `--key-file` is already the HMAC key. Flags with another meaning
+  are listed with the reason in `opentine/commands/flag_names.py`.
+- `--writer-format N`, the global flag that was `--format N`; `--format` and
+  `--for-legacy` still work, hidden.
+- `--json` writes an object of its own on every command that has a result:
+  `archive`, `bundle`, `repo storage compress` and `reindex`, `enable`,
+  `disable`, `hook`, `export`, `export evidence`, `export html`, `evidence
+  report`, `git push-runs`, `keygen`, `media`, `migrate`, `repo pack`, `plugins
+  export`, `remote login`, the `serve` maintenance actions, `trust timestamp`,
+  `trust policy` and `trust verify-report`. 20 new schemas in `docs/schemas`; no
+  published schema changed. Only the servers and the agent-hook gates are left
+  without one.
+- Every flag and argument has help text.
+- An invalid choice names the nearest one (`` did you mean `tine trust
+  witness`? ``) and lists canonical names only.
+- `tine export --help` and the CLI reference list the kinds of export that have
+  their own arguments (`slsa`, `bom`, `evidence`, ...). `tine export atif RUN`
+  and `tine export RUN --format slsa` say which spelling works.
+
+### Changed
+
+- Under `--json`, the commands above no longer print `{"command", "exit_code",
+  "output"}` with their text inside.
+- `tine eval run --output`, `tine eval rescore --output` and `tine eval judge
+  classify --output` are the destination. They were accepted as an abbreviation
+  of `--outputs`.
+
+### Fixed
+
+- A group or `tine export` spelling after a root option (`tine --fips repo
+  storage gc`, `tine --no-compress export slsa ...`) runs the command. It
+  printed help, or looked for a run named `slsa`.
+- `--json` on an agent-hook gate or `tine hook capture` no longer breaks the
+  hook's answer.
+
 ## 0.99.17 — Correct query totals (2026-12-27)
 
 **Earlier totals may have been doubled.** `tine import` stores a `running`

@@ -78,7 +78,7 @@ the digest, `recorded` when only other keys did, and `unknown` otherwise.
 
 ## The audit
 
-`tine dataset audit FILE --key AUDITOR` signs an `opentine.dataset-audit/1`
+`tine dataset audit FILE --key-file AUDITOR` signs an `opentine.dataset-audit/1`
 over a seeded sample of at least 20 items (or all of them). The seed is
 SHA-256 of the convention, the dataset digest and the auditor's Ed25519
 signature over them, so nobody without the auditor key can know the sample in
@@ -131,7 +131,7 @@ The mix is a function of a secret seed and `N`: which items are replaced, the
 order and every new id (`item-HEX12`, probes and normal items alike) come from
 HMAC-SHA256 under the seed. The candidate's copy (`--candidate-out`) holds only
 `id` and `input`: every input is a visible input, once, so diffing it against
-the visible set finds nothing. The scorer's copy (`--out`) keeps `expected`.
+the visible set finds nothing. The scorer's copy (`--output`) keeps `expected`.
 
 Commit, then reveal: the commitment (SHA-256 over the seed, rate, probe count
 and operator) is logged in the op log and signed as `opentine.probe-commit/1`

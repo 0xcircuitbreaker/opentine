@@ -8,8 +8,8 @@ remains under each jurisdiction profile you name. Sending a report is your act.
 ## Incident records
 
 ```
-tine incident record --id ID --discovered-at TIME --severity high --category death --profile gpai-cop --key KEY [--summary TEXT] [--evidence OID]... [--at TIME] [--repo PATH] [--json]
-tine incident amend --id ID --discovered-at TIME --reason TEXT --key KEY [--at TIME]
+tine incident record --id ID --discovered-at TIME --severity high --category death --profile gpai-cop --key-file KEY [--summary TEXT] [--evidence OID]... [--at TIME] [--repo PATH] [--json]
+tine incident amend --id ID --discovered-at TIME --reason TEXT --key-file KEY [--at TIME]
 tine incident status --id ID [--at TIME] [--strict] [--json]
 tine incident list [--at TIME] [--json]
 tine incident rules [--json]
@@ -65,8 +65,8 @@ revision of the incident named: an amendment can add a clock, never remove one.
 ## Seeded report samples
 
 ```
-tine safety compliance sample commit --id S --size 20 --population TEXT --runs LIST --key KEY --seed-out FILE
-tine safety compliance sample draw --id S --seed FILE --runs LIST [--out FILE]
+tine safety compliance sample commit --id S --size 20 --population TEXT --runs LIST --key-file KEY --seed-out FILE
+tine safety compliance sample draw --id S --seed FILE --runs LIST [--output FILE]
 tine safety compliance sample verify DOC [--runs LIST]
 ```
 

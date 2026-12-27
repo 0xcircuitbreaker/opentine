@@ -86,7 +86,7 @@ ignores a determination whose `crossed` does not follow.
 
 ## Continue decisions
 
-`tine safety case continue CASE --key K [--requester FPR]` signs a decision that
+`tine safety case continue CASE --key-file K [--requester FPR]` signs a decision that
 generation N+1 may be produced on the strength of CASE (generation N). The
 quorum reuses the custody machinery: the trust bundle's optional `governance`
 section `{"version": 1, "k": N}` (default 2). A decision counts only from a

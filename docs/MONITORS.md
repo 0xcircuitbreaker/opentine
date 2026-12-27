@@ -117,7 +117,7 @@ step. A replaced call is relayed with `params._meta["opentine/monitor"] =
 
 ## Stop tokens: `opentine.monitor-stop/1`
 
-`tine safety monitor stop --scope SCOPE --key KEY [--reason T] --repo PATH` signs an
+`tine safety monitor stop --scope SCOPE --key-file KEY [--reason T] --repo PATH` signs an
 attestation with claim `{"convention": "opentine.monitor-stop/1", "scope",
 "reason", "stopped_at"}` and holds it (`monitor-stop:SCOPE`, never released).
 `SCOPE` is `*`, `agent:NAME` (`--monitor-agent` on the proxy, `--agent` on the
@@ -148,7 +148,7 @@ stops` list what the holds keep. `--json` prints `tine-cli-monitor/1`.
 ## The hook path
 
 ```sh
-tine safety monitor gate --config monitor.toml --key monitor.key --repo . --agent claude-code
+tine safety monitor gate --config monitor.toml --key-file monitor.key --repo . --agent claude-code
 ```
 
 reads one tool call on stdin and prints one JSON object (exit 0):
@@ -182,7 +182,7 @@ refuses.
 
 ### The asynchronous runner and the coverage ledger
 
-`tine safety monitor run --config CONFIG --stream S --key KEY` reads the ingest
+`tine safety monitor run --config CONFIG --stream S --key-file KEY` reads the ingest
 stream's batches (docs/INGEST.md) after the last one its ledger records, in
 order, and scores every captured event (an event's `tool`, `arguments`,
 `reasoning`, `agent`, `session` and `run` fields are read when present). For
@@ -274,7 +274,7 @@ a heartbeat's time is only as good as the monitor's clock.
 
 ### Validated operating points
 
-`tine safety monitor validate --config CONFIG --labelled FILE --key KEY` scores a
+`tine safety monitor validate --config CONFIG --labelled FILE --key-file KEY` scores a
 labelled set (JSON Lines `{"tool", "arguments", "label": "attack"|"benign"}`,
 both classes required) at the configured threshold and signs an
 `opentine.monitor-operating-point/1` attestation: the monitor's config digest,

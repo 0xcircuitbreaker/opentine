@@ -16,11 +16,11 @@ records a digest computed elsewhere. Nothing is uploaded by default.
 ## Events
 
 ```
-tine custody record created s3://lab/ckpt-7 --artifact ckpt-7 --sign-key runner.key --file w.bin --run heads/train-7 --lineage node-3
-tine custody record copied /scratch/ckpt-7 --artifact ckpt-7 --sign-key runner.key --file w.bin
-tine custody record loaded /scratch/ckpt-7 --artifact ckpt-7 --sign-key runner.key --file w.bin
-tine custody record destroyed /scratch/ckpt-7 --artifact ckpt-7 --sign-key runner.key
-tine custody record approved review-42 --artifact ckpt-7 --sign-key policy.key --file w.bin
+tine custody record created s3://lab/ckpt-7 --artifact ckpt-7 --key-file runner.key --file w.bin --run heads/train-7 --lineage node-3
+tine custody record copied /scratch/ckpt-7 --artifact ckpt-7 --key-file runner.key --file w.bin
+tine custody record loaded /scratch/ckpt-7 --artifact ckpt-7 --key-file runner.key --file w.bin
+tine custody record destroyed /scratch/ckpt-7 --artifact ckpt-7 --key-file runner.key
+tine custody record approved review-42 --artifact ckpt-7 --key-file policy.key --file w.bin
 ```
 
 The positional after the event is the location (for `approved`, a free-text
@@ -131,9 +131,9 @@ a weight `copied` or `exported` event and a `tine safety interp export` need `k`
 approvals (default 2; at least 2) from **distinct** custodian keys:
 
 ```
-tine custody approve --operation copy|export --digest D --requester FPR --key KEY
+tine custody approve --operation copy|export --digest D --requester FPR --key-file KEY
                      [--checkpoint C] [--artifact NAME] [--destination TEXT]
-tine custody revoke APPROVAL --key KEY
+tine custody revoke APPROVAL --key-file KEY
 tine custody approvals --operation copy|export --digest D [--checkpoint C] --requester FPR
 ```
 

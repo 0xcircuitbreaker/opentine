@@ -54,7 +54,7 @@ dropping a hold row hides nothing.
 ### Scheduled clustering: `tine issue sweep`
 
 `tine issue sweep --every SECONDS [--now TIME] [--min-size N] [--k N] [--seed S]
-[--labeller MODULE:ATTR] --key KEY` clusters the repository's runs with the
+[--labeller MODULE:ATTR] --key-file KEY` clusters the repository's runs with the
 seeded recipe. It records one `source = "sweep"` issue for each cluster of at
 least N runs that holds a run no earlier sweep saw. A scheduler, a CI job or an
 ingest hook can run it. The state file `REPO/.tine/issues/sweep.json`
@@ -93,7 +93,7 @@ such as `issue record --from-feedback`, read only counted feedback. A submitter
 rating, a replay or a duplicate is refused on write, and only the earliest
 (by `at`, then record id) counts on read.
 
-* `tine feedback add RUN --rating 1..5 [--note T] --key KEY` signs a rating with
+* `tine feedback add RUN --rating 1..5 [--note T] --key-file KEY` signs a rating with
   the key's own class.
 * `tine feedback list [--run RUN]` prints each record's recomputed class and
   `counts`, and a per-run summary with the mean of the counted ratings.
@@ -120,7 +120,7 @@ The server signs nothing. It stores the row under
 the run, published with a hard link that fails when the name exists. It also
 writes an `update_ref` audit row, so the row is in the transparency log.
 
-`tine feedback import --serve-root ROOT --tenant T --key KEY` reads those rows
+`tine feedback import --serve-root ROOT --tenant T --key-file KEY` reads those rows
 offline. It checks each row's token against `ROOT/auth.sqlite3`: the token must
 be a `feedback` token of that tenant. It then signs each row as end-user
 feedback. The importing key must be a pinned operator key. A row whose token is

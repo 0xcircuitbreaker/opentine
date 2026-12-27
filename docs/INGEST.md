@@ -17,8 +17,8 @@ gains no new codes; the codes below are `tine ingest verify` findings.
 ## Quick start
 
 ```sh
-tine ingest policy --stream rl-train --rate 0.1 --drop debug --key policy.key
-tine ingest --batch rollout-0001.jsonl --stream rl-train --key runner.key
+tine ingest policy --stream rl-train --rate 0.1 --drop debug --key-file policy.key
+tine ingest --batch rollout-0001.jsonl --stream rl-train --key-file runner.key
 tine ingest verify rl-train
 ```
 
@@ -137,9 +137,9 @@ oversight queue (docs/OVERSIGHT.md), recomputed on every read; route it with
 ## Scoring rules: `tine ingest rule` (0.94)
 
 ```
-tine ingest rule add NAME --stream S --scorer python:FILE.py:FUNC --key POLICY-KEY
+tine ingest rule add NAME --stream S --scorer python:FILE.py:FUNC --key-file POLICY-KEY
     [--closure sha256:...] [--floor X] [--max-drop X] [--from-start]
-tine ingest rule run RULE --key RUNNER-KEY
+tine ingest rule run RULE --key-file RUNNER-KEY
 tine ingest rule verify RULE [--strict]
 tine ingest rule list [--stream S]
 ```
@@ -190,7 +190,7 @@ in holds, so dropping a rule's hold row does not silence it. A regression is the
 
 ## The loopback endpoint
 
-`tine ingest serve --stream NAME --key KEY` listens on 127.0.0.1 only.
+`tine ingest serve --stream NAME --key-file KEY` listens on 127.0.0.1 only.
 `POST /v1/ingest` with a JSON Lines body appends one batch and answers its
 summary; `GET /v1/ingest` answers the held head. Bodies over `--max-bytes`
 are refused with 413 before they are read, and appends are serialized.

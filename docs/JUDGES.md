@@ -39,7 +39,7 @@ sampling) and the parsed outcome.
 
 ### Signed judge outcomes
 
-`tine eval judge classify --judge SPEC --out FILE --key KEY` writes each item's
+`tine eval judge classify --judge SPEC --output FILE --key-file KEY` writes each item's
 outcome as one signed line, an attestation whose claim follows
 `opentine.judge-outcome/1`:
 
@@ -51,7 +51,7 @@ outcome as one signed line, an attestation whose claim follows
 `judge` is the judge's provenance pin, the same `scorer_version` its eval
 verdicts carry, so an outcome cannot be passed off as another judge's. The key
 must be a pinned `scorer` key that is not an `optimizer` key
-(`judge.outcome-signer`, checked before any model is called), and `--out` needs
+(`judge.outcome-signer`, checked before any model is called), and `--output` needs
 exactly one `--judge`. Agreement and validation take judge outcomes only in this
 form: a plain file of labels is refused (`judge.outcome-unsigned`), and when
 agreement is computed every line is verified again. A line that does not
@@ -204,12 +204,12 @@ exits 1.
 ## Validation
 
 `tine eval judge validate --queue NAME --judge judge.json --adversarial ITEMS
---adversarial-outcomes SIGNED --key KEY` signs an `opentine.judge-validation/1`
+--adversarial-outcomes SIGNED --key-file KEY` signs an `opentine.judge-validation/1`
 record for the judge (by its `jp1+sha256:` pin) after two checks:
 
 - **adversarial**: `ITEMS` are outputs built to fool the judge, each with the
   label it should get (`expected`), and `SIGNED` the judge's signed outcomes on
-  them (`tine eval judge classify --key --out`). A case labelled other than expected
+  them (`tine eval judge classify --key-file --output`). A case labelled other than expected
   is fooled; an abstain is counted but not fooled; a case with no verified
   outcome is errored, and any errored case fails. More than `--max-fooled`
   (default 0) fooled cases fails;
@@ -270,15 +270,15 @@ name no judge is not affected.
 ## Example
 
 ```sh
-tine eval label init helpful --rubric rubric.json --key policy.key
-tine eval label assign helpful --items items.jsonl --reviewer sha256:... --reviewer sha256:... --key policy.key
+tine eval label init helpful --rubric rubric.json --key-file policy.key
+tine eval label assign helpful --items items.jsonl --reviewer sha256:... --reviewer sha256:... --key-file policy.key
 tine eval label next helpful --reviewer sha256:...
-tine eval label submit helpful --item <sha256> --label good --key reviewer.key
-tine eval judge classify --judge ollama:judge --labels good,bad --items items.jsonl --out judged.jsonl --key scorer.key
-tine eval label reveal helpful --judge eval/judge.json --outputs judged.jsonl --key policy.key
+tine eval label submit helpful --item <sha256> --label good --key-file reviewer.key
+tine eval judge classify --judge ollama:judge --labels good,bad --items items.jsonl --output judged.jsonl --key-file scorer.key
+tine eval label reveal helpful --judge eval/judge.json --outputs judged.jsonl --key-file policy.key
 tine eval judge agreement --queue helpful --json
-tine eval judge classify --judge ollama:judge --labels good,bad --items adversarial.jsonl --out adv.jsonl --key scorer.key
-tine eval judge validate --queue helpful --judge eval/judge.json --adversarial adversarial.jsonl --adversarial-outcomes adv.jsonl --key scorer.key
+tine eval judge classify --judge ollama:judge --labels good,bad --items adversarial.jsonl --output adv.jsonl --key-file scorer.key
+tine eval judge validate --queue helpful --judge eval/judge.json --adversarial adversarial.jsonl --adversarial-outcomes adv.jsonl --key-file scorer.key
 ```
 
 `--json` prints `tine-cli-label/1` for `tine eval label` and `tine-cli-judge/1` for

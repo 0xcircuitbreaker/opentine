@@ -94,7 +94,7 @@ reached (`tine safety monitor suspicion`, docs/MONITORS.md). Flags are recompute
 the held coverage records on every read.
 
 A `tripwire:ATTESTATION` item (0.91, route `source = "tripwire"`) names a held
-tripwire trip (`tine safety tripwire check --key`, docs/TRIPWIRES.md), including a
+tripwire trip (`tine safety tripwire check --key-file`, docs/TRIPWIRES.md), including a
 trip whose signer does not count.
 
 An item routed into several tiers must satisfy each of them.
@@ -107,7 +107,7 @@ bytes: an attestation-shaped document whose claim is
 `{"schema": "opentine.oversight-policy/1", "policy_sha256": HEX}`, signed with
 Ed25519 by a `policy`-role key from the owner-pinned trust bundle
 (`tine trust bundle create --key-roles`, see docs/LINEAGE.md) that is not an
-`optimizer` key. `tine safety oversight sign-policy --key KEY` writes it.
+`optimizer` key. `tine safety oversight sign-policy --key-file KEY` writes it.
 
 An unsigned, edited or wrongly signed policy is `unpinned` and grants
 nothing: every routed promotion is refused with

@@ -11,7 +11,7 @@ and the tombstone manifest is a file convention.
 
 ```
 tine dataset contrib-redact RUN --deny-list deny.txt --licence CC-BY-4.0 \
-    --key contributor.key --out run.bundle --repo .
+    --key-file contributor.key --output run.bundle --repo .
 ```
 
 One command runs the whole pass:
@@ -108,7 +108,7 @@ bundle names as an optimizer key.
 ## 3. Withdrawal: `tine dataset withdraw`
 
 ```
-tine dataset withdraw RUN --key contributor.key --reason consent-withdrawn \
+tine dataset withdraw RUN --key-file contributor.key --reason consent-withdrawn \
     --tombstones dataset.tombstones.json --repo .
 ```
 

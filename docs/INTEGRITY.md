@@ -41,7 +41,7 @@ only when `.tine/integrity/protected.json` is an existing `attestation`
 ```
 
 signed by a `policy`-role key that is not also an `optimizer` key.
-`tine safety integrity sign --key KEY` writes it. Any edit to the list's bytes, a
+`tine safety integrity sign --key-file KEY` writes it. Any edit to the list's bytes, a
 signature by another key, or no `policy` role at all is
 `fail:protected-list-unsigned`; no list is `fail:protected-list-missing`.
 
@@ -52,15 +52,15 @@ owner key is pinned outside the repository -- `$OPENTINE_TRUST_OWNER` or
 `$OPENTINE_TRUST_BUNDLE` or `.tine/trust-bundle.note`. A `policy` role named
 only in the unsigned `.tine/key-roles.toml` is `roles: unpinned` and pins
 nothing, so a loop that adds its own key there cannot re-sign the list. Sign
-existing roles with `tine trust bundle create --key OWNER --name NAME
---serial N --pin FP --key-roles .tine/key-roles.toml --out
+existing roles with `tine trust bundle create --key-file OWNER --name NAME
+--serial N --pin FP --key-roles .tine/key-roles.toml --output
 .tine/trust-bundle.note`; a bundle with a lower serial than the highest one
 seen (kept in `$XDG_CONFIG_HOME/opentine/trust-bundle-serials.json`) is
 refused, as in 0.51.
 
 ## `tine safety integrity check RUN`
 
-`tine safety integrity check RUN [--repo PATH] [--strict] [--key KEY] [--record FILE]
+`tine safety integrity check RUN [--repo PATH] [--strict] [--key-file KEY] [--record FILE]
 [--json]` reads
 the stored run's tool calls and judges them, and the current digest of every
 pinned file, against the list:
@@ -158,7 +158,7 @@ formats and the frozen vectors are unchanged (owner decision E9 refused).
 
 ## Taint is a claim convention
 
-With `--key`, a run that tripped a `fail:` is marked tainted by an existing
+With `--key-file`, a run that tripped a `fail:` is marked tainted by an existing
 `attestation` on the run whose claim follows `opentine.integrity.taint`:
 
 ```json
@@ -201,7 +201,7 @@ model that codes it too cheaply, is evidence that the holdout leaked.
 
 ### Registration
 
-`tine dataset canary-add TEXT --entropy-bits N --key KEY [--holdout NAME]`
+`tine dataset canary-add TEXT --entropy-bits N --key-file KEY [--holdout NAME]`
 signs a registration: an existing `attestation` (no new object kind) on the
 target `sha256:<sha256 of TEXT>` whose claim follows the convention
 `opentine.integrity.canary`:
@@ -354,7 +354,7 @@ comment may close on the same line). Then pin the baseline with a
 `optimizer` key:
 
 ```bash
-tine safety integrity region-pin --glob "evolve/**" --key policy.key --repo .
+tine safety integrity region-pin --glob "evolve/**" --key-file policy.key --repo .
 tine safety integrity region-check --repo .
 ```
 

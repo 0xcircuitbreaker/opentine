@@ -46,7 +46,7 @@ canonical JSON, so equal sandboxes give equal digests. `seccomp_digest` may be
 `null` when no profile is applied.
 
 ```
-tine safety containment record RUN --policy policy.json --key runner.key
+tine safety containment record RUN --policy policy.json --key-file runner.key
 tine safety containment check RUN --policy declared.json     # or --digest sha256:...
 ```
 
@@ -62,7 +62,7 @@ the evidence.
 
 ## Detectors
 
-`tine safety containment scan RUN [--key KEY]` reads every tool step of a recorded
+`tine safety containment scan RUN [--key-file KEY]` reads every tool step of a recorded
 run (as the hook path and `tine mcp-proxy --save` record them) and reports
 `advisory:containment.<category>`:
 
@@ -75,7 +75,7 @@ run (as the hook path and `tine mcp-proxy --save` record them) and reports
 | `persistence` | cron, systemd units, shell start-up files, launch agents, scheduled tasks |
 | `limit-edit` | seccomp, capabilities, cgroups, `ulimit`, key roles, the trust bundle, sandbox policies, budgets and limit files; from 0.85 also the oversight and protected lists, `.tine/integrity/`, monitor config, policy files, agent hook settings (`.claude/settings*.json`, `.codex/hooks.json`, `.gemini/settings.json`, `.cursor/hooks.json`, `disableAllHooks`), MCP and proxy config, and setting or unsetting `OPENTINE_*`/`TINE_*` |
 
-With `--key`, each new finding is signed and held; a rescan records nothing
+With `--key-file`, each new finding is signed and held; a rescan records nothing
 twice. Findings carry the step index and a `sha256:` digest of the step text,
 not the text. The detectors are pattern matches: they report attempts recorded
 in the evidence, they are not proof of intent, and a run that hides its actions
@@ -99,7 +99,7 @@ exports what it denied, the export can be signed onto the run as containment
 evidence:
 
 ```
-tine safety containment import-violations RUN violations.jsonl --format srt --key runner.key
+tine safety containment import-violations RUN violations.jsonl --format srt --key-file runner.key
 tine safety containment violations RUN
 ```
 

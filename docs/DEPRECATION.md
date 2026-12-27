@@ -51,8 +51,8 @@ set may still change: by adding, never by taking away from readers.
    window is how a reader gets to users before the files do. Example: the
    `.tine` v5 reader shipped in 0.40 and v5 became the default writer in 0.42.
 2. The previous writer stays available behind an explicit choice for at least
-   the same window after the default changes (today `tine --for-legacy`,
-   `tine --format 4` or `OPENTINE_FORMAT=4`, see [CLI](CLI.md)).
+   the same window after the default changes (today `tine --writer-format 4`
+   or `OPENTINE_FORMAT=4`, see [CLI](CLI.md)).
 3. A deprecated writer prints one deprecation warning per process on stderr,
    names its replacement, and is marked "Deprecated for writing (version+)" in
    the SPEC section that defines it.
@@ -246,7 +246,7 @@ were removed in 0.99.16 (§5.3).
 
 | Deprecated | Since | Replacement | Removal |
 |---|---|---|---|
-| `--sign-key` (cost, custody record, fleet record, import git-ai, attribution writes, attach) | 0.85 | `--key` | 1.0 |
+| `--sign-key` (cost, custody record, fleet record, import git-ai, attribution writes, attach) | 0.85 | `--key-file` | 1.0 |
 | `opentine.tools.python.execute_unsafe_legacy` | 0.85 | `execute()` with a `PythonPolicy` | 1.0 |
 | `opentine.policies.secure_profile`, `dev_profile`, `isolated_profile` | 0.85 | build a `PolicySet` and bind each tool's own policy (an Agent records these profiles, it does not enforce them) | 1.0 |
 | `opentine.billing.engine.now_utc` | 0.85 | `datetime.now(UTC)` | 1.0 |
@@ -257,8 +257,7 @@ were removed in 0.99.16 (§5.3).
 
 `tine cost` stays the noun for costs recorded at capture; `tine pricing` is the
 noun for the catalog and for repricing. `tine verify --sign-key` keeps its
-spelling: `verify` takes keys to trust, so a bare `--key` there would be
-ambiguous. The extras stay installable until removal.
+spelling: `verify --key-file` is the HMAC key that checks the run. The extras stay installable until removal.
 
 Kept, not removed in 0.99.16 (they are aliases, not deprecated spellings): the
 demoted git verbs `tine reset`, `tine branch`, `tine config`, `tine tag` and

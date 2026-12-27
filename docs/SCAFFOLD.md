@@ -10,7 +10,7 @@ change shows up as a precise, reviewable difference.
 
 ```bash
 tine agent scaffold --harness claude-code --root . --json
-tine agent scaffold --record RUN --key agent.key --repo .   # sign it onto a stored run
+tine agent scaffold --record RUN --key-file agent.key --repo .   # sign it onto a stored run
 tine agent scaffold-diff before.json after.json
 ```
 
@@ -41,7 +41,7 @@ tine agent scaffold-diff before.json after.json
   match its entries is refused.
 
 **Per run.** A harness capture records `metadata.scaffold` (schema, harness,
-source, file count, `tree_sha256`). `--record RUN --key KEY --repo PATH` signs
+source, file count, `tree_sha256`). `--record RUN --key-file KEY --repo PATH` signs
 the full manifest onto the stored run: an existing `attestation` whose claim
 follows `opentine.scaffold-manifest/1` (the manifest plus `run`), held as
 `scaffold-manifest:RUN`, which `tine repo hold release` refuses. A record held under
@@ -50,7 +50,7 @@ is not listed for this run. The record counts as signed only when the signature 
 A manifest whose paths or link targets read as credentials would be stored
 altered by the scrubber, so it is refused (`scaffold.redaction`).
 
-**Pinned list.** `tine agent scaffold-pin --harness H --glob G... --key KEY`
+**Pinned list.** `tine agent scaffold-pin --harness H --glob G... --key-file KEY`
 signs `.tine/scaffold/files.json` (an `attestation` under
 `opentine.scaffold-files/1`) with a `policy`-role key from the owner-pinned
 trust bundle that is not an `optimizer` key. A filed list replaces the

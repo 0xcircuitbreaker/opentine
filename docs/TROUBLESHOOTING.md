@@ -104,7 +104,7 @@ any fails:
   named by `--token-env` (default `TINE_REMOTE_TOKEN`) is unset or empty.
 - `TINE_REMOTE_TOKEN holds N bytes of token material; at least 32 are required` —
   generate a longer token, or pass `--allow-weak-tokens` while rotating it.
-- `TLS --cert and --key are required unless --insecure-dev is explicit` — supply
+- `TLS --cert and --key-file are required unless --insecure-dev is explicit` — supply
   a certificate and key, or `--insecure-dev` for plain HTTP.
 - `timeout and server limits must be positive` — one of `--timeout`,
   `--request-deadline`, `--max-body-mb`, `--max-upload-mb`, or
@@ -168,7 +168,7 @@ Two messages, both exiting 1 before any work is done:
   `tine fork --prompt` without `--harness`, `tine replay --inspect` with
   `--compare`, `tine replay --json`/`--ignore-cost-drift` without `--verify`,
   `tine repo migrate --dry-run` with `--save`, `tine trust sign --overwrite`
-  without `--save`, `tine key generate --force` without `--out` or `--pub`, and
+  without `--save`, `tine key generate --force` without `--output` or `--pub`, and
   `tine import --force` without `--save` all produce it. `tine import --ref`
   without `--repo` is refused for the same reason in its own words: a `--save`
   artifact is a file, not a ref.

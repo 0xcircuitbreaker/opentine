@@ -24,8 +24,8 @@ does not verify `export.bad-signature`.
 ## SLSA provenance v1
 
 ```
-tine export slsa run.tine --key runner.key --eval evals/main --harness-manifest scaffold.json
-tine export slsa sha256:<variant> --key runner.key --output variant.intoto.jsonl
+tine export slsa run.tine --key-file runner.key --eval evals/main --harness-manifest scaffold.json
+tine export slsa sha256:<variant> --key-file runner.key --output variant.intoto.jsonl
 tine export slsa sha256:<variant> --verify variant.intoto.jsonl
 ```
 
@@ -67,7 +67,7 @@ artifact that fails integrity is `slsa.subject-invalid`.
 A grader, harness or scorer built elsewhere may ship SLSA provenance.
 
 ```
-tine export upstream --role grader --subject grader.py --provenance grader.intoto.json --policy upstream-policy.json --key scorer.key
+tine export upstream --role grader --subject grader.py --provenance grader.intoto.json --policy upstream-policy.json --key-file scorer.key
 tine export upstream --list
 ```
 
@@ -111,7 +111,7 @@ when it is signed by its signer, `verified`, and its signer holds a pinned
 ## in-toto test-result
 
 ```
-tine export test-result evals/main --key scorer.key --output main.test-result.jsonl
+tine export test-result evals/main --key-file scorer.key --output main.test-result.jsonl
 tine export test-result evals/main --verify main.test-result.jsonl
 ```
 
@@ -132,7 +132,7 @@ eval is `test-result.no-eval`.
 ## Simple verification result (SVR)
 
 ```
-tine export svr promotions/prod/decision.json --eval evals/main --key policy.key
+tine export svr promotions/prod/decision.json --eval evals/main --key-file policy.key
 ```
 
 The predicate is `https://in-toto.io/attestation/svr/v0.1`, about the candidate
@@ -174,13 +174,13 @@ Their codes belong to the command that writes or checks them.
 ### OMS model signing: `tine export oms sign`
 
 ```text
-tine export oms sign MODEL --key PEM [--out FILE] [--ignore PATH]... [--name NAME]
+tine export oms sign MODEL --key-file PEM [--output FILE] [--ignore PATH]... [--name NAME]
     [--force] [--json]
 ```
 
-`MODEL` is a model directory (or one file). `--key` is an ECDSA P-256 private
+`MODEL` is a model directory (or one file). `--key-file` is an ECDSA P-256 private
 key in PEM (PKCS#8 or SEC1; an encrypted PKCS#8 key asks for its passphrase as
-other key commands do). The bundle goes to `--out`, by default `MODEL.oms.json`
+other key commands do). The bundle goes to `--output`, by default `MODEL.oms.json`
 beside the model, and an existing file is replaced only with `--force`.
 
 The manifest is the OMS `files` serialization:
@@ -190,7 +190,7 @@ The manifest is the OMS `files` serialization:
 - the subject digest is SHA-256 over the raw resource digests in that order;
 - a symlink anywhere under the model is refused, and nothing is written;
 - nothing is left out silently: each `--ignore PATH` (relative, inside the
-  model, no `.` or `..` parts) is recorded in `ignore_paths`, and an `--out`
+  model, no `.` or `..` parts) is recorded in `ignore_paths`, and an `--output`
   inside the model directory is added to that list by name;
 - the payload is canonical JSON, so the same files and ignore list give the
   same payload bytes.
@@ -328,12 +328,12 @@ runs every export above end to end against them.
 ## Eval results: Hugging Face `.eval_results` and Every Eval Ever (0.99)
 
 ```
-tine hub export --format hf-eval-results [--bundle-url URL] [--out FILE] --repo PATH
-tine hub export --format eee [--bundle-url URL] [--out FILE] --repo PATH
+tine hub export --format hf-eval-results [--bundle-url URL] [--output FILE] --repo PATH
+tine hub export --format eee [--bundle-url URL] [--output FILE] --repo PATH
 ```
 
 Each verdict this node accepted as `federated` from an opted-in (`--list`)
-feed (docs/FEED.md), rechecked against the snapshot it accepted, becomes one row, written as one canonical JSON array to `--out` (`--json`
+feed (docs/FEED.md), rechecked against the snapshot it accepted, becomes one row, written as one canonical JSON array to `--output` (`--json`
 prints the full output object). Like the other exports these are read by other
 tools and never by `tine verify`. Neither public format is recorded in this
 repository or its fixtures, so **every field name below is assumed** and the

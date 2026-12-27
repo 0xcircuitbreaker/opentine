@@ -9,7 +9,7 @@ manifest** through an optional extra. The pointer and the manifest help a
 reader find the run; they are never the authority.
 
 ```sh
-tine trust provenance embed chart.png --run main --key runner.key
+tine trust provenance embed chart.png --run main --key-file runner.key
 tine trust provenance verify chart.png
 ```
 
@@ -126,7 +126,7 @@ the freeze is unchanged.
 
 ```sh
 pip install 'opentine[c2pa]'
-tine trust provenance embed photo.jpg --run main --key runner.key \
+tine trust provenance embed photo.jpg --run main --key-file runner.key \
   --c2pa-cert chain.pem --c2pa-key leaf.pem [--c2pa-alg es256]
 ```
 

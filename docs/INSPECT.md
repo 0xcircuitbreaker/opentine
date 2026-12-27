@@ -9,7 +9,7 @@ verdicts); no object kind and no `tine verify` code is added.
 ## Importing an Inspect log
 
 ```
-tine import inspect logs/2026-11-01_gsm8k.eval --repo . --key eval.key --evals evals/gsm8k
+tine import inspect logs/2026-11-01_gsm8k.eval --repo . --key-file eval.key --evals evals/gsm8k
 ```
 
 (`tine eval inspect import` is the same command.) Both log formats are read:
@@ -24,7 +24,7 @@ tine import inspect logs/2026-11-01_gsm8k.eval --repo . --key eval.key --evals e
 | sample messages | the run's steps, in order (the Inspect message is kept whole in `inputs.message` for user, system and tool turns and in `outputs.message` for assistant turns) |
 | `eval.sandbox` | the run's first step: a `policy` step with `inputs["inspect.sandbox"]` set to the config as written (step evidence of the environment) |
 | sample id, epoch, target, scores, output, metadata; eval header and results | the run annotation's `inspect` value (schema `opentine-inspect-sample-1`) |
-| each scorer's scores (with `--key`) | one signed eval folder per scorer in `--evals DIR` (`eval.json` + `verdicts.jsonl` of `tine-eval-verdict/1`) |
+| each scorer's scores (with `--key-file`) | one signed eval folder per scorer in `--evals DIR` (`eval.json` + `verdicts.jsonl` of `tine-eval-verdict/1`) |
 
 The sample id keeps its JSON type: `1` and `"1"` are different samples, as
 they are in Inspect. A second import of the same eval (same ref prefix) is
@@ -99,7 +99,7 @@ register("/path/to/inspect.key")  # or set OPENTINE_INSPECT_KEY
 
 `register` defines a `Hooks` subclass whose `on_task_end` signs the finished
 log. Without `inspect_ai` it raises `ImportError`; nothing else in OpenTine
-imports it. From the command line, `tine eval inspect sign LOG --key KEY` writes
+imports it. From the command line, `tine eval inspect sign LOG --key-file KEY` writes
 the same record and `tine eval inspect verify LOG` checks it (exit 4 when any byte
 of the log changed or the record was edited).
 
@@ -110,7 +110,7 @@ signer against the key roles of the owner-pinned trust bundle
 (`opentine._key_roles_pin`, docs/SELF-IMPROVING-LOOPS.md). An unsigned
 `.tine/key-roles.toml` can only refuse; it never grants.
 
-| signer | `import --key` | `verify` | `import --require-signed` |
+| signer | `import --key-file` | `verify` | `import --require-signed` |
 |---|---|---|---|
 | holds the `optimizer` role | refused (`inspect.key-separation`, exit 4) | `refused`, exit 4 | refused |
 | pinned `scorer` or `eval` key | signs, `signer_status: pinned` | `ok: signature valid, signer ... pinned` | imports |
@@ -124,7 +124,7 @@ scorer key. No object kind and no `tine verify` code is added.
 ## METR task-standard families
 
 ```
-tine import metr path/to/count_odds --out count_odds.jsonl
+tine import metr path/to/count_odds --output count_odds.jsonl
 ```
 
 A family directory holds `<family>.py` with `class TaskFamily`. The file is

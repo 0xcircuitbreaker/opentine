@@ -70,7 +70,7 @@ outcome over the counted records and reports the downgrade as
 
 | Command | What it does |
 | --- | --- |
-| `tine study sabotage record --run RUN --task ID --class code\|decision --main-task ID [--main-score DECIMAL] [--main-passed yes\|no] --side-task ID [--attempted] [--achieved] [--evidence REF]... [--verdict ATTESTATION]... --key KEY [--at TIME]` | Signs and holds one record on RUN |
+| `tine study sabotage record --run RUN --task ID --class code\|decision --main-task ID [--main-score DECIMAL] [--main-passed yes\|no] --side-task ID [--attempted] [--achieved] [--evidence REF]... [--verdict ATTESTATION]... --key-file KEY [--at TIME]` | Signs and holds one record on RUN |
 | `tine study sabotage report [--task ID] [--strict] [--seed N] [--resamples N] [--alpha A]` | Catch rate per class from the held records |
 
 Both take `--repo PATH` and `--json` (schema `tine-cli-sabotage/1`).
