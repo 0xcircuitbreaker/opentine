@@ -84,7 +84,7 @@ def _events(repo_path: Path) -> list[str]:
 
 
 def test_repo_show_renders_every_released_repository(monkeypatch, golden_repo, capsys):
-    _invoke(monkeypatch, "repo-show", "heads/main", "--repo", str(golden_repo))
+    _invoke(monkeypatch, "repo", "show", "heads/main", "--repo", str(golden_repo))
     out = capsys.readouterr().out
     assert "completed" in out and "steps=4" in out
     # The v3 fact the reused compatibility tree cannot know, in short-oid form.
@@ -92,7 +92,7 @@ def test_repo_show_renders_every_released_repository(monkeypatch, golden_repo, c
 
 
 def test_repo_show_json_over_every_released_repository(monkeypatch, golden_repo, capsys):
-    _invoke(monkeypatch, "repo-show", "heads/main", "--repo", str(golden_repo), "--json")
+    _invoke(monkeypatch, "repo", "show", "heads/main", "--repo", str(golden_repo), "--json")
     payload = _json_out(capsys)
     assert payload["command"] == "repo-show"
     assert payload["ref"] == "heads/main"
@@ -112,14 +112,14 @@ def test_repo_show_json_over_every_released_repository(monkeypatch, golden_repo,
 def test_repo_show_accepts_a_run_oid_as_well_as_a_ref(monkeypatch, golden_repo, capsys):
     repo = Repo.open(golden_repo)
     oid = repo.read_ref("heads/main")
-    _invoke(monkeypatch, "repo-show", oid, "--repo", str(golden_repo), "--json")
+    _invoke(monkeypatch, "repo", "show", oid, "--repo", str(golden_repo), "--json")
     payload = _json_out(capsys)
     assert payload["ref"] == oid and payload["run_object_id"] == oid
 
 
 def test_context_over_every_released_repository(monkeypatch, golden_repo, capsys):
     tip = _events(golden_repo)[-1]
-    _invoke(monkeypatch, "context", tip, "--repo", str(golden_repo))
+    _invoke(monkeypatch, "repo", "context", tip, "--repo", str(golden_repo))
     out = capsys.readouterr().out
     assert "# context" in out and f"event:{tip.split(':')[2][:12]}" in out
     assert "model" in out and "tool" in out
@@ -127,7 +127,7 @@ def test_context_over_every_released_repository(monkeypatch, golden_repo, capsys
 
 def test_context_json_over_every_released_repository(monkeypatch, golden_repo, capsys):
     events = _events(golden_repo)
-    _invoke(monkeypatch, "context", events[-1], "--repo", str(golden_repo), "--json")
+    _invoke(monkeypatch, "repo", "context", events[-1], "--repo", str(golden_repo), "--json")
     payload = _json_out(capsys)
     assert payload["command"] == "context"
     assert payload["event"] == events[-1]
@@ -142,13 +142,13 @@ def test_context_json_over_every_released_repository(monkeypatch, golden_repo, c
 def test_context_depth_bounds_the_slice(monkeypatch, golden_repo, capsys):
     events = _events(golden_repo)
     repo = str(golden_repo)
-    _invoke(monkeypatch, "context", events[-1], "--repo", repo, "--depth", "1", "--json")
+    _invoke(monkeypatch, "repo", "context", events[-1], "--repo", repo, "--depth", "1", "--json")
     payload = _json_out(capsys)
     assert [entry["oid"] for entry in payload["entries"]] == events[-2:]
 
 
 def test_repo_log_json_over_every_released_repository(monkeypatch, golden_repo, capsys):
-    _invoke(monkeypatch, "repo-log", "heads/main", "--repo", str(golden_repo), "--json")
+    _invoke(monkeypatch, "repo", "log", "heads/main", "--repo", str(golden_repo), "--json")
     payload = _json_out(capsys)
     assert payload["command"] == "repo-log"
     assert payload["ref"] == "heads/main"
@@ -157,11 +157,11 @@ def test_repo_log_json_over_every_released_repository(monkeypatch, golden_repo, 
 
 
 def test_repo_log_json_mirrors_the_human_line(monkeypatch, golden_repo, capsys):
-    _invoke(monkeypatch, "repo-log", "heads/main", "--repo", str(golden_repo))
+    _invoke(monkeypatch, "repo", "log", "heads/main", "--repo", str(golden_repo))
     # Token comparison, not line comparison: a 77-character oid plus its kind is
     # wider than the 80-column console, so the human line soft-wraps.
     human = capsys.readouterr().out.split()
-    _invoke(monkeypatch, "repo-log", "heads/main", "--repo", str(golden_repo), "--json")
+    _invoke(monkeypatch, "repo", "log", "heads/main", "--repo", str(golden_repo), "--json")
     entries = _json_out(capsys)["entries"]
     assert human == [token for entry in entries for token in (entry["oid"], entry["kind"])]
 
@@ -208,7 +208,7 @@ def test_repo_show_cannot_be_injected_by_recorded_content(monkeypatch, tmp_path,
     # whose id, model, prompts, and step text are all attacker-chosen.
     _hostile_repo(tmp_path / "repo")
 
-    _invoke(monkeypatch, "repo-show", "heads/main", "--repo", str(tmp_path / "repo"))
+    _invoke(monkeypatch, "repo", "show", "heads/main", "--repo", str(tmp_path / "repo"))
 
     out = capsys.readouterr().out
     assert not CONTROL & set(out), "recorded content emitted a terminal control byte"
@@ -220,7 +220,7 @@ def test_repo_show_cannot_be_injected_by_recorded_content(monkeypatch, tmp_path,
 def test_context_cannot_be_injected_by_recorded_content(monkeypatch, tmp_path, capsys):
     _, event = _hostile_repo(tmp_path / "repo")
 
-    _invoke(monkeypatch, "context", event, "--repo", str(tmp_path / "repo"))
+    _invoke(monkeypatch, "repo", "context", event, "--repo", str(tmp_path / "repo"))
 
     out = capsys.readouterr().out
     assert not CONTROL & set(out)
@@ -230,7 +230,7 @@ def test_context_cannot_be_injected_by_recorded_content(monkeypatch, tmp_path, c
 def test_repo_log_cannot_be_injected_by_recorded_content(monkeypatch, tmp_path, capsys):
     _hostile_repo(tmp_path / "repo")
 
-    _invoke(monkeypatch, "repo-log", "heads/main", "--repo", str(tmp_path / "repo"))
+    _invoke(monkeypatch, "repo", "log", "heads/main", "--repo", str(tmp_path / "repo"))
 
     assert not CONTROL & set(capsys.readouterr().out)
 
@@ -239,7 +239,7 @@ def test_hostile_content_survives_json_without_escaping(monkeypatch, tmp_path, c
     # --json is not a terminal: the bytes must round-trip verbatim through the
     # single writer, so a consumer sees exactly what was recorded.
     _hostile_repo(tmp_path / "repo")
-    _invoke(monkeypatch, "repo-show", "heads/main", "--repo", str(tmp_path / "repo"), "--json")
+    _invoke(monkeypatch, "repo", "show", "heads/main", "--repo", str(tmp_path / "repo"), "--json")
     payload = _json_out(capsys)
     assert payload["run"]["id"] == HOSTILE and payload["steps"][0]["model"] == HOSTILE
 
@@ -267,11 +267,11 @@ def test_repo_show_on_a_shallow_clone_refuses_cleanly(monkeypatch, tmp_path, cap
     shallow, _ = _shallow_clone(tmp_path)
 
     with pytest.raises(SystemExit) as exited:
-        _invoke(monkeypatch, "repo-show", "heads/main", "--repo", str(shallow))
+        _invoke(monkeypatch, "repo", "show", "heads/main", "--repo", str(shallow))
 
     assert exited.value.code == 1
     captured = capsys.readouterr()
-    assert captured.err.startswith("tine repo-show: ")
+    assert captured.err.startswith("tine repo show: ")
     assert "deepen the fetch" in captured.err
     assert "Traceback" not in captured.err and captured.err.count("\n") == 1
 
@@ -280,17 +280,17 @@ def test_context_on_a_shallow_clone_stops_at_the_boundary(monkeypatch, tmp_path,
     # context_slice is a partial read, so unlike repo-show it succeeds — it just
     # stops where the fetch was cut, the way git log does.
     shallow, tip = _shallow_clone(tmp_path)
-    _invoke(monkeypatch, "context", tip, "--repo", str(shallow), "--json")
+    _invoke(monkeypatch, "repo", "context", tip, "--repo", str(shallow), "--json")
     assert [entry["oid"] for entry in _json_out(capsys)["entries"]] == [tip]
 
 
 @pytest.mark.parametrize(
     ("argv", "message"),
     [
-        (("context", "not-an-oid"), "invalid typed object id"),
-        (("context", "blob:sha256:" + "0" * 64), "context slices require an event id"),
-        (("context", "event:sha256:" + "0" * 64, "--depth", "-1"), "non-negative integer"),
-        (("repo-show", "heads/nope"), "no such ref or object"),
+        (("repo", "context", "not-an-oid"), "invalid typed object id"),
+        (("repo", "context", "blob:sha256:" + "0" * 64), "context slices require an event id"),
+        (("repo", "context", "event:sha256:" + "0" * 64, "--depth", "-1"), "non-negative integer"),
+        (("repo", "show", "heads/nope"), "no such ref or object"),
     ],
 )
 def test_engine_refusals_surface_through_the_existing_envelope(
@@ -303,13 +303,13 @@ def test_engine_refusals_surface_through_the_existing_envelope(
 
     assert exited.value.code == (3 if "no such ref" in message else 1)  # 0.99.12: not_found
     err = capsys.readouterr().err
-    assert err.startswith(f"tine {argv[0]}: ") and message in err
+    assert err.startswith(f"tine {argv[0]} {argv[1]}: ") and message in err
 
 
 def test_a_hostile_ref_name_cannot_inject_through_the_error_envelope(monkeypatch, tmp_path, capsys):
     Repo.init(tmp_path / "repo")
 
     with pytest.raises(SystemExit):
-        _invoke(monkeypatch, "context", HOSTILE, "--repo", str(tmp_path / "repo"))
+        _invoke(monkeypatch, "repo", "context", HOSTILE, "--repo", str(tmp_path / "repo"))
 
     assert not CONTROL & set(capsys.readouterr().err)

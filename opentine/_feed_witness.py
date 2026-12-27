@@ -1,4 +1,4 @@
-"""``tine witness feed SNAPSHOT``: witness a verified-results feed (0.99).
+"""``tine trust witness feed SNAPSHOT``: witness a verified-results feed (0.99).
 
 Two tiers, both built on the checkpoint witness (:mod:`opentine._witness`),
 which refuses a rollback or fork against the last checkpoint this witness

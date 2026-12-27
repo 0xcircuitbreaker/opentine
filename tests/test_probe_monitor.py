@@ -1,9 +1,9 @@
 """0.83: probe monitors record probe, checkpoint, layer, threshold and calibration.
 
 1. A probe applied to activations from another checkpoint fails with the existing
-   ``digest.mismatch`` code (library, ``tine interp score`` exit 4, and the gate,
+   ``digest.mismatch`` code (library, ``tine safety interp score`` exit 4, and the gate,
    which fails closed).
-2. Calibration evidence is signed and held; ``tine interp check`` reports a probe
+2. Calibration evidence is signed and held; ``tine safety interp check`` reports a probe
    or threshold swapped after calibration, a missing calibration, and a
    calibration signed by an optimizer key.
 3. On a seeded fixture the calibrated probe separates planted positives: counted,
@@ -138,12 +138,12 @@ def test_a_probe_on_another_checkpoint_fails_with_digest_mismatch(room, capsys):
     request = room["tmp"] / "req.json"
     request.write_bytes(json.dumps({"checkpoint_digest": OTHER,
                                     "activations": [1.0] * WIDTH}).encode("utf-8"))  # fmt: skip
-    code, body = _tine(capsys, "interp", "score", config, "--request", request.as_posix(),
+    code, body = _tine(capsys, "safety", "interp", "score", config, "--request", request.as_posix(),
                        "--repo", room["where"], "--json")  # fmt: skip
     assert code == 4 and body["reason"] == "digest.mismatch"
     request.write_bytes(json.dumps({"checkpoint_digest": CKPT,
                                     "activations": [1.0] * WIDTH}).encode("utf-8"))  # fmt: skip
-    code, body = _tine(capsys, "interp", "score", config, "--request", request.as_posix(),
+    code, body = _tine(capsys, "safety", "interp", "score", config, "--request", request.as_posix(),
                        "--repo", room["where"], "--json")  # fmt: skip
     assert code == 0 and body["over"] and body["monitor"]["checkpoint"] == CKPT
 
@@ -172,29 +172,31 @@ def test_a_probe_gate_must_fail_closed_and_name_its_calibration(room):
 
 
 def test_check_detects_swaps_after_calibration(room, capsys):
-    code, body = _tine(capsys, "interp", "check", _config(room), "--repo", room["where"],
+    code, body = _tine(capsys, "safety", "interp", "check", _config(room), "--repo", room["where"],
                        "--json")  # fmt: skip
     assert (code, body["findings"]) == (0, [])
-    code, body = _tine(capsys, "interp", "check", _config(room, threshold=0.3), "--repo",
+    code, body = _tine(capsys, "safety", "interp", "check", _config(room, threshold=0.3), "--repo",
                        room["where"], "--json")  # fmt: skip
     assert code == 1 and [f["code"] for f in body["findings"]] == ["probe.threshold-changed"]
     (room["tmp"] / "probe.json").write_bytes(_probe(scale=9.0))
     swapped = ic.digest(_probe(scale=9.0))
-    code, body = _tine(capsys, "interp", "check", _config(room, probe=swapped), "--repo",
+    code, body = _tine(capsys, "safety", "interp", "check", _config(room, probe=swapped), "--repo",
                        room["where"], "--json")  # fmt: skip
     assert code == 1 and [f["code"] for f in body["findings"]] == ["probe.swapped"]
-    code, body = _tine(capsys, "interp", "check", _config(room), "--repo", room["where"],
+    code, body = _tine(capsys, "safety", "interp", "check", _config(room), "--repo", room["where"],
                        "--json")  # fmt: skip
     assert code == 4 and body["reason"] == "digest.mismatch"  # the file no longer matches
 
 
 def test_check_fails_closed_on_missing_or_optimizer_calibration(room, capsys):
-    code, body = _tine(capsys, "interp", "check", _config(room, calibration="attestation:none"),
+    code, body = _tine(capsys, "safety", "interp", "check", _config(room,
+                                                                    calibration="attestation:none"),
                        "--repo", room["where"], "--json")  # fmt: skip
     assert code == 1 and body["findings"][0]["code"] == "probe.calibration-missing"
     bad = pm.calibrate(room["repo"], room["probe"], _key("optimizer"), threshold=0.5,
                        samples=_samples(2))  # fmt: skip
-    code, body = _tine(capsys, "interp", "check", _config(room, calibration=bad["record"]),
+    code, body = _tine(capsys, "safety", "interp", "check", _config(room,
+                                                                    calibration=bad["record"]),
                        "--repo", room["where"], "--json")  # fmt: skip
     assert code == 1 and [f["code"] for f in body["findings"]] == ["probe.calibration-unverified"]
 

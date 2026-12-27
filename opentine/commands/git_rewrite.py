@@ -1,8 +1,8 @@
-"""``tine rebase`` and ``tine cherry-pick``: history-preserving run rewrites.
+"""``tine fork`` and ``tine cherry-pick``: history-preserving run rewrites.
 
 Nothing is rewritten in place -- objects are content-addressed and immutable.
 
-* ``tine rebase RUN --onto-model M [--from-step N]`` forks RUN after its first
+* ``tine fork RUN --onto M [--from-step N]`` forks RUN after its first
   N steps (default 1) with the model overridden to M, onto
   ``experiments/rebase/<id>`` unless ``--ref`` names another ref. The new run is
   ``running``: it is the staged base an agent resumes on the new model (the same

@@ -185,11 +185,11 @@ def test_refs_reflogs_dirs_and_worktree_marker_are_private(tmp_path, monkeypatch
 def test_plugin_export_files_are_private(tmp_path, loose_umask):
     repo = Repo.init(tmp_path / "repo")
     target = tmp_path / "plugin"
-    cli.main(["plugin", "export", str(target), "--repo", str(repo.path)])
+    cli.main(["plugins", "export", str(target), "--repo", str(repo.path)])
     files = [p for p in target.rglob("*") if p.is_file()]
     assert files and all(_mode(p) == 0o600 for p in files)
     (target / ".mcp.json").chmod(0o644)
-    cli.main(["plugin", "export", str(target), "--repo", str(repo.path), "--force"])
+    cli.main(["plugins", "export", str(target), "--repo", str(repo.path), "--force"])
     assert _mode(target / ".mcp.json") == 0o600
 
 

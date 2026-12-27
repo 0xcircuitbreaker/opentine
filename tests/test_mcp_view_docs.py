@@ -1,4 +1,4 @@
-"""0.35: the MCP server is read-only unless writes are opted into; ``tine view``
+"""0.35: the MCP server is read-only unless writes are opted into; ``tine export html``
 re-redacts at render time and ships a strict Content-Security-Policy."""
 
 from __future__ import annotations

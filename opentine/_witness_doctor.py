@@ -1,4 +1,4 @@
-"""``tine witness doctor`` (0.49): an operator's pre-flight and on-call check.
+"""``tine trust witness doctor`` (0.49): an operator's pre-flight and on-call check.
 
 ``witness doctor --key KEY... --name N --log-vkey V... [--state DIR]
 [--registry FILE] [--url URL] [--json]`` runs every check and reports each one;
@@ -169,7 +169,7 @@ def cmd_doctor(args: Any) -> None:
             mark = "ok  " if check["ok"] else "FAIL"
             print(f"{mark} {check['check']}: {_terminal(check['detail'])}")
     if not result["ok"]:
-        print("tine witness doctor: a check failed", file=sys.stderr)
+        print("tine trust witness doctor: a check failed", file=sys.stderr)
         raise SystemExit(VERIFICATION_FAILED)
 
 

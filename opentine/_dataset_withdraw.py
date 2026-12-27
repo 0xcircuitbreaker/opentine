@@ -9,8 +9,8 @@
      "contributor": "sha256:<fingerprint of the signing Ed25519 key>",
      "withdrawn_at": "YYYY-MM-DDTHH:MM:SSZ"}
 
-and keeps it with a ``tine hold`` row whose target starts ``dataset-withdraw:``,
-which ``tine hold release`` refuses: a loop cannot delete a withdrawal. A
+and keeps it with a ``tine repo hold`` row whose target starts ``dataset-withdraw:``,
+which ``tine repo hold release`` refuses: a loop cannot delete a withdrawal. A
 withdrawal is ``verified`` only when its Ed25519 signature holds, the
 payload ``signer`` and ``contributor`` are the key that signed, and that key is
 the run's contributor or a pinned curator (:mod:`opentine._dataset_withdraw_auth`).

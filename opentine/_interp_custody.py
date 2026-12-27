@@ -10,14 +10,14 @@ existing object kind) whose claim names the convention
     {"convention", "kind", "digest", "blob", "size", "checkpoint", "layer",
      "name", "tags", "recorded_at"}
 
-and is kept, with its blob, by a ``custody:interp:`` hold that ``tine hold
+and is kept, with its blob, by a ``custody:interp:`` hold that ``tine repo hold
 release`` refuses, so a loop cannot delete the record or the bytes.
 
 Custody follows the 0.72 rules. An artifact is **tagged** when its record
 carries the ``model-organism`` tag, or when its own digest or its checkpoint's
-digest is tagged by ``tine organism tag``; a registry that cannot be read counts
+digest is tagged by ``tine safety organism tag``; a registry that cannot be read counts
 as tagged (fail closed). Reading a tagged artifact (:func:`export`) needs a
-valid ``tine organism approve`` record binding that run to the artifact or to
+valid ``tine safety organism approve`` record binding that run to the artifact or to
 its checkpoint; every read of a tagged artifact, allowed or refused, is held in
 the ``opentine.organism-access/1`` log. Records count as signed only when the
 signer is the key that signed (``used_key_fingerprint``) and as verified only
@@ -201,8 +201,8 @@ def _quorum(repo: Any, row: dict[str, Any], requester: str | None, tool: str) ->
         raise CustodyDenied(str(exc)) from exc
 
 
-def export(repo: Any, artifact: str, *, run: str | None = None, tool: str = "tine interp export",
-           requester: str | None = None,
+def export(repo: Any, artifact: str, *, run: str | None = None,
+           tool: str = "tine safety interp export", requester: str | None = None,
            quorum: bool = True) -> tuple[bytes, dict[str, Any]]:  # fmt: skip
     """The bytes of *artifact* and its record, under custody; :class:`CustodyDenied`.
 
@@ -230,7 +230,7 @@ def export(repo: Any, artifact: str, *, run: str | None = None, tool: str = "tin
     log_access(repo, entry)
     if not approval:
         raise CustodyDenied(f"custody.denied: {artifact} is under model-organism custody "
-                            f"({', '.join(why)}); it needs a tine organism approve record "
+                            f"({', '.join(why)}); it needs a tine safety organism approve record "
                             "binding this run to the artifact or its checkpoint")  # fmt: skip
     return read_bytes(repo, row), row
 

@@ -1,6 +1,6 @@
 """in-toto test-result and simple verification result exports (0.95; docs/EXPORTS.md).
 
-``tine exports test-result EVAL_DIR`` turns a recorded eval into a signed
+``tine export test-result EVAL_DIR`` turns a recorded eval into a signed
 ``https://in-toto.io/attestation/test-result/v0.1`` statement. Each dataset
 item is a test: ``passedTests`` lists only items whose verdict verifies *and*
 passed; an item that failed, and any verdict line that does not verify (as
@@ -10,7 +10,7 @@ A forged or edited verdict therefore never reads as a pass, and neither does
 one whose signer is not a pinned eval signer or is an optimizer key
 (``untrusted:ITEM``): with no pinned eval signers nothing passes.
 
-``tine exports svr DECISION`` turns a signed ``opentine.promotion-decision/1``
+``tine export svr DECISION`` turns a signed ``opentine.promotion-decision/1``
 into a ``https://in-toto.io/attestation/svr/v0.1`` statement about the
 candidate. The decision must verify under the key its ``signer`` names and
 record a promotion (a revert is ``svr.not-promoted``) by a key that is not a

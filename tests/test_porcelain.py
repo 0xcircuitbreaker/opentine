@@ -53,7 +53,7 @@ def test_remote_add_ls_rename_rm_stores_no_secret(repo, capsys):
     assert "tok.txt" in raw and "Bearer" not in raw
     assert _json(capsys, ["remote"])["remotes"]["origin"]["url"] == "https://tine.example/r"
     cli.main(["remote", "rename", "origin", "up"])
-    cli.main(["remote", "rm", "up"])
+    cli.main(["remote", "remove", "up"])
     assert _json(capsys, ["remote"])["remotes"] == {}
 
 
@@ -128,11 +128,11 @@ def test_v3_tag_create_list_force_delete(repo, capsys):
 def test_signed_tag_verifies_and_unsigned_does_not(repo, tmp_path, capsys, monkeypatch):
     monkeypatch.setenv("TAG_KEY", "k" * 40)
     cli.main(["tag", "-s", "rel", "--key-env", "TAG_KEY"])
-    assert _json(capsys, ["verify-tag", "rel", "--key-env", "TAG_KEY"])["ok"] is True
+    assert _json(capsys, ["trust", "verify-tag", "rel", "--key-env", "TAG_KEY"])["ok"] is True
     cli.main(["tag", "plain"])
-    _fails(["verify-tag", "plain", "--key-env", "TAG_KEY"])
+    _fails(["trust", "verify-tag", "plain", "--key-env", "TAG_KEY"])
     monkeypatch.setenv("WRONG", "w" * 40)
-    _fails(["verify-tag", "rel", "--key-env", "WRONG"])
+    _fails(["trust", "verify-tag", "rel", "--key-env", "WRONG"])
 
 
 def test_legacy_tag_labels_still_work(repo, capsys):
@@ -150,7 +150,7 @@ def test_legacy_tag_labels_still_work(repo, capsys):
 
 def test_rebase_and_cherry_pick_show_in_graph(repo, capsys):
     main = repo.read_ref("heads/main")
-    rebased = _json(capsys, ["rebase", "heads/main", "--onto-model", "m-new", "--from-step", "2"])
+    rebased = _json(capsys, ["fork", "heads/main", "--onto", "m-new", "--from-step", "2"])
     payload = repo.get(rebased["run_id"]).payload()
     assert payload["model"] == "m-new" and payload["forked_from"] == main
     assert len(payload["events"]) == 2
@@ -169,18 +169,18 @@ def test_rebase_and_cherry_pick_show_in_graph(repo, capsys):
 
 
 def test_rebase_rejects_out_of_range_step(repo):
-    _fails(["rebase", "heads/main", "--onto-model", "m", "--from-step", "99"])
+    _fails(["fork", "heads/main", "--onto", "m", "--from-step", "99"])
 
 
 def test_plain_log_without_graph_is_the_event_log(repo, capsys):
-    assert _cli(capsys, ["log"]) == _cli(capsys, ["repo-log", "heads/main"])
+    assert _cli(capsys, ["log"]) == _cli(capsys, ["repo", "log", "heads/main"])
 
 
 # -- unification ---------------------------------------------------------------------------
 
 
 def test_plain_show_and_diff_use_the_v3_repo(repo, capsys):
-    assert _cli(capsys, ["show", "heads/main"]) == _cli(capsys, ["repo-show", "heads/main"])
+    assert _cli(capsys, ["show", "heads/main"]) == _cli(capsys, ["repo", "show", "heads/main"])
     cli.main(["branch", "b2"])
     assert json.loads(_cli(capsys, ["diff", "heads/main", "heads/b2", "--json"]))
 
@@ -221,7 +221,7 @@ def test_hook_env_is_scrubbed_and_pre_hook_refusal_aborts(repo, monkeypatch):
     cli.main(["config", "--trust"])  # a hook added after trust needs a new review
     result = _hooks.run_hook(repo.path, "pre-record")
     assert result.returncode == 7
-    _fails(["rebase", "heads/main", "--onto-model", "m"])
+    _fails(["fork", "heads/main", "--onto", "m"])
 
 
 def test_hook_timeout(repo):

@@ -93,7 +93,7 @@ def test_step_usage_errors_quote_the_artifact_name_instead_of_emitting_it():
         ["show"],
         ["show", "--json"],
         ["cost"],
-        ["price"],
+        ["show", "--price"],  # the price handler (`tine price` was removed in 0.99.16)
         ["tag", "--list"],
         ["replay", "--dry-run"],
         ["resume"],
@@ -113,7 +113,7 @@ def test_an_uncaught_exception_becomes_one_sanitized_line(workspace, monkeypatch
     def boom(args):
         raise RuntimeError(f"bad {ESCAPES}{HIDDEN} thing")
 
-    monkeypatch.setitem(cli.LEGACY_COMMANDS, "ls", boom)
+    monkeypatch.setitem(cli.FILE_COMMANDS, "ls", boom)
     with pytest.raises(SystemExit) as exited:
         cli.main(["ls"])
     assert exited.value.code == 1
@@ -126,7 +126,7 @@ def test_debug_env_restores_the_traceback(workspace, monkeypatch):
     def boom(args):
         raise RuntimeError("for the developer")
 
-    monkeypatch.setitem(cli.LEGACY_COMMANDS, "ls", boom)
+    monkeypatch.setitem(cli.FILE_COMMANDS, "ls", boom)
     monkeypatch.setenv("OPENTINE_DEBUG", "1")
     with pytest.raises(RuntimeError, match="for the developer"):
         cli.main(["ls"])
@@ -395,7 +395,7 @@ def test_mcp_evaluate_run_refuses_out_of_range_scores(tmp_path):
 def test_repo_search_cli_echoes_signed_only(tmp_path, capsys):
     repo = Repo.init(tmp_path)
     _completed(repo, "one")
-    cli.main(["repo-search", "--repo", str(tmp_path), "--signed-only", "--json"])
+    cli.main(["repo", "search", "--repo", str(tmp_path), "--signed-only", "--json"])
     payload = json.loads(capsys.readouterr().out)
     assert payload["signed_only"] is True
     assert payload["results"][0]["score_signed"] is None

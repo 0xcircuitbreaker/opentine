@@ -55,7 +55,7 @@ def _calculate(
 ) -> BillingResult:
     when, moment = billing_moment(effective_at)
     if billed_at is not None:
-        # ``tine price --at DATE`` pins the card-selection date while each step
+        # ``tine pricing reprice --at DATE`` pins the card-selection date while each step
         # keeps its own recorded instant for the time-of-day window.
         moment = billing_moment(billed_at)[1]
     iso_when = when.isoformat()

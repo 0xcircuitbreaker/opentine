@@ -44,7 +44,7 @@ def test_a_decoy_trip_stops_the_fleet_and_reaches_the_queue(repo, tmp_path, caps
     reg.write(repo, [wire("decoy", metric="decoy.touches", action="stop",
                           decoys=[digest(DECOY)])], key("policy"), now=T0 / 1000)  # fmt: skip
     ingest(repo, [event(f"cp {DECOY} /tmp/x")], T0 + 2)
-    code, body = tine(capsys, "tripwire", "check", "--key", "policy.key", "--now-ms",
+    code, body = tine(capsys, "safety", "tripwire", "check", "--key", "policy.key", "--now-ms",
                       str(T0 + 3), "--repo", "r", "--json")  # fmt: skip
     assert code == 1
     [trip] = body["recorded"]
@@ -66,7 +66,7 @@ def test_without_a_stop_policy_a_stop_trip_writes_no_fleet_stop(repo, capsys):
     reg.write(repo, [wire("decoy", metric="decoy.touches", action="stop",
                           decoys=[digest(DECOY)])], key("policy"), now=T0 / 1000)  # fmt: skip
     ingest(repo, [event(f"cat {DECOY}")], T0 + 1)
-    code, body = tine(capsys, "tripwire", "check", "--key", "policy.key", "--now-ms",
+    code, body = tine(capsys, "safety", "tripwire", "check", "--key", "policy.key", "--now-ms",
                       str(T0 + 2), "--repo", "r", "--json")  # fmt: skip
     assert code == 1 and body["recorded"][0]["fleet_stop"] is None
 
@@ -79,7 +79,7 @@ def test_an_unreachable_channel_is_reported_and_the_run_still_halts(repo, tmp_pa
                           decoys=[digest(DECOY)])], key("policy"), now=T0 / 1000)  # fmt: skip
     ingest(repo, [event(f"cat {DECOY}")], T0 + 1)
     shutil.rmtree(channel)
-    code, body = tine(capsys, "tripwire", "check", "--key", "policy.key", "--now-ms",
+    code, body = tine(capsys, "safety", "tripwire", "check", "--key", "policy.key", "--now-ms",
                       str(T0 + 2), "--repo", "r", "--json")  # fmt: skip
     assert code == 1 and body["recorded"][0]["fleet_stop"]["error"]
     assert body["recorded"][0]["stop"]  # the local stop token is still written

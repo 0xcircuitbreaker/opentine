@@ -136,7 +136,7 @@ def test_repo_verify_pins_attestation_keys(workspace, capsys):
         algorithm="ed25519",
     )
     capsys.readouterr()
-    base = ["repo-verify", "heads/main", "--repo", str(workspace / "repo"), "--json"]
+    base = ["repo", "verify", "heads/main", "--repo", str(workspace / "repo"), "--json"]
 
     cli.main([*base, "--pin", fingerprint])
     row = json.loads(capsys.readouterr().out)["attestations"][0]
@@ -403,7 +403,7 @@ def test_migrate_v3_verifies_with_the_key_flags(workspace, capsys):
     path = _signed_artifact(workspace, private)
     _keypair(workspace, "other")
     Repo.init(workspace / "repo")
-    base = ["migrate-v3", str(path), "--repo", str(workspace / "repo")]
+    base = ["repo", "migrate", "--to-v3", str(path), "--repo", str(workspace / "repo")]
 
     code, _, err = _invoke(capsys, *base, "--pubkey", "other.pub")
     assert code == 1 and "signature not verified" in err

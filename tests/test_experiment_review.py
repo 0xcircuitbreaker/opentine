@@ -18,7 +18,7 @@ OPTIMIZER = Ed25519PrivateKey.from_private_bytes(b"\x33" * 32)
 
 def _report(capsys, lab: Path, *extra: str) -> dict:
     _sign(capsys, lab)
-    code, out = _tine(capsys, "reproduce", str(lab / "exp.json"), "--sample", "3",
+    code, out = _tine(capsys, "study", "reproduce", str(lab / "exp.json"), "--sample", "3",
                       "--key", str(lab / "author.key"), "--at", AT, *extra)  # fmt: skip
     assert code == 0, out
     return out["report"]
@@ -38,7 +38,7 @@ def _resign(lab: Path, doc: dict, key=AUTHOR) -> Path:
 
 
 def _check(capsys, path: Path, *extra: str) -> tuple[int, list[str]]:
-    code, out = _tine(capsys, "experiment", "check", str(path), *extra)
+    code, out = _tine(capsys, "study", "experiment", "check", str(path), *extra)
     return code, [f["code"] for f in out["findings"]]
 
 
@@ -91,7 +91,7 @@ def test_verdict_runner_refuses_a_tampered_verdict_file(capsys, lab):
     verdict = _experiment.load(path)
     verdict["score"] = "0.5" if verdict["score"] != "0.5" else "1"
     _write(path, verdict)
-    code, _ = _tine(capsys, "reproduce", str(lab / "exp.json"), "--sample", "8",
+    code, _ = _tine(capsys, "study", "reproduce", str(lab / "exp.json"), "--sample", "8",
                     "--tolerance", "1", "--key", str(lab / "author.key"), "--at", AT)  # fmt: skip
     assert code != 0
 

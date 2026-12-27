@@ -1,4 +1,4 @@
-"""``tine sign --keyless`` and ``tine keyless verify`` (0.74).
+"""``tine sign --keyless`` and ``tine trust keyless verify`` (0.74).
 
 ``tine sign RUN --keyless`` is CI/runner mode: the OIDC identity token comes
 from the environment only (``SIGSTORE_ID_TOKEN``, else the GitHub Actions
@@ -7,7 +7,7 @@ signs the run's in-toto statement, and the signature is logged to Rekor. The
 output is the existing Sigstore bundle (``RUN.sigstore.json`` by default): leaf
 and intermediates, the log entry, its inclusion proof and the signed tree head.
 
-``tine keyless verify BUNDLE --fulcio-root PEM --rekor-key PEM [--run RUN]``
+``tine trust keyless verify BUNDLE --fulcio-root PEM --rekor-key PEM [--run RUN]``
 checks it offline (:mod:`opentine._keyless_check`). A keyless identity is never
 trusted by default: only an owner-pinned trust bundle (``$OPENTINE_TRUST_OWNER``
 or the config ``trust-owner`` file, SPEC 8.26) whose ``trust_policy`` names the

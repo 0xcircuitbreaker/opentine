@@ -231,7 +231,7 @@ def porcelain(repo, monkeypatch):
 @pytest.mark.parametrize(
     "argv",
     [
-        ["rebase", "heads/main", "--onto-model", "m2", "--ref", "heads/keep"],
+        ["fork", "heads/main", "--onto", "m2", "--ref", "heads/keep"],
         ["cherry-pick", "heads/main:2", "--onto", "heads/main", "--ref", "heads/keep"],
     ],
 )
@@ -245,7 +245,7 @@ def test_explicit_ref_is_not_overwritten_without_force(porcelain, capsys, argv):
 
 
 def test_explicit_new_ref_needs_no_force(porcelain, capsys):
-    out = _cli_json(capsys, ["rebase", "heads/main", "--onto-model", "m2", "--ref", "heads/n"])
+    out = _cli_json(capsys, ["fork", "heads/main", "--onto", "m2", "--ref", "heads/n"])
     assert porcelain.read_ref("heads/n") == out["run_id"]
 
 

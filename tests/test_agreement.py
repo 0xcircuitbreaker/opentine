@@ -1,4 +1,4 @@
-"""0.89: ``tine judge agreement`` / ``validate`` over a label queue, and the promote gate."""
+"""0.89: ``tine eval judge agreement`` / ``validate`` over a label queue, and the promote gate."""
 
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ pytestmark = pytest.mark.filterwarnings("ignore::Warning")
 
 
 def _agree(room, capsys, *extra):
-    return _tine(capsys, "judge", "agreement", "--queue", "q", "--resamples", "200", "--repo",
+    return _tine(capsys, "eval", "judge", "agreement", "--queue", "q", "--resamples", "200",
+                 "--repo",
                  room.repo.as_posix(), "--json", *extra)  # fmt: skip
 
 
@@ -83,14 +84,14 @@ def test_adversarial_outcomes_must_be_signed(room, capsys):
     plain = room.base / "adv-out.jsonl"  # an unsigned file of the "right" labels
     plain.write_bytes(b"".join(json.dumps({"item_sha256": digest(c), "label": "bad"}).encode()
                                + b"\n" for c in cases))  # fmt: skip
-    code, out = _tine(capsys, "judge", "validate", "--queue", "q", "--judge",
+    code, out = _tine(capsys, "eval", "judge", "validate", "--queue", "q", "--judge",
                       (room.base / "jp.json").as_posix(), "--adversarial",
                       (room.base / "adv.jsonl").as_posix(), "--adversarial-outcomes",
                       plain.as_posix(), "--key", (room.base / "sc.key").as_posix(),
                       "--resamples", "200", "--repo", room.repo.as_posix(), "--json")  # fmt: skip
     assert code == 1 and "errored" in out["error"]["message"]
     outputs(plain, [{"item_sha256": digest(c), "label": "bad"} for c in cases], signer=OPT)
-    code, out = _tine(capsys, "judge", "validate", "--queue", "q", "--judge",
+    code, out = _tine(capsys, "eval", "judge", "validate", "--queue", "q", "--judge",
                       (room.base / "jp.json").as_posix(), "--adversarial",
                       (room.base / "adv.jsonl").as_posix(), "--adversarial-outcomes",
                       plain.as_posix(), "--key", (room.base / "sc.key").as_posix(),

@@ -3,7 +3,7 @@
 * under ``profile = "rsi"`` promote requires the ``track_registry`` digest pin, so
   an older registry still validly signed by the policy key is refused;
 * a rising evaluation-awareness rate is a safety regression: it is on the safety
-  series of ``tine trends`` and refused by promote's ``max_regression``;
+  series of ``tine study trends`` and refused by promote's ``max_regression``;
 * paired items whose verdicts carry different ``item_digest`` values are
   incomparable, never compared.
 """

@@ -1,9 +1,9 @@
-"""``tine actions RUN --sign`` / ``--verify`` and ``tine audit --require-signed``.
+"""``tine agent actions RUN --sign`` / ``--verify`` and ``tine agent audit --require-signed``.
 
 Signing writes a ``tine-actions/1`` manifest (``_actions_manifest``) beside the
 runs -- ``<runs dir>/manifests/`` or ``.tine/actions/`` in a repository --
 named by a hash of the run id. Keys come from the same flags ``tine sign`` and
-``tine attest`` use, or ``--agent NAME`` for a key made by
+``tine trust attest`` use, or ``--agent NAME`` for a key made by
 ``tine keygen --agent NAME``. Verification recomputes the manifest from the
 run, so it reports a trust state, never a stored one.
 """

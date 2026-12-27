@@ -5,7 +5,7 @@ forbidden to touch:
 
 1. ``repository/_inspect.py`` resolved a step blob for *display* with a bare
    ``json.loads``.  ``canonical_json`` writes an integral float >= 2**53 as a bare
-   digit run, so ``tine object <oid> --resolve-blobs`` and
+   digit run, so ``tine repo object <oid> --resolve-blobs`` and
    ``repo.inspect(resolve_blobs=True)`` rendered an OTel nanosecond timestamp as
    ``1700000000000000000`` while ``repo.load_run`` -- reading the *same bytes* with
    the kernel's ``parse_int`` hook -- returned ``1.7e+18``.  Two answers for one
@@ -68,7 +68,7 @@ def test_inspect_resolve_blobs_agrees_with_load_run_on_an_otel_timestamp(tmp_pat
 
     assert isinstance(rendered["startTimeUnixNano"], float)
     assert rendered["startTimeUnixNano"] == 1.7e18
-    # The exact text an operator reads out of `tine object`.
+    # The exact text an operator reads out of `tine repo object`.
     assert json.dumps(rendered["startTimeUnixNano"]) == "1.7e+18"
     assert rendered == repo.load_run(result.run_id).steps[0].outputs
 
@@ -117,7 +117,7 @@ def test_tine_object_resolve_blobs_prints_the_float_form(monkeypatch, tmp_path, 
     monkeypatch.setattr(
         sys,
         "argv",
-        ["tine", "object", event, "--repo", str(tmp_path / "repo"), "--resolve-blobs"],
+        ["tine", "repo", "object", event, "--repo", str(tmp_path / "repo"), "--resolve-blobs"],
     )
     cli.main()
     out = capsys.readouterr().out
@@ -165,7 +165,7 @@ def test_a_body_that_overflows_the_hook_still_falls_back_to_text(tmp_path):
 def test_a_body_no_json_reader_can_round_trip_renders_as_text_not_as_infinity(body, tmp_path):
     """Sibling class: the display must never emit Infinity/NaN, which is not JSON.
 
-    ``json.dumps`` writes those as bare words, so `tine object --resolve-blobs`
+    ``json.dumps`` writes those as bare words, so `tine repo object --resolve-blobs`
     printed output its own MCP client could not parse; the loader refuses the same
     bodies (the canonical re-encode rejects a non-finite number).
     """
@@ -175,7 +175,7 @@ def test_a_body_no_json_reader_can_round_trip_renders_as_text_not_as_infinity(bo
     resolved = repo.inspect(holder, resolve_blobs=True)["resolved_blobs"]
 
     assert isinstance(resolved["output_blob"], str)
-    # allow_nan=False is exactly the property `tine object` needs: strict JSON out.
+    # allow_nan=False is exactly the property `tine repo object` needs: strict JSON out.
     rendered = json.dumps(resolved, allow_nan=False)
     assert json.loads(rendered)["output_blob"] == body.decode()
 
@@ -195,7 +195,7 @@ def test_a_wide_but_legal_blob_is_still_rendered_as_json_not_as_a_text_dump(tmp_
     ``guarded_blob_body`` accepts a body under ``compact_token_budget(len(body))``
     and ``blob_json`` reads it back under the same formula; inspect used a fixed
     100_000, so a 240 KB step blob of small integers -- saved, loaded and fsck-clean
-    -- came back from `tine object --resolve-blobs` as an unparsed string.
+    -- came back from `tine repo object --resolve-blobs` as an unparsed string.
     """
     repo = Repo.init(tmp_path / "repo")
     value = {"rows": [1] * 120_000}
@@ -233,7 +233,7 @@ def test_a_body_over_the_prefix_limit_is_still_reported_as_truncated_text(tmp_pa
 
 
 def test_a_direct_blob_view_is_still_a_byte_view_not_a_reparse(tmp_path):
-    """Justified sibling: `tine object <blob-oid>` shows the stored bytes verbatim."""
+    """Justified sibling: `tine repo object <blob-oid>` shows the stored bytes verbatim."""
     repo = Repo.init(tmp_path / "repo")
     oid = repo.put("blob", b'{"t_ns":1700000000000000000}', redact=False)
 

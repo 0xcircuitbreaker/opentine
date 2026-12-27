@@ -1,4 +1,4 @@
-"""0.39 (X21): assurance tiers T0..T3, ``tine proxy keygen``, ``--min-assurance``
+"""0.39 (X21): assurance tiers T0..T3, ``tine trust proxy keygen``, ``--min-assurance``
 and the proxy-versus-import divergence report."""
 
 from __future__ import annotations
@@ -115,17 +115,17 @@ def test_an_import_reports_t0_and_a_t2_floor_exits_4(room, monkeypatch, capsys):
 
 
 def test_proxy_keygen_writes_a_separate_key_and_refuses_to_clobber(room, monkeypatch, capsys):
-    code, out = _json(monkeypatch, capsys, "proxy", "keygen")
+    code, out = _json(monkeypatch, capsys, "trust", "proxy", "keygen")
     assert code == 0 and out["fingerprint"].startswith("sha256:")
     private, public = key_paths()
     assert private.is_file() and public.is_file()
     assert "agent-keys" not in str(private)
-    assert _tine(monkeypatch, "proxy", "keygen") == 1
-    assert _tine(monkeypatch, "proxy", "keygen", "--force") == 0
+    assert _tine(monkeypatch, "trust", "proxy", "keygen") == 1
+    assert _tine(monkeypatch, "trust", "proxy", "keygen", "--force") == 0
 
 
 def test_an_mcp_proxy_capture_signed_with_the_proxy_key_reports_t2(room, monkeypatch, capsys):
-    assert _tine(monkeypatch, "proxy", "keygen") == 0
+    assert _tine(monkeypatch, "trust", "proxy", "keygen") == 0
     target = _proxied(room)
     code, report = _json(monkeypatch, capsys, "verify", target, "--min-assurance", "T2")
     assert code == 0, report
@@ -145,9 +145,9 @@ def test_an_unwitnessed_proxy_capture_is_t0(room, monkeypatch, capsys):
 
 
 def test_a_wrong_key_drops_the_run_to_t0(room, monkeypatch, capsys):
-    assert _tine(monkeypatch, "proxy", "keygen") == 0
+    assert _tine(monkeypatch, "trust", "proxy", "keygen") == 0
     path = _proxy_run(room / "run.tine")
-    assert _tine(monkeypatch, "proxy", "keygen", "--force") == 0  # the trusted key changes
+    assert _tine(monkeypatch, "trust", "proxy", "keygen", "--force") == 0  # the trusted key changes
     code, report = _json(monkeypatch, capsys, "verify", str(path))
     assert code == 0 and report["assurance"]["verified"] == "T0"
     # ...until that old key is trusted explicitly.
@@ -158,7 +158,7 @@ def test_a_wrong_key_drops_the_run_to_t0(room, monkeypatch, capsys):
 
 
 def test_a_forged_proxy_signature_drops_the_run_to_t0(room, monkeypatch, capsys):
-    assert _tine(monkeypatch, "proxy", "keygen") == 0
+    assert _tine(monkeypatch, "trust", "proxy", "keygen") == 0
     path = _proxy_run(room / "run.tine")
     assert _json(monkeypatch, capsys, "verify", "run.tine")[1]["assurance"]["verified"] == "T2"
     data = read_artifact_json(path)
@@ -170,7 +170,7 @@ def test_a_forged_proxy_signature_drops_the_run_to_t0(room, monkeypatch, capsys)
 
 
 def test_a_proxy_key_that_is_also_an_agent_key_is_not_a_witness(room, monkeypatch, capsys):
-    assert _tine(monkeypatch, "proxy", "keygen") == 0
+    assert _tine(monkeypatch, "trust", "proxy", "keygen") == 0
     path = _proxy_run(room / "run.tine")
     agents = key_paths()[1].parent.parent / "agent-keys"
     agents.mkdir(parents=True)
@@ -182,13 +182,13 @@ def test_a_proxy_key_that_is_also_an_agent_key_is_not_a_witness(room, monkeypatc
 def test_t3_is_t2_plus_a_verified_timestamp(room, monkeypatch, capsys):
     from tests.test_timestamp_offline import pki, token
 
-    assert _tine(monkeypatch, "proxy", "keygen") == 0
+    assert _tine(monkeypatch, "trust", "proxy", "keygen") == 0
     path = _proxy_run(room / "run.tine")
     ca, tsa, key = pki()
     bound = bound_string(Run.verify_integrity(path)).encode()
     (room / "t.tsr").write_bytes(token(bound, tsa, key))
     (room / "ca.pem").write_bytes(ca.public_bytes(serialization.Encoding.PEM))
-    assert _tine(monkeypatch, "timestamp", "attach", "run.tine", "t.tsr") == 0
+    assert _tine(monkeypatch, "trust", "timestamp", "attach", "run.tine", "t.tsr") == 0
     floor = ("--min-assurance", "T3")
     code, report = _json(monkeypatch, capsys, "verify", "run.tine", *floor, "--tsa-roots", "ca.pem")
     assert code == 0 and report["assurance"]["verified"] == "T3"
@@ -199,7 +199,7 @@ def test_t3_is_t2_plus_a_verified_timestamp(room, monkeypatch, capsys):
 
 
 def test_divergence_report_compares_the_proxy_with_the_import(room, monkeypatch, capsys):
-    assert _tine(monkeypatch, "proxy", "keygen") == 0
+    assert _tine(monkeypatch, "trust", "proxy", "keygen") == 0
     proxied = _proxied(room)
     _import(monkeypatch, room)
     code, report = _json(monkeypatch, capsys, "verify", proxied, "--compare-capture", "imp.tine")

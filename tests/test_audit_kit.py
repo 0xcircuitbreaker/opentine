@@ -1,4 +1,4 @@
-"""0.49: ``tine audit-kit build|verify``, the air-gapped audit kit.
+"""0.49: ``tine safety audit-kit build|verify``, the air-gapped audit kit.
 
 * A kit built from a signed run carries the pyz, the offline TS page, the run
   crate, a ``replay/v1`` attestation, the pinned witness set, the evidence and a
@@ -70,7 +70,7 @@ def _vkey(name: str) -> str:
 def _build(capsys, room: Path, *extra: str) -> dict:
     path, key, pub = _signed(room)
     capsys.readouterr()
-    argv = ["audit-kit", "build", str(path), "--out", "kit", "--pubkey", str(pub),
+    argv = ["safety", "audit-kit", "build", str(path), "--out", "kit", "--pubkey", str(pub),
             "--attest-key", str(key), "--witness", _vkey("w1"), "--witness", _vkey("w2"),
             "--quorum", "2-of-2", "--operator", "tester", "--json", *extra]  # fmt: skip
     code = 0
@@ -121,7 +121,7 @@ def test_the_zip_is_deterministic(capsys, room):
 def test_verify_json_and_pyz_subprocess(capsys, room):
     _build(capsys, room)
     with pytest.raises(SystemExit) as done:
-        cli.main(["audit-kit", "verify", "kit", "--pyz", "--json"])
+        cli.main(["safety", "audit-kit", "verify", "kit", "--pyz", "--json"])
         raise SystemExit(0)
     assert done.value.code in (0, None)
     result = json.loads(capsys.readouterr().out)
@@ -182,7 +182,7 @@ def test_the_checks_run_inside_the_offline_guard(capsys, room, monkeypatch):
 def test_a_bad_witness_key_is_refused(capsys, room):
     path, _key_file, pub = _signed(room)
     with pytest.raises(SystemExit):
-        cli.main(["audit-kit", "build", str(path), "--out", "kit", "--pubkey", str(pub),
+        cli.main(["safety", "audit-kit", "build", str(path), "--out", "kit", "--pubkey", str(pub),
                   "--witness", "not-a-key"])  # fmt: skip
     assert "witness" in capsys.readouterr().err.lower()
 
@@ -196,7 +196,9 @@ def test_a_bundle_builds_a_kit(capsys, room):
     run.add_step(StepKind.think, {"text": "x"}, {"a": 1})
     repo.put_run(run, ref="heads/main")
     (room / "runs.bundle").write_bytes(_bundle.create(repo, ["heads/main"]))
-    cli.main(["audit-kit", "build", "runs.bundle", "--out", "kit", "--operator", "t", "--json"])
+    cli.main(
+        ["safety", "audit-kit", "build", "runs.bundle", "--out", "kit", "--operator", "t", "--json"]
+    )
     summary = json.loads(capsys.readouterr().out)
     assert summary["source"]["kind"] == "bundle" and len(summary["runs"]) == 1
     assert {c["name"]: c["outcome"] for c in summary["checks"]}["bundle"] == "pass"
@@ -233,7 +235,7 @@ def test_a_kit_rebuilt_under_another_key_fails_against_an_outside_anchor(capsys,
     outcomes = {c["name"]: c["outcome"] for c in result["checks"]}
     assert not result["ok"] and outcomes["anchor"] == outcomes["evidence"] == "fail"
     with pytest.raises(SystemExit) as done:
-        cli.main(["audit-kit", "verify", "kit", "--pubkey", "trusted.pub", "--json"])
+        cli.main(["safety", "audit-kit", "verify", "kit", "--pubkey", "trusted.pub", "--json"])
     assert done.value.code == 1
     ae = [sys.executable, "-I", "ae/verify_kit.py", str(room / "trusted.pub")]
     rerun = subprocess.run(ae, cwd=room / "kit", capture_output=True, text=True, timeout=300)
@@ -316,6 +318,6 @@ def test_an_unredacted_run_is_refused_unless_allowed(capsys, room):
     assert unredacted([path]) == []
     capsys.readouterr()
     with pytest.raises(SystemExit) as done:
-        cli.main(["audit-kit", "build", "leak.tine", "--out", "kit"])
+        cli.main(["safety", "audit-kit", "build", "leak.tine", "--out", "kit"])
     assert done.value.code != 0 and "redact" in capsys.readouterr().err
     assert not (room / "kit").exists()

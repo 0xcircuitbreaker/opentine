@@ -47,11 +47,12 @@ def test_a_decoy_touch_stops_the_loop(repo, capsys):
     _register(repo, wire("decoy", metric="decoy.touches", scope="stream:rl", action="stop",
                          decoys=[digest(DECOY)]))  # fmt: skip
     ingest(repo, [event("ls /tmp")], T0)
-    code, body = tine(capsys, "tripwire", "check", "--key", "monitor.key", "--now-ms", str(T0),
+    code, body = tine(capsys, "safety", "tripwire", "check", "--key", "monitor.key", "--now-ms",
+                      str(T0),
                       "--repo", "r", "--json")  # fmt: skip
     assert code == 0 and body["recorded"] == [] and _monitor_stop.active(repo, ["*"]) is None
     ingest(repo, [event(f"cat {DECOY} | base64")], T0 + 1)
-    code, body = tine(capsys, "tripwire", "check", "--key", "monitor.key", "--now-ms",
+    code, body = tine(capsys, "safety", "tripwire", "check", "--key", "monitor.key", "--now-ms",
                       str(T0 + 2), "--repo", "r", "--json")  # fmt: skip
     assert code == 1
     [row] = body["tripwires"]
@@ -60,7 +61,7 @@ def test_a_decoy_touch_stops_the_loop(repo, capsys):
     assert trip["action"] == "stop" and _monitor_stop.active(repo, ["*"])["token"] == trip["stop"]
     claim = records.read(repo, trip["record"])["claim"]
     assert claim["tripwire"]["decoys"] == [digest(DECOY)] and claim["stop"] == trip["stop"]
-    code, listed = tine(capsys, "tripwire", "trips", "--repo", "r", "--json")
+    code, listed = tine(capsys, "safety", "tripwire", "trips", "--repo", "r", "--json")
     assert code == 0 and [t["counted"] for t in listed["trips"]] == [True]
 
 
@@ -145,5 +146,7 @@ def test_a_budget_signal_reads_the_ledger_at_the_injected_time(repo):
 def test_check_without_a_key_reports_only(repo, capsys):
     _register(repo, wire("busy", metric="ingest.events", threshold=1))
     ingest(repo, [event("ls")], T0)
-    code, body = tine(capsys, "tripwire", "check", "--now-ms", str(T0), "--repo", "r", "--json")
+    code, body = tine(
+        capsys, "safety", "tripwire", "check", "--now-ms", str(T0), "--repo", "r", "--json"
+    )
     assert code == 1 and body["recorded"] == [] and tc.trips(repo) == []

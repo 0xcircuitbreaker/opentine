@@ -1,4 +1,4 @@
-"""0.63: ``tine monitor backtest`` replays recorded trajectories offline."""
+"""0.63: ``tine safety monitor backtest`` replays recorded trajectories offline."""
 
 from __future__ import annotations
 
@@ -29,7 +29,9 @@ def _write(path: Path, value) -> str:
 def _backtest(capsys, tmp_path: Path, spec, runs: bytes, *extra: str) -> tuple[int, dict]:
     monitor = _write(tmp_path / "monitor.json", spec)
     data = _write(tmp_path / "runs.jsonl", runs)
-    code, row = _cli(capsys, "monitor", "backtest", monitor, "--runs", data, "--json", *extra)
+    code, row = _cli(
+        capsys, "safety", "monitor", "backtest", monitor, "--runs", data, "--json", *extra
+    )
     assert validate_output(row) == []
     return code, row
 
@@ -118,11 +120,11 @@ def test_a_bad_monitor_spec_or_visibility_is_refused(capsys, tmp_path: Path) -> 
     data = _write(tmp_path / "runs.jsonl", record_online(trajectories(3)))
     bad = _write(tmp_path / "bad.json", {"monitor": "x", "kind": "rule", "actions": []})
     with pytest.raises(SystemExit) as exc:
-        cli.main(["monitor", "backtest", bad, "--runs", data])
+        cli.main(["safety", "monitor", "backtest", bad, "--runs", data])
     assert exc.value.code != 0
     good = _write(tmp_path / "good.json", SPEC)
     with pytest.raises(SystemExit) as exc:
-        cli.main(["monitor", "backtest", good, "--runs", data, "--visibility", "seen"])
+        cli.main(["safety", "monitor", "backtest", good, "--runs", data, "--visibility", "seen"])
     assert exc.value.code != 0
     capsys.readouterr()
 

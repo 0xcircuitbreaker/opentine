@@ -58,13 +58,13 @@ def _tine(capsys, *argv: str) -> tuple[int, dict]:
 
 
 def _import(capsys, run: str, fmt: str, file: Path, who: str = "runner") -> tuple[int, dict]:
-    return _tine(capsys, "containment", "import-violations", run, "--format", fmt,
+    return _tine(capsys, "safety", "containment", "import-violations", run, "--format", fmt,
                  file.as_posix(), "--key", f"{who}.key", "--at", AT, "--repo", "r",
                  "--json")  # fmt: skip
 
 
 def _list(capsys, run: str) -> tuple[int, dict]:
-    return _tine(capsys, "containment", "violations", run, "--repo", "r", "--json")
+    return _tine(capsys, "safety", "containment", "violations", run, "--repo", "r", "--json")
 
 
 @pytest.mark.parametrize(("fmt", "name", "want"), [

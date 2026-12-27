@@ -1,7 +1,7 @@
 """0.42.0: ``.tine`` v5 is the default writer (SPEC Part 10).
 
 ``--for-legacy`` (``--format 4``, ``OPENTINE_FORMAT=4``) still writes v4 for
-readers before 0.40, ``tine evidence export`` copies runs as v4, and a run
+readers before 0.40, ``tine export evidence`` copies runs as v4, and a run
 saved both ways has the same root and the same signature.
 """
 
@@ -93,7 +93,7 @@ def test_evidence_export_keeps_runs_on_v4(tmp_path):
     _run().save(tmp_path / "run.tine")
     assert _kind(tmp_path / "run.tine") == ARTIFACT_V5_KIND
     root = json.loads(read_artifact_bytes(tmp_path / "run.tine"))["root"]
-    cli.main(["evidence", "export", "run.tine", "--out", "ev", "--with-verifier"])
+    cli.main(["export", "evidence", "run.tine", "--out", "ev", "--with-verifier"])
     copied = tmp_path / "ev" / "runs" / "run.tine"
     assert _kind(copied) == "tine-artifact/4"
     assert json.loads(read_artifact_bytes(copied))["root"] == root

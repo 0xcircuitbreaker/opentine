@@ -1,6 +1,6 @@
 """0.41 (X24): encrypted key storage, the ``Signer`` protocol and its backends.
 
-* New keys (``tine keygen``, ``--agent``, ``tine proxy keygen``) are encrypted
+* New keys (``tine keygen``, ``--agent``, ``tine trust proxy keygen``) are encrypted
   PKCS#8; a wrong passphrase fails; plaintext hex still loads, with a warning;
   ``tine key encrypt`` converts one.
 * ssh-agent against a real ``ssh-agent``; KMS against fake clients; PKCS#11
@@ -166,7 +166,7 @@ def test_agent_and_proxy_keys_are_encrypted(room, monkeypatch, capsys):
     assert _tine(monkeypatch, "keygen", "--agent", "bot") == 0
     private, _ = _agent_keys.key_paths("bot")
     assert private.read_bytes().startswith(_key_store.PEM_ENCRYPTED)
-    code, out = _json(monkeypatch, capsys, "proxy", "keygen")
+    code, out = _json(monkeypatch, capsys, "trust", "proxy", "keygen")
     assert code == 0
     assert _proxy_key.key_paths()[0].read_bytes().startswith(_key_store.PEM_ENCRYPTED)
     assert _proxy_key.signing_key() is not None
@@ -271,10 +271,10 @@ def test_proxy_key_migrates_into_the_agent_and_old_runs_still_verify(
         assert witness_save(run, path)
         return path
 
-    assert _tine(monkeypatch, "proxy", "keygen") == 0
+    assert _tine(monkeypatch, "trust", "proxy", "keygen") == 0
     before = proxied(room / "before.tine")
     code, out = _json(
-        monkeypatch, capsys, "proxy", "migrate", "--to", f"ssh-agent:{agent.fingerprint}"
+        monkeypatch, capsys, "trust", "proxy", "migrate", "--to", f"ssh-agent:{agent.fingerprint}"
     )
     assert code == 0 and out["command"] == "proxy migrate"
     assert not _proxy_key.key_paths()[0].exists()  # the file key is retired, not read
@@ -282,7 +282,7 @@ def test_proxy_key_migrates_into_the_agent_and_old_runs_still_verify(
     assert _proxy_key.key_paths()[1].read_text().strip() == raw.hex()
     after = proxied(room / "after.tine")
     assert assess(after)["verified"] == "T2" and assess(before)["verified"] == "T2"
-    code, out = _json(monkeypatch, capsys, "proxy", "keygen", "--signer", "kms:aws:x")
+    code, out = _json(monkeypatch, capsys, "trust", "proxy", "keygen", "--signer", "kms:aws:x")
     assert code == 1 and "already exists" in out["error"]["message"]
 
 

@@ -5,7 +5,7 @@ names a run, each run may name the run it was ``forked_from``, and together they
 form a tree. The graph view draws that tree with each run's ref names, model,
 status, step count and cost; ``--oneline`` is one run per line. With an event
 argument-free ``REF`` and no ``--graph`` it falls back to the event log, so
-``tine log heads/main`` keeps meaning what ``tine repo-log heads/main`` means.
+``tine log heads/main`` keeps meaning what ``tine repo log heads/main`` means.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""0.65: ``tine inspect import|verify`` honour owner-pinned key roles.
+"""0.65: ``tine eval inspect import|verify`` honour owner-pinned key roles.
 
 An optimizer key may not sign Inspect scores; a log signed by it is refused by
 ``import --require-signed`` and reported ``refused`` by ``verify``. A pinned
@@ -59,13 +59,13 @@ def _p(path: Path) -> str:
 
 
 def _sign(capsys, root: Path, log: Path, who: str) -> None:
-    code, out = _tine(capsys, "inspect", "sign", _p(log), "--key", _p(root / f"{who}.key"),
+    code, out = _tine(capsys, "eval", "inspect", "sign", _p(log), "--key", _p(root / f"{who}.key"),
                       "--signed-at", SIGNED_AT)  # fmt: skip
     assert code == 0, out
 
 
 def _import(capsys, root: Path, log: Path, *extra: str) -> tuple[int, str]:
-    return _tine(capsys, "inspect", "import", _p(log), "--repo", _p(root / "r"),
+    return _tine(capsys, "eval", "inspect", "import", _p(log), "--repo", _p(root / "r"),
                  "--created-at", SIGNED_AT, "--json", *extra)  # fmt: skip
 
 
@@ -83,11 +83,13 @@ def test_a_forged_log_signed_by_the_optimizer_is_refused(world, capsys):
     _sign(capsys, root, log, "optimizer")
     code, out = _import(capsys, root, log, "--require-signed")
     assert code != 0 and "key-separation" in out
-    code, out = _tine(capsys, "inspect", "verify", _p(log), "--repo", _p(root / "r"), "--json")
+    code, out = _tine(
+        capsys, "eval", "inspect", "verify", _p(log), "--repo", _p(root / "r"), "--json"
+    )
     body = json.loads(out)
     assert code != 0
     assert body["signer"] == _fpr("optimizer") and body["signer_status"] == "refused"
-    code, out = _tine(capsys, "inspect", "verify", _p(log), "--repo", _p(root / "r"))
+    code, out = _tine(capsys, "eval", "inspect", "verify", _p(log), "--repo", _p(root / "r"))
     assert code != 0 and "refused" in out and "ok" != out.strip()
 
 
@@ -100,7 +102,7 @@ def test_a_pinned_scorer_key_passes(world, capsys):
     body = json.loads(out)
     assert body["verdicts"]["signer_status"] == "pinned"
     assert body["verdicts"]["signer"] == _fpr("scorer")
-    code, out = _tine(capsys, "inspect", "verify", _p(log), "--repo", _p(root / "r"),
+    code, out = _tine(capsys, "eval", "inspect", "verify", _p(log), "--repo", _p(root / "r"),
                       "--strict", "--json")  # fmt: skip
     body = json.loads(out)
     assert code == 0 and body["ok"] and body["signer_status"] == "pinned"
@@ -113,10 +115,10 @@ def test_an_unpinned_key_is_reported_unpinned(world, capsys):
     assert code == 0, out
     assert json.loads(out)["verdicts"]["signer_status"] == "unpinned"
     _sign(capsys, root, log, "other")
-    code, out = _tine(capsys, "inspect", "verify", _p(log), "--repo", _p(root / "r"))
+    code, out = _tine(capsys, "eval", "inspect", "verify", _p(log), "--repo", _p(root / "r"))
     assert code == 0 and "signature valid, signer unpinned" in out
     assert out.strip() != "ok"
-    code, out = _tine(capsys, "inspect", "verify", _p(log), "--repo", _p(root / "r"),
+    code, out = _tine(capsys, "eval", "inspect", "verify", _p(log), "--repo", _p(root / "r"),
                       "--json", "--strict")  # fmt: skip
     assert code != 0 and json.loads(out)["signer_status"] == "unpinned"
 

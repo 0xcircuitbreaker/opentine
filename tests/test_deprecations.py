@@ -1,4 +1,8 @@
-"""0.85: owner-approved deprecations warn and keep working (docs/DEPRECATION.md)."""
+"""0.85: owner-approved deprecations warn and keep working (docs/DEPRECATION.md).
+
+The deprecated command spellings were removed in 0.99.16 (§5.3); the ``--sign-key``
+flag and the Python names below still warn and work.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,6 @@ import pytest
 
 from opentine.commands import deprecated as _cli_deprecated
 from opentine.commands import groups as _cli_groups
-from opentine.commands import registry as _cli_registry
 
 
 @pytest.mark.parametrize("call", [
@@ -43,18 +46,15 @@ def test_linked_objects_warns():
 @pytest.mark.parametrize("old,new", [(["keys", "lint"], ["key", "lint"]),
                                      (["plugin", "export", "d"], ["plugins", "export", "d"]),
                                      (["price", "r1"], ["pricing", "reprice", "r1"])])  # fmt: skip
-def test_old_nouns_print_a_notice_and_the_new_ones_reach_the_same_verb(old, new, capsys,
-                                                                       monkeypatch):  # fmt: skip
-    monkeypatch.delenv("OPENTINE_NO_DEPRECATION", raising=False)
-    _cli_groups.notice(old)
-    assert " ".join(new[:2]) in capsys.readouterr().err
-    _cli_groups.notice(new)
-    assert capsys.readouterr().err == ""
+def test_old_nouns_were_removed_and_the_new_ones_reach_the_old_verb(old, new, capsys):
+    """The 0.85 nouns were deprecated until 0.99.16, which removed them (§5.3)."""
+    from opentine import cli
+
+    with pytest.raises(SystemExit) as refused:
+        cli.parse(old)
+    assert refused.value.code == 2
+    assert f"use `tine {' '.join(new[:2])}`" in capsys.readouterr().err
     assert _cli_groups.rewrite(new)[: len(old) - 1] == old[: len(old) - 1]
-    monkeypatch.setenv("OPENTINE_NO_DEPRECATION", "1")
-    _cli_groups.notice(old)
-    assert capsys.readouterr().err == ""
-    assert set(_cli_registry.DEPRECATED) == {"keys", "plugin", "price"}
 
 
 def test_sign_key_is_an_alias_of_key_with_one_notice(capsys, monkeypatch):

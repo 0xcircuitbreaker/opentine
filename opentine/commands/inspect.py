@@ -37,7 +37,7 @@ def rewrite(argv: list[str]) -> list[str]:
         return routed
     from opentine.commands.exports import rewrite as exports_rewrite
 
-    argv = exports_rewrite(argv)  # 0.95: `tine export slsa ...` -> `tine exports slsa ...`
+    argv = exports_rewrite(argv)  # 0.95: `tine export slsa ...` -> `tine export slsa ...`
     verb = _SPELLINGS.get(tuple(argv[:2]))
     if verb is None or (verb != "export" and len(argv) < 3) or Path(argv[1]).exists():
         return argv  # a file literally named inspect/metr keeps its old meaning

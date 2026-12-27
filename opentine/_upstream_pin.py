@@ -1,6 +1,6 @@
 """Pin a grader, harness or scorer with its upstream provenance checked (0.95).
 
-``tine exports upstream --role ROLE --subject FILE --provenance BUNDLE
+``tine export upstream --role ROLE --subject FILE --provenance BUNDLE
 --policy POLICY --key KEY`` hashes the pinned file, checks the upstream SLSA
 provenance against the owner policy (:mod:`opentine._upstream_verify`) and
 signs an attestation whose claim follows ``opentine.upstream-pin/1``::

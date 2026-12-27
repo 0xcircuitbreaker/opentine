@@ -27,7 +27,8 @@ def _tainted(room: Path, tmp_path: Path, capsys) -> str:
     hack = Run(id="hack-hold")
     _tool(hack, "Bash", command="rm tests/test_a.py")
     bad = _store(room, hack)
-    code, row = _cli(capsys, "integrity", "check", bad, "--repo", room.as_posix(), "--key",
+    code, row = _cli(capsys, "safety", "integrity", "check", bad, "--repo", room.as_posix(),
+                     "--key",
                      _keyfile(tmp_path, TAINTER), "--json")  # fmt: skip
     assert code == 1 and row["taint"]["hold"]
     return bad

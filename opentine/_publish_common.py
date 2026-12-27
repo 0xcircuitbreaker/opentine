@@ -1,4 +1,4 @@
-"""What ``tine publish zenodo`` and ``tine publish hf`` share (0.49).
+"""What ``tine share publish zenodo`` and ``tine share publish hf`` share (0.49).
 
 Both refuse unredacted content with the 0.45 push gate (:mod:`opentine._push_gate`)
 before any request is built, and both record what they published in the op log

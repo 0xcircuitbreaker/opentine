@@ -218,7 +218,9 @@ def test_repo_diff_reports_a_changed_provider(tmp_path, capsys):
     repo.put_run(_one_step_run("served-here", provider="deepseek"), ref="heads/main")
     repo.put_run(_one_step_run("served-there", provider="openrouter"), ref="heads/other")
 
-    cli.main(["repo-diff", "heads/main", "heads/other", "--repo", str(tmp_path / "repo"), "--json"])
+    cli.main(
+        ["repo", "diff", "heads/main", "heads/other", "--repo", str(tmp_path / "repo"), "--json"]
+    )
 
     changed = json.loads(capsys.readouterr().out)["changed"]
     assert [change["fields"] for change in changed] == [["provider"]]
@@ -233,7 +235,9 @@ def test_two_runs_with_no_provider_do_not_diff_on_it(tmp_path, capsys):
     repo.put_run(_one_step_run("no-provider-left", model="one"), ref="heads/main")
     repo.put_run(_one_step_run("no-provider-right", model="two"), ref="heads/other")
 
-    cli.main(["repo-diff", "heads/main", "heads/other", "--repo", str(tmp_path / "repo"), "--json"])
+    cli.main(
+        ["repo", "diff", "heads/main", "heads/other", "--repo", str(tmp_path / "repo"), "--json"]
+    )
 
     changed = json.loads(capsys.readouterr().out)["changed"]
     assert [change["fields"] for change in changed] == [["model"]]

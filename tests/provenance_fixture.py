@@ -93,13 +93,14 @@ def tine(capsys, *argv: str) -> tuple[int, dict]:
 
 
 def embed(capsys, room, path, *extra: str, key_name: str = "runner") -> tuple[int, dict]:
-    return tine(capsys, "provenance", "embed", path.as_posix(), "--run", room["run"], "--key",
+    return tine(capsys, "trust", "provenance", "embed", path.as_posix(), "--run", room["run"],
+                "--key",
                 room["keys"][key_name].as_posix(), "--repo", room["where"], "--json",
                 *extra)  # fmt: skip
 
 
 def verify(capsys, room, path, *extra: str) -> tuple[int, dict]:
-    return tine(capsys, "provenance", "verify", path.as_posix(), "--repo", room["where"],
+    return tine(capsys, "trust", "provenance", "verify", path.as_posix(), "--repo", room["where"],
                 "--json", *extra)  # fmt: skip
 
 

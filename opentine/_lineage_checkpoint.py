@@ -13,7 +13,7 @@ existing object kind) whose claim follows ``opentine.lineage.checkpoint``
 
 Checkpoints of one run form a chain (``seq`` 1 names no ``previous``; each
 next one names the head before it and is signed by the same key). Each is held
-under ``lineage-checkpoint:RUN``, a prefix ``tine hold release`` refuses, so a
+under ``lineage-checkpoint:RUN``, a prefix ``tine repo hold release`` refuses, so a
 loop cannot delete one. ``resume-check`` compares the run directory with the
 chain head and lists every difference; with no checkpoint it fails closed.
 Its ``resume.*`` codes are command-level, not ``tine verify`` codes.

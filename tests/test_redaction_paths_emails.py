@@ -166,9 +166,9 @@ def test_op_log_redact_hides_the_login(tmp_path, capsys, monkeypatch):
     run = Run(id="r", model_info="m", user_prompt="p", policies=PolicySet().to_dict())
     with _oplog.operation("tine commit /home/alice/x"):
         repo.put_run(run, ref="heads/main")
-    cli.main(["op", "log", "--json", "--redact", "--repo", str(repo.path)])
+    cli.main(["repo", "op", "log", "--json", "--redact", "--repo", str(repo.path)])
     ops = json.loads(capsys.readouterr().out)["ops"]
     assert ops and all(op["actor"] == "<USER>" for op in ops)
     assert "/home/alice" not in json.dumps(ops)
-    cli.main(["op", "log", "--json", "--repo", str(repo.path)])
+    cli.main(["repo", "op", "log", "--json", "--repo", str(repo.path)])
     assert json.loads(capsys.readouterr().out)["ops"][0]["actor"] == "alice"

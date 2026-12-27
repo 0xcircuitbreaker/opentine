@@ -66,7 +66,7 @@ def test_retention_prunes_only_outside_the_window_and_never_held(tmp_path, capsy
     with (repo.path / "retention.toml").open("a", encoding="utf-8") as fh:
         fh.write(f'legal_hold = ["{legal}"]\n')
     capsys.readouterr()
-    cli.main(["retention", "check", "--repo", str(repo.path), "--json"])
+    cli.main(["repo", "storage", "retention", "check", "--repo", str(repo.path), "--json"])
     check = json.loads(capsys.readouterr().out)
     assert check["prune"] == [outside]
     assert check["retained"] >= 1  # in window (legal-hold oids in the file are roots too)
@@ -99,12 +99,12 @@ def test_policy_rules_take_the_longest_window_and_hook_refuses(tmp_path):
 def test_retention_show_reports_the_policy(tmp_path, capsys):
     repo = Repo.init(tmp_path / "r")
     capsys.readouterr()
-    cli.main(["retention", "show", "--repo", str(repo.path), "--json"])
+    cli.main(["repo", "storage", "retention", "show", "--repo", str(repo.path), "--json"])
     doc = json.loads(capsys.readouterr().out)
     assert doc["policy"]["keep_days"] == 14 and doc["policy"]["source"] == "default"
     (repo.path / "retention.toml").write_text("keep_days = [\n", encoding="utf-8")
     with pytest.raises(SystemExit) as exc:
-        cli.main(["retention", "show", "--repo", str(repo.path), "--json"])
+        cli.main(["repo", "storage", "retention", "show", "--repo", str(repo.path), "--json"])
     assert exc.value.code == 1
     assert "error" in json.loads(capsys.readouterr().out)
 

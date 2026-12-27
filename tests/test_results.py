@@ -19,7 +19,7 @@ SCORER = fingerprint(SEEDS["scorer"])
 
 
 def _result(capsys, folder: str, *extra: str) -> tuple[int, str]:
-    code, out, _err = tine(capsys, "exports", "test-result", folder, "--repo", "r", *extra)
+    code, out, _err = tine(capsys, "export", "test-result", folder, "--repo", "r", *extra)
     return code, out
 
 
@@ -98,7 +98,7 @@ def test_svr_names_the_label_and_only_passing_cited_evals(tmp_path, monkeypatch,
     world(tmp_path, monkeypatch)
     good = an_eval(tmp_path / "ev", RUN_A)
     _promotion(tmp_path, good)
-    code, out, err = tine(capsys, "exports", "svr", "decision.json", "--eval", "ev", "--key",
+    code, out, err = tine(capsys, "export", "svr", "decision.json", "--eval", "ev", "--key",
                           "scorer.key", "--repo", "r")  # fmt: skip
     assert code == 0, err
     statement = statement_of(out)
@@ -113,12 +113,12 @@ def test_svr_names_the_label_and_only_passing_cited_evals(tmp_path, monkeypatch,
     # a cited eval with a failed item is listed as cited, never as passed
     mixed = an_eval(tmp_path / "mixed", RUN_A, passing=lambda i: i != 0)
     _promotion(tmp_path, mixed)
-    code, out, _ = tine(capsys, "exports", "svr", "decision.json", "--eval", "mixed",
+    code, out, _ = tine(capsys, "export", "svr", "decision.json", "--eval", "mixed",
                         "--key", "scorer.key", "--repo", "r")  # fmt: skip
     props = statement_of(out)["predicate"]["properties"]
     assert code == 0 and not any(p.startswith("opentine.eval-passed") for p in props)
     # an eval the decision does not cite
-    code, out, _ = tine(capsys, "exports", "svr", "decision.json", "--eval", "ev", "--key",
+    code, out, _ = tine(capsys, "export", "svr", "decision.json", "--eval", "ev", "--key",
                         "scorer.key", "--repo", "r", "--json")  # fmt: skip
     assert code == 1 and json.loads(out)["reason"] == "svr.eval-mismatch"
 
@@ -127,12 +127,12 @@ def test_svr_refuses_a_revert_and_a_forged_decision(tmp_path, monkeypatch, capsy
     world(tmp_path, monkeypatch)
     folder = an_eval(tmp_path / "ev", RUN_A)
     _promotion(tmp_path, folder, action="revert")
-    code, out, _ = tine(capsys, "exports", "svr", "decision.json", "--key", "scorer.key",
+    code, out, _ = tine(capsys, "export", "svr", "decision.json", "--key", "scorer.key",
                         "--repo", "r", "--json")  # fmt: skip
     assert code == 1 and json.loads(out)["reason"] == "svr.not-promoted"
     decision = _promotion(tmp_path, folder)
     decision["claim"]["label"] = "elsewhere"  # edited after signing
     (tmp_path / "decision.json").write_bytes(json.dumps(decision).encode("utf-8"))
-    code, out, _ = tine(capsys, "exports", "svr", "decision.json", "--key", "scorer.key",
+    code, out, _ = tine(capsys, "export", "svr", "decision.json", "--key", "scorer.key",
                         "--repo", "r", "--json")  # fmt: skip
     assert code == 1 and json.loads(out)["reason"] == "svr.decision-invalid"

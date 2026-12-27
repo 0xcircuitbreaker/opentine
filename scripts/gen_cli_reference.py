@@ -99,8 +99,12 @@ def _arguments(parser: argparse.ArgumentParser) -> list[str]:
     return ["| Argument | Description |", "| --- | --- |", *rows, ""]
 
 
-def _section(parser: argparse.ArgumentParser, depth: int, summary: str) -> list[str]:
-    lines = [f"{'#' * min(depth, 6)} `{parser.prog}`", ""]
+def _section(root, path: tuple[str, ...], parser, depth: int, summary: str) -> list[str]:
+    from opentine.commands.surface import target, typable
+
+    parser = target(root, path, parser)  # a group word documents the parser it reaches
+    heading = " ".join(("tine", *path)) if path else parser.prog
+    lines = [f"{'#' * min(depth, 6)} `{heading}`", ""]
     description = _one_line(parser.description or summary or "")
     if description:
         lines += [description, ""]
@@ -109,12 +113,12 @@ def _section(parser: argparse.ArgumentParser, depth: int, summary: str) -> list[
     if sub is not None:
         helps = {choice.dest: _one_line(choice.help or "") for choice in sub._choices_actions}
         seen: set[int] = set()
-        for name in sorted(sub.choices):
+        for name in typable(path, sub.choices):  # removed spellings (0.99.16) are not listed
             child = sub.choices[name]
             if id(child) in seen:  # an alias of a parser already written
                 continue
             seen.add(id(child))
-            lines += _section(child, depth + 1, helps.get(name, ""))
+            lines += _section(root, (*path, name), child, depth + 1, helps.get(name, ""))
     return lines
 
 
@@ -132,9 +136,11 @@ def render() -> str:
             os.environ.pop("COLUMNS", None)
         else:
             os.environ["COLUMNS"] = saved
+    from opentine.commands.surface import typable
+
     sub = _subparsers(parser)
-    count = len(sub.choices) if sub is not None else 0
-    body = _section(parser, 2, "")
+    count = len(typable((), sub.choices)) if sub is not None else 0
+    body = _section(parser, (), parser, 2, "")
     text = HEADER.format(count=count) + "\n" + "\n".join(body)
     return text.rstrip("\n") + "\n"
 

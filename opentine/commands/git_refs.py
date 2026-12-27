@@ -47,7 +47,7 @@ def cmd_remote(args: argparse.Namespace, console) -> None:
             if getattr(args, field, None):  # project: 0.46.1, pins the remote's project_id
                 entry[field] = getattr(args, field)
         remotes[name] = entry
-    elif action in ("rm", "remove"):
+    elif action == "remove":  # `remote rm` was removed in 0.99.16
         if remotes.pop(args.name, None) is None:
             raise KeyError(f"no such remote: {args.name}")
     elif action == "rename":

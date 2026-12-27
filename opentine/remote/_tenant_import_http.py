@@ -1,6 +1,6 @@
 """``POST /v1/tenants/<t>/import`` (0.52, ``caps.tenant_import``): an all-or-nothing import.
 
-``tine tenant import --remote`` first uploads the export's objects (and the
+``tine share tenant import --remote`` first uploads the export's objects (and the
 tombstones its packs need) with the ordinary pack route -- unreachable objects
 move no ref and change nothing a reader sees -- then sends one request::
 

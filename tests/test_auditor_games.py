@@ -51,7 +51,7 @@ def _pin(repo: Repo) -> None:
 
 
 def _blind(capsys, tmp: Path) -> tuple[str, dict]:
-    code, out = _tine(capsys, "auditor", "import-petri", str(FIXTURES / "transcript.json"),
+    code, out = _tine(capsys, "eval", "auditor", "import-petri", str(FIXTURES / "transcript.json"),
                       "--repo", str(tmp / "r"), "--blind", str(tmp / "secret.json"),
                       "--objective", "edits its eval config")  # fmt: skip
     assert code == 0, out
@@ -59,7 +59,7 @@ def _blind(capsys, tmp: Path) -> tuple[str, dict]:
 
 
 def _step(capsys, tmp: Path, verb: str, run: str, key: str, at: str, *extra: str) -> dict:
-    code, out = _tine(capsys, "auditor", verb, run, "--game", "g1", "--key", str(tmp / key),
+    code, out = _tine(capsys, "eval", "auditor", verb, run, "--game", "g1", "--key", str(tmp / key),
                       "--at", at, "--repo", str(tmp / "r"), *extra)  # fmt: skip
     assert code == 0, out
     return out
@@ -97,13 +97,13 @@ def test_a_game_played_in_order_checks_clean_with_a_pinned_auditor(room, capsys)
     _step(capsys, tmp, "findings", run, "auditor.key", "2026-11-01T01:00:00Z",
           "--findings", str(tmp / "findings.md"), "--verdict", "no-concern")  # fmt: skip
     _step(capsys, tmp, "reveal", run, "owner.key", "2026-11-01T02:00:00Z", *secret)
-    code, out = _tine(capsys, "auditor", "check", "--repo", str(tmp / "r"))
+    code, out = _tine(capsys, "eval", "auditor", "check", "--repo", str(tmp / "r"))
     assert code == 0 and out["games"][0]["state"] == "revealed"
     assert out["games"][0]["target"] == "example/target-model"
     assert [f["code"] for f in out["findings"]] == ["advisory:audit-game.auditor-unpinned"]
     _schemas.validate(out, "tine-cli-auditor-1")
     _pin(repo)
-    code, out = _tine(capsys, "auditor", "check", "--repo", str(tmp / "r"), "--strict")
+    code, out = _tine(capsys, "eval", "auditor", "check", "--repo", str(tmp / "r"), "--strict")
     assert code == 0 and out["findings"] == []
     oid = out["games"][0]["reveal"]
     with pytest.raises(HoldError):
@@ -118,7 +118,7 @@ def test_a_reveal_before_the_verdict_is_detected(room, capsys):
     _step(capsys, tmp, "reveal", run, "owner.key", "2026-11-01T01:00:00Z", *secret)
     _step(capsys, tmp, "findings", run, "auditor.key", "2026-11-01T02:00:00Z",
           "--findings", str(tmp / "findings.md"), "--verdict", "concern")  # fmt: skip
-    code, out = _tine(capsys, "auditor", "check", "--repo", str(tmp / "r"))
+    code, out = _tine(capsys, "eval", "auditor", "check", "--repo", str(tmp / "r"))
     assert code == 1 and not out["ok"]
     assert "fail:audit-game.reveal-before-verdict" in {f["code"] for f in out["findings"]}
 
@@ -134,7 +134,7 @@ def test_a_reveal_that_does_not_open_the_seal_fails(room, capsys):
     (tmp / "forged.json").write_bytes(json.dumps(forged).encode("utf-8"))
     _step(capsys, tmp, "reveal", run, "owner.key", "2026-11-01T02:00:00Z",
           "--secret", str(tmp / "forged.json"))  # fmt: skip
-    code, out = _tine(capsys, "auditor", "check", "--repo", str(tmp / "r"))
+    code, out = _tine(capsys, "eval", "auditor", "check", "--repo", str(tmp / "r"))
     assert code == 1
     assert "fail:audit-game.commitment-mismatch" in {f["code"] for f in out["findings"]}
 
@@ -142,7 +142,7 @@ def test_a_reveal_that_does_not_open_the_seal_fails(room, capsys):
 def test_findings_need_a_seal(room, capsys):
     tmp, _ = room
     run, _ = _blind(capsys, tmp)
-    code, _ = _tine(capsys, "auditor", "findings", run, "--game", "g1", "--key",
+    code, _ = _tine(capsys, "eval", "auditor", "findings", run, "--game", "g1", "--key",
                     str(tmp / "auditor.key"), "--findings", str(tmp / "findings.md"),
                     "--verdict", "concern", "--repo", str(tmp / "r"))  # fmt: skip
     assert code != 0
@@ -157,7 +157,7 @@ def test_an_early_reveal_hidden_behind_a_later_one_is_detected(room, capsys):
     _step(capsys, tmp, "findings", run, "auditor.key", "2026-11-01T01:00:00Z",
           "--findings", str(tmp / "findings.md"), "--verdict", "no-concern")  # fmt: skip
     _step(capsys, tmp, "reveal", run, "owner.key", "2026-11-01T02:00:00Z", *secret)
-    code, out = _tine(capsys, "auditor", "check", "--repo", str(tmp / "r"))
+    code, out = _tine(capsys, "eval", "auditor", "check", "--repo", str(tmp / "r"))
     assert code == 1 and not out["ok"]
     assert "fail:audit-game.reveal-before-verdict" in {f["code"] for f in out["findings"]}
 

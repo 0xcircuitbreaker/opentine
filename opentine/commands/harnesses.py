@@ -94,7 +94,7 @@ def cmd_harnesses(args: argparse.Namespace) -> None:
         )
     console.print(table)
     console.print(
-        "usage = token counts per model call, so `tine price` can re-price the run; "
+        "usage = token counts per model call, so `tine pricing reprice` can re-price the run; "
         "flag = the model is known only when the command passes --model."
     )
 

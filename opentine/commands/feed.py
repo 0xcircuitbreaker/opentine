@@ -2,7 +2,7 @@
 
 The verified-results feed (docs/FEED.md): a publisher appends existing signed
 attestations to its feed log (:mod:`opentine._feed`), witnesses cosign its
-checkpoint (``tine witness feed``, :mod:`opentine._feed_witness`), and any
+checkpoint (``tine trust witness feed``, :mod:`opentine._feed_witness`), and any
 node subscribes (:mod:`opentine._feed_subscribe`) from a snapshot file or a
 ``tine serve`` tenant (``tine feed push`` uploads one). ``hub``, ``report``
 and ``export`` work on what this node accepted (:mod:`opentine._feed_hub`).
@@ -21,7 +21,7 @@ from opentine.commands.common import console
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 
 # CLI layout batch 2 (0.99.10): ``tine hub verdicts|delist-verdict|export`` is the canonical
-# spelling of ``tine feed hub|report|export`` (a group rewrite onto this parser). The
+# spelling of ``tine hub verdicts|report|export`` (a group rewrite onto this parser). The
 # --json schema is keyed by the argv typed: the old spelling keeps ``tine-cli-feed-hub/1``.
 CANONICAL = {"hub": "hub verdicts", "report": "hub delist-verdict", "export": "hub export"}
 HUB_SCHEMA = "tine-cli-hub-verdicts/1"
@@ -145,8 +145,10 @@ def body(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
 
 
 def _typed_hub(args: argparse.Namespace) -> bool:
-    typed = list(getattr(args, "tine_argv", None) or [])
-    return args.feed_command in CANONICAL and typed[:1] == ["hub"]
+    # `tine feed hub|report|export` were removed in 0.99.16: these words are only
+    # reached through `tine hub verdicts|delist-verdict|export` now, so they always
+    # print tine-cli-hub-verdicts/1 (tine-cli-feed-hub/1 stays published, unemitted).
+    return args.feed_command in CANONICAL
 
 
 def _as_hub(args: argparse.Namespace, row: dict[str, Any], store: Path) -> dict[str, Any]:

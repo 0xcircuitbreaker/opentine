@@ -1,4 +1,4 @@
-"""``tine hold``: keep named objects, and everything they reach, from deletion.
+"""``tine repo hold``: keep named objects, and everything they reach, from deletion.
 
 A hold is a row in ``.tine/holds`` (canonical JSON, ``tine-holds/1``) naming an
 object id and what the user asked for (the id itself, or the ref it resolved
@@ -24,7 +24,7 @@ from opentine.repository._paths import atomic_bytes, internal_path
 
 FORMAT = "tine-holds/1"
 #: Rows whose target starts with this keep a loop stop (opentine.coord._loop_hold):
-#: ``tine hold release`` refuses them, so deleting coord/loops/LOOP cannot un-stop.
+#: ``tine repo hold release`` refuses them, so deleting coord/loops/LOOP cannot un-stop.
 LOOP_STOP = "loop-stop:"
 #: 0.59: rows whose target starts with this keep an integrity taint
 #: (opentine._integrity_hold): released never, so deleting the taint file cannot un-taint.

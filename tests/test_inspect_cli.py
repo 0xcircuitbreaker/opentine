@@ -1,4 +1,4 @@
-"""0.64: ``tine inspect`` and its ``tine import inspect`` / ``tine export inspect`` spellings,
+"""0.64: ``tine eval inspect`` and its ``tine import inspect`` / ``tine export inspect`` spellings,
 the detached log signature the Inspect hook writes, and the METR task-family reader."""
 
 from __future__ import annotations
@@ -67,9 +67,9 @@ def test_cli_import_signs_verdicts_and_export_writes_the_log_back(tmp_path, caps
 def test_export_to_stdout_is_byte_exact(tmp_path, capfdbinary, monkeypatch):
     monkeypatch.chdir(tmp_path)
     Repo.init(tmp_path / "r")
-    main(["inspect", "import", (FIXTURES / "gsm8k.json").as_posix(), "--repo", "r"])
+    main(["eval", "inspect", "import", (FIXTURES / "gsm8k.json").as_posix(), "--repo", "r"])
     capfdbinary.readouterr()
-    main(["inspect", "export", "--repo", "r"])
+    main(["eval", "inspect", "export", "--repo", "r"])
     sys.stdout.flush()
     data = capfdbinary.readouterr().out
     assert data.endswith(b"}\n") and b"\r\n" not in data
@@ -82,11 +82,11 @@ def test_a_signed_log_verifies_and_any_byte_change_fails(tmp_path, capsys):
     sig = hook.sign_log(log, KEY_HEX, signed_at="2026-11-01T12:00:00Z")
     assert sig.name == "x.eval.tine-sig.json"
     assert hook.verify_log(log)["ok"]
-    code, out = _tine(capsys, "inspect", "verify", log.as_posix(), "--json")
+    code, out = _tine(capsys, "eval", "inspect", "verify", log.as_posix(), "--json")
     assert code == 0 and json.loads(out)["ok"] is True
     log.write_bytes(log.read_bytes() + b"\0")
     assert hook.verify_log(log)["reason"] == "log bytes changed since signing"
-    code, _ = _tine(capsys, "inspect", "verify", log.as_posix())
+    code, _ = _tine(capsys, "eval", "inspect", "verify", log.as_posix())
     assert code == 4
     record = json.loads(sig.read_bytes())
     record["sha256"] = "sha256:" + "0" * 64

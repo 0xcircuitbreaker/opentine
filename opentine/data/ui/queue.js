@@ -1,5 +1,5 @@
 // tine ui oversight queue view (0.64). Renders /api/oversight/queue as text
-// nodes only; the state shown is exactly the JSON `tine oversight queue --json`
+// nodes only; the state shown is exactly the JSON `tine safety oversight queue --json`
 // prints, including its digest.
 const summary = document.getElementById("summary");
 const body = document.querySelector("#queue tbody");

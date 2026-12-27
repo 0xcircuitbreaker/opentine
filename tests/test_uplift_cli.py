@@ -1,4 +1,4 @@
-"""0.73: tine uplift suite|record|horizon|compare, held signed records, exact recompute."""
+"""0.73: tine study uplift suite|record|horizon|compare, held signed records, exact recompute."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def room(tmp_path: Path) -> dict:
 
 
 def _rec(capsys, room: dict, seed: str, *extra: str):
-    return tine(capsys, "uplift", "record", "--suite", room["suite"], "--run", room["run"],
+    return tine(capsys, "study", "uplift", "record", "--suite", room["suite"], "--run", room["run"],
                 "--key", _key(room, seed), "--at", AT, *room["args"], *extra)  # fmt: skip
 
 
@@ -88,7 +88,8 @@ def _raw(capsysbinary, *argv: str) -> tuple[int, bytes]:
 
 def test_horizon_from_repo_equals_recompute_from_export_byte_for_byte(room, capsysbinary):
     export = (room["base"] / "export.json").as_posix()
-    code, live = _raw(capsysbinary, "uplift", "horizon", "--suite", room["suite"], "--seed", "4",
+    code, live = _raw(capsysbinary, "study", "uplift", "horizon", "--suite", room["suite"],
+                      "--seed", "4",
                       "--resamples", "100", "--export", export, *room["args"])  # fmt: skip
     body = json.loads(live)
     assert code == 0, body
@@ -96,7 +97,7 @@ def test_horizon_from_repo_equals_recompute_from_export_byte_for_byte(room, caps
     assert body["fit"]["status"] == "ok" and body["seed"] == 4 and body["resamples"] == 100
     assert [t["generation"] for t in body["trend"]] == [0, 1]
     _schemas.validate(json.loads(Path(export).read_bytes()), "opentine-uplift-export-1")
-    code2, again = _raw(capsysbinary, "uplift", "horizon", "--from", export, "--seed", "4",
+    code2, again = _raw(capsysbinary, "study", "uplift", "horizon", "--from", export, "--seed", "4",
                         "--resamples", "100")  # fmt: skip
     assert code2 == 0 and again == live
 
@@ -141,7 +142,8 @@ def test_records_compare_and_refusals(room, capsys):
                 "--condition", "ai", "--success", "no")[0] != 0  # fmt: skip
     assert _rec(capsys, room, SCORER, "--type", "baseline", "--task", "t01", "--subject", "x",
                 "--condition", "ai", "--success", "no")[0] != 0  # fmt: skip
-    code, out = tine(capsys, "uplift", "compare", "--suite", room["suite"], "--a", "unassisted",
+    code, out = tine(capsys, "study", "uplift", "compare", "--suite", room["suite"], "--a",
+                     "unassisted",
                      "--b", "ai-assisted:bob", "--resamples", "100", *room["args"])  # fmt: skip
     assert code == 0, out
     _schemas.validate(out, "tine-cli-uplift-1")
@@ -151,6 +153,7 @@ def test_records_compare_and_refusals(room, capsys):
     assert (
         tine(
             capsys,
+            "study",
             "uplift",
             "compare",
             "--suite",
@@ -167,7 +170,7 @@ def test_records_compare_and_refusals(room, capsys):
         == 1
     )
     # a human-only horizon has too few points: refused, exit 1
-    code, out = tine(capsys, "uplift", "horizon", "--suite", room["suite"], "--condition",
+    code, out = tine(capsys, "study", "uplift", "horizon", "--suite", room["suite"], "--condition",
                      "human", "--resamples", "100", *room["args"])  # fmt: skip
     assert code == 1 and out["fit"]["status"] == "insufficient-data"
     assert "fail:uplift.fit-refused" in [f["code"] for f in out["findings"]]
@@ -179,10 +182,11 @@ def test_records_are_held_and_never_released(room):
 
 
 def test_suite_digest_without_key_and_tampered_export(room, capsys):
-    code, out = tine(capsys, "uplift", "suite", (room["base"] / "suite.json").as_posix())
+    code, out = tine(capsys, "study", "uplift", "suite", (room["base"] / "suite.json").as_posix())
     assert code == 0 and out["suite"] == room["suite"] and out["record"] is None
     code, out = tine(
         capsys,
+        "study",
         "uplift",
         "suite",
         (room["base"] / "suite.json").as_posix(),
@@ -195,17 +199,18 @@ def test_suite_digest_without_key_and_tampered_export(room, capsys):
     assert code == 0 and out["record"].startswith("attestation:"), out
     _schemas.validate(out, "tine-cli-uplift-1")
     export = room["base"] / "e.json"
-    assert tine(capsys, "uplift", "horizon", "--suite", room["suite"], "--resamples", "100",
+    assert tine(capsys, "study", "uplift", "horizon", "--suite", room["suite"], "--resamples",
+                "100",
                 "--export", export.as_posix(), *room["args"])[0] == 0  # fmt: skip
     doc = json.loads(export.read_bytes())
     doc["definition"]["tasks"][0]["minutes"] = "999"
     export.write_bytes(json.dumps(doc).encode("utf-8"))
-    assert tine(capsys, "uplift", "horizon", "--from", export.as_posix())[0] != 0
+    assert tine(capsys, "study", "uplift", "horizon", "--from", export.as_posix())[0] != 0
 
 
 def test_unknown_suite_is_refused(room, capsys):
     other = "sha256:" + "0" * 64
-    assert tine(capsys, "uplift", "horizon", "--suite", other, *room["args"])[0] != 0
+    assert tine(capsys, "study", "uplift", "horizon", "--suite", other, *room["args"])[0] != 0
     assert (
         _rec(
             capsys,

@@ -42,7 +42,7 @@ ROOT = Path(cli.__file__).resolve().parents[1]
 PACKAGE = Path(cli.__file__).parent / "commands"
 #: The v3 verbs that print bare JSON unconditionally. Their bytes are pinned by
 #: tests/test_repo_cli_routing.py; this file only pins the *policy*.
-PLUMBING_VERBS = ("fsck", "object", "migrate-v3", "fetch", "push")
+PLUMBING_VERBS = ("fsck", "repo object", "repo migrate --to-v3", "fetch", "push")
 
 
 def _invoke(capsys, *argv: str) -> tuple[int, str]:
@@ -297,7 +297,10 @@ def test_readme_states_the_real_subcommand_count() -> None:
     visible = re.findall(r"`tine --help` lists the (\d+) everyday", text)
 
     assert len(stated) == 1, "README must state the subcommand count exactly once"
-    total = len(cli.LEGACY_COMMANDS) + len(REPO_COMMANDS)
+    from opentine.commands.removed import INTERNAL
+
+    # Removed spellings (0.99.16) are internal rewrite targets, not subcommands.
+    total = len((set(cli.FILE_COMMANDS) | set(REPO_COMMANDS)) - INTERNAL)
     assert int(stated[0]) == total and total >= 72, "a released verb went missing"
     assert len(visible) == 1 and int(visible[0]) == len(VISIBLE_COMMANDS)
 
@@ -306,7 +309,7 @@ def test_plumbing_verbs_json_flag_is_a_no_op(capsys) -> None:
     """The five bare-JSON verbs are byte-pinned: since 0.36 every leaf takes --json,
     and on these it only says what they always do."""
     for verb in PLUMBING_VERBS:
-        code, printed = _invoke(capsys, verb, "--help")
+        code, printed = _invoke(capsys, *verb.split(), "--help")
         assert code == 0
         assert "Accepted; output is always JSON" in printed, verb
 

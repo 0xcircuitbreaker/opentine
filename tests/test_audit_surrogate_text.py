@@ -7,7 +7,7 @@ UTF-16 surrogate. UTF-8 has no spelling for one, so the v3 canonical form cannot
 carry it, while the ``.tine`` writer used to persist it happily (``json.dumps``
 escapes it back to ASCII) and its reader handed it back verbatim. The two formats
 therefore disagreed about what a valid run was: an archive that saved, loaded and
-verified could not enter a v3 repository, and ``tine migrate-v3`` refused it with
+verified could not enter a v3 repository, and ``tine repo migrate --to-v3`` refused it with
 a bare codec message.
 
 These tests pin one rule for both formats: a string that UTF-8 cannot encode is

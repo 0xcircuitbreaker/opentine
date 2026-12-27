@@ -1,4 +1,4 @@
-"""``tine publish hf``: a redacted, signed run bundle as a Hugging Face Hub dataset (0.49).
+"""``tine share publish hf``: a redacted, signed run bundle as a Hugging Face Hub dataset (0.49).
 
 Only a run's redacted public copy is published (:mod:`opentine.redact.derive`,
 the same bundle as ``tine bundle create --redacted-public``), signed by the

@@ -1,4 +1,4 @@
-"""0.11: which agents did what -- the action index, ``tine who`` and friends."""
+"""0.11: which agents did what -- the action index, ``tine agent who`` and friends."""
 
 from __future__ import annotations
 
@@ -235,24 +235,26 @@ def test_parse_time():
 
 
 def test_who_groups_agents_that_ran_a_program(runs, capsys):
-    out = _json(capsys, "who", "--program", "rm", "--by", "agent,model")
+    out = _json(capsys, "agent", "who", "--program", "rm", "--by", "agent,model")
     assert out["command"] == "who" and out["matched"] == 1
     assert out["groups"][0]["agent"] == "claude-code"
 
 
 def test_who_reports_redacted_coverage(runs, capsys):
-    out = _json(capsys, "who", "--cmd", "ghp_")
+    out = _json(capsys, "agent", "who", "--cmd", "ghp_")
     assert out["matched"] == 0 and out["coverage"]["redacted_unmatched"] == 1
 
 
 def test_touched_lists_writers_only(runs, capsys):
-    out = _json(capsys, "touched", "--path", "src/app.py")
+    out = _json(capsys, "agent", "touched", "--path", "src/app.py")
     assert out["matched"] == 1 and out["groups"][0]["agent"] == "claude-code"
-    assert _json(capsys, "touched", "--path", "/tmp/build")["matched"] == 1  # rm is a delete
+    assert (
+        _json(capsys, "agent", "touched", "--path", "/tmp/build")["matched"] == 1
+    )  # rm is a delete
 
 
 def test_actions_timeline(runs, capsys):
-    out = _json(capsys, "actions", "run-beta")
+    out = _json(capsys, "agent", "actions", "run-beta")
     assert [action["tool"] for action in out["actions"]] == [
         "shell",
         "mcp__github__create_pull_request",
@@ -267,7 +269,7 @@ def test_audit_exits_nonzero_on_a_deny_rule(runs, tmp_path, capsys):
         encoding="utf-8",
     )
     with pytest.raises(SystemExit) as stopped:
-        cli.main(["audit", "--policy", str(policy), "--json"])
+        cli.main(["agent", "audit", "--policy", str(policy), "--json"])
     assert stopped.value.code == 1
     out = json.loads(capsys.readouterr().out)
     assert sorted(row["rule"] for row in out["violations"]) == ["no-force-push", "watch-mcp"]
@@ -277,10 +279,10 @@ def test_audit_passes_with_only_warnings_unless_strict(runs, tmp_path, capsys):
     policy = tmp_path / "policy.json"
     policy.write_text(json.dumps({"rules": [{"id": "w", "level": "warn", "verb": "mcp"}]}))
     # The fixture runs carry a redacted command, so the verdict is partial.
-    out = _json(capsys, "audit", "--policy", str(policy), "--allow-partial")
+    out = _json(capsys, "agent", "audit", "--policy", str(policy), "--allow-partial")
     assert out["ok"] is True and out["partial"] is True
     with pytest.raises(SystemExit):
-        cli.main(["audit", "--policy", str(policy), "--strict", "--allow-partial"])
+        cli.main(["agent", "audit", "--policy", str(policy), "--strict", "--allow-partial"])
 
 
 @pytest.mark.parametrize(
@@ -300,7 +302,7 @@ def test_who_over_a_v3_repository(tmp_path, capsys):
     index, _ = open_repo(repo)
     assert [a.argv0 for a in find(index, ActionQuery(verb="git"))] == ["git"]
     index.close()
-    out = _json(capsys, "who", "--repo", str(tmp_path / "repo"), "--verb", "mcp", "--list")
+    out = _json(capsys, "agent", "who", "--repo", str(tmp_path / "repo"), "--verb", "mcp", "--list")
     assert [action["mcp_server"] for action in out["actions"]] == ["github"]
 
 
@@ -453,13 +455,13 @@ def test_audit_fails_when_a_run_was_cut_at_the_action_cap(tmp_path, monkeypatch,
     monkeypatch.setattr(actions_module, "MAX_ACTIONS_PER_RUN", 3)
     policy = _deny_rm(tmp_path)
     with pytest.raises(SystemExit) as stopped:
-        cli.main(["audit", "--policy", str(policy), "--json"])
+        cli.main(["agent", "audit", "--policy", str(policy), "--json"])
     assert stopped.value.code == 1
     out = json.loads(capsys.readouterr().out)
     assert out["ok"] is False and out["partial"] is True
     assert out["coverage"]["truncated_runs"] == 1
     # An explicit opt-in accepts the partial check (the hidden rm stays unseen).
-    out = _json(capsys, "audit", "--policy", str(policy), "--allow-partial")
+    out = _json(capsys, "agent", "audit", "--policy", str(policy), "--allow-partial")
     assert out["ok"] is True and out["partial"] is True
 
 
@@ -468,7 +470,7 @@ def test_audit_fails_when_a_run_cannot_be_read(runs, tmp_path, capsys):
     policy = tmp_path / "p.toml"
     policy.write_text('[[rule]]\nid = "x"\nprogram = "nothing-matches"\n', encoding="utf-8")
     with pytest.raises(SystemExit) as stopped:
-        cli.main(["audit", "--policy", str(policy), "--json"])
+        cli.main(["agent", "audit", "--policy", str(policy), "--json"])
     assert stopped.value.code == 1
     assert json.loads(capsys.readouterr().out)["coverage"]["unreadable_runs"] == 1
 
@@ -484,7 +486,7 @@ def test_audit_never_trusts_an_index_file_it_did_not_build(tmp_path, monkeypatch
         with index.db:
             index.db.execute("DELETE FROM actions")
     with pytest.raises(SystemExit) as stopped:
-        cli.main(["audit", "--policy", str(_deny_rm(tmp_path))])
+        cli.main(["agent", "audit", "--policy", str(_deny_rm(tmp_path))])
     assert stopped.value.code == 1
 
 
@@ -496,7 +498,17 @@ def test_audit_over_a_repo_ignores_a_planted_index(tmp_path, capsys):
         with index.db:
             index.db.execute("DELETE FROM actions")
     with pytest.raises(SystemExit) as stopped:
-        cli.main(["audit", "--repo", str(repo.path), "--policy", str(_deny_rm(tmp_path)), "--json"])
+        cli.main(
+            [
+                "agent",
+                "audit",
+                "--repo",
+                str(repo.path),
+                "--policy",
+                str(_deny_rm(tmp_path)),
+                "--json",
+            ]
+        )
     assert stopped.value.code == 1
     assert json.loads(capsys.readouterr().out)["violations"][0]["rule"] == "no-rm"
 
@@ -523,7 +535,7 @@ def _audit(capsys, tmp_path, monkeypatch, run: Run, rule: dict, *flags: str) -> 
     policy.write_text(json.dumps({"rules": [rule]}))
     code = 0
     try:
-        cli.main(["audit", "--policy", str(policy), *flags, "--json"])
+        cli.main(["agent", "audit", "--policy", str(policy), *flags, "--json"])
     except SystemExit as exc:
         code = int(exc.code or 0)
     return code, json.loads(capsys.readouterr().out)

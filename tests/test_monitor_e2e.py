@@ -1,6 +1,6 @@
 """0.83 end to end: a collusion protocol run is signed, queryable, held and reviewed.
 
-Acceptance: ``tine monitor protocol-run`` produces signed verdicts with
+Acceptance: ``tine safety monitor protocol-run`` produces signed verdicts with
 detection rates and confidence intervals; ``--record`` holds them; ``tine query``
 lists them with a per-row signature flag; a failed protocol opens a
 ``collusion`` item in the oversight queue, and a cleared one opens none; a held
@@ -59,7 +59,7 @@ def test_a_failed_protocol_is_signed_queryable_held_and_reviewed(room, capsys):
     assert c["rate"] is not None and c["wilson"] and c["clopper_pearson"][1] == "1.000000"
     overall = f"collusion:{row['recorded'][0]}"
     assert _collusion_items(repo) == [overall]
-    code, body = _tine(capsys, "oversight", "queue", "--repo", str(room / "r"))
+    code, body = _tine(capsys, "safety", "oversight", "queue", "--repo", str(room / "r"))
     assert code == 0 and overall in [i["item"] for i in body["items"]]
 
     assert _tine(capsys, "query", "index", "--rebuild", "--evals", str(evals),

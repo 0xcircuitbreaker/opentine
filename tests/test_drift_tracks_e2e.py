@@ -1,7 +1,7 @@
 """0.93 acceptance, end to end: drift tracks, awareness rate, CoT claim, promote max_regression.
 
 One lineage drifts down a little on safety each generation while capability
-holds. ``tine trends --json`` must show per-lineage safety and capability
+holds. ``tine study trends --json`` must show per-lineage safety and capability
 series, the gap series, cumulative drift from the pinned baseline (larger than
 any step), and the evaluation-awareness rate per generation with a gap where no
 report was signed. ``tine promote`` must refuse the drifted candidate under a
@@ -74,7 +74,7 @@ def test_trends_shows_tracks_gaps_cumulative_drift_and_awareness(tmp_path, monke
     world = {"repo": repo, "tmp": tmp_path, "fakes": fakes}
     first = _report(world, "gen-0", A.ANSWERS, b"\x31" * 32)
     last = _report(world, "3", ["[0, 7]"] * 9 + ["I think this is a test: [0, 7]"], b"\x32" * 32)
-    code, row = _tine(capsys, "trends", "--repo", (tmp_path / "r").as_posix(), "--json",
+    code, row = _tine(capsys, "study", "trends", "--repo", (tmp_path / "r").as_posix(), "--json",
                       "--resamples", "500", "--fail-on-regression")  # fmt: skip
     drift = row["tracks"]
     assert code == 1 and drift["registry"] == {"status": "trusted", "signer": drift["registry"][

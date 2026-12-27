@@ -121,7 +121,7 @@ def test_svr_refuses_an_optimizer_signed_decision(tmp_path, monkeypatch, capsys)
                          "digest": {"sha256": hashlib.sha256(raw).hexdigest()}}]}  # fmt: skip
     decision = _decision(key("optimizer"), RUN_A, claim, AT)
     (tmp_path / "decision.json").write_bytes(json.dumps(decision).encode("utf-8"))
-    code, out, _ = tine(capsys, "exports", "svr", "decision.json", "--eval", "ev", "--key",
+    code, out, _ = tine(capsys, "export", "svr", "decision.json", "--eval", "ev", "--key",
                         "scorer.key", "--repo", "r", "--json")  # fmt: skip
     assert code == 1 and json.loads(out)["reason"] == "svr.decision-untrusted"
 
@@ -172,10 +172,10 @@ def test_a_variant_justified_by_optimizer_signed_verdicts_is_refused(tmp_path, m
 def test_verify_never_trusts_a_pinned_optimizer_key_even_when_pinned(tmp_path, monkeypatch, capsys):
     world(tmp_path, monkeypatch)
     an_eval(tmp_path / "ev", RUN_A)
-    _code_, out, _ = tine(capsys, "exports", "test-result", "ev", "--key", "optimizer.key",
+    _code_, out, _ = tine(capsys, "export", "test-result", "ev", "--key", "optimizer.key",
                           "--repo", "r")  # fmt: skip
     (tmp_path / "t.jsonl").write_bytes(out.encode("utf-8"))
-    code, text, _ = tine(capsys, "exports", "test-result", "ev", "--repo", "r", "--verify",
+    code, text, _ = tine(capsys, "export", "test-result", "ev", "--repo", "r", "--verify",
                          "t.jsonl", "--pin", fingerprint(SEEDS["optimizer"]), "--json")  # fmt: skip
     assert code != 0 and json.loads(text)["reason"] == "export.untrusted"
     assert statement_of(out)["predicate"]["result"] == "PASSED"  # honest verdicts, wrong signer

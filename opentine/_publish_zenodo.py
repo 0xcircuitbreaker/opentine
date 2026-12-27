@@ -1,4 +1,4 @@
-"""``tine publish zenodo``: deposit a run bundle (and crates) on Zenodo (0.49).
+"""``tine share publish zenodo``: deposit a run bundle (and crates) on Zenodo (0.49).
 
 The Zenodo REST deposit flow: create a deposition, PUT each file into its
 bucket, set the metadata, and (only with ``--publish``) publish it, which mints

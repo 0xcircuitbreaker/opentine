@@ -5,7 +5,7 @@ attestation, stored Rekor receipt, certificate chain and SCT, action manifest
 and action policy -- into one ``tine-verify-report/2`` (``_verify_report``).
 ``--report PATH --sign-key KEY`` writes it signed (X22, ``_verify_report_sign``);
 ``--timestamp`` also writes ``PATH.tsdata``, the bytes a TSA token over that
-signature must cover (``tine verify-report attach`` stores the response).
+signature must cover (``tine trust verify-report attach`` stores the response).
 The whole chain runs inside ``_offline_guard.no_network``: a socket connect or
 name lookup raises, and the report records ``offline.network-refused``.
 

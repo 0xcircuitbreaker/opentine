@@ -250,10 +250,11 @@ def test_f4_f7_scoped_gate_checks_the_claim_and_ignores_forgeries(tmp_path: Path
     main(["keygen", "--out", str(tmp_path / "k"), "--pub", str(tmp_path / "k.pub")])
     key = ["--ed25519-key-file", str(tmp_path / "k")]
     base = ["--repo", str(repo_dir)]
-    gate = ["repo-verify", "heads/main", *base, "--pubkey", str(tmp_path / "k.pub")]
+    gate = ["repo", "verify", "heads/main", *base, "--pubkey", str(tmp_path / "k.pub")]
     scope = ["--signer", "security", "--claim", '{"result": "pass"}']
     main(
         [
+            "trust",
             "attest",
             "heads/main",
             *base,
@@ -264,12 +265,24 @@ def test_f4_f7_scoped_gate_checks_the_claim_and_ignores_forgeries(tmp_path: Path
             *key,
         ]
     )
-    main(["attest", "heads/main", *base, "--signer", "security", "--claim", '{"result": "pass"}'])
+    main(
+        [
+            "trust",
+            "attest",
+            "heads/main",
+            *base,
+            "--signer",
+            "security",
+            "--claim",
+            '{"result": "pass"}',
+        ]
+    )
     capsys.readouterr()
     # A signed rejection and an unsigned "pass" by the right name: no.
     assert _verify([*gate, *scope]) == 1
     main(
         [
+            "trust",
             "attest",
             "heads/main",
             *base,

@@ -6,7 +6,7 @@ carries the **digest** (``sha256:``) and size of the bytes it concerns, computed
 
 Every event is an attestation (an existing object kind) whose claim names the
 convention ``opentine.weight-custody/1`` and is kept by a ``custody:weights:`` hold
-that ``tine hold release`` refuses, so a loop cannot delete the record of a copy
+that ``tine repo hold release`` refuses, so a loop cannot delete the record of a copy
 or a load. Events of one artifact form a hash chain: ``seq`` counts from 0 and
 ``prev`` is the attestation id of the event before. An event links the checkpoint
 to its training ``run``, its ``data`` commitments (0.60 holdout and dataset

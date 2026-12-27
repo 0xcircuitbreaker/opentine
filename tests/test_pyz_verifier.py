@@ -271,7 +271,7 @@ def test_zstd_is_refused_with_the_reexport_hint(room):
     report = json.loads(done.stdout)
     assert done.returncode == 1
     assert report["checks"][0]["reason"] == "digest.zstd-unsupported"
-    assert "tine evidence export --with-verifier" in report["checks"][0]["detail"]
+    assert "tine export evidence --with-verifier" in report["checks"][0]["detail"]
 
 
 def test_evidence_export_with_verifier_verifies_with_its_own_pyz(room):
@@ -279,7 +279,7 @@ def test_evidence_export_with_verifier_verifies_with_its_own_pyz(room):
                 if p.read_bytes()[7:8] == b"\x02")  # fmt: skip
     (room / "old.tine").write_bytes(zstd.read_bytes())
     _run(room, "fresh").save(room / "fresh.tine")
-    cli.main(["evidence", "export", "old.tine", "fresh.tine", "--out", "ev", "--with-verifier"])
+    cli.main(["export", "evidence", "old.tine", "fresh.tine", "--out", "ev", "--with-verifier"])
     pyz = room / "ev" / "tine-verify.pyz"
     assert pyz.read_bytes() == build_bytes()
     assert (room / "ev" / "runs" / "old.tine").read_bytes()[7:8] != b"\x02"

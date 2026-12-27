@@ -65,7 +65,7 @@ def rotate(
 
     The new private key is written encrypted (``_key_store.write_private``).
     With *retired_dir* the old pair goes there as ``<public hex>.key/.pub`` --
-    the layout ``tine proxy migrate`` uses, so the retired proxy key stays
+    the layout ``tine trust proxy migrate`` uses, so the retired proxy key stays
     trusted for T2.
     """
     from opentine._key_store import write_private

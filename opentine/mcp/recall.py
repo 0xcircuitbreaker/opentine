@@ -50,7 +50,7 @@ def recall_index(repo: Any, query: str, limit: int = 10) -> dict[str, Any]:
             "query": query,
             "results": [],
             "memories": _memories(repo, query, limit),
-            "hint": "no search index: run `tine repo-search --rebuild-index`",
+            "hint": "no search index: run `tine repo search --rebuild-index`",
         }
     results = [
         {

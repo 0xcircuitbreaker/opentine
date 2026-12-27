@@ -3,7 +3,7 @@
 Media bytes (an image, an audio file) never go into the step JSON: the step
 records each output's size, content type and SHA-256, and the caller writes the
 bytes where it wants them. The step carries the call's usage and the same
-digest-covered billing record a chat adapter produces, so ``tine price`` and
+digest-covered billing record a chat adapter produces, so ``tine pricing reprice`` and
 ``tine cost`` treat it like any other model call.
 """
 

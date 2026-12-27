@@ -78,7 +78,8 @@ def test_the_population_is_fixed_by_the_commitment_not_chosen_after_seeing_the_s
     listing = room["tmp"] / "runs.txt"
     listing.write_bytes("\n".join(runs).encode("utf-8") + b"\n")
     seed_file = room["tmp"] / "seed.hex"
-    code, _ = tine(monkeypatch, capsys, "compliance", "sample", "commit", "--id", "q4", "--size",
+    code, _ = tine(monkeypatch, capsys, "safety", "compliance", "sample", "commit", "--id", "q4",
+                   "--size",
                    "3", "--population", "Q4 runs", "--runs", str(listing), "--key",
                    room["policy"], "--seed-out", str(seed_file), "--repo", room["path"],
                    "--at", "2026-10-01T00:00:00Z")  # fmt: skip

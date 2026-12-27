@@ -1,4 +1,4 @@
-"""The key flags of ``tine migrate-v3``, checked the way ``tine verify`` checks them.
+"""The key flags of ``tine repo migrate --to-v3``, checked the way ``tine verify`` checks them.
 
 The verb had none, so a signed source always imported as ``no-key`` although
 ``--allow-unverified`` promised a signature check. ``--key-env`` / ``--key-file``

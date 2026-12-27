@@ -1,5 +1,5 @@
 """0.25.0 phase 6: ``tine export --format citation | ro-crate``, and the trust
-material ``tine evidence export`` now carries (``--attestation``, ``--trusted-root``)."""
+material ``tine export evidence`` now carries (``--attestation``, ``--trusted-root``)."""
 
 from __future__ import annotations
 
@@ -120,7 +120,7 @@ def test_citation_refuses_an_endpoint(room, capsys):
 def test_evidence_export_carries_the_attestation(room, capsys):
     argv = ("export", "ed.tine", "--format", "intoto", "--ed25519-key-file", "ed.hex")
     assert _invoke(capsys, *argv, "--output", "a.intoto.jsonl")[0] == 0
-    argv = ("evidence", "export", "ed.tine", "--out", "ev", "--pubkey", "ed.pub")
+    argv = ("export", "evidence", "ed.tine", "--out", "ev", "--pubkey", "ed.pub")
     assert _invoke(capsys, *argv, "--attestation", "a.intoto.jsonl")[0] == 0
     copied = (room / "ev" / "trust" / "attestation.intoto.jsonl").read_bytes()
     assert copied == (room / "a.intoto.jsonl").read_bytes()
@@ -131,7 +131,7 @@ def test_evidence_export_carries_the_attestation(room, capsys):
     assert "trust/attestation.intoto.jsonl" in manifest
     # a trusted root only checks a keyless attestation: refused, never silently copied
     (room / "root.json").write_text("{}\n", encoding="utf-8")
-    argv = ("evidence", "export", "ed.tine", "--out", "ev2", "--trusted-root", "root.json")
+    argv = ("export", "evidence", "ed.tine", "--out", "ev2", "--trusted-root", "root.json")
     assert _invoke(capsys, *argv)[0] == 1
     keyed = ("--attestation", "a.intoto.jsonl", "--pubkey", "ed.pub")
     assert _invoke(capsys, *argv, *keyed)[0] == 2
@@ -139,6 +139,6 @@ def test_evidence_export_carries_the_attestation(room, capsys):
 
 
 def test_evidence_export_refuses_one_attestation_for_two_runs(room, capsys):
-    argv = ("evidence", "export", "ed.tine", "run.tine", "--out", "ev")
+    argv = ("export", "evidence", "ed.tine", "run.tine", "--out", "ev")
     assert _invoke(capsys, *argv, "--attestation", "a.intoto.jsonl")[0] == 1
     assert not (room / "ev").exists()

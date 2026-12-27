@@ -1,4 +1,4 @@
-"""0.45: the C2SP tlog-witness HTTP protocol (``tine witness serve|submit``)."""
+"""0.45: the C2SP tlog-witness HTTP protocol (``tine trust witness serve|submit``)."""
 
 from __future__ import annotations
 
@@ -72,7 +72,14 @@ def test_the_endpoint_answers_404_403_409_and_422(tmp_path):
 def _serve(tmp_path: Path, name: str, log_vkey: str) -> tuple[subprocess.Popen, str, str]:
     key = _key(tmp_path / f"{name}.key")
     state = (tmp_path / f"{name}.state").as_posix()
-    argv = [sys.executable, "-c", "from opentine.cli import main; main()", "witness", "serve"]
+    argv = [
+        sys.executable,
+        "-c",
+        "from opentine.cli import main; main()",
+        "trust",
+        "witness",
+        "serve",
+    ]
     argv += ["--key", key, "--name", name, "--log-vkey", log_vkey, "--state", state]
     process = subprocess.Popen(argv, stdout=subprocess.PIPE, text=True)
     line = process.stdout.readline().strip()
@@ -100,7 +107,16 @@ def test_two_witness_processes_cosign_over_http_and_a_split_view_fails_closed(tm
             cp = tmp_path / f"cp{size}"
             cp.write_bytes((honest / "checkpoint").read_bytes())
             out = tmp_path / f"cosigned{size}"
-            argv = ["witness", "submit", str(cp), "--tiles", str(honest), "--out", str(out)]
+            argv = [
+                "trust",
+                "witness",
+                "submit",
+                str(cp),
+                "--tiles",
+                str(honest),
+                "--out",
+                str(out),
+            ]
             assert _code([*argv, *(a for u in urls for a in ("--url", u))]) == 0
         verify = ["verify", str(out), "--offline", "--witnesses", "2-of-3", "--log-vkey", vkey]
         verify += [a for v in vkeys for a in ("--witness-vkey", v)]
@@ -113,7 +129,7 @@ def test_two_witness_processes_cosign_over_http_and_a_split_view_fails_closed(tm
         forged = _log(fork, 300, prefix="forged")
         (tmp_path / "forged").write_bytes(forged)
         capsys.readouterr()
-        argv = ["witness", "submit", str(tmp_path / "forged"), "--tiles", str(fork)]
+        argv = ["trust", "witness", "submit", str(tmp_path / "forged"), "--tiles", str(fork)]
         assert _code([*argv, *(a for u in urls for a in ("--url", u))]) == 4
         assert "422" in capsys.readouterr().err
         bad = _tlog_cosign.cosign(forged, colluder, "w2.example")

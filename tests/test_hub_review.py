@@ -77,10 +77,10 @@ def test_a_listing_whose_digest_is_not_its_item_is_malformed():
 def test_a_non_number_claim_is_refused_not_a_crash(tmp_path, monkeypatch, capsys, value):
     world(tmp_path, monkeypatch)
     an_eval(tmp_path / "ev", RUN_A, passing=lambda i: True)
-    code, out, _err = tine(capsys, "exports", "eee", "--model", "m", "--repo", "r", "--eval",
+    code, out, _err = tine(capsys, "export", "eee", "--model", "m", "--repo", "r", "--eval",
                            "ev")  # fmt: skip
     ident = json.loads(out)["evaluation_results"][0]["verifiable_bundle"]["bundle"]
-    code, out, _err = tine(capsys, "exports", "eee", "--model", "m", "--repo", "r", "--eval",
+    code, out, _err = tine(capsys, "export", "eee", "--model", "m", "--repo", "r", "--eval",
                            "ev", "--claim", f"{ident}={value}", "--json")  # fmt: skip
     assert code == 1 and json.loads(out)["reason"] == "export.unsupported-score", out
 

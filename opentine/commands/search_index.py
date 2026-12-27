@@ -53,7 +53,7 @@ def remote_search(args: argparse.Namespace, console) -> None:
         body = call(args, base, token, "POST", tenant_path(tenant, "search"), json=query)
     except Exception as exc:
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
-        fail(message, prefix="tine repo-search: ")
+        fail(message, prefix="tine repo search: ")
     oids = [oid for oid in body.get("objects") or [] if isinstance(oid, str)][: args.limit]
     if getattr(args, "json", False):
         from opentine.commands.json import emit

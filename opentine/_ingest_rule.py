@@ -21,7 +21,7 @@ The rule is signed by a pinned ``policy`` key that is not an ``optimizer``
 key, the same keys that may sign the sampling policy. Each scored batch is one
 ``opentine.ingest-rule-verdict/1`` annotation (:mod:`opentine._ingest_rule_run`)
 signed by a pinned ``runner`` key. Rules and verdicts are held under
-``ingest-audit:`` targets, which ``tine hold release`` refuses.
+``ingest-audit:`` targets, which ``tine repo hold release`` refuses.
 """
 
 from __future__ import annotations

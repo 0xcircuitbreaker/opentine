@@ -2,7 +2,7 @@
 
 Writing and validating a C2PA manifest uses the open-source ``c2pa-python``
 library (``pip install 'opentine[c2pa]'``). It is never a hard dependency: without
-it ``tine provenance embed --c2pa-cert`` refuses and ``tine provenance verify``
+it ``tine trust provenance embed --c2pa-cert`` refuses and ``tine trust provenance verify``
 reports the manifest as ``unchecked``.
 
 The manifest carries a ``c2pa.actions`` assertion (``c2pa.created``) and an

@@ -10,7 +10,10 @@ spellings (``tine share push``) are listed under their group with the verb
 they stand for in ``summary``; the registry is :mod:`opentine.commands.registry`.
 Each top-level command names its one ``canonical`` spelling and its ``aliases``,
 and the document's ``aliases`` list is the whole table with ``since``,
-``deprecated`` and ``permanent`` (:mod:`opentine.commands.aliases`).
+``deprecated`` (always false since 0.99.16) and ``permanent``
+(:mod:`opentine.commands.aliases`). Spellings removed in 0.99.16 are not
+commands: a group word is documented with the flags of the parser it reaches,
+and ``removed`` lists each removed spelling with its replacement.
 """
 
 from __future__ import annotations
@@ -23,6 +26,8 @@ from typing import Any
 from opentine._version import __version__
 from opentine.commands.aliases import help_rows, spellings
 from opentine.commands.registry import VISIBLE_COMMANDS
+from opentine.commands.removed import REMOVED, REMOVED_IN
+from opentine.commands.surface import target, typable
 
 SCHEMA = "tine-help/1"
 _SKIP = (argparse._HelpAction, argparse._SubParsersAction)
@@ -74,13 +79,16 @@ def _sub(parser: argparse.ArgumentParser) -> argparse._SubParsersAction | None:
     return next((a for a in parser._actions if isinstance(a, argparse._SubParsersAction)), None)
 
 
-def _node(name: str, parser: argparse.ArgumentParser, summary: str, top: bool) -> dict:
+def _node(root, path: tuple[str, ...], parser: argparse.ArgumentParser, summary: str) -> dict:
+    name, top = path[-1], len(path) == 1
+    parser = target(root, path, parser)
     sub = _sub(parser)
     children = []
     if sub is not None:
         helps = {a.dest: a.help or "" for a in sub._choices_actions}
-        for child, p in sorted(sub.choices.items()):
-            children.append(_node(child, p, helps.get(child, p.description or ""), False))
+        for child in typable(path, sub.choices):
+            p = sub.choices[child]
+            children.append(_node(root, (*path, child), p, helps.get(child, p.description or "")))
     node: dict[str, Any] = {
         "name": name,
         "summary": summary or "",
@@ -99,8 +107,8 @@ def help_tree(parser: argparse.ArgumentParser) -> dict[str, Any]:
     sub = _sub(parser)
     summaries: dict[str, str] = getattr(parser, "tine_summaries", {})
     commands = [] if sub is None else [
-        _node(name, child, summaries.get(name, ""), True)
-        for name, child in sorted(sub.choices.items())
+        _node(parser, (name,), sub.choices[name], summaries.get(name, ""))
+        for name in typable((), sub.choices)
     ]  # fmt: skip
     return {
         "command": "help",
@@ -110,6 +118,10 @@ def help_tree(parser: argparse.ArgumentParser) -> dict[str, Any]:
         "global_flags": [_flag(a) for a in parser._actions if not isinstance(a, _SKIP)],
         "commands": commands,
         "aliases": help_rows(),
+        "removed": [
+            {"spelling": " ".join(old), "replacement": " ".join(new), "removed_in": REMOVED_IN}
+            for old, new in sorted(REMOVED.items())
+        ],
     }
 
 

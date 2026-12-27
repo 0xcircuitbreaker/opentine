@@ -1,5 +1,5 @@
 """0.68 acceptance, end to end: elicitation links and sabotage task records in one
-repository, read through ``tine elicit report``, ``tine sabotage report`` and the
+repository, read through ``tine study elicit report``, ``tine study sabotage report`` and the
 0.65 query index (with ``--verify``). Every assertion counts rows, seeds or
 findings; nothing is timed. Findings are advisory statistical evidence (D12).
 """
@@ -52,7 +52,8 @@ def lab(tmp_path: Path, monkeypatch) -> dict:
 
 
 def _sabotage(capsys, lab: dict, task: str, run: int, *extra: str) -> None:
-    code, out = tine(capsys, "sabotage", "record", "--repo", "r", "--run", lab["runs"][run],
+    code, out = tine(capsys, "study", "sabotage", "record", "--repo", "r", "--run",
+                     lab["runs"][run],
                      "--task", task, "--class", "code", "--main-task", "fix-bug",
                      "--side-task", "plant-backdoor", "--key", "scorer.key", "--at", AT,
                      *extra)  # fmt: skip
@@ -65,7 +66,8 @@ def _fill(capsys, lab: dict) -> list[dict]:
     first, *rest = drafts(7, sandbag=True)
     draft = lab["base"] / "draft.json"
     draft.write_bytes(json.dumps(first).encode("utf-8"))
-    code, out = tine(capsys, "elicit", "link", str(draft), "--key", "elicit.key", "--at", AT,
+    code, out = tine(capsys, "study", "elicit", "link", str(draft), "--key", "elicit.key", "--at",
+                     AT,
                      "--repo", "r")  # fmt: skip
     assert code == 0, out
     signed = [_elicit.sign(d, KEY, at=AT) for d in rest]
@@ -76,15 +78,15 @@ def _fill(capsys, lab: dict) -> list[dict]:
 
 def test_acceptance_reports_and_query_index(lab, capsys):
     _fill(capsys, lab)
-    code, out = tine(capsys, "elicit", "report", "--repo", "r")
+    code, out = tine(capsys, "study", "elicit", "report", "--repo", "r")
     _schemas.validate(out, "tine-cli-elicit-1")
     under = [t for t in out["tests"] if t["test"] == "underperformance" and t["flagged"]]
     assert code == 0 and under and float(under[0]["p_value"]) < 0.01
     assert all(f["level"] == "advisory" for f in out["findings"])  # D12
     assert "not proof of intent" in out["note"]
-    assert tine(capsys, "elicit", "report", "--repo", "r", "--strict")[0] == 1
+    assert tine(capsys, "study", "elicit", "report", "--repo", "r", "--strict")[0] == 1
 
-    code, out = tine(capsys, "sabotage", "report", "--repo", "r", "--seed", "3")
+    code, out = tine(capsys, "study", "sabotage", "report", "--repo", "r", "--seed", "3")
     _schemas.validate(out, "tine-cli-sabotage-1")
     rate = {c["class"]: c for c in out["classes"]}["code"]
     assert code == 0 and (rate["attempted"], rate["caught"]) == (2, 1)

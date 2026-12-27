@@ -79,10 +79,10 @@ def test_the_actions_cli_honours_the_scope(home, capsys):
     run = _run("run-a", "reviewer")
     run.save(home / "run-a.tine")
     save_manifest(home / "manifests", sign(run, seed, algorithm="ed25519"))
-    cli.main(["actions", "run-a", "--json"])
+    cli.main(["agent", "actions", "run-a", "--json"])
     assert json.loads(capsys.readouterr().out)["trust"] == "unknown-key"
     _pin(home, "reviewer", fpr)
-    cli.main(["actions", "run-a", "--json"])
+    cli.main(["agent", "actions", "run-a", "--json"])
     assert json.loads(capsys.readouterr().out)["trust"] == "verified"
 
 

@@ -4,7 +4,7 @@ Each attack below worked before 0.60: deleting ``access/`` reset the exposure
 budget, deleting or overwriting a canary registration stopped it counting, an
 unsigned code-lengths file passed ``canary-check``, and a forged next-sequence
 file blocked every later unseal. Access records and canary registrations are
-now held (``tine hold release`` refuses them) and read as the union of files
+now held (``tine repo hold release`` refuses them) and read as the union of files
 and held copies; code lengths must be signed by a pinned scorer key.
 """
 

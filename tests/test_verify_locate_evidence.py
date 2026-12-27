@@ -252,7 +252,7 @@ def test_repository_dataset_report(room, capsys):
 
 
 def _export(capsys, out: str, *extra: str) -> int:
-    return _invoke(capsys, "evidence", "export", "run.tine", "--out", out, *extra)[0]
+    return _invoke(capsys, "export", "evidence", "run.tine", "--out", out, *extra)[0]
 
 
 def test_evidence_export_layout_and_custody_signature(room, capsys):

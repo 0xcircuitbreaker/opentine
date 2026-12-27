@@ -32,7 +32,7 @@ def test_the_verified_results_acceptance_criteria(tmp_path, capsys, monkeypatch)
     notes = []
     for who, at in (("w1", b), ("w2", c)):
         write_key(tmp_path / f"{who}.key", SEEDS[who])
-        code, out = _tine(capsys, "witness", "feed", "feed.json", "--key", f"{who}.key",
+        code, out = _tine(capsys, "trust", "witness", "feed", "feed.json", "--key", f"{who}.key",
                           "--name", f"example.com/{who}", "--state", f"st-{who}", *_at(at),
                           "--out", f"{who}.note", "--json")  # fmt: skip
         assert code == 0 and out["tier"] == "recomputed"
@@ -61,18 +61,18 @@ def test_the_verified_results_acceptance_criteria(tmp_path, capsys, monkeypatch)
 
     # the hub index rebuilds byte-identically on every node, and lists only the opted-in feed
     for name, at in (("b", b), ("c", c)):
-        assert _tine(capsys, "feed", "hub", "--write", f"hub-{name}.json", *_at(at))[0] == 0
-    assert _tine(capsys, "feed", "hub", "--write", "hub-b2.json", *_at(b))[0] == 0
+        assert _tine(capsys, "hub", "verdicts", "--write", f"hub-{name}.json", *_at(at))[0] == 0
+    assert _tine(capsys, "hub", "verdicts", "--write", "hub-b2.json", *_at(b))[0] == 0
     first = (tmp_path / "hub-b.json").read_bytes()
     assert (
         first == (tmp_path / "hub-c.json").read_bytes() == (tmp_path / "hub-b2.json").read_bytes()
     )
-    code, out = _tine(capsys, "feed", "hub", *_at(c), "--json")
+    code, out = _tine(capsys, "hub", "verdicts", *_at(c), "--json")
     assert [v["verdict"] for f in out["feeds"] for v in f["verdicts"]] == [shown]
 
     # leak test: nothing of the private feed reaches the hub or an export
     for fmt in ("hf-eval-results", "eee"):
-        assert _tine(capsys, "feed", "export", "--format", fmt, "--out", f"{fmt}.json",
+        assert _tine(capsys, "hub", "export", "--format", fmt, "--out", f"{fmt}.json",
                      *_at(b))[0] == 0  # fmt: skip
     for name in ("hub-b.json", "hf-eval-results.json", "eee.json"):
         raw = (tmp_path / name).read_bytes()

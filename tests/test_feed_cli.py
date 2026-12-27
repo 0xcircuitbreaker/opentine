@@ -24,7 +24,7 @@ def test_three_nodes_federate_through_the_cli(tmp_path, capsys, monkeypatch):
     assert _tine(capsys, "feed", "show", "--out", "feed.json", *repo)[0] == 0
     for who, at in (("w1", b), ("w2", c)):
         write_key(tmp_path / f"{who}.key", SEEDS[who])
-        code, out = _tine(capsys, "witness", "feed", "feed.json", "--key", f"{who}.key",
+        code, out = _tine(capsys, "trust", "witness", "feed", "feed.json", "--key", f"{who}.key",
                           "--name", f"example.com/{who}", "--state", f"st-{who}",
                           "--repo", at.path.parent.as_posix(), "--out", f"{who}.note",
                           "--json")  # fmt: skip
@@ -37,9 +37,9 @@ def test_three_nodes_federate_through_the_cli(tmp_path, capsys, monkeypatch):
         code, out = _tine(capsys, "feed", "subscribe", "feed.json", *witnesses,
                           "--repo", at.path.parent.as_posix(), "--json")  # fmt: skip
         assert code == 0 and out["sources"][0]["verdicts"][0]["status"] == "federated"
-    code, out = _tine(capsys, "feed", "hub", "--repo", (tmp_path / "b").as_posix(), "--json")
+    code, out = _tine(capsys, "hub", "verdicts", "--repo", (tmp_path / "b").as_posix(), "--json")
     assert [v["verdict"] for v in out["feeds"][0]["verdicts"]] == [oid]
-    code, out = _tine(capsys, "feed", "export", "--format", "hf-eval-results", "--repo",
+    code, out = _tine(capsys, "hub", "export", "--format", "hf-eval-results", "--repo",
                       (tmp_path / "c").as_posix(), "--json")  # fmt: skip
     assert out["results"][0]["source"]["verification"]["verdict"] == oid
     code, out = _tine(capsys, "feed", "status", "--repo", (tmp_path / "c").as_posix(), "--json")

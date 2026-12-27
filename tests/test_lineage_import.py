@@ -96,7 +96,7 @@ def test_import_round_trips_to_variants_a_selection_and_a_held_record(world, cap
         code, check = _tine(capsys, "lineage", "check", row["variant"])
         expected = {"lineage.evidence-missing"} if row["parents"] else set()
         assert {f["code"] for f in check["findings"]} == expected and code == int(bool(expected))
-    assert _tine(capsys, "hold", "release", f"lineage-import:{run}")[0] != 0
+    assert _tine(capsys, "repo", "hold", "release", f"lineage-import:{run}")[0] != 0
 
 
 def test_gepa_rejects_without_content_are_a_merkle_segment(world, capsys):

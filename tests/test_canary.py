@@ -1,4 +1,4 @@
-"""0.60: canaries with declared entropy, ``tine integrity scan`` and ``canary-check``.
+"""0.60: canaries with declared entropy, ``tine safety integrity scan`` and ``canary-check``.
 
 A canary registration counts only when a pinned dataset-role key signs it. The
 scan finds canaries in runs, prompts, memory and exported packs, and its
@@ -65,7 +65,7 @@ def _register(capsys, root: Path, text: str, bits: int, seed: str = DATASET) -> 
 
 
 def _scan(capsys, root: Path, *extra: str) -> tuple[int, dict]:
-    return _cli(capsys, "integrity", "scan", "--repo", root.as_posix(), *extra, "--json")
+    return _cli(capsys, "safety", "integrity", "scan", "--repo", root.as_posix(), *extra, "--json")
 
 
 def _run(text: str) -> Run:

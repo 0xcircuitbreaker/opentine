@@ -6,7 +6,7 @@ A keyless envelope is trusted only when all of these hold:
 * the certificate chains, signature by signature, to a certificate in the
   caller's ``--fulcio-root`` file (Fulcio root and intermediates, PEM), and
   every certificate on that path is valid at the log's ``integratedTime``
-  (the walk, its depth limit and its CA checks are those of ``tine keyless
+  (the walk, its depth limit and its CA checks are those of ``tine trust keyless
   verify``: :func:`opentine._keyless_chain.chain_path`);
 * the leaf is a code-signing certificate whose SAN equals ``--cert-identity``
   and whose OIDC-issuer extension (1.3.6.1.4.1.57264.1.8, or the legacy .1.1)
@@ -48,7 +48,7 @@ def load_roots(pem: bytes) -> list[x509.Certificate]:
 def leaf_from_material(material: dict) -> x509.Certificate | None:
     """The signing certificate in bundle ``verificationMaterial``, if it has one.
 
-    Shares :func:`opentine._keyless_chain.certificates` with ``tine keyless
+    Shares :func:`opentine._keyless_chain.certificates` with ``tine trust keyless
     verify``, so both commands read the same leaf and refuse a material that
     carries more than one of ``certificate``, ``x509CertificateChain`` and
     ``publicKey``.
@@ -122,7 +122,7 @@ def verify_keyless(
     if ExtendedKeyUsageOID.CODE_SIGNING not in usage:
         raise ValueError("certificate is not a code-signing certificate")
     when = datetime.fromtimestamp(integrated_time, tz=UTC)
-    # The same walk, depth limit and CA checks as ``tine keyless verify``.
+    # The same walk, depth limit and CA checks as ``tine trust keyless verify``.
     path = chain_path(leaf, list(extra or []), roots)
     if any(not c.not_valid_before_utc <= when <= c.not_valid_after_utc for c in path):
         raise ValueError("a certificate on the chain was not valid at the signing time")

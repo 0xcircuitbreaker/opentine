@@ -3,7 +3,7 @@
 ``proxy-keys/`` (a sibling of ``agent-keys/``) holds the public half
 ``proxy.pub`` and either ``proxy.key`` (an encrypted PKCS#8 file) or
 ``proxy.signer`` (one signer URI: ``ssh-agent:``, ``pkcs11:``, ``kms:``), never
-both. ``tine proxy keygen --signer URI`` and ``tine proxy migrate --to URI`` write
+both. ``tine trust proxy keygen --signer URI`` and ``tine trust proxy migrate --to URI`` write
 the second form; a migration moves the old pair to ``retired/`` so runs it
 signed still verify as T2 here, and the old private key file is no longer read.
 """

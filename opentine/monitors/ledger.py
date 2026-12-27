@@ -22,7 +22,7 @@ list, rather than signed one by one.
 
 Records of one monitor on one stream form a hash chain (``seq``,
 ``previous``); the newest is held as ``monitor-ledger:MONITOR@STREAM`` and the
-chain keeps the rest reachable. ``tine hold release`` refuses the prefix.
+chain keeps the rest reachable. ``tine repo hold release`` refuses the prefix.
 """
 
 from __future__ import annotations

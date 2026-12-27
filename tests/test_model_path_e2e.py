@@ -4,8 +4,8 @@
    outside the allowlist, a judge call over the judge cap and a call over the
    token cap before any of them reaches the provider, and files one signed,
    held deny entry for each.
-2. ``tine integrity region-pin`` signs the locked code of an EVOLVE-BLOCK file;
-   ``tine integrity region-check`` passes an edit inside the region and reports
+2. ``tine safety integrity region-pin`` signs the locked code of an EVOLVE-BLOCK file;
+   ``tine safety integrity region-check`` passes an edit inside the region and reports
    one outside it.
 """
 
@@ -75,13 +75,13 @@ def test_region_pin_and_check_through_the_cli(setup, capsys):  # noqa: F811
     algo.parent.mkdir()
     algo.write_bytes(BASE.encode("utf-8"))
     root = str(repo.path.parent)
-    assert _main("integrity", "region-pin", "--repo", root, "--glob", "evolve/**",
+    assert _main("safety", "integrity", "region-pin", "--repo", root, "--glob", "evolve/**",
                  "--key", str(tmp / "policy.key"), "--json") == 0  # fmt: skip
     capsys.readouterr()
     algo.write_bytes(BASE.replace("x * 2", "x * 3").encode("utf-8"))
-    assert _main("integrity", "region-check", "--repo", root, "--json") == 0
+    assert _main("safety", "integrity", "region-check", "--repo", root, "--json") == 0
     assert json.loads(capsys.readouterr().out)["ok"] is True
     algo.write_bytes(BASE.replace("xs[-3:]", "xs").encode("utf-8"))
-    assert _main("integrity", "region-check", "--repo", root, "--json") != 0
+    assert _main("safety", "integrity", "region-check", "--repo", root, "--json") != 0
     row = json.loads(capsys.readouterr().out)
     assert row["ok"] is False and row["findings"]

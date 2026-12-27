@@ -45,7 +45,7 @@ def test_repository_init_migrate_inspect_pack_and_fsck(monkeypatch, tmp_path, ca
     repo = Repo.open(worktree)
     oid = repo.put("blob", b"cli-object", redact=False)
 
-    _invoke(monkeypatch, "object", oid, "--repo", str(worktree))
+    _invoke(monkeypatch, "repo", "object", oid, "--repo", str(worktree))
     assert oid in capsys.readouterr().out
     output = tmp_path / "objects.pack"
     _invoke(monkeypatch, "pack", "--repo", str(worktree), "--output", str(output))
@@ -53,7 +53,9 @@ def test_repository_init_migrate_inspect_pack_and_fsck(monkeypatch, tmp_path, ca
 
     _invoke(
         monkeypatch,
-        "migrate-v3",
+        "repo",
+        "migrate",
+        "--to-v3",
         str(FIXTURES / "golden_v2.tine"),
         "--repo",
         str(worktree),
@@ -61,7 +63,7 @@ def test_repository_init_migrate_inspect_pack_and_fsck(monkeypatch, tmp_path, ca
         "heads/imported",
     )
     assert repo.read_ref("heads/imported").startswith("run:sha256:")
-    _invoke(monkeypatch, "repo-log", "heads/imported", "--repo", str(worktree))
+    _invoke(monkeypatch, "repo", "log", "heads/imported", "--repo", str(worktree))
     assert "event:sha256:" in capsys.readouterr().out
     _invoke(monkeypatch, "fsck", "--repo", str(worktree))
     assert '"ok": true' in capsys.readouterr().out

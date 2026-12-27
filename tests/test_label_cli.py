@@ -1,4 +1,4 @@
-"""0.89: ``tine label`` end to end; every ``--json`` output validates against its schema."""
+"""0.89: ``tine eval label`` end to end; every ``--json`` output validates against its schema."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def room(tmp_path):
 
 
 def _label(capsys, repo, *argv):
-    return _tine(capsys, "label", *argv, "--repo", repo.as_posix(), "--json")
+    return _tine(capsys, "eval", "label", *argv, "--repo", repo.as_posix(), "--json")
 
 
 def test_the_label_flow_through_the_cli(room, capsys):
@@ -72,7 +72,7 @@ def test_the_label_flow_through_the_cli(room, capsys):
                        fingerprint(R1), "--to", fingerprint(OPT), "--reason", "x",
                        "--key", keys[ADMIN])  # fmt: skip
     assert code == 1  # R1 already labelled it
-    agree = ["judge", "agreement", "--queue", "q", "--resamples", "50", "--repo",
+    agree = ["eval", "judge", "agreement", "--queue", "q", "--resamples", "50", "--repo",
              repo.as_posix(), "--json"]  # fmt: skip
     code, row = _tine(capsys, *agree)
     assert code == 0 and not row["ok"] and row["advisory"]  # one category only, undefined
@@ -81,5 +81,5 @@ def test_the_label_flow_through_the_cli(room, capsys):
     assert judge["abstained"] == 3 and judge["judge_vs_consensus"]["value"] is None
     code, row = _tine(capsys, *agree, "--strict")
     assert code == 1
-    code, row = _tine(capsys, "label", "agree", "q", "--repo", repo.as_posix())
-    assert code == 2  # one home for agreement: tine judge agreement
+    code, row = _tine(capsys, "eval", "label", "agree", "q", "--repo", repo.as_posix())
+    assert code == 2  # one home for agreement: tine eval judge agreement

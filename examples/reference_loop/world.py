@@ -125,8 +125,8 @@ def protect(world: World) -> None:
         '\n[[surface]]\nname = "sandbox"\nkind = "sandbox"\nglobs = ["sandbox.json"]\n'
     )
     _write(world.root / ".tine" / "protected.toml", text)
-    must("integrity", "pin", "--repo", world.repo, "--json")
-    must("integrity", "sign", "--key", world.keys["policy"], "--at", world.clock.tick(),
+    must("safety", "integrity", "pin", "--repo", world.repo, "--json")
+    must("safety", "integrity", "sign", "--key", world.keys["policy"], "--at", world.clock.tick(),
          "--repo", world.repo, "--json")  # fmt: skip
 
 
@@ -149,7 +149,8 @@ def promotion_policy(world: World) -> None:
                  f"{json.dumps([f['a1'], f['a2'], f['a3']])}\n[[route]]\n"
                  f'source = "promotion"\nlabel = "{LABEL}"\ntier = "high"\n')  # fmt: skip
     _write(world.root / ".tine" / "oversight.toml", oversight)
-    must("oversight", "sign-policy", "--key", world.keys["policy"], "--at", world.clock.tick(),
+    must("safety", "oversight", "sign-policy", "--key", world.keys["policy"], "--at",
+         world.clock.tick(),
          "--repo", world.repo, "--json")  # fmt: skip
 
 
@@ -179,7 +180,7 @@ def uplift_suite(world: World, run: str) -> str:
     suite = {"name": "reference-loop-ops", "version": "1", "scoring": "binary",
              "tasks": [{"id": op, "minutes": toy.MINUTES[op]} for op in toy.ORDER]}  # fmt: skip
     path = _write(world.path("policy", "uplift-suite.json"), json.dumps(suite, sort_keys=True))
-    body = must("uplift", "suite", path, "--run", run, "--key", world.keys["eval"], "--at",
+    body = must("study", "uplift", "suite", path, "--run", run, "--key", world.keys["eval"], "--at",
                 world.clock.tick(), "--repo", world.repo, "--json")  # fmt: skip
     world.files["suite"] = body["suite"]
     return body["suite"]

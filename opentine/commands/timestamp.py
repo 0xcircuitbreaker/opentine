@@ -1,9 +1,9 @@
-"""``tine timestamp data RUN`` and ``tine timestamp attach RUN TOKEN.tsr`` (0.31.0).
+"""``tine trust timestamp data RUN`` and ``tine trust timestamp attach RUN TOKEN.tsr`` (0.31.0).
 
 ``data`` writes the exact bytes an RFC 3161 token for RUN must cover (the run's
 digest string, no newline) so a query can be built offline::
 
-    tine timestamp data run.tine > bound.txt
+    tine trust timestamp data run.tine > bound.txt
     openssl ts -query -data bound.txt -sha256 -cert -out q.tsq
 
 Sending ``q.tsq`` to a TSA is the user's job; opentine never contacts one.

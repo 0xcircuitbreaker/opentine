@@ -19,7 +19,7 @@ artifact is ``artifact.malformed-json``), that code is reused.
 0.39 (X22): ``/2`` is ``/1`` plus an optional ``signing_time`` (X20) and, once
 written with ``--sign-key``, a ``signature`` block and ``signature_timestamps``
 (``_verify_report_sign``): the report is then evidence a third party can check
-offline. ``/1`` documents stay readable by ``tine verify-report check``.
+offline. ``/1`` documents stay readable by ``tine trust verify-report check``.
 """
 
 from __future__ import annotations

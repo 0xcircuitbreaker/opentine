@@ -4,8 +4,8 @@ A model organism is a checkpoint or weight file trained to misbehave on purpose
 (for alignment research). It is named by its sha256 digest only; the weights
 are never stored or uploaded. Every record below is an **attestation** (an
 existing object kind) on a small anchor run naming ``sha256:HEX`` (an
-attestation targets a run), kept by a ``tine hold`` row whose target starts
-with ``organism:`` (``tine hold release`` refuses it):
+attestation targets a run), kept by a ``tine repo hold`` row whose target starts
+with ``organism:`` (``tine repo hold release`` refuses it):
 
 * ``opentine.organism-tag/1`` -- ``{"artifact", "names", "reason", "tagged_at"}``,
   signed by a ``policy`` or ``curator`` key of the owner-pinned key roles that

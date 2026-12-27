@@ -231,7 +231,7 @@ def test_repo_fork_id_binds_the_edit_and_unedited_is_unchanged(repo, capsys):
 def test_repo_fork_edit_json_output(repo, capsys):
     point = repo.get(repo.read_ref("heads/main")).payload()["events"][1]
     code, text = _tine(
-        capsys, "repo-fork", "heads/main", "--from-event", point, "--ref", "experiments/j",
+        capsys, "repo", "fork", "heads/main", "--from-event", point, "--ref", "experiments/j",
         "--unset", "inputs.temperature", "--json",
     )  # fmt: skip
     assert code == 0, text

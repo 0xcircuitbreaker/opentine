@@ -184,18 +184,18 @@ def test_keygen_agent_sign_verify_and_audit(home, capsys):
     keys = home.parent / "xdg" / "opentine" / "agent-keys"
     assert (keys / "coder.key").exists() and (keys / "coder.pub").exists()
     assert not (home.parent / "xdg" / "opentine" / "release").exists()
-    assert _exit("actions", "run-a", "--verify") == 1
-    cli.main(["actions", "run-a", "--sign", "--agent", "coder"])
+    assert _exit("agent", "actions", "run-a", "--verify") == 1
+    cli.main(["agent", "actions", "run-a", "--sign", "--agent", "coder"])
     capsys.readouterr()
-    assert _json(capsys, "actions", "run-a")["trust"] == "verified"  # own key
-    cli.main(["actions", "run-a", "--verify"])  # exit 0
+    assert _json(capsys, "agent", "actions", "run-a")["trust"] == "verified"  # own key
+    cli.main(["agent", "actions", "run-a", "--verify"])  # exit 0
     policy = home.parent / "p.toml"
     policy.write_text('[[rule]]\nid = "no-push"\nprogram = "git"\n')
-    assert _exit("audit", "--policy", str(policy), "--require-signed") == 1
+    assert _exit("agent", "audit", "--policy", str(policy), "--require-signed") == 1
     captured = capsys.readouterr()
     assert "run-old" in captured.err and "verified" in captured.out
     (home / "run-old.tine").unlink()
-    cli.main(["audit", "--policy", str(policy), "--require-signed"])
+    cli.main(["agent", "audit", "--policy", str(policy), "--require-signed"])
 
 
 def test_who_shows_trust_and_filters_by_ref(home, capsys):
@@ -203,29 +203,29 @@ def test_who_shows_trust_and_filters_by_ref(home, capsys):
     _run("run-a", record).save(home / "run-a.tine")
     _run("run-old").save(home / "run-old.tine")
     ref = identity.agent_ref(record)
-    rows = _json(capsys, "who", "--list", "--agent-ref", ref)["actions"]
+    rows = _json(capsys, "agent", "who", "--list", "--agent-ref", ref)["actions"]
     assert [row["run_id"] for row in rows] == ["run-a"]
     assert rows[0]["trust"] == "unsigned" and rows[0]["agent_ref"] == ref
-    legacy = _json(capsys, "who", "--list", "--agent-ref", "legacy:claude-code")["actions"]
+    legacy = _json(capsys, "agent", "who", "--list", "--agent-ref", "legacy:claude-code")["actions"]
     assert [row["run_id"] for row in legacy] == ["run-old"]
-    groups = _json(capsys, "who", "--by", "agent_ref")["groups"]
+    groups = _json(capsys, "agent", "who", "--by", "agent_ref")["groups"]
     assert {group["trust"] for group in groups} == {"unsigned"}
-    assert _exit("who", "--agent-ref", ref[:10]) == 2
+    assert _exit("agent", "who", "--agent-ref", ref[:10]) == 2
     assert "not a full agent ref" in capsys.readouterr().err
-    assert _json(capsys, "who", "--list", "--verified-only")["actions"] == []
+    assert _json(capsys, "agent", "who", "--list", "--verified-only")["actions"] == []
 
 
 def test_forged_verified_rows_in_sqlite_are_ignored(home, capsys):
     record = _record()
     _run("run-a", record).save(home / "run-a.tine")
-    _json(capsys, "who")  # build the keyed index
+    _json(capsys, "agent", "who")  # build the keyed index
     db = sqlite3.connect(home / "actions.sqlite")
     with db:
         db.execute("ALTER TABLE actions ADD COLUMN verified INTEGER DEFAULT 1")
         db.execute("UPDATE actions SET agent_ref = ?", ("agt_" + "f" * 32,))
     db.close()
-    assert _json(capsys, "who", "--list", "--verified-only")["actions"] == []
-    forged = _json(capsys, "who", "--list", "--agent-ref", "agt_" + "f" * 32)["actions"]
+    assert _json(capsys, "agent", "who", "--list", "--verified-only")["actions"] == []
+    forged = _json(capsys, "agent", "who", "--list", "--agent-ref", "agt_" + "f" * 32)["actions"]
     assert forged == []  # the run, reloaded, does not hold that ref
 
 
@@ -246,9 +246,9 @@ def test_lineage_needs_both_sides(home, capsys):
     )
     for run in (parent, _run("run-c", child_record), _run("run-f", forged_record)):
         run.save(home / f"{run.id}.tine")
-        cli.main(["actions", run.id, "--sign", "--key-file", str(_key(home))])
+        cli.main(["agent", "actions", run.id, "--sign", "--key-file", str(_key(home))])
     capsys.readouterr()
-    claimed = _json(capsys, "who", "--list", "--lineage", parent_ref)["actions"]
+    claimed = _json(capsys, "agent", "who", "--list", "--lineage", parent_ref)["actions"]
     assert {row["run_id"] for row in claimed} == {"run-p", "run-c", "run-f"}
     # HMAC-signed manifests verify only with the key, which who does not take:
     assert {row["trust"] for row in claimed} == {"unknown-key"}
@@ -288,9 +288,9 @@ def test_lineage_verified_only_with_ed25519(home, capsys):
     )
     for run in (parent, _run("run-c", kid), _run("run-f", fake)):
         run.save(home / f"{run.id}.tine")
-        cli.main(["actions", run.id, "--sign", "--agent", "lead"])
+        cli.main(["agent", "actions", run.id, "--sign", "--agent", "lead"])
     capsys.readouterr()
-    rows = _json(capsys, "who", "--list", "--lineage", ref, "--verified-only")["actions"]
+    rows = _json(capsys, "agent", "who", "--list", "--lineage", ref, "--verified-only")["actions"]
     assert {row["run_id"] for row in rows} == {"run-p", "run-c"}
     shown = _json(capsys, "agent", "show", "run-f")
     assert shown["trust"] == "verified" and shown["lineage_verified"] is False
@@ -308,9 +308,9 @@ def test_forged_index_edge_cannot_graft_an_agent_onto_a_lineage(home, capsys):
     other = identity.build(harness="claude-code", model="unrelated")
     for run in (parent, _run("run-c", kid), _run("run-x", other)):
         run.save(home / f"{run.id}.tine")
-        cli.main(["actions", run.id, "--sign", "--agent", "lead"])
+        cli.main(["agent", "actions", run.id, "--sign", "--agent", "lead"])
     capsys.readouterr()
-    rows = _json(capsys, "who", "--list", "--lineage", ref, "--verified-only")["actions"]
+    rows = _json(capsys, "agent", "who", "--list", "--lineage", ref, "--verified-only")["actions"]
     assert {row["run_id"] for row in rows} == {"run-p", "run-c"}
     db = sqlite3.connect(home / "actions.sqlite")
     with db:  # the real, verified child now "claims" the unrelated agent's ref
@@ -319,7 +319,7 @@ def test_forged_index_edge_cannot_graft_an_agent_onto_a_lineage(home, capsys):
             (identity.agent_ref(other), ref),
         )
     db.close()
-    rows = _json(capsys, "who", "--list", "--lineage", ref, "--verified-only")["actions"]
+    rows = _json(capsys, "agent", "who", "--list", "--lineage", ref, "--verified-only")["actions"]
     assert "run-x" not in {row["run_id"] for row in rows}
     db = sqlite3.connect(home / "actions.sqlite")
     planted = db.execute("SELECT agent_ref FROM actions WHERE run_id = 'run-c'").fetchall()
@@ -332,7 +332,7 @@ def test_hostile_agent_strings_are_escaped(home, capsys):
     run = Run(run_id="run-h", model_info="m", metadata={"harness": hostile})
     run.add_step(StepKind.tool, {"name": "Bash", "arguments": {"command": "ls"}})
     run.save(home / "run-h.tine")
-    cli.main(["who", "--list"])
+    cli.main(["agent", "who", "--list"])
     out = capsys.readouterr().out
     assert "\x1b" not in out and "\x07" not in out
     cli.main(["agent", "show", "run-h"])
@@ -350,12 +350,12 @@ def test_agents_toml_is_inert_until_trusted(home, capsys):
     (home.parent / ".tine").mkdir()
     pins = home.parent / ".tine" / "agents.toml"
     pins.write_text(f'[agents.claude-code]\nkeys = ["{fpr}"]\n')
-    assert _json(capsys, "actions", "run-a")["trust"] == "unknown-key"
+    assert _json(capsys, "agent", "actions", "run-a")["trust"] == "unknown-key"
     cli.main(["agent", "trust"])
     capsys.readouterr()
-    assert _json(capsys, "actions", "run-a")["trust"] == "verified"
+    assert _json(capsys, "agent", "actions", "run-a")["trust"] == "verified"
     pins.write_text(f'[agents.claude-code]\nkeys = ["{fpr}"]\n# edited\n')
-    assert _json(capsys, "actions", "run-a")["trust"] == "unknown-key"
+    assert _json(capsys, "agent", "actions", "run-a")["trust"] == "unknown-key"
 
 
 def test_agent_id_cli(home, capsys, tmp_path):
@@ -368,7 +368,7 @@ def test_agent_id_cli(home, capsys, tmp_path):
 
 def test_schema_4_index_rebuilds_an_old_one(home, capsys):
     _run("run-a", _record()).save(home / "run-a.tine")
-    _json(capsys, "who")
+    _json(capsys, "agent", "who")
     db = sqlite3.connect(home / "actions.sqlite")
     stamp = db.execute("SELECT value FROM meta WHERE key='stamp'").fetchone()[0]
     assert stamp.startswith(f"{ACTIONS_SCHEMA}:") and ACTIONS_SCHEMA == 4
@@ -377,7 +377,7 @@ def test_schema_4_index_rebuilds_an_old_one(home, capsys):
     db.close()
     with ActionIndex(home / "actions.sqlite") as index:
         assert index.count() == 0  # discarded, not trusted
-    rows = _json(capsys, "who", "--list")["actions"]
+    rows = _json(capsys, "agent", "who", "--list")["actions"]
     assert rows[0]["agent_ref"].startswith("agt_")
 
 
@@ -422,7 +422,7 @@ def test_old_artifacts_are_legacy_and_unsigned(path):
 def test_old_repositories_answer_who_with_trust_states(repo_dir, home, capsys):
     work = home.parent / "repo"
     shutil.copytree(repo_dir, work)
-    shown = _json(capsys, "who", "--list", "--repo", str(work))
+    shown = _json(capsys, "agent", "who", "--list", "--repo", str(work))
     for row in shown["actions"]:
         assert row["trust"] == "unsigned" and row["agent_ref"].startswith("legacy:")
 

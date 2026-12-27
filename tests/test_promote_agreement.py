@@ -65,7 +65,7 @@ def validate(room, capsys, fooled: int = 0):
     signed = outputs(room.base / "adv-out.jsonl", [
         {"item_sha256": digest(c), "label": "good" if i < fooled else "bad"}
         for i, c in enumerate(cases)])  # fmt: skip
-    return _tine(capsys, "judge", "validate", "--queue", "q", "--judge",
+    return _tine(capsys, "eval", "judge", "validate", "--queue", "q", "--judge",
                  provenance(room.base / "jp.json").as_posix(), "--adversarial", path.as_posix(),
                  "--adversarial-outcomes", signed.as_posix(), "--key",
                  write_key(room.base / "sc.key", SC).as_posix(), "--resamples", "200",

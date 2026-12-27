@@ -65,13 +65,13 @@ def _tine(capsys, *argv: str) -> tuple[int, dict]:
 
 def _sign(capsys, tmp: Path, key: str = "policy.key", **fields) -> tuple[int, dict]:
     (tmp / "spec.json").write_bytes(json.dumps({**PROTOCOL, "trials": 20, **fields}).encode())
-    return _tine(capsys, "monitor", "protocol-sign", "--spec", str(tmp / "spec.json"),
+    return _tine(capsys, "safety", "monitor", "protocol-sign", "--spec", str(tmp / "spec.json"),
                  "--secret", str(tmp / "secret"), "--key", str(tmp / key),
                  "--out", str(tmp / "protocol.json"))  # fmt: skip
 
 
 def _run(capsys, tmp: Path, monitor: str = "colluding.json", *extra: str) -> tuple[int, dict]:
-    return _tine(capsys, "monitor", "protocol-run", str(tmp / monitor), "--protocol",
+    return _tine(capsys, "safety", "monitor", "protocol-run", str(tmp / monitor), "--protocol",
                  str(tmp / "protocol.json"), "--runs", str(tmp / "runs.jsonl"), "--repo",
                  str(tmp / "r"), *extra)  # fmt: skip
 

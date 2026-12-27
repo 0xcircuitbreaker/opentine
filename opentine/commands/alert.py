@@ -7,13 +7,13 @@ Ed25519 key that signs their webhook deliveries (pin its ``kid`` and
 the first delivery has created it -- listing never creates the key;
 ``remove NAME`` drops one. ``test [NAME] [--event FILE] [--always] [--dry-run]``
 evaluates the rules on one event -- FILE holds a ``tine-event/1`` object or a
-``tine watch --json`` line; without it, the newest entry of the repository's op
+``tine repo op watch --json`` line; without it, the newest entry of the repository's op
 log -- and delivers what trips (:mod:`opentine._alerts_deliver`). ``--always``
 also sends a ``test: true`` alert for each rule the event does not trip.
 ``scan [--dry-run]`` (0.94) delivers the loop triggers (score regression,
 taint, monitor verdict, promote decision, protected-surface failure) read
 from the repository's records (:mod:`opentine._alerts_loop`).
-``tine watch --alerts`` evaluates the rules on every event it reports.
+``tine repo op watch --alerts`` evaluates the rules on every event it reports.
 ``--json`` output follows ``tine-cli-alert-1``; ``test`` exits 1 when a
 delivery fails.
 """

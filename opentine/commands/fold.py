@@ -8,7 +8,7 @@ inspect verbs without moving them:
   reads the v3 repository and ``ls`` the legacy runs index, so the plain ``log``
   output is unchanged and ``--legacy`` selects the other listing);
 * ``tine show RUN --cost`` -> ``tine cost RUN``;
-* ``tine show RUN --price [--at DATE]`` -> ``tine price RUN [--at DATE]``.
+* ``tine show RUN --price [--at DATE]`` -> ``tine pricing reprice RUN [--at DATE]``.
 
 Like the noun groups, the fold is an argv rewrite before the real parse, so the
 new spelling is parsed by the old verb's parser and reaches the same handler with

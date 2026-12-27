@@ -1,4 +1,4 @@
-"""0.48: ``tine compliance list|check`` profiles and the Provenance Run Crate export."""
+"""0.48: ``tine safety compliance list|check`` profiles and the Provenance Run Crate export."""
 
 from __future__ import annotations
 
@@ -101,7 +101,7 @@ def test_evaluate_is_pure_and_needs_every_listed_fact():
 
 
 def test_check_json_validates_and_reports_what_an_unsigned_run_lacks(room, monkeypatch, capsys):
-    code, out = _tine(monkeypatch, capsys, "compliance", "check", "run.tine", "--profile",
+    code, out = _tine(monkeypatch, capsys, "safety", "compliance", "check", "run.tine", "--profile",
                       "eidas", "--json")  # fmt: skip
     assert code == 0
     doc = json.loads(out)
@@ -115,7 +115,7 @@ def test_check_json_validates_and_reports_what_an_unsigned_run_lacks(room, monke
 
 
 def test_strict_exits_4_and_text_output_carries_the_notice(room, monkeypatch, capsys):
-    code, out = _tine(monkeypatch, capsys, "compliance", "check", "run.tine", "--profile",
+    code, out = _tine(monkeypatch, capsys, "safety", "compliance", "check", "run.tine", "--profile",
                       "fre-902", "--strict")  # fmt: skip
     assert code == 4
     assert "not legal advice" in out
@@ -133,7 +133,7 @@ def test_a_signed_run_in_a_retaining_repo_evidences_signature_and_retention(
     from opentine.repository import Repo
 
     (Path(Repo.open("repo").path) / "retention.toml").write_text("keep_days = 200\n", "utf-8")
-    code, out = _tine(monkeypatch, capsys, "compliance", "check", "run.tine", "--profile",
+    code, out = _tine(monkeypatch, capsys, "safety", "compliance", "check", "run.tine", "--profile",
                       "eidas", "--pubkey", pub.name, "--repo", "repo", "--json")  # fmt: skip
     doc = json.loads(out)
     assert doc["facts"]["signature.authenticated"]["status"] == "evidenced"
@@ -144,7 +144,7 @@ def test_a_signed_run_in_a_retaining_repo_evidences_signature_and_retention(
 
 
 def test_list_json_and_an_unknown_profile(room, monkeypatch, capsys):
-    code, out = _tine(monkeypatch, capsys, "compliance", "list", "--json")
+    code, out = _tine(monkeypatch, capsys, "safety", "compliance", "list", "--json")
     doc = json.loads(out)
     assert code == 0 and _schemas.validate_output(doc) == []
     assert [p["name"] for p in doc["profiles"]] == [
@@ -155,7 +155,9 @@ def test_list_json_and_an_unknown_profile(room, monkeypatch, capsys):
         "iso-42001",
         "nist-ai-600-1",
     ]
-    code, _ = _tine(monkeypatch, capsys, "compliance", "check", "run.tine", "--profile", "nope")
+    code, _ = _tine(
+        monkeypatch, capsys, "safety", "compliance", "check", "run.tine", "--profile", "nope"
+    )
     assert code == 2
 
 

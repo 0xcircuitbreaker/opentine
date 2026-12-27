@@ -10,7 +10,7 @@ adapter (``_worm_s3``, ``_worm_azure``):
 * **compliance**: a retention date nobody can shorten, the root account
   included (an Azure *locked* time-based policy).
 * **legal hold**: no date; the object cannot be deleted until the hold is
-  cleared. OpenTine holds (``tine hold``, ``tine-holds/1``) map onto it.
+  cleared. OpenTine holds (``tine repo hold``, ``tine-holds/1``) map onto it.
 
 The store refuses a delete inside retention or under a hold *before* it asks
 the cloud, and the cloud refuses it again. Either refusal is a

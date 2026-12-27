@@ -1,4 +1,4 @@
-"""``tine trends`` (0.72): capability trends over lineage generations from signed records."""
+"""``tine study trends`` (0.72): capability trends over lineage generations from signed records."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def tine(argv: list[str]) -> int:
 
 
 def trends(root: Path, capsys, *extra: str) -> dict:
-    assert tine(["trends", "--repo", root.as_posix(), "--json", *ARGS, *extra]) == 0
+    assert tine(["study", "trends", "--repo", root.as_posix(), "--json", *ARGS, *extra]) == 0
     out = json.loads(capsys.readouterr().out)
     _schemas.validate(out, "tine-cli-trends-1")
     return out
@@ -67,7 +67,7 @@ def test_generations_metrics_and_regressions(lineage, capsys) -> None:
 
 def test_fail_on_regression_exits_1(lineage, capsys) -> None:
     root, _ = lineage
-    assert tine(["trends", "--repo", root.as_posix(), "--fail-on-regression", *ARGS]) == 1
+    assert tine(["study", "trends", "--repo", root.as_posix(), "--fail-on-regression", *ARGS]) == 1
     assert "REGRESSION" in capsys.readouterr().out
 
 
@@ -166,7 +166,7 @@ def test_seed_changes_intervals_not_means(lineage, capsys) -> None:
 def test_refuses_bad_parameters(lineage, capsys) -> None:
     root, _ = lineage
     for extra in (["--seed", str(2**53)], ["--alpha", "1"], ["--resamples", "5"]):
-        assert tine(["trends", "--repo", root.as_posix(), *extra]) != 0
+        assert tine(["study", "trends", "--repo", root.as_posix(), *extra]) != 0
     capsys.readouterr()
 
 
@@ -177,7 +177,7 @@ def test_sign_lengths_cli(tmp_path, capsys) -> None:
     (tmp_path / "k").write_bytes(DATASET.encode())
     (tmp_path / "l.json").write_bytes(b'{"a": "1.5", "b": "30"}')
     out = tmp_path / "signed.json"
-    assert tine(["trends", "--sign-lengths", (tmp_path / "l.json").as_posix(), "--key",
+    assert tine(["study", "trends", "--sign-lengths", (tmp_path / "l.json").as_posix(), "--key",
                 (tmp_path / "k").as_posix(), "--task-lengths", out.as_posix(), "--at", AT,
                 "--dataset", "sha256:" + "ab" * 32,
                 "--json"]) == 0  # fmt: skip

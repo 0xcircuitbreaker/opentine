@@ -50,14 +50,14 @@ SCHEMA = "tine-cli-containment/1"
 
 
 def add_containment_parser(subparsers: argparse._SubParsersAction) -> None:
-    add_keyless_parser(subparsers)  # 0.74: tine keyless verify
+    add_keyless_parser(subparsers)  # 0.74: tine trust keyless verify
     add_oms_parser(subparsers)  # 0.95: tine export oms sign|verify (also `tine oms`)
     add_ingest_parser(subparsers)  # 0.77: tine ingest --batch, policy|verify|serve|packs
     add_organism_parser(subparsers)  # 0.72: tine safety organism tag|untag|approve|status|gate
     add_interp_parser(
         subparsers
     )  # 0.83: tine safety interp store|list|export|calibrate|check|score
-    add_provenance_parser(subparsers)  # 0.84: tine provenance embed|verify
+    add_provenance_parser(subparsers)  # 0.84: tine trust provenance embed|verify
     add_transcripts_parser(
         subparsers
     )  # 0.74: tine transcripts index|search|similar|cluster|label|flags

@@ -1,4 +1,4 @@
-"""``tine retention show|check``: the retention policy, and what gc would prune (0.39).
+"""``tine repo storage retention show|check``: the retention policy, and what gc would prune (0.39).
 
 ``show`` prints the effective policy (``retention.toml`` or the built-in default).
 ``check`` is a dry run: the unreachable objects default ``tine gc`` would delete

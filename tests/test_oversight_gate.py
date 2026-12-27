@@ -114,7 +114,7 @@ def test_an_optimizer_key_approval_is_refused_as_key_separation(repo, tmp_path, 
     assert _codes(repo) == ["promote.oversight-key-separation"]
     path = tmp_path / "opt.key"
     path.write_bytes(_key(SEEDS["optimizer"]).private_bytes_raw().hex().encode("ascii"))
-    code, body = _tine(capsys, "oversight", "approve", f"promotion:prod:{RUN}", "--key",
+    code, body = _tine(capsys, "safety", "oversight", "approve", f"promotion:prod:{RUN}", "--key",
                        path.as_posix(), "--repo", "r", "--json")  # fmt: skip
     assert code != 0 and "oversight.key-separation" in json.dumps(body)
 
@@ -164,9 +164,11 @@ def test_queue_state_rebuilt_from_objects_equals_the_queue(repo, capsys):
     _approve(repo, "a1", decision="reject")
     _approve(repo, "a3", candidate=OTHER)
     _approve(repo, "optimizer", candidate=OTHER)
-    code, shown = _tine(capsys, "oversight", "queue", "--repo", "r", "--json")
+    code, shown = _tine(capsys, "safety", "oversight", "queue", "--repo", "r", "--json")
     assert code == 0
-    code, rebuilt = _tine(capsys, "oversight", "queue", "--repo", "r", "--from-objects", "--json")
+    code, rebuilt = _tine(
+        capsys, "safety", "oversight", "queue", "--repo", "r", "--from-objects", "--json"
+    )
     assert code == 0 and rebuilt == shown
     states = {row["item"]: row["state"] for row in shown["items"]}
     assert states == {f"promotion:prod:{RUN}": "rejected", f"promotion:prod:{OTHER}": "pending"}
@@ -176,13 +178,15 @@ def test_queue_state_rebuilt_from_objects_equals_the_queue(repo, capsys):
 def test_cli_policy_sign_and_decide_round_trip(repo, tmp_path, capsys):
     key = tmp_path / "p.key"
     key.write_bytes(_key(SEEDS["policy"]).private_bytes_raw().hex().encode("ascii"))
-    code, body = _tine(capsys, "oversight", "sign-policy", "--key", key.as_posix(), "--repo",
+    code, body = _tine(capsys, "safety", "oversight", "sign-policy", "--key", key.as_posix(),
+                       "--repo",
                        "r", "--at", AT, "--json")  # fmt: skip
     assert code == 0 and body["policy"]["status"] == "pinned"
     for name in ("a2", "a3"):
         path = tmp_path / f"{name}.key"
         path.write_bytes(_key(SEEDS[name]).private_bytes_raw().hex().encode("ascii"))
-        code, body = _tine(capsys, "oversight", "approve", f"promotion:prod:{RUN}", "--key",
+        code, body = _tine(capsys, "safety", "oversight", "approve", f"promotion:prod:{RUN}",
+                           "--key",
                            path.as_posix(), "--repo", "r", "--at", AT, "--json")  # fmt: skip
         assert code == 0, body
     assert _codes(repo) == []

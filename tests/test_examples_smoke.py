@@ -72,7 +72,7 @@ def test_v3_repository_example_builds_a_promoted_verified_repository(tmp_path, c
     assert promoted == repo.read_ref("experiments/terse")
     assert promoted != repo.read_ref("heads/main")
 
-    cli.main(["repo-diff", "heads/main", "experiments/terse", "--repo", str(root), "--json"])
+    cli.main(["repo", "diff", "heads/main", "experiments/terse", "--repo", str(root), "--json"])
     diff = json.loads(capsys.readouterr().out)
     assert diff["identical"] is False
     assert diff["common_events"], "the fork must share its ancestors with the baseline"

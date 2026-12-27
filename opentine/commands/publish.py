@@ -1,4 +1,4 @@
-"""``tine publish zenodo | hf``: put run bundles where papers and datasets live (0.49).
+"""``tine share publish zenodo | hf``: put run bundles where papers and datasets live (0.49).
 
 ``zenodo`` deposits a bundle of the named refs (and any ``--attach`` files, such
 as a ``tine export --format run-crate`` crate) on Zenodo; ``hf`` uploads one
@@ -193,10 +193,13 @@ def cmd_publish(args: argparse.Namespace) -> None:
         repo = Repo.open(args.repo)
         result = (_zenodo if action == "zenodo" else _hf)(repo, args)
     except httpx.HTTPError as exc:
-        fail(f"the service could not be reached ({type(exc).__name__})", prefix="tine publish: ")
+        fail(
+            f"the service could not be reached ({type(exc).__name__})",
+            prefix="tine share publish: ",
+        )
     except (PublishError, BundleError, RecordError, KeyError, OSError, ValueError) as exc:
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
-        fail(str(message), prefix="tine publish: ")
+        fail(str(message), prefix="tine share publish: ")
     body = {"command": "publish", "action": action, "ok": True, "dry_run": bool(args.dry_run)}
     body.update(result)
     if args.json:

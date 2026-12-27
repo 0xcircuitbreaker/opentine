@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -122,31 +123,28 @@ def test_refusals_are_reported_with_their_codes(tmp_path, monkeypatch, capsys):
     assert code == 0 and "hub.feed-optimizer" in err
 
 
-def test_feed_hub_spellings_are_aliases_with_the_schema_of_the_argv_typed(tmp_path, monkeypatch,
-                                                                          capsys):  # fmt: skip
+def test_feed_hub_spellings_were_removed_and_hub_prints_hub_verdicts(tmp_path, monkeypatch,
+                                                                      capsys):  # fmt: skip
+    """0.99.16: `tine feed hub|report|export` are refused; `tine hub ...` prints hub-verdicts/1.
+
+    tine-cli-feed-hub/1 stays published (frozen) but no command emits it any more.
+    """
     from tests.exports_helpers import tine
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("OPENTINE_NO_DEPRECATION", raising=False)
     node(tmp_path, "a")
-    code, old, err = tine(capsys, "feed", "hub", "--repo", "a", "--json")
-    assert code == 0 and "`tine feed hub` is now `tine hub verdicts`" in err
-    code, new, err = tine(capsys, "hub", "verdicts", "--repo", "a", "--json")
-    assert code == 0 and "deprecated" not in err and "is now" not in err
-    old, new = json.loads(old), json.loads(new)
-    assert (old["command"], old["schema"]) == ("feed hub", "tine-cli-feed-hub/1")
-    assert (new["command"], new["schema"]) == ("hub verdicts", "tine-cli-hub-verdicts/1")
-    assert new.pop("refused") == []
-    assert {**new, "command": "feed hub", "schema": "tine-cli-feed-hub/1"} == old
     report = ("report", "attestation:sha256:" + "0" * 64, "--reason", "spam")
-    for argv, command in ((report, "delist-verdict"), (("export", "--format", "eee"), "export")):
-        code, old, _ = tine(capsys, "feed", *argv, "--repo", "a", "--json")
-        code2, new, _ = tine(capsys, "hub", command, *argv[1:], "--repo", "a", "--json")
-        old, new = json.loads(old), json.loads(new)
-        assert code == code2 == 0 and new["command"] == f"hub {command}"
-        assert new["schema"] == "tine-cli-hub-verdicts/1" and old["schema"] == "tine-cli-feed-hub/1"
-        assert {k: v for k, v in new.items() if k not in ("command", "schema")} == {
-            k: v for k, v in old.items() if k not in ("command", "schema")}  # fmt: skip
+    for argv, command in ((("hub",), "verdicts"), (report, "delist-verdict"),
+                          (("export", "--format", "eee"), "export")):  # fmt: skip
+        code, out, _err = tine(capsys, "feed", *argv, "--repo", "a", "--json")
+        error = json.loads(out)["error"]
+        assert code == 2 and error["code"] == "usage"
+        assert f"use `tine hub {command}`" in error["message"]
+        code, new, _ = tine(capsys, "hub", command, *argv[1:], "--repo", "a", "--json")
+        new = json.loads(new)
+        assert code == 0 and new["command"] == f"hub {command}"
+        assert new["schema"] == "tine-cli-hub-verdicts/1"
+    assert (Path(__file__).parents[1] / "docs/schemas/tine-cli-feed-hub-1.schema.json").is_file()
 
 
 def test_only_delistings_the_hub_trusts_are_remembered(tmp_path, monkeypatch, capsys):

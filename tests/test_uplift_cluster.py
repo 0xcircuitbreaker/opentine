@@ -1,4 +1,4 @@
-"""0.86: the hierarchical (cluster) bootstrap in ``tine uplift``.
+"""0.86: the hierarchical (cluster) bootstrap in ``tine study uplift``.
 
 Attempts within a task share a task effect, so they are not independent: the
 cluster bootstrap (tasks, then attempts inside each drawn task) must give a

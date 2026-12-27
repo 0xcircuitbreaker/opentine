@@ -1,4 +1,4 @@
-"""``tine op log|verify`` and ``tine undo [OP]``: the op log (0.36, ``_oplog``)."""
+"""``tine repo op log|verify`` and ``tine undo [OP]``: the op log (0.36, ``_oplog``)."""
 
 from __future__ import annotations
 
@@ -36,7 +36,9 @@ def _fail(args: argparse.Namespace, exc: Exception, extra: dict | None = None) -
     from opentine.commands.errors import fail
 
     message = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
-    fail(message, prefix=f"tine {args.command}: ", extra=extra)
+    from opentine.commands.removed import shown
+
+    fail(message, prefix=f"tine {shown(args.command)}: ", extra=extra)
 
 
 def cmd_op(args: argparse.Namespace) -> None:

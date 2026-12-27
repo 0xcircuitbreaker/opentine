@@ -12,7 +12,7 @@ byte-identically on every rebuild; ``search`` reads an index. ``--json``
 prints ``tine-cli-hub/1``; refusals carry ``hub.*`` command-level codes.
 ``index`` also reads checkpointed feeds and remembers delistings
 (:mod:`opentine._hub_feeds`). ``verdicts|delist-verdict|export`` rewrite onto
-``tine feed hub|report|export`` (:mod:`opentine.commands.feed`, 0.99.10).
+``tine hub verdicts|report|export`` (:mod:`opentine.commands.feed`, 0.99.10).
 """
 
 from __future__ import annotations

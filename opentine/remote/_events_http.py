@@ -146,7 +146,7 @@ def extra_routes(app: Any, identity, tenant: str, resource: str, method: str, en
         return tail_route(app, identity, tenant, environ, sr)
     if resource == "webhooks" or resource.startswith("webhooks/"):
         return webhook_routes(app, identity, tenant, resource, method, environ, sr)
-    if resource.startswith("tombstones/"):  # 0.46: tine purge (``_tombstone_http``)
+    if resource.startswith("tombstones/"):  # 0.46: tine repo storage purge (``_tombstone_http``)
         from opentine.remote._tombstone_http import tombstone_routes
 
         return tombstone_routes(app, identity, tenant, resource, method, environ, sr)

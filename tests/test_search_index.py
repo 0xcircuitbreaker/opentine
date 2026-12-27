@@ -147,7 +147,9 @@ def test_mcp_recall_is_read_only_bounded_and_index_only(repo):
 
 
 def test_cli_rebuild_and_search(repo, capsys):
-    cli.main(["repo-search", "parser", "--rebuild-index", "--repo", str(repo.worktree), "--json"])
+    cli.main(
+        ["repo", "search", "parser", "--rebuild-index", "--repo", str(repo.worktree), "--json"]
+    )
     captured = capsys.readouterr()
     assert "indexed 3 runs" in captured.err
     assert json.loads(captured.out)["count"] == 2

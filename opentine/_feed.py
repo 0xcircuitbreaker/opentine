@@ -14,7 +14,7 @@ output, published as a schema.
   the key that signed it (``used_key_fingerprint``) and it is not already in
   the feed; every entry is held (``feed:<origin>``) so a prune cannot delete
   what the feed serves;
-* witness cosignatures (``tine witness feed``) are merged by :func:`cosign`
+* witness cosignatures (``tine trust witness feed``) are merged by :func:`cosign`
   into ``cosigned``, only when their checkpoint body is the current one;
 * a feed is private: ``listed`` (opt-in, ``--list``) only marks it for a hub
   index; serving it at all is the operator's choice (``tine serve``).

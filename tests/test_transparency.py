@@ -239,10 +239,19 @@ def test_witness_cli_prints_its_vkey_and_cosigns(tmp_path, capsys):
     root = _log(tmp_path, 3)
     (tmp_path / "cp").write_bytes((root / "checkpoint").read_bytes())
     base = ["--key", str(key), "--name", "w.example"]
-    assert _code(["witness", "vkey", *base]) == 0
+    assert _code(["trust", "witness", "vkey", *base]) == 0
     vkey = capsys.readouterr().out.strip()
     state = ["--state", str(tmp_path / "state")]
-    cosign = ["witness", "cosign", str(tmp_path / "cp"), "--log-vkey", _vkey(root), *base, *state]
+    cosign = [
+        "trust",
+        "witness",
+        "cosign",
+        str(tmp_path / "cp"),
+        "--log-vkey",
+        _vkey(root),
+        *base,
+        *state,
+    ]
     assert _code(cosign) == 0
     note = capsys.readouterr().out.encode()
     assert list(_tlog_cosign.cosigners(note, [vkey])) == ["w.example"]

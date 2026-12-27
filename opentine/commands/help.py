@@ -95,6 +95,9 @@ def cmd_help(args: argparse.Namespace) -> None:
                 fail(f"tine help: no such command {args.topic!r}", NOT_FOUND)
         emit(tree)
     elif args.topic:
+        from opentine.commands.removed import reject
+
+        reject([args.topic])  # `tine help witness`: removed in 0.99.16, names the new one
         target = sub.choices.get(args.topic)
         if target is None:
             print(f"tine help: no such command {args.topic!r}", file=sys.stderr)

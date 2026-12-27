@@ -1,4 +1,4 @@
-"""0.46: ``tine share``, ``tine open``, ``tine repo-search --remote``, ``tine remote login``."""
+"""0.46: ``tine share``, ``tine open``, ``tine repo search --remote``, ``tine remote login``."""
 
 from __future__ import annotations
 
@@ -75,21 +75,25 @@ def _json(monkeypatch, capsys, *argv: str) -> dict:
 
 
 def test_share_create_list_revoke_through_the_cli(remote, monkeypatch, capsys):
-    made = _json(monkeypatch, capsys, "share", "create", remote["run"], "--ttl", "1h", "--json")
+    made = _json(
+        monkeypatch, capsys, "share", "link", "create", remote["run"], "--ttl", "1h", "--json"
+    )
     assert made["action"] == "create" and made["share"]["run"] == remote["run"]
     assert made["url"].startswith(remote["url"] + "/v1/share/tine_share_")
-    listed = _json(monkeypatch, capsys, "share", "list", "--json")
+    listed = _json(monkeypatch, capsys, "share", "link", "list", "--json")
     assert [row["id"] for row in listed["shares"]] == [made["share"]["id"]]
     assert "tine_share_" not in json.dumps(listed)
-    gone = _json(monkeypatch, capsys, "share", "revoke", made["share"]["id"], "--json")
+    gone = _json(monkeypatch, capsys, "share", "link", "revoke", made["share"]["id"], "--json")
     assert gone["share"]["state"] == "revoked"
-    assert _tine(monkeypatch, "share", "revoke", "0000000000000000") != 0
+    assert _tine(monkeypatch, "share", "link", "revoke", "0000000000000000") != 0
 
 
 def test_repo_search_remote_and_open(remote, monkeypatch, capsys):
-    found = _json(monkeypatch, capsys, "repo-search", "alpha", "--remote", "origin", "--json")
+    found = _json(monkeypatch, capsys, "repo", "search", "alpha", "--remote", "origin", "--json")
     assert [row["run_id"] for row in found["results"]] == [remote["run"]]
-    none = _json(monkeypatch, capsys, "repo-search", "zzz-nothing", "--remote", "origin", "--json")
+    none = _json(
+        monkeypatch, capsys, "repo", "search", "zzz-nothing", "--remote", "origin", "--json"
+    )
     assert none["count"] == 0
     opened = _json(
         monkeypatch, capsys, "open", remote["run"], "--web-url", "https://app.invalid", "--json"

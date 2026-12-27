@@ -10,6 +10,6 @@ zipapp ``scripts/build_verifier.py`` writes, where they sit in ``tine_verify/``.
 The verdicts are the ``tine verify --offline`` ones for the checks this
 verifier runs (``digest``, ``signature``) and the evidence folder checks of
 ``docs/conformance/minimal_verifier.py``. zstd-coded content is refused with
-a message naming ``tine evidence export --with-verifier``, which re-exports it
+a message naming ``tine export evidence --with-verifier``, which re-exports it
 in the stdlib-readable archival form.
 """

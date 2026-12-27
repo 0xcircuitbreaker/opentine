@@ -5,7 +5,7 @@ things in its own words -- which model answered, what each call cost in tokens,
 which tools ran and what they returned, and sometimes the CLI's own dollar
 figure. A dialect (one small class per event schema, several CLIs per schema)
 translates those words into :class:`HarnessStep` records in OpenTine's exclusive
-usage buckets, so ``tine price`` can re-price any harness run from the signed
+usage buckets, so ``tine pricing reprice`` can re-price any harness run from the signed
 catalog, not only Claude Code's.
 
 Token conventions differ, and getting them wrong misprices silently (the 0.8.2

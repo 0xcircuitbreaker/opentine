@@ -1,4 +1,5 @@
-"""``GET|PUT tombstones/<oid>``: the remote half of ``tine purge`` (0.46, ``caps.tombstones``).
+"""``GET|PUT tombstones/<oid>``: the remote half of ``tine repo storage purge``
+(0.46, ``caps.tombstones``).
 
 ``GET`` needs ``fetch`` in the tenant and answers the stored record, or the
 same ``404 not found`` whether the oid was never purged, never existed or is

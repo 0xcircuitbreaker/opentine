@@ -239,7 +239,7 @@ def test_as_datetime_distinguishes_a_day_from_an_instant():
 
 
 def test_billed_at_pins_the_window_without_moving_the_card(catalog):
-    # `tine price --at DATE` asks what a run would cost under the cards
+    # `tine pricing reprice --at DATE` asks what a run would cost under the cards
     # effective on DATE, while each step keeps the instant it really ran at.
     peak = bill(
         "deepseek",

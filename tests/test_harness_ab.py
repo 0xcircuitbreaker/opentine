@@ -55,13 +55,13 @@ def _tine(capsys, *argv: str) -> tuple[int, dict]:
 
 
 def _ab(capsys, tmp_path, who: str = "scorer", out: str = "ab.json") -> tuple[int, dict]:
-    return _tine(capsys, "experiment", "ab", "--harness", OLD, NEW, "--eval",
+    return _tine(capsys, "study", "experiment", "ab", "--harness", OLD, NEW, "--eval",
                  (FIX / "eval.json").as_posix(), "--key", f"{who}.key", "--repo", "r",
                  "--out", out, "--at", AT, "--json")  # fmt: skip
 
 
 def _check(capsys, path: str = "ab.json", *extra: str) -> tuple[int, dict]:
-    return _tine(capsys, "experiment", "check", path, "--repo", "r", *extra, "--json")
+    return _tine(capsys, "study", "experiment", "check", path, "--repo", "r", *extra, "--json")
 
 
 def _full(capsys, path: str = "ab.json") -> tuple[int, dict]:

@@ -3,7 +3,7 @@ trend points joined to 0.58 lineage generations, and fail-closed behaviour.
 
 One repository holds the three-generation lineage of the trends tests, an
 uplift suite and records that name the same generations. The index must show
-the same generations and point estimates ``tine trends`` reports, ``--verify``
+the same generations and point estimates ``tine study trends`` reports, ``--verify``
 must re-derive every row, a doctored row must fail, and an optimizer key must
 not be able to sign an uplift record.
 """
@@ -72,7 +72,7 @@ def test_trend_points_and_uplift_records_are_queryable_and_join_lineage(room, ca
     assert [got[v[n]]["generation"] for n in ("root", "child", "worse")] == [0, 1, 2]
     assert [got[v[n]]["parents"] for n in ("root", "child", "worse")] == [0, 1, 1]
     capsys.readouterr()
-    code, trends = tine(capsys, "trends", *room["args"], "--resamples", "100")
+    code, trends = tine(capsys, "study", "trends", *room["args"], "--resamples", "100")
     assert code == 0, trends
     for row in trends["variants"]:
         point = got[row["variant"]]

@@ -1,4 +1,4 @@
-"""The opentine Claude Code plugin, rendered as files (``tine plugin export``).
+"""The opentine Claude Code plugin, rendered as files (``tine plugins export``).
 
 Layout per code.claude.com/docs/en/plugins-reference: ``.claude-plugin/
 plugin.json`` (``name`` is the only required key), ``hooks/hooks.json`` (the

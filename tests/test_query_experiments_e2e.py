@@ -1,6 +1,6 @@
 """0.67 acceptance, end to end: runs, evals, an experiment manifest and a reproduce
 report in one repository, read through ``tine query`` and checked with ``--verify``
-and ``tine experiment check``. Every assertion counts rows or findings; nothing is
+and ``tine study experiment check``. Every assertion counts rows or findings; nothing is
 timed.
 """
 
@@ -90,10 +90,11 @@ def _q(capsys, sql: str, *extra: str) -> tuple[int, dict]:
 
 def _prepare(capsys, lab: dict, report_key: str = "author.key") -> dict:
     exp = lab["exp"]
-    code, out = tine(capsys, "experiment", "sign", str(exp / "exp.json"), "--key", "author.key",
+    code, out = tine(capsys, "study", "experiment", "sign", str(exp / "exp.json"), "--key",
+                     "author.key",
                      "--at", AT)  # fmt: skip
     assert code == 0, out
-    code, out = tine(capsys, "reproduce", str(exp / "exp.json"), "--sample", "4", "--key",
+    code, out = tine(capsys, "study", "reproduce", str(exp / "exp.json"), "--sample", "4", "--key",
                      report_key, "--out", str(exp / "report.json"))  # fmt: skip
     assert code == 0, out
     code, body = tine(capsys, "query", "index", "--rebuild", "--experiments", "exp",
@@ -123,9 +124,11 @@ def test_acceptance_query_experiments_and_reproductions(lab, capsys):
         assert code == 0, out["verification"]
         assert out["verification"]["counts"] == {"verified": n, "unverified": 0, "failed": 0}
 
-    code, out = tine(capsys, "experiment", "check", str(lab["exp"] / "exp.json"), "--repo", "r")
+    code, out = tine(
+        capsys, "study", "experiment", "check", str(lab["exp"] / "exp.json"), "--repo", "r"
+    )
     assert code == 0 and not [f for f in out["findings"] if f["level"] == "fail"]
-    code, out = tine(capsys, "experiment", "check", str(lab["exp"] / "report.json"),
+    code, out = tine(capsys, "study", "experiment", "check", str(lab["exp"] / "report.json"),
                      "--manifest", str(lab["exp"] / "exp.json"), "--repo", "r")  # fmt: skip
     assert code == 0 and not [f for f in out["findings"] if f["level"] == "fail"]
 
@@ -139,7 +142,7 @@ def test_a_changed_manifest_is_stale_and_its_rows_fail_verify(lab, capsys):
     code, out = _q(capsys, "SELECT oid, id, passed FROM experiment_results", "--verify")
     assert out["stale"] is True and "an experiment folder changed" in out["stale_reasons"]
     assert code == 1 and out["verification"]["counts"]["failed"] == 8
-    code, out = tine(capsys, "experiment", "check", str(path), "--repo", "r")
+    code, out = tine(capsys, "study", "experiment", "check", str(path), "--repo", "r")
     codes = {f["code"] for f in out["findings"]}
     assert (
         code == 1 and {"fail:experiment.bad-signature", "fail:experiment.result-mismatch"} <= codes

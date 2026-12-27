@@ -16,7 +16,7 @@ FORMATS = ("hf-eval-results", "eee")
 
 
 def _export(capsys, fmt: str, *extra: str) -> tuple[int, str]:
-    code, out, _err = tine(capsys, "exports", fmt, "--model", "org/model-1", "--repo", "r", *extra)
+    code, out, _err = tine(capsys, "export", fmt, "--model", "org/model-1", "--repo", "r", *extra)
     return code, out
 
 
@@ -116,7 +116,7 @@ def test_export_spelling_and_two_evals(tmp_path, monkeypatch, capsys):
     assert len(rows) == 2 and rows == sorted(rows, key=lambda r: r["evaluation_name"])
     code, out, _err = tine(
         capsys,
-        "exports",
+        "export",
         "eee",
         "--model",
         "m",

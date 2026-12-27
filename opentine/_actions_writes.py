@@ -2,7 +2,7 @@
 
 A shell step is ``exec``, but ``echo x > f``, ``cp a f``, ``sed -i ... f`` or
 ``dd of=f`` change files as surely as a Write tool does. Without this,
-``tine touched`` and ``writes=true`` policy rules would report that nobody
+``tine agent touched`` and ``writes=true`` policy rules would report that nobody
 wrote a file an agent changed through its shell. The parse is heuristic and
 bounded: one pass over the tokens of each ``&&``/``;``/``|`` segment.
 """

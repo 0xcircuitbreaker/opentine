@@ -2,17 +2,18 @@
 
 Group spellings are rewritten to the old verb before argparse runs (see
 ``groups.rewrite``), so the parser that reports a usage error is the old verb's
-parser, and argparse names it by its old ``prog`` (``tine fsck``, ``tine exports
+parser, and argparse names it by its old ``prog`` (``tine fsck``, ``tine export
 slsa``). ``canonicalise`` renames every such parser, and its subcommands, to the
-canonical spelling from the alias table, so ``tine repo storage fsck --help``
-prints ``usage: tine repo storage fsck``. Both spellings still parse.
+canonical spelling from the alias table (removed spellings included), so
+``tine repo storage fsck --help`` prints ``usage: tine repo storage fsck``.
 """
 
 from __future__ import annotations
 
 import argparse
 
-from opentine.commands.aliases import table
+from opentine.commands.aliases import with_removed
+from opentine.commands.registry import SWITCHES
 
 
 def _children(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
@@ -41,14 +42,18 @@ def _rename(parser: argparse.ArgumentParser, old: str, new: str, seen: set[int])
         _rename(child, old, new, seen)
 
 
+_KEPT_FLAGS = frozenset(flag for flags in SWITCHES.values() for flag in flags)
+
+
 def command_words(path: tuple[str, ...]) -> tuple[str, ...]:
-    """*path* without its flags: ``fork --onto`` is spelled ``tine fork``."""
-    return tuple(word for word in path if not word.startswith("-"))
+    """*path* without its flags: ``fork --onto`` is spelled ``tine fork``; a switch
+    that selects another parser stays (``tine repo migrate --to-v3``)."""
+    return tuple(word for word in path if not word.startswith("-") or word in _KEPT_FLAGS)
 
 
 def canonicalise(root: argparse.ArgumentParser) -> argparse.ArgumentParser:
     """Give every aliased parser the canonical spelling as its ``prog``."""
-    for row in sorted(table(), key=lambda row: len(row.old)):
+    for row in sorted(with_removed(), key=lambda row: len(row.old)):
         node = _find(root, row.old)
         if node is None:
             continue
@@ -60,13 +65,13 @@ def canonicalise(root: argparse.ArgumentParser) -> argparse.ArgumentParser:
 def name_choice(root: argparse.ArgumentParser, argv: list[str]) -> None:
     """Name a positional-choice alias's parser by the spelling typed in *argv*.
 
-    ``plugin export`` and ``plugins export`` reach the ``plugin`` parser, whose
-    ``export`` is a positional choice, not a subparser, so ``canonicalise`` cannot
-    rename it. When either is typed, usage says ``tine plugins``, the spelling the
-    deprecation notice names; ``tine repo integrate plugin`` keeps its own path.
+    ``plugins export`` reaches the ``plugin`` parser, whose ``export`` is a
+    positional choice, not a subparser, so ``canonicalise`` cannot rename it.
+    When it is typed, usage says ``tine plugins``; ``tine repo integrate plugin``
+    keeps its own path.
     """
     words = tuple(word for word in argv if not word.startswith("-"))
-    for row in table():
+    for row in with_removed():
         new = command_words(row.new)
         if _find(root, row.old) is not None or len(row.old) < 2 or new[-1:] != row.old[-1:]:
             continue
@@ -83,4 +88,12 @@ def _is_choice(parser: argparse.ArgumentParser, word: str) -> bool:
     )
 
 
-__all__ = ["canonicalise", "command_words", "name_choice"]
+def typed(root: argparse.ArgumentParser, argv: list[str]) -> None:
+    """Check *argv* as typed: a removed spelling exits 2 (0.99.16); else name usage."""
+    from opentine.commands.removed import reject
+
+    reject(argv)
+    name_choice(root, argv)
+
+
+__all__ = ["canonicalise", "command_words", "name_choice", "typed"]

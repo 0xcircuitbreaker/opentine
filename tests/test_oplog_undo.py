@@ -1,4 +1,4 @@
-"""0.36 ``opentine-log/1``: the op log, ``tine op log|verify`` and ``tine undo``."""
+"""0.36 ``opentine-log/1``: the op log, ``tine repo op log|verify`` and ``tine undo``."""
 
 from __future__ import annotations
 
@@ -63,13 +63,13 @@ def test_undo_round_trips_every_ref_moving_command(repo, capsys, argv):
     cli.main(argv)
     after = _refs(repo)
     assert after != before
-    op = _json(capsys, ["op", "log"])["ops"][0]
+    op = _json(capsys, ["repo", "op", "log"])["ops"][0]
     assert op["command"] == argv[0] and op["format"] == "opentine-op/1"
     assert all(row["new"] == after.get(row["ref"]) for row in op["refs"])
     result = _json(capsys, ["undo"])
     assert result["undone"] == op["id"] and _refs(repo) == before
     # Undo is itself a logged forward op: undoing it redoes the command.
-    latest = _json(capsys, ["op", "log"])["ops"][0]
+    latest = _json(capsys, ["repo", "op", "log"])["ops"][0]
     assert latest["command"] == "undo" and latest["undoes"] == op["id"]
     _json(capsys, ["undo"])
     assert _refs(repo) == after
@@ -90,7 +90,7 @@ def test_undo_refuses_an_op_that_moved_a_protected_ref(repo, capsys, argv):
         failure = _fails(capsys, ["undo", *extra])
         assert "promote.protected-ref" in json.dumps(failure)
         assert _refs(repo) == after
-    assert _json(capsys, ["op", "log"])["ops"][0]["command"] == argv[0]
+    assert _json(capsys, ["repo", "op", "log"])["ops"][0]["command"] == argv[0]
 
 
 def test_undo_refuses_to_rewind_a_gate_past_a_later_promotion(repo, capsys):
@@ -105,7 +105,7 @@ def test_undo_refuses_to_rewind_a_gate_past_a_later_promotion(repo, capsys):
 
 def test_undo_by_id_refuses_a_superseded_op_unless_forced(repo, capsys):
     cli.main(["branch", "feature"])
-    first = _json(capsys, ["op", "log"])["ops"][0]["id"]
+    first = _json(capsys, ["repo", "op", "log"])["ops"][0]["id"]
     other = repo.put_run(Run(id="other001", model_info="m")).run_id
     cli.main(["reset", "heads/feature", other])
     refused = _fails(capsys, ["undo", first[:6]])
@@ -161,7 +161,7 @@ def test_log_is_tlog_tiles_with_a_signed_checkpoint(repo, capsys):
 
     assert base64.b64decode(encoded) == _tlog.merkle_root(leaves)
     assert json.loads(entries[1])["prev"] == leaves[0].hex()
-    report = _json(capsys, ["op", "verify"])
+    report = _json(capsys, ["repo", "op", "verify"])
     assert report["ok"] and report["size"] == 2
 
 
@@ -205,7 +205,7 @@ def test_tampering_is_detected(repo, capsys, target):
         path.write_bytes(path.read_bytes().replace(old, b"\n1\n" if target == "size" else b"oq\n"))
     with pytest.raises(_tlog.LogError):
         read_ops(repo.path)
-    assert _fails(capsys, ["op", "verify"])["error"]
+    assert _fails(capsys, ["repo", "op", "verify"])["error"]
     assert _fails(capsys, ["undo"])["error"]["message"]
     # A command still moves its ref: only the log append is refused (and warned).
     cli.main(["branch", "c"])
@@ -221,11 +221,14 @@ def test_verify_pins_a_key_and_never_touches_the_network(repo, capsys, monkeypat
 
     monkeypatch.setattr(socket, "socket", no_network)
     monkeypatch.setattr(socket, "create_connection", no_network)
-    assert _json(capsys, ["op", "verify", "--vkey", vkey])["pinned"] is True
+    assert _json(capsys, ["repo", "op", "verify", "--vkey", vkey])["pinned"] is True
     other = tmp_path / "other"
     _tlog_note.append(other, ORIGIN, lambda _e: b"x")
     foreign = (other / "vkey").read_text().strip()
-    assert "signature" in _fails(capsys, ["op", "verify", "--vkey", foreign])["error"]["message"]
+    assert (
+        "signature"
+        in _fails(capsys, ["repo", "op", "verify", "--vkey", foreign])["error"]["message"]
+    )
 
 
 def test_gap_is_found_when_the_clock_does_not_tick(repo, capsys, monkeypatch):

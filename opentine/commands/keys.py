@@ -1,4 +1,4 @@
-"""``tine keys lint`` (0.58): key separation for self-improving agent loops.
+"""``tine key lint`` (0.58): key separation for self-improving agent loops.
 
 ``keys lint [--policy FILE] [--optimizer-key KEY]... [--strict]`` checks the
 key-role policy (``.tine/key-roles.toml``, :mod:`opentine._key_roles`): exit 1

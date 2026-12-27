@@ -47,7 +47,7 @@ def compact_token_budget(length: int) -> int:
     One formula, both sides: ``guarded_blob_body`` (writer) and ``blob_json``
     (reader) must call this on the same body bytes, or a run wide enough to save
     is no longer narrow enough to load — round 8 fixed that asymmetry with a
-    fixed 200k cap and thereby made ``tine migrate-v3`` refuse healthy ``.tine``
+    fixed 200k cap and thereby made ``tine repo migrate --to-v3`` refuse healthy ``.tine``
     artifacts this build round-trips (a ~590 KB structured tool result).
 
     Compact canonical JSON has no padding: every structural token is exactly one

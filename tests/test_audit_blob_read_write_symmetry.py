@@ -22,7 +22,7 @@ Two defects, one shape — a rule enforced on one side and assumed on the other.
 2. ``put_run_manifest`` iterated ``pricing.get("invocations") or []`` with no
    container check, so a truthy non-iterable there raised a bare
    ``TypeError: 'int' object is not iterable`` out of ``repo.put_run`` and
-   ``tine migrate-v3``. The same class was live at two more containers in the
+   ``tine repo migrate --to-v3``. The same class was live at two more containers in the
    same module: ``put_transcript``'s ``messages`` (bare ``TypeError`` on a
    scalar, and a silent shred of a ``str`` into one turn per character) and
    ``run_origin``'s ``dict(base["manifests"])`` (bare ``TypeError`` on a
@@ -335,7 +335,17 @@ def test_migrate_v3_imports_an_artifact_with_a_scalar_invocations_container(
     repo_path = tmp_path / "repo"
     repo = Repo.init(repo_path)
     # Raw TypeError with rc=1 before: TypeError is outside repo_cli's caught set.
-    _invoke(monkeypatch, "migrate-v3", str(source), "--repo", str(repo_path), "--ref", "heads/main")
+    _invoke(
+        monkeypatch,
+        "repo",
+        "migrate",
+        "--to-v3",
+        str(source),
+        "--repo",
+        str(repo_path),
+        "--ref",
+        "heads/main",
+    )
     assert "run_id" in capsys.readouterr().out
     assert repo.fsck().ok
     assert repo.load_run("heads/main").manifest["pricing"]["invocations"] == shape

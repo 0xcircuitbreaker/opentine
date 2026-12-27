@@ -1,4 +1,4 @@
-"""0.75 plan item (release 0.74.0): ``tine sign --keyless`` and ``tine keyless verify``.
+"""0.75 plan item (release 0.74.0): ``tine sign --keyless`` and ``tine trust keyless verify``.
 
 Offline throughout: a throwaway Fulcio-like CA and a Rekor-like log (real RFC
 6962 Merkle tree, inclusion proofs, signed tree heads) behind an
@@ -80,7 +80,7 @@ def _sign(capsys, *extra: str) -> dict:
 
 def _verify(capsys, bundle="run.sigstore.json", *extra: str) -> tuple[int, dict]:
     capsys.readouterr()
-    code = _cli("keyless", "verify", bundle, "--fulcio-root", "fulcio.pem",
+    code = _cli("trust", "keyless", "verify", bundle, "--fulcio-root", "fulcio.pem",
                 "--rekor-key", "rekor.pub", "--json", *extra)  # fmt: skip
     return code, json.loads(capsys.readouterr().out)
 
@@ -235,7 +235,7 @@ def test_a_pinned_owner_without_its_bundle_fails_closed(ws, capsys):
     _pin(ws[0], GH_ISSUER, WORKFLOW)
     (ws[0] / ".tine" / "trust-bundle.note").unlink()
     capsys.readouterr()
-    code = _cli("keyless", "verify", "run.sigstore.json", "--fulcio-root", "fulcio.pem",
+    code = _cli("trust", "keyless", "verify", "run.sigstore.json", "--fulcio-root", "fulcio.pem",
                 "--rekor-key", "rekor.pub", "--json")  # fmt: skip
     assert code == 2
 

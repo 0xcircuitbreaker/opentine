@@ -237,7 +237,7 @@ class ClaudeStream:
                 },
                 outputs={"result": data.get("result")}
                 | ({} if booked == reported else {"reported_estimate_usd": reported}),
-                # Claude Code's own list-price figure; `tine price` re-prices the
+                # Claude Code's own list-price figure; `tine pricing reprice` re-prices the
                 # model steps from the signed catalog independently.
                 cost=booked,
                 duration=(_count(data.get("duration_ms")) or 0) / 1000,

@@ -499,7 +499,9 @@ def test_l5_cli_reports_missing_objects_without_a_traceback(monkeypatch, tmp_pat
     missing = "run:sha256:" + "0" * 64
     ref = repo.path / "refs" / "heads" / "missing"
     ref.write_text(missing + "\n", encoding="ascii")
-    monkeypatch.setattr(sys, "argv", ["tine", "repo-log", "heads/missing", "--repo", str(tmp_path)])
+    monkeypatch.setattr(
+        sys, "argv", ["tine", "repo", "log", "heads/missing", "--repo", str(tmp_path)]
+    )
     with pytest.raises(SystemExit) as exited:
         cli.main()
     captured = capsys.readouterr()

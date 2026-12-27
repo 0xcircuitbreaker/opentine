@@ -1,7 +1,7 @@
 """Publication redaction: home paths, email addresses and the local login (Unreleased).
 
 ``opentine-redaction/2`` removes credentials from everything stored. A run that
-is *published* (``tine bundle create --redacted-public``, ``tine publish hf``)
+is *published* (``tine bundle create --redacted-public``, ``tine share publish hf``)
 also names the machine it was recorded on: home directories, the recorder's
 login, people's email addresses. This ruleset, recorded as
 ``opentine-redaction/2+publish/1``, runs after ``/2`` on every object of a

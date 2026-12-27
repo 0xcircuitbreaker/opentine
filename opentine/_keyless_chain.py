@@ -1,6 +1,6 @@
 """Leaf selection and chain walk shared by both keyless verifiers.
 
-``tine verify`` (via :mod:`opentine._fulcio_verify`) and ``tine keyless
+``tine verify`` (via :mod:`opentine._fulcio_verify`) and ``tine trust keyless
 verify`` (via :mod:`opentine._keyless_check`) must read the same signing
 certificate from a bundle and accept the same chains, or the two commands
 could name different signers or give opposite verdicts for one bundle.

@@ -10,8 +10,8 @@ A report can carry RFC 3161 tokens in ``signature_timestamps`` (``{"bound",
 "token"}``, base64 DER), each over ``sig:sha256:<hex>`` of that signature block
 (X20), so a token's genTime is when the report, verdict included, already
 existed. They sit outside the signed bytes because a token can only be minted
-once the signature exists. ``tine verify-report data PATH`` prints the bytes a
-TSA query must cover and ``tine verify-report attach PATH TOKEN.tsr`` stores
+once the signature exists. ``tine trust verify-report data PATH`` prints the bytes a
+TSA query must cover and ``tine trust verify-report attach PATH TOKEN.tsr`` stores
 the response; opentine never contacts a TSA.
 
 :func:`check` verifies all of it with no network. A ``/1`` report, or an

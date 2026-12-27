@@ -95,7 +95,7 @@ def render_log(console: Any, entries: list[Any]) -> None:
     """The pre-existing ``repo-log`` line: the full oid, then the kind.
 
     Full oid rather than :func:`_short_oid`, unchanged: this is the line whose
-    output scripts already pipe into ``tine object``.
+    output scripts already pipe into ``tine repo object``.
     """
     for entry in entries:
         console.print(f"{_terminal(entry.oid)} {_terminal(entry_kind(entry))}", highlight=False)

@@ -89,7 +89,7 @@ def test_classify_refuses_a_dependent_ensemble_before_calling_any_model(room, mo
     base = room["base"]
     prompt = base / "p.txt"
     prompt.write_bytes(PROMPT.encode("utf-8"))
-    args = ["judge", "classify", "--judge", "ollama:a", "--judge", "ollama:b", "--labels",
+    args = ["eval", "judge", "classify", "--judge", "ollama:a", "--judge", "ollama:b", "--labels",
             "pass,fail", "--items", (base / "items.jsonl").as_posix(), "--prompt",
             prompt.as_posix(), "--runs-dir", (base / "runs").as_posix()]  # fmt: skip
     code, out = tine(capsys, *args)
@@ -107,7 +107,8 @@ def test_classify_runs_an_independent_ensemble(room, monkeypatch, capsys):
     p1, p2 = base / "p1.txt", base / "p2.txt"
     p1.write_bytes(PROMPT.encode("utf-8"))
     p2.write_bytes(b"Is {output} right for {input} given {expected}? Answer with {labels}.")
-    code, out = tine(capsys, "judge", "classify", "--judge", "ollama:a", "--judge", "openai:b",
+    code, out = tine(capsys, "eval", "judge", "classify", "--judge", "ollama:a", "--judge",
+                     "openai:b",
                      "--judge", "vllm:c", "--prompt", p1.as_posix(), "--prompt", p2.as_posix(),
                      "--prompt", p1.as_posix(), "--labels", "pass,fail", "--items",
                      (base / "items.jsonl").as_posix(), "--runs-dir",

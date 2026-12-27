@@ -1,4 +1,4 @@
-"""0.67: experiment manifests, ``tine experiment check`` and ``tine reproduce``."""
+"""0.67: experiment manifests, ``tine study experiment check`` and ``tine study reproduce``."""
 
 from __future__ import annotations
 
@@ -75,14 +75,14 @@ def lab(tmp_path, monkeypatch):
 
 
 def _sign(capsys, lab: Path) -> dict:
-    code, out = _tine(capsys, "experiment", "sign", str(lab / "exp.json"),
+    code, out = _tine(capsys, "study", "experiment", "sign", str(lab / "exp.json"),
                       "--key", str(lab / "author.key"), "--at", AT)  # fmt: skip
     assert code == 0, out
     return out
 
 
 def _check(capsys, lab: Path, *extra: str) -> tuple[int, dict]:
-    return _tine(capsys, "experiment", "check", str(lab / "exp.json"), *extra)
+    return _tine(capsys, "study", "experiment", "check", str(lab / "exp.json"), *extra)
 
 
 def _codes(out: dict) -> list[str]:
@@ -148,7 +148,7 @@ def test_unsigned_or_edited_manifest_fails(capsys, lab):
 
 def test_reproduce_agrees_on_a_deterministic_fixture(capsys, lab):
     _sign(capsys, lab)
-    argv = ("reproduce", str(lab / "exp.json"), "--sample", "3", "--key",
+    argv = ("study", "reproduce", str(lab / "exp.json"), "--sample", "3", "--key",
             str(lab / "author.key"), "--at", AT, "--out", str(lab / "rep.json"))  # fmt: skip
     code, out = _tine(capsys, *argv)
     assert code == 0 and _schemas.validate_output(out) == [], out
@@ -159,7 +159,7 @@ def test_reproduce_agrees_on_a_deterministic_fixture(capsys, lab):
     assert sel["population"] == len(SCORES) and len(sel["ids"]) == 3
     assert _tine(capsys, *argv)[1]["report"]["selection"] == sel  # seeded, recorded
     assert (lab / "rep.json").read_bytes() == _experiment.dump(report)
-    code, out = _tine(capsys, "experiment", "check", str(lab / "rep.json"))
+    code, out = _tine(capsys, "study", "experiment", "check", str(lab / "rep.json"))
     assert code == 0 and out["kind"] == "reproduce-report" and out["verdict"] == "agree"
 
 
@@ -176,7 +176,7 @@ def drift(manifest, row):
 def test_reproduce_reports_disagreement_and_nondeterministic_fields(capsys, lab):
     _sign(capsys, lab)
     (lab / "runner.py").write_bytes(RUNNER.encode("utf-8"))
-    code, out = _tine(capsys, "reproduce", str(lab / "exp.json"), "--sample", "2",
+    code, out = _tine(capsys, "study", "reproduce", str(lab / "exp.json"), "--sample", "2",
                       "--seed", "5", "--tolerance", "0.05", "--runner",
                       f"{(lab / 'runner.py').as_posix()}:drift",
                       "--key", str(lab / "author.key"), "--at", AT)  # fmt: skip
@@ -196,7 +196,7 @@ def test_selection_and_declared_fields_are_pure():
 
 
 def test_reproduce_refuses_an_unsigned_manifest(capsys, lab):
-    code, _ = _tine(capsys, "reproduce", str(lab / "exp.json"), "--sample", "1",
+    code, _ = _tine(capsys, "study", "reproduce", str(lab / "exp.json"), "--sample", "1",
                     "--key", str(lab / "author.key"))  # fmt: skip
     assert code != 0
 

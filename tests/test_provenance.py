@@ -1,6 +1,6 @@
 """0.84: signed provenance sidecars and in-file pointers for produced artifacts.
 
-1. ``tine provenance embed`` writes the pointer each format allows (PNG text
+1. ``tine trust provenance embed`` writes the pointer each format allows (PNG text
    chunk, JPEG comment, PDF /Info update; none for other files) and a signed
    sidecar; ``verify`` passes and the digest ignores the pointer.
 2. Strip, modify and repoint are each detected with their own code.
@@ -131,10 +131,10 @@ def test_the_run_must_exist_and_verify_here(capsys, room, tmp_path):
     path.write_bytes(png())
     embed(capsys, room, path)
     elsewhere = Repo.init(tmp_path / "elsewhere")
-    code, body = tine(capsys, "provenance", "verify", path.as_posix(), "--repo",
+    code, body = tine(capsys, "trust", "provenance", "verify", path.as_posix(), "--repo",
                       elsewhere.path.parent.as_posix(), "--json")  # fmt: skip
     assert code == 1 and "artifact.run-missing" in codes(body)
-    code, body = tine(capsys, "provenance", "embed", path.as_posix(), "--run",
+    code, body = tine(capsys, "trust", "provenance", "embed", path.as_posix(), "--run",
                       "run:sha256:" + "0" * 64, "--key", room["keys"]["runner"].as_posix(),
                       "--repo", room["where"], "--json")  # fmt: skip
     assert code != 0 and "error" in body

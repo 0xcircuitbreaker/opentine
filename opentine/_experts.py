@@ -1,4 +1,4 @@
-"""``tine experts PATH``: who knows this code -- agents and humans, ranked (0.47).
+"""``tine agent experts PATH``: who knows this code -- agents and humans, ranked (0.47).
 
 Every line of every text file under *PATH* at a revision is blamed
 (:func:`opentine._blame_lines.blame_record`). A line a commit's line

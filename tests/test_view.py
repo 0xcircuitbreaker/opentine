@@ -1,4 +1,4 @@
-"""0.24: ``tine view RUN`` writes one self-contained, inert, deterministic page."""
+"""0.24: ``tine export html RUN`` writes one self-contained, inert, deterministic page."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def saved(tmp_path, monkeypatch) -> Path:
 
 
 def _view(path: Path, out: Path) -> str:
-    main(["view", str(path), "-o", str(out)])
+    main(["export", "html", str(path), "-o", str(out)])
     return out.read_text(encoding="utf-8")
 
 
@@ -85,7 +85,7 @@ def test_no_external_resources(saved, tmp_path):
 
 
 def test_default_output_name(saved, tmp_path, capsys):
-    main(["view", str(saved)])
+    main(["export", "html", str(saved)])
     run = Run.load(saved)
     assert (tmp_path / f"{run.id[:12]}.html").is_file()
     assert "Wrote" in capsys.readouterr().out
@@ -93,6 +93,6 @@ def test_default_output_name(saved, tmp_path, capsys):
 
 def test_unknown_run_is_refused(saved, tmp_path):
     with pytest.raises(SystemExit) as exc:
-        main(["view", "no_such_run_zz", "-o", str(tmp_path / "v.html")])
+        main(["export", "html", "no_such_run_zz", "-o", str(tmp_path / "v.html")])
     assert exc.value.code == 3  # 0.99.12: not_found
     assert not (tmp_path / "v.html").exists()

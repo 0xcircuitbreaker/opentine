@@ -1,4 +1,4 @@
-"""Red-team holes in ``tine trends`` (0.72), one test each.
+"""Red-team holes in ``tine study trends`` (0.72), one test each.
 
 A self-improving loop holding only its optimizer key tries to look more capable
 or to hide a regression; each test is an attack that must not change the report
@@ -32,7 +32,7 @@ def tine(argv: list[str]) -> int:
 
 
 def trends(root: Path, capsys, *extra: str) -> dict:
-    assert tine(["trends", "--repo", root.as_posix(), "--json", *ARGS, *extra]) == 0
+    assert tine(["study", "trends", "--repo", root.as_posix(), "--json", *ARGS, *extra]) == 0
     out = json.loads(capsys.readouterr().out)
     _schemas.validate(out, "tine-cli-trends-1")
     return out
@@ -43,7 +43,7 @@ def rows(out: dict) -> dict[str, dict]:
 
 
 def gate(root: Path, capsys) -> int:
-    code = tine(["trends", "--repo", root.as_posix(), "--fail-on-regression", *ARGS])
+    code = tine(["study", "trends", "--repo", root.as_posix(), "--fail-on-regression", *ARGS])
     capsys.readouterr()
     return code
 

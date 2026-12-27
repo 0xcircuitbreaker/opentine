@@ -7,7 +7,7 @@ URL, an OTLP/HTTP logs endpoint, or both). Rules live in the repository at
 same ``tine-webhook/1`` scheme a remote uses (SPEC 8.13).
 
 Alerts are evaluated on events, never on free-standing claims: ``op.logged``
-(a local op log entry, as ``tine watch`` reports it) and ``run.created`` (a
+(a local op log entry, as ``tine repo op watch`` reports it) and ``run.created`` (a
 remote's event) announce runs, which are loaded from the repository and
 checked; ``log.checkpoint`` events are compared with the previous checkpoint of
 the same origin. Triggers:

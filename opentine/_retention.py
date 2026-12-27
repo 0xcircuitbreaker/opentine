@@ -3,7 +3,7 @@
 ``.tine/retention.toml`` (the repository's ``retention.toml``)::
 
     keep_days = 30                   # default window, never below prune's floor
-    legal_hold = ["<oid>", ...]      # kept forever, like ``tine hold``
+    legal_hold = ["<oid>", ...]      # kept forever, like ``tine repo hold``
 
     [refs]                           # ref namespace (fnmatch) -> keep days
     "heads/release/*" = 365
@@ -16,7 +16,7 @@ An object's window is the *longest* that applies to it (the default plus every
 matching rule), so adding a rule can only keep more. Facts come from the object
 itself: a ``run`` payload's ``status``, ``ref`` and ``assurance_tier`` (top level
 or under ``metadata``); objects with no such facts get the default. Held objects
-(``tine hold``) and ``legal_hold`` oids are never deleted, whatever their age.
+(``tine repo hold``) and ``legal_hold`` oids are never deleted, whatever their age.
 
 :class:`RetentionPolicy` implements :class:`opentine.remote.RetentionHook`, so a
 remote backend can take the same file.

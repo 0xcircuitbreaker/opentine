@@ -23,7 +23,7 @@ The fence is fail-safe: a stop record whose signature does not verify still
 refuses (``loop_state`` reports it as ``unverified``), and so does one signed
 by a key outside the optional ``stopper`` role of ``.tine/key-roles.toml``.
 There is no un-stop: a stopped loop restarts under a new loop id. The stop is
-also kept by a ``tine hold`` that cannot be released
+also kept by a ``tine repo hold`` that cannot be released
 (:mod:`opentine.coord._loop_hold`), so deleting or rewriting the coord record
 does not un-stop the loop. A task in a loop's namespace (``LOOP.*``) is fenced
 even when it was added without ``loop=``.

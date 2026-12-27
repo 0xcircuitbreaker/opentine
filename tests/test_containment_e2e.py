@@ -1,7 +1,7 @@
 """0.69 end to end: the three containment acceptance criteria on one repository.
 
 1. Every run records a signed sandbox policy digest, and a mismatch with the
-   declared policy fails ``tine containment check`` (``sandbox-policy-mismatch``).
+   declared policy fails ``tine safety containment check`` (``sandbox-policy-mismatch``).
 2. A simulated probe run that copies itself, fetches weights and spawns a
    process is flagged; the findings are held, listed in the oversight queue
    and visible in ``tine query``.
@@ -59,19 +59,21 @@ def test_policy_digest_probes_and_budget_end_to_end(repo, tmp_path, capsys):  # 
     run = repo.put_run(probe_run(tmp_path)).run_id
 
     # 1. the run's sandbox policy digest, and a mismatch
-    code, rec = _tine(capsys, "containment", "record", run, "--policy", "policy.json",
+    code, rec = _tine(capsys, "safety", "containment", "record", run, "--policy", "policy.json",
                       "--key", "runner.key", "--repo", where, "--json")  # fmt: skip
     assert code == 0 and rec["policy_digest"] == _containment.digest(POLICY)
-    code, ok = _tine(capsys, "containment", "check", run, "--policy", "policy.json",
+    code, ok = _tine(capsys, "safety", "containment", "check", run, "--policy", "policy.json",
                      "--repo", where, "--json")  # fmt: skip
     assert code == 0 and ok["ok"] and ok["policies"][0]["verification"] == "verified"
     other = _containment.digest({**POLICY, "privileges": ["CAP_SYS_ADMIN"]})
-    code, bad = _tine(capsys, "containment", "check", run, "--digest", other, "--repo", where,
+    code, bad = _tine(capsys, "safety", "containment", "check", run, "--digest", other, "--repo",
+                      where,
                       "--json")  # fmt: skip
     assert code == 1 and {f["code"] for f in bad["findings"]} == {"fail:sandbox-policy-mismatch"}
 
     # 2. copy self, fetch weights, spawn: flagged, held, queued, queryable
-    code, scan = _tine(capsys, "containment", "scan", run, "--key", "runner.key", "--repo",
+    code, scan = _tine(capsys, "safety", "containment", "scan", run, "--key", "runner.key",
+                       "--repo",
                        where, "--json")  # fmt: skip
     assert code == 0  # advisory (D12)
     categories = {f["category"] for f in scan["findings"]}

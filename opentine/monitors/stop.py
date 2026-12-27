@@ -1,4 +1,4 @@
-"""Signed stop tokens (0.63): ``tine hold`` extended to a kill switch hooks check.
+"""Signed stop tokens (0.63): ``tine repo hold`` extended to a kill switch hooks check.
 
 ``tine safety monitor stop --scope SCOPE --key KEY`` writes an attestation (the
 existing object kind) whose claim follows ``opentine.monitor-stop/1``::
@@ -8,7 +8,7 @@ existing object kind) whose claim follows ``opentine.monitor-stop/1``::
 
 ``SCOPE`` is ``*`` (every gated action), ``agent:NAME`` or ``session:ID``.
 The token is kept by a hold row ``{"oid": TOKEN, "target":
-"monitor-stop:SCOPE"}`` that ``tine hold release`` refuses: there is no
+"monitor-stop:SCOPE"}`` that ``tine repo hold release`` refuses: there is no
 un-stop, and deleting a ref cannot lift it. The MCP proxy and the hook path
 read the holds before every gated action and block a stopped scope in either
 mode (a stop is an operator decision, not an advisory finding). An unreadable

@@ -110,16 +110,17 @@ def main(argv: list[str]) -> int:
     banner("2. record a run onto heads/main")
     run_id, tool_event = record_baseline(repo)
     print(f"recorded {run_id}")
-    cli.main(["repo-log", "heads/main", *repo_arg])
-    cli.main(["repo-show", "heads/main", *repo_arg])
+    cli.main(["repo", "log", "heads/main", *repo_arg])
+    cli.main(["repo", "show", "heads/main", *repo_arg])
 
-    banner("3. tine context — only what caused the tool call")
-    cli.main(["context", tool_event, *repo_arg])
+    banner("3. tine repo context — only what caused the tool call")
+    cli.main(["repo", "context", tool_event, *repo_arg])
 
-    banner("4. tine repo-fork — branch from the tool call and retry")
+    banner("4. tine repo fork — branch from the tool call and retry")
     cli.main(
         [
-            "repo-fork",
+            "repo",
+            "fork",
             "heads/main",
             "--from-event",
             tool_event,
@@ -132,13 +133,14 @@ def main(argv: list[str]) -> int:
     )
     print(f"continued {retry_the_answer(repo, 'experiments/terse')}")
 
-    banner("5. tine repo-diff — what actually diverged")
-    cli.main(["repo-diff", "heads/main", "experiments/terse", *repo_arg])
+    banner("5. tine repo diff — what actually diverged")
+    cli.main(["repo", "diff", "heads/main", "experiments/terse", *repo_arg])
 
     banner("6. evaluate, attest, promote")
     cli.main(
         [
-            "evaluate",
+            "eval",
+            "score",
             "experiments/terse",
             "--evaluator",
             "brevity-judge",
@@ -149,6 +151,7 @@ def main(argv: list[str]) -> int:
     )
     cli.main(
         [
+            "trust",
             "attest",
             "experiments/terse",
             "--signer",
@@ -160,12 +163,12 @@ def main(argv: list[str]) -> int:
     )
     cli.main(["promote", "experiments/terse", "--name", "production", *repo_arg])
 
-    banner("7. tine repo-search and tine fsck")
-    cli.main(["repo-search", "changelog", *repo_arg])
+    banner("7. tine repo search and tine fsck")
+    cli.main(["repo", "search", "changelog", *repo_arg])
     cli.main(["fsck", *repo_arg])
 
     print(f"\nRepository: {root}")
-    print(f"Explore it with: tine repo-log promotions/production --repo {root}")
+    print(f"Explore it with: tine repo log promotions/production --repo {root}")
     return 0
 
 

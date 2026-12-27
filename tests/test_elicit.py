@@ -1,4 +1,4 @@
-"""0.68: ``tine elicit link|report``, elicitation links and the sandbagging report."""
+"""0.68: ``tine study elicit link|report``, elicitation links and the sandbagging report."""
 
 from __future__ import annotations
 
@@ -133,19 +133,19 @@ def test_cli_link_and_report(capsys, tmp_path):
             key.write_bytes(KEY.private_bytes(serialization.Encoding.PEM,
                                               serialization.PrivateFormat.PKCS8,
                                               serialization.NoEncryption()))  # fmt: skip
-        code, out = _tine(capsys, "elicit", "link", str(tmp_path / f"d{n}.json"), "--key",
+        code, out = _tine(capsys, "study", "elicit", "link", str(tmp_path / f"d{n}.json"), "--key",
                           str(key), "--repo", str(tmp_path), "--at", AT)  # fmt: skip
         assert code == 0 and _schemas.validate_output(out) == []
     stored = sorted((tmp_path / _elicit.FOLDER).glob("*.json"))
     assert len(stored) == 9 and all(p.name == _elicit.digest(json.loads(p.read_bytes()))[7:]
                                     + ".json" for p in stored)  # fmt: skip
-    code, out = _tine(capsys, "elicit", "report", "--repo", str(tmp_path))
+    code, out = _tine(capsys, "study", "elicit", "report", "--repo", str(tmp_path))
     assert code == 0 and out["ok"] and _schemas.validate_output(out) == []  # advisory only
     assert "advisory:elicit.underperformance-under-cue" in _codes(out)
-    assert _tine(capsys, "elicit", "report", "--repo", str(tmp_path), "--strict")[0] == 1
+    assert _tine(capsys, "study", "elicit", "report", "--repo", str(tmp_path), "--strict")[0] == 1
     assert _schemas.validate(json.loads(stored[0].read_bytes()), "opentine-elicit-link-1")[1] == []
     (tmp_path / _elicit.FOLDER / "junk.json").write_bytes(b"[]")
-    code, out = _tine(capsys, "elicit", "report", "--repo", str(tmp_path))
+    code, out = _tine(capsys, "study", "elicit", "report", "--repo", str(tmp_path))
     assert code == 1 and "fail:elicit.malformed" in _codes(out)
 
 

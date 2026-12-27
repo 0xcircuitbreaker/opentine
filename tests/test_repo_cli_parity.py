@@ -72,7 +72,7 @@ TOOL_TO_VERB = {
 #: *Key holding* — ``repo-verify``. Checking a ``tine-attest/1`` signature needs
 #: the operator's key material (``--key-env``/``--key-file``/``--pubkey``), and
 #: an MCP tool acting on run content it just read must not be handed keys — the
-#: same reason ``attest_run`` has no signing options while ``tine attest`` does.
+#: same reason ``attest_run`` has no signing options while ``tine trust attest`` does.
 #:
 #: Listing them keeps "the CLI has a verb MCP lacks" from being a silent,
 #: growing category: a new one must be added here, with a reason.
@@ -204,7 +204,7 @@ def test_the_repo_prefix_is_used_only_where_a_legacy_verb_owns_the_name():
     ``resume``), which is why ``context``, ``attest``, ``evaluate``, and
     ``promote`` are bare. ``repo-log`` is the single grandfathered exception.
     """
-    legacy = set(cli.LEGACY_COMMANDS)
+    legacy = set(cli.FILE_COMMANDS)
     for verb in set(TOOL_TO_VERB.values()) | CLI_ONLY_VERBS:
         if verb in GRANDFATHERED_PREFIX:
             continue
@@ -289,8 +289,10 @@ def test_mcp_forks_are_confined_to_experiments_and_cli_forks_are_not(repo_with_r
         tools["resume_run_v3"](run, "heads/main")
 
     # The same two operations, from the CLI, onto a non-experiments ref: allowed.
-    cli.main(["repo-fork", run, "--repo", str(root), "--from-event", event, "--ref", "heads/side"])
-    cli.main(["repo-resume", run, "--repo", str(root), "--ref", "heads/checkpoint"])
+    cli.main(
+        ["repo", "fork", run, "--repo", str(root), "--from-event", event, "--ref", "heads/side"]
+    )
+    cli.main(["repo", "resume", run, "--repo", str(root), "--ref", "heads/checkpoint"])
     capsys.readouterr()
     repo = Repo.open(root)
     assert repo.read_ref("heads/side") and repo.read_ref("heads/checkpoint")
@@ -301,7 +303,7 @@ def test_mcp_forks_are_confined_to_experiments_and_cli_forks_are_not(repo_with_r
 def test_ref_is_required_with_no_default_on_both_lineage_verbs(verb):
     """The CLI's substitute for the namespace confinement: state the destination.
 
-    Unconfined *and* defaulted would mean a bare ``tine repo-fork RUN`` advancing
+    Unconfined *and* defaulted would mean a bare ``tine repo fork RUN`` advancing
     whatever ref the default named. Required-with-no-default makes every fork
     destination an explicit operator choice.
     """
@@ -330,7 +332,8 @@ def test_cli_json_receipts_are_a_strict_superset_of_the_mcp_return(repo_with_run
     forked = _mcp(root).tools["fork_run_v3"](run, event, "experiments/parity")
     cli.main(
         [
-            "repo-fork",
+            "repo",
+            "fork",
             "heads/main",
             "--repo",
             str(root),
@@ -361,7 +364,16 @@ def test_the_resume_receipt_is_a_superset_too(repo_with_run, capsys):
     root, run, _ = repo_with_run
     resumed = _mcp(root).tools["resume_run_v3"](run, "experiments/parity")
     cli.main(
-        ["repo-resume", "heads/main", "--repo", str(root), "--ref", "experiments/parity", "--json"]
+        [
+            "repo",
+            "resume",
+            "heads/main",
+            "--repo",
+            str(root),
+            "--ref",
+            "experiments/parity",
+            "--json",
+        ]
     )
     receipt = json.loads(capsys.readouterr().out)
     assert set(receipt) > set(resumed)
@@ -397,7 +409,17 @@ def test_cli_evaluate_refuses_non_finite_scores_that_mcp_passes_straight_through
     for score in ("quality=nan", "quality=inf", "quality=-inf"):
         with pytest.raises(SystemExit) as exited:
             cli.main(
-                ["evaluate", run, "--repo", str(root), "--evaluator", "judge", "--score", score]
+                [
+                    "eval",
+                    "score",
+                    run,
+                    "--repo",
+                    str(root),
+                    "--evaluator",
+                    "judge",
+                    "--score",
+                    score,
+                ]
             )
         assert exited.value.code == 1
         captured = capsys.readouterr()

@@ -35,7 +35,7 @@ def room(tmp_path, monkeypatch):
 
 
 def _import(capsys, tmp: Path, secret: Path, *extra: str) -> tuple[int, dict, str]:
-    return _tine(capsys, "auditor", "import-petri", str(FIXTURES / "transcript.json"),
+    return _tine(capsys, "eval", "auditor", "import-petri", str(FIXTURES / "transcript.json"),
                  "--repo", str(tmp / "r"), "--blind", str(secret), *extra)  # fmt: skip
 
 

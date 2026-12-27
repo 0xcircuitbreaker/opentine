@@ -2,7 +2,7 @@
 
 No object kind and no ``tine verify`` code is added: each record is an
 **attestation** whose claim names its convention (docs/DATA-LINEAGE.md), held
-by a ``dataset-record:`` row that ``tine hold release`` refuses. Readers
+by a ``dataset-record:`` row that ``tine repo hold release`` refuses. Readers
 (:mod:`opentine._data_status`) scan the object store for every record, held
 or not, so dropping a hold row hides nothing.
 

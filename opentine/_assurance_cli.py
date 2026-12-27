@@ -1,6 +1,6 @@
-"""The CLI face of assurance tiers: ``tine proxy keygen`` and ``tine verify`` flags.
+"""The CLI face of assurance tiers: ``tine trust proxy keygen`` and ``tine verify`` flags.
 
-* ``tine proxy keygen [--force] [--json]`` makes the proxy key (``_assurance``).
+* ``tine trust proxy keygen [--force] [--json]`` makes the proxy key (``_assurance``).
 * ``tine verify RUN --min-assurance T0..T3`` exits 4 (verification_failed) when
   the *verified* tier is below the floor; ``--proxy-pubkey FILE`` trusts another
   proxy key; ``--tsa-roots`` (also outside ``--offline`` with a floor) lets a

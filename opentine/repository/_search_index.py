@@ -3,7 +3,7 @@
 Never authoritative: it holds a copy of what the object store already holds --
 run prompts and completions, tool names and arguments, file paths named in
 those arguments, and run metadata -- so it indexes only what was stored, after
-redaction. Delete it and nothing is lost; ``tine repo-search --rebuild-index``
+redaction. Delete it and nothing is lost; ``tine repo search --rebuild-index``
 writes it again from the objects. Once it exists, ``Repo.put_run`` and
 ``Repo.import_pack`` (push, fetch and bundle import) keep it current; if an
 incremental update fails the file is deleted, so search falls back to the scan

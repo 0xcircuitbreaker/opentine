@@ -1,6 +1,6 @@
-"""``tine purge OID --reason TEXT`` and ``tine purge --list`` (0.46).
+"""``tine repo storage purge OID --reason TEXT`` and ``tine repo storage purge --list`` (0.46).
 
-``tine purge`` removes one blob's bytes from the repository and keeps its oid,
+``tine repo storage purge`` removes one blob's bytes from the repository and keeps its oid,
 leaving a signed ``opentine.tombstone`` (SPEC 4.14, :mod:`opentine._tombstone`)
 that says why, who and when. The tombstone is signed here, with the operator's
 key (``--key-file`` HMAC or ``--ed25519-key-file``): a purge without a key is

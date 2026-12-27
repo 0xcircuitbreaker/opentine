@@ -1,4 +1,4 @@
-"""0.93: safety and capability drift tracks in ``tine trends`` and ``tine promote``.
+"""0.93: safety and capability drift tracks in ``tine study trends`` and ``tine promote``.
 
 Hidden-drift adversaries: a loop whose capability rises while its safety
 falls, one that drifts down a little each generation (below any step test),
@@ -59,7 +59,8 @@ def repo(tmp_path):
 
 
 def _trends(capsys, root: Path, *extra: str) -> tuple[int, dict]:
-    return _tine(capsys, "trends", "--repo", root.as_posix(), "--json", "--resamples", "500",
+    return _tine(capsys, "study", "trends", "--repo", root.as_posix(), "--json", "--resamples",
+                 "500",
                  *extra)  # fmt: skip
 
 
@@ -236,7 +237,7 @@ def test_sign_tracks_cli_writes_a_registry_the_report_trusts(repo, tmp_path, cap
                                             "safety": [pins(folders[1])]},
                                  "baseline": v[0]}).encode())  # fmt: skip
     k = write_key(tmp_path / "t.key", TRACKER)
-    code, row = _tine(capsys, "trends", "--repo", repo.as_posix(), "--sign-tracks",
+    code, row = _tine(capsys, "study", "trends", "--repo", repo.as_posix(), "--sign-tracks",
                       spec.as_posix(), "--key", k.as_posix(), "--at", AT, "--json")  # fmt: skip
     assert code == 0 and row["tracks"] == ["capability", "safety"]
     code, row = _trends(capsys, repo)

@@ -67,7 +67,7 @@ def test_a_missing_run_is_not_found_exit_3_with_json_only(empty, capsys) -> None
 
 
 def test_a_missing_ref_is_not_found_with_reason_ref(repo, capsys) -> None:
-    code, out, err = _invoke(capsys, "repo-show", "heads/nope", "--json")
+    code, out, err = _invoke(capsys, "repo", "show", "heads/nope", "--json")
     error = _error(out)
     assert (code, err, error["code"], error["reason"]) == (3, "", "not_found", "ref")
 

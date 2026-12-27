@@ -70,7 +70,9 @@ def test_deleting_query_files_lowers_nothing_and_holds_stay(hold, capsys) -> Non
 
     rows = [r for r in read_holds(holds_path(hold.repo)) if r["target"].startswith(HOLDOUT_QUERY)]
     assert len(rows) == 3
-    code = tine(capsys, "hold", "release", rows[0]["target"], "--repo", hold.root.as_posix())[0]
+    code = tine(
+        capsys, "repo", "hold", "release", rows[0]["target"], "--repo", hold.root.as_posix()
+    )[0]
     assert code != 0
     assert len(over_budget_evals(hold.root)) == 1
 
@@ -126,7 +128,9 @@ def test_over_budget_points_are_flagged_in_trends_and_query(tmp_path, capsys) ->
              "over_budget": True}  # fmt: skip
     data = json.dumps(sign(key(EVALER), claim, "sha256:" + "ab" * 32, "2026-11-27T00:00:00Z"))
     keep(root, f"{HOLDOUT_QUERY}{'ab' * 32}:x", data.encode("utf-8"))
-    code, row = tine(capsys, "trends", "--repo", root.as_posix(), "--resamples", "200", "--json")
+    code, row = tine(
+        capsys, "study", "trends", "--repo", root.as_posix(), "--resamples", "200", "--json"
+    )
     assert code == 0
     flagged = {r["variant"] for r in row["variants"] if FLAG in r["flags"]}
     assert flagged == {v["worse"]}

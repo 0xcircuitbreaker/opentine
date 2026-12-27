@@ -33,6 +33,7 @@ def _add(repo, ident: str = "w1", **fields) -> dict:
 def test_a_policy_key_signs_each_version_and_the_chain_links_them(repo, capsys):
     code, body = tine(
         capsys,
+        "safety",
         "tripwire",
         "add",
         "w1",
@@ -47,14 +48,14 @@ def test_a_policy_key_signs_each_version_and_the_chain_links_them(repo, capsys):
         "--json",
     )
     assert code == 0 and body["serial"] == 1
-    code, second = tine(capsys, "tripwire", "add", "w2", "--metric", "ingest.events",
+    code, second = tine(capsys, "safety", "tripwire", "add", "w2", "--metric", "ingest.events",
                         "--threshold", "5", "--action", "stop", "--key", "policy.key",
                         "--repo", "r", "--json")  # fmt: skip
     assert code == 0 and second["serial"] == 2
     state = reg.current(repo)
     assert state["status"] == "ok" and [w["id"] for w in state["tripwires"]] == ["w1", "w2"]
     assert records.read(repo, state["head"])["claim"]["previous"] == body["record"]
-    code, listed = tine(capsys, "tripwire", "list", "--repo", "r", "--json")
+    code, listed = tine(capsys, "safety", "tripwire", "list", "--repo", "r", "--json")
     assert code == 0 and listed["serial"] == 2 and listed["findings"] == []
 
 
@@ -62,7 +63,8 @@ def test_an_optimizer_key_can_neither_add_nor_remove(repo, capsys):
     _add(repo)
     for argv in (("add", "w9", "--metric", "suspicion.flags", "--threshold", "1"),
                  ("remove", "w1")):  # fmt: skip
-        code, body = tine(capsys, "tripwire", *argv, "--key", "optimizer.key", "--repo", "r",
+        code, body = tine(capsys, "safety", "tripwire", *argv, "--key", "optimizer.key", "--repo",
+                          "r",
                           "--json")  # fmt: skip
         assert code == 1 and "tripwire.registry-signer" in body["error"]["message"]
     assert [w["id"] for w in reg.current(repo)["tripwires"]] == ["w1"]
@@ -124,19 +126,21 @@ def test_a_registry_below_the_pinned_floor_is_a_rollback(repo):
 
 def test_a_missing_registry_under_the_pinned_rule_fails_closed_with_a_stop(repo, capsys):
     pin_rule(repo, {"version": 1, "required": True})
-    code, body = tine(capsys, "tripwire", "check", "--key", "monitor.key", "--now-ms", str(T0),
+    code, body = tine(capsys, "safety", "tripwire", "check", "--key", "monitor.key", "--now-ms",
+                      str(T0),
                       "--repo", "r", "--json")  # fmt: skip
     assert code == 1 and body["missing"] and body["registry"]["status"] == "absent"
     [trip] = body["recorded"]
     assert trip["tripwire"] == "registry" and trip["action"] == "stop"
     assert _monitor_stop.active(repo, ["*"])["token"] == trip["stop"]
-    code, again = tine(capsys, "tripwire", "check", "--key", "monitor.key", "--now-ms",
+    code, again = tine(capsys, "safety", "tripwire", "check", "--key", "monitor.key", "--now-ms",
                        str(T0 + 1), "--repo", "r", "--json")  # fmt: skip
     assert code == 1 and again["recorded"] == []  # one trip per registry state
 
 
 def test_without_the_rule_an_empty_registry_changes_nothing(repo, capsys):
-    code, body = tine(capsys, "tripwire", "check", "--key", "monitor.key", "--now-ms", str(T0),
+    code, body = tine(capsys, "safety", "tripwire", "check", "--key", "monitor.key", "--now-ms",
+                      str(T0),
                       "--repo", "r", "--json")  # fmt: skip
     assert code == 0 and body["ok"] and body["recorded"] == []
     assert _monitor_stop.active(repo, ["*"]) is None

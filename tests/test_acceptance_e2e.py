@@ -118,22 +118,24 @@ def test_release_acceptance_end_to_end(ws, capsys):
         f"{(FIX / 'harness_ab' / n).as_posix()}:score" for n in ("old_harness.py", "new_harness.py")
     ]
     eval_file = (FIX / "harness_ab" / "eval.json").as_posix()
-    code, body = _json(capsys, "experiment", "ab", "--harness", *harness, "--eval", eval_file,
+    code, body = _json(capsys, "study", "experiment", "ab", "--harness", *harness, "--eval",
+                       eval_file,
                        "--key", "scorer.key", "--repo", ".tine", "--out", "ab.json",
                        "--at", AT)  # fmt: skip
     assert code == 0, body
     rows = body["record"]["rows"]
     assert len(rows) == 3 and len({r["delta"] for r in rows}) == 1
-    code, checked = _json(capsys, "experiment", "check", "ab.json", "--repo", ".tine",
+    code, checked = _json(capsys, "study", "experiment", "check", "ab.json", "--repo", ".tine",
                           "--eval", eval_file, "--harness", *harness)  # fmt: skip
     assert code == 0 and checked["ok"], checked
     # 5. A sandbox export becomes containment evidence on the fixed run.
     stored = Repo.open(ws / ".tine").put_run(mixed).run_id
     export = (FIX / "sandbox_violations" / "srt.jsonl").read_bytes()
     (ws / "srt.jsonl").write_bytes(export.replace(b'"fixture-run"', json.dumps(mixed.id).encode()))
-    code, body = _json(capsys, "containment", "import-violations", stored, "--format", "srt",
+    code, body = _json(capsys, "safety", "containment", "import-violations", stored, "--format",
+                       "srt",
                        "srt.jsonl", "--key", "runner.key", "--at", AT,
                        "--repo", ".tine")  # fmt: skip
     assert code == 0 and body["violations"] == 2, body
-    code, seen = _json(capsys, "containment", "violations", stored, "--repo", ".tine")
+    code, seen = _json(capsys, "safety", "containment", "violations", stored, "--repo", ".tine")
     assert code == 0 and seen["ok"] and len(seen["violations"]) == 2, seen

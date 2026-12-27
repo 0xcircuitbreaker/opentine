@@ -74,7 +74,7 @@ def add_fleet_parser(subparsers: argparse._SubParsersAction) -> None:
     parser.add_argument("--json", action="store_true", help="Machine-readable output")
     add_record_args(parser)
     add_task_parser(subparsers)
-    add_keys_parser(subparsers)  # 0.58: tine keys lint
+    add_keys_parser(subparsers)  # 0.58: tine key lint
     add_loop_parser(subparsers)  # 0.58: tine loop stop|status
     add_lineage_parser(subparsers)  # 0.58: tine lineage record|check|graph|why|archive|index
     add_integrity_parser(subparsers)  # 0.60: tine safety integrity check|pin|sign

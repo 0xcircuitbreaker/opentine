@@ -61,7 +61,7 @@ def _fail(message: str) -> NoReturn:
 
 
 def _refuse_held(root: Path, run: Any, name: str) -> None:
-    """A held run (``tine hold``) is kept as it was: ``--apply`` is refused (0.35)."""
+    """A held run (``tine repo hold``) is kept as it was: ``--apply`` is refused (0.35)."""
     from opentine.repository._holds import refuse_held_names
 
     try:
