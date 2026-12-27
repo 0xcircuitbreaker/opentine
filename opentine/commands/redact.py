@@ -1,6 +1,6 @@
 """``tine redact check|verify|rules`` (0.45, 0.45.1).
 
-``check`` re-scans every run reachable from ``heads/*`` (or each ``--run``) with
+``check`` re-scans every run reachable from ``heads/*`` and ``runs/*`` (or each ``--run``) with
 the current ruleset and prints one redaction report per run
 (:mod:`opentine._push_gate`); a key flag signs each report. ``--pii`` (0.46)
 writes version 2 reports under ``opentine-redaction/3`` (:mod:`opentine._pii_report`). It exits 4
@@ -67,8 +67,9 @@ def _runs(repo: Any, wanted: list[str] | None) -> list[str]:
                 fail(f"run not found: {name}", NOT_FOUND)
             out.append(oid)
         return out
-    heads = [repo.read_ref(n) for n in sorted(repo.list_refs()) if n.startswith("heads/")]
-    return sorted({oid for oid in heads if oid and oid.startswith("run:")})
+    names = [name for name in repo.list_refs() if name.startswith(("heads/", "runs/"))]
+    held = [repo.read_ref(name) for name in sorted(names)]
+    return sorted({oid for oid in held if oid and oid.startswith("run:")})
 
 
 def _signer(args: argparse.Namespace):

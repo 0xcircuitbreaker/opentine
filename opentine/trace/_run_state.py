@@ -6,6 +6,7 @@ from typing import Any
 
 from opentine.kernel import KernelError, ObjectEnvelope, validate_links
 from opentine.repository._protected_refs import refuse_protected
+from opentine.repository._refs import is_own
 from opentine.repository._write_batch import flush
 
 _MUTABLE_FIELDS = {"events", "finished_at", "roots", "status", "tips"}
@@ -78,6 +79,11 @@ def advance_run(
     flush(repo)
     repo.update_ref(ref, next_run, expected_old=current)
     return next_run
+
+
+def live_ref(name: str) -> str:
+    """The ref a recorder resuming from *name* appends to: a ``runs/*`` ref never moves."""
+    return "heads/main" if is_own(name) else name
 
 
 def place_ref(repo: Any, ref: str | None, run_id: str) -> None:

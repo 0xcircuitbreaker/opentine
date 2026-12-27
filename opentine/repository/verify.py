@@ -14,7 +14,7 @@ from opentine.kernel import KernelError, ObjectEnvelope, parse_oid, verify_objec
 from opentine.repository._annotations import validate_annotation_chain
 from opentine.repository._pack_write import verify_packs
 from opentine.repository._paths import internal_path
-from opentine.repository._refs import validate_ref_target
+from opentine.repository._refs import validate_ref_oid, validate_ref_target
 from opentine.repository._run_graph import validate_event_metrics, validate_run_graph
 from opentine.repository._semantic_view import SemanticView
 from opentine.repository.pack import MAX_PACK_BYTES, inspect_pack
@@ -216,6 +216,7 @@ def fsck(
                 continue
             target = view.get(oid)
             validate_ref_target(name, target.object_type, target.payload())
+            validate_ref_oid(name, oid)
         except (KernelError, ValueError) as exc:
             errors.append(f"ref {name}: {exc}")
             continue

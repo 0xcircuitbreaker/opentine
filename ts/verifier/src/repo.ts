@@ -110,12 +110,13 @@ export function objectPath(oid: JValue): string {
 // SPEC 2.4-2.5: refs
 // --------------------------------------------------------------------------- //
 
-const NAMESPACES = ["annotations", "heads", "tags", "experiments", "promotions", "remotes"];
+const NAMESPACES = ["annotations", "heads", "tags", "experiments", "promotions", "remotes", "runs"];
 const TYPED_NAMESPACES: Record<string, string> = {
   annotations: "annotation",
   experiments: "run",
   heads: "run",
   promotions: "run",
+  runs: "run",
 };
 const WINDOWS_NAMES = new Set(["con", "prn", "aux", "nul"]);
 for (const prefix of ["com", "lpt"]) for (let n = 1; n <= 9; n++) WINDOWS_NAMES.add(`${prefix}${n}`);
@@ -182,8 +183,11 @@ function checkTargetType(name: string, objectType: string): void {
  * `validate_ref_target` (an annotation ref is named after the run it targets).
  */
 export function validateRefTarget(name: string, oid: JValue, stored: Map<string, Uint8Array>): void {
-  const [objectType] = parseOid(oid);
+  const [objectType, named] = parseOid(oid);
   checkTargetType(name, objectType);
+  if (namespaceOf(name) === "runs" && (name.startsWith("refs/") ? name.slice(5) : name) !== `runs/${named}`) {
+    throw new TineError("a runs/ ref is named by the digest of the run it holds", "ref.run-name-mismatch");
+  }
   const raw = stored.get(oid as string);
   if (raw === undefined) return;
   const envelope = ObjectEnvelope.decode(raw, oid as string);

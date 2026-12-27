@@ -7,6 +7,7 @@ Porcelain over the store: refs move by compare-and-swap, deletions lock and log
 from __future__ import annotations
 
 import argparse
+import re
 from typing import Any
 
 from opentine import _porcelain_config as porcelain
@@ -75,11 +76,11 @@ def cmd_remote(args: argparse.Namespace, console) -> None:
 
 def _branch_ref(name: str) -> str:
     name = name.removeprefix("refs/")
-    return normalize_ref(
-        name if "/" in name and name.split("/", 1)[0] in _SPACES else f"heads/{name}"
-    )
+    full = name.split("/", 1)[0] in _SPACES if "/" in name else False
+    return normalize_ref(name if full or _OWN.fullmatch(name) else f"heads/{name}")
 
 
+_OWN = re.compile(r"runs/[0-9a-f]{64}")  # an imported run; `runs/x` is still a branch name
 _SPACES = frozenset({"heads", "experiments"})
 
 
@@ -108,7 +109,7 @@ def cmd_branch(args: argparse.Namespace, console) -> None:
         done = {"command": "branch", "repo": str(repo.path), "ref": ref, "run_id": target}
         action = "move" if current else "create"
         return say(args, console, text, {**done, "action": action, "old": current})
-    spaces = ("heads/", "experiments/", "remotes/") if args.all else ("heads/",)
+    spaces = ("heads/", "runs/", "experiments/", "remotes/") if args.all else ("heads/",)
     shown = {name: oid for name, oid in sorted(refs.items()) if name.startswith(spaces)}
     if _json(args):
         emit({"command": "branch", "repo": str(repo.path), "branches": shown})

@@ -899,7 +899,7 @@ that would ignore the file refuses the repository instead of missing its refs.
 The stored name has any leading `refs/` removed. It MUST match:
 
 ```text
-^(?:annotations|coord|heads|tags|experiments|promotions|project|prompts|memory|remotes)/[a-z0-9._/-]+$
+^(?:annotations|coord|heads|tags|experiments|promotions|project|prompts|memory|remotes|runs)/[a-z0-9._/-]+$
 ```
 
 and additionally: be ≤ 512 bytes total; be equal to its own case-fold (i.e.
@@ -917,6 +917,7 @@ ending in `.` or a space, and whose pre-`.` prefix is not a Windows device name
 | `heads/` | `run` |
 | `experiments/` | `run` |
 | `promotions/` | `run` |
+| `runs/` | `run` (0.99.19+: `runs/<digest>`, an imported run) |
 | `annotations/` | `annotation` |
 | `coord/` | `annotation` (0.43+, `opentine-coord/1`) |
 | `project/` | `blob` (0.46+: only `project/manifest`, an `opentine.project` manifest, §4.16) |
@@ -929,6 +930,13 @@ An `annotations/*` ref carries one further rule: its target annotation's
 `target_id` MUST be a `run` oid, and the ref name after `annotations/` MUST
 equal that run's 64-hex digest. So `annotations/<digest>` is the only
 `annotations/*` name that may point at an annotation of `run:sha256:<digest>`.
+
+A `runs/*` ref (0.99.19+) is named by the run it holds: the name after `runs/`
+MUST equal the target's 64-hex digest. It therefore never moves. An earlier
+reader does not know the namespace: it skips the ref, reports the file in `fsck`,
+and refuses a bundle whose manifest names one; its `prune` still keeps the run,
+since it scans every file under `refs/`. A bundle for such a reader names the run
+under `heads/`.
 
 The `project/` namespace (0.46+) holds exactly one ref, `project/manifest`: a
 `blob` whose bytes are the canonical JSON of a well-formed `opentine.project`
@@ -4525,8 +4533,8 @@ A v4 file and a v3 repository hold the same envelopes, so they share oids.
   repository-loaded run reuses the stored envelopes of that run.
 - **Import.** `tine import FILE --repo PATH` (with `--format auto`) recognizes
   a `tine-artifact/4` file, verifies it per §9.4, and installs every envelope's
-  own bytes (links first), so no oid changes; `--ref` (default `heads/main`)
-  moves to the root. The annotation chain is adopted when the repository has
+  own bytes (links first), so no oid changes; the root is stored under
+  `runs/<root hex>` (§2.4), or `--ref` moves to it. The annotation chain is adopted when the repository has
   none for the root or the file's chain extends it; a diverged repository chain
   is kept. `tine-sig/3` blocks are not objects (they sign the root and the
   annotation head), so they are kept in the sidecar
