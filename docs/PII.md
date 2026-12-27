@@ -7,7 +7,7 @@ that ruleset plus personal data, used where you ask for it:
 * `tine redact check --pii` writes **version 2 redaction reports** (SPEC
   4.13.1): each finding names the object and the detectors that fired, never
   the matched text, and the report records the classifier by name.
-* `tine repo-search --hybrid` embeds only text that has been through both
+* `tine repo search --hybrid` embeds only text that has been through both
   rulesets, so a vector cannot carry a secret or a person's details.
 
 Write-side redaction is unchanged: stored objects are scrubbed of credentials
@@ -159,7 +159,7 @@ floor, not as a claim about your data.
 ## Hybrid search
 
 ```text
-tine repo-search QUERY --hybrid [--embedder hash|MODULE:ATTR] [--json]
+tine repo search QUERY --hybrid [--embedder hash|MODULE:ATTR] [--json]
 pip install 'opentine[embed]'   # optional: numpy for the similarity scan
 ```
 

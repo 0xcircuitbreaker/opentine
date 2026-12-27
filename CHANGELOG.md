@@ -1,5 +1,130 @@
 # Changelog
 
+## Unreleased — Legacy CLI removed
+
+### Removed
+
+- The pre-1.0 legacy command spellings, by the owner's decision to remove
+  legacy commands before 1.0 ([DEPRECATION §5.3](docs/DEPRECATION.md#53-pre-10-removal-of-the-legacy-cli-09916),
+  a one-time pre-1.0 exception to §5.1). Gone: every spelling deprecated in
+  0.85, 0.99.9 and 0.99.10, the hyphenated low-level `repo-*` verbs and
+  `migrate-v3`. Only duplicate spellings went: each one's replacement below
+  reaches the same handler with the same flags, exit codes and `--json`, and
+  every stored format (`.tine` v1-v5, packs, bundles, signatures, AES-encrypted
+  runs) stays readable and verifiable through a canonical command. Permanent
+  argv (`tine keygen`, `tine why`, `tine custody`, `tine incident record`, `tine
+  bom export`) and the `--legacy` format-reader flags are unchanged.
+- A removed spelling now fails with exit 2 and one line,
+  ``tine: error: `tine OLD` was removed in 0.99.16; use `tine NEW` ``, and under
+  `--json` prints a `tine-cli-error-1` object (`"code": "usage"`). Nothing runs.
+  `tine help --json` lists the rows under a new `removed` field; its `aliases`
+  rows no longer include them (`deprecated` is now always false). The removed
+  verbs are no longer listed by `tine help --all`, `tine help --json` or
+  docs/CLI-REFERENCE.md, where a group spelling (`tine trust witness`) is now
+  documented with the flags of the parser it reaches.
+- The deprecation notice machinery for command spellings (`registry.DEPRECATED`,
+  `aliases.DEPRECATED_SINCE`, `groups.notice`). `OPENTINE_NO_DEPRECATION` still
+  silences the `--sign-key` notice.
+
+| Removed | Use instead |
+| --- | --- |
+| `tine actions` | `tine agent actions` |
+| `tine attest` | `tine trust attest` |
+| `tine audit` | `tine agent audit` |
+| `tine audit-kit` | `tine safety audit-kit` |
+| `tine auditor` | `tine eval auditor` |
+| `tine case` | `tine safety case` |
+| `tine compliance` | `tine safety compliance` |
+| `tine containment` | `tine safety containment` |
+| `tine context` | `tine repo context` |
+| `tine elicit` | `tine study elicit` |
+| `tine evaluate` | `tine eval score` |
+| `tine evidence export` | `tine export evidence` |
+| `tine experiment` | `tine study experiment` |
+| `tine experts` | `tine agent experts` |
+| `tine exports` | `tine export` |
+| `tine feed export` | `tine hub export` |
+| `tine feed hub` | `tine hub verdicts` |
+| `tine feed report` | `tine hub delist-verdict` |
+| `tine hold` | `tine repo hold` |
+| `tine inspect` | `tine eval inspect` |
+| `tine integrity` | `tine safety integrity` |
+| `tine interp` | `tine safety interp` |
+| `tine judge` | `tine eval judge` |
+| `tine keyless` | `tine trust keyless` |
+| `tine keys` | `tine key` |
+| `tine keys lint` | `tine key lint` |
+| `tine label` | `tine eval label` |
+| `tine migrate-v3` | `tine repo migrate --to-v3` |
+| `tine monitor` | `tine safety monitor` |
+| `tine object` | `tine repo object` |
+| `tine op` | `tine repo op` |
+| `tine op log` | `tine repo op log` |
+| `tine op verify` | `tine repo op verify` |
+| `tine organism` | `tine safety organism` |
+| `tine oversight` | `tine safety oversight` |
+| `tine plugin` | `tine plugins` |
+| `tine plugin export` | `tine plugins export` |
+| `tine price` | `tine pricing reprice` |
+| `tine provenance` | `tine trust provenance` |
+| `tine proxy` | `tine trust proxy` |
+| `tine publish` | `tine share publish` |
+| `tine purge` | `tine repo storage purge` |
+| `tine rebase` | `tine fork --onto` |
+| `tine remote rm` | `tine remote remove` |
+| `tine repo-diff` | `tine repo diff` |
+| `tine repo-fork` | `tine repo fork` |
+| `tine repo-log` | `tine repo log` |
+| `tine repo-resume` | `tine repo resume` |
+| `tine repo-search` | `tine repo search` |
+| `tine repo-show` | `tine repo show` |
+| `tine repo-verify` | `tine repo verify` |
+| `tine reproduce` | `tine study reproduce` |
+| `tine retention` | `tine repo storage retention` |
+| `tine sabotage` | `tine study sabotage` |
+| `tine scitt` | `tine trust scitt` |
+| `tine share create` | `tine share link create` |
+| `tine share list` | `tine share link list` |
+| `tine share revoke` | `tine share link revoke` |
+| `tine share-link` | `tine share link` |
+| `tine share-link create` | `tine share link create` |
+| `tine share-link list` | `tine share link list` |
+| `tine share-link revoke` | `tine share link revoke` |
+| `tine tenant` | `tine share tenant` |
+| `tine threshold` | `tine safety threshold` |
+| `tine timestamp` | `tine trust timestamp` |
+| `tine touched` | `tine agent touched` |
+| `tine trends` | `tine study trends` |
+| `tine tripwire` | `tine safety tripwire` |
+| `tine trust evaluate` | `tine eval score` |
+| `tine trust keygen` | `tine key generate` |
+| `tine uplift` | `tine study uplift` |
+| `tine verify-report` | `tine trust verify-report` |
+| `tine verify-tag` | `tine trust verify-tag` |
+| `tine view` | `tine export html` |
+| `tine watch` | `tine repo op watch` |
+| `tine who` | `tine agent who` |
+| `tine witness` | `tine trust witness` |
+
+### Changed
+
+- `tine-cli-feed-hub-1` is no longer emitted: it was printed only when `tine feed
+  hub|report|export` was typed, and `tine hub verdicts|delist-verdict|export`
+  print `tine-cli-hub-verdicts-1`. The schema file is unchanged and still
+  published. Every other frozen schema whose `command` names a removed spelling
+  is still printed, unchanged, by the replacement.
+- Errors from the v3 verbs name the canonical spelling (`tine repo fork: ...`,
+  `tine trust attest: ...`, `tine repo op log: ...`) instead of the internal verb.
+- `deploy/witness`: the entrypoint runs `tine trust witness serve`, and the image
+  installs opentine 0.99.16 by default (the `witness` spelling is gone).
+- Internal: `cli.LEGACY_COMMANDS` is renamed `cli.FILE_COMMANDS` (it was the
+  non-repository dispatch table, not a list of legacy commands).
+- Tests: the append-only `tests/cli_compat_table.py` rows are unchanged. A row
+  that pins a removed spelling now asserts that it is refused with exit 2 naming
+  the replacement, and that the replacement reaches the pinned handler with the
+  pinned arguments. `tests/test_os_sandbox.py` checks what `shell.run` returned
+  in the OCI test and puts the container's output in the failure message.
+
 ## 0.99.15 — HEC in TypeScript, honest numbers (2026-12-16)
 
 ### Added

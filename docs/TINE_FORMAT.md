@@ -38,7 +38,7 @@ so the v3 canonical form cannot encode it and other languages' readers disagree
 about it (Go substitutes U+FFFD, changing every digest computed over the value;
 serde refuses). Both the `.tine` writer and the `.tine` reader therefore refuse
 it, naming the offending field path, so the two formats accept exactly the same
-runs and `tine migrate-v3` never rejects an artifact this build wrote. A properly
+runs and `tine repo migrate --to-v3` never rejects an artifact this build wrote. A properly
 paired escape is a normal scalar value and is unaffected — emoji are valid.
 
 The same rule covers the byte spelling: raw CESU-8/WTF-8 surrogate bytes

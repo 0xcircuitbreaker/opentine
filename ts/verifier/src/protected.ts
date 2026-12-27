@@ -5,7 +5,7 @@
  * parsed protected list and answers tests/data/integrity_check.json exactly as
  * the Python reference does. `fail:protected-surface-modified` is a hash fact
  * and blocks; `advisory:` codes never block by default (owner decision D12).
- * These are `tine integrity` codes: `tine verify` is unchanged.
+ * These are `tine safety integrity` codes: `tine verify` is unchanged.
  */
 
 export const MODIFIED = "fail:protected-surface-modified";

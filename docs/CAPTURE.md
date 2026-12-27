@@ -2,7 +2,7 @@
 
 You do not have to rewrite an agent to put it under provenance. Every on-ramp
 below produces the same thing — a run of `TraceEvent`s, content-addressed, that
-`tine show`, `tine repo-diff`, `tine replay --verify`, and `tine export` all
+`tine show`, `tine repo diff`, `tine replay --verify`, and `tine export` all
 understand.
 
 Advanced verbs appear here in their 0.16 group spelling (`tine repo …`, `tine share …`,

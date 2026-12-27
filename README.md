@@ -436,7 +436,7 @@ run in the repository directly, under `--ref` (default `heads/main`).
 Every v3 MCP tool has a CLI verb and vice versa, and the map is a CI gate. The
 two surfaces differ in exactly four documented places, all of them trust
 decisions: `promote` is unconditional on the CLI but opt-in over MCP,
-`repo-fork`/`repo-resume` are confined to `experiments/*` only over MCP (whose
+`repo fork`/`repo resume` are confined to `experiments/*` only over MCP (whose
 threat model is model-chosen refs, not an operator), CLI `--json` receipts are a
 superset of the MCP return, and the CLI refuses non-finite evaluation scores at
 the argument door. See
@@ -614,7 +614,7 @@ tine trust attest heads/main --signer release-manager --claim '{"kind":"approval
 tine eval score heads/main --evaluator judge --score quality=0.9 --score safety=1
 tine trust promote heads/main --name production      # creates the release gate
 tine trust promote <run-oid> --name production --expected-old <current-oid>  # moves it
-tine repo-verify heads/main --key-file ~/.keys/release.hmac \
+tine repo verify heads/main --key-file ~/.keys/release.hmac \
     --signer release-manager --claim '{"kind":"approval"}'   # the release gate
 ```
 
@@ -628,7 +628,7 @@ Attestations are content-addressed, and from 0.9.0 they can also be **signed**:
 give `attest`/`evaluate` a key (`--key-env`/`--key-file`/`--ed25519-key-file`,
 exactly as `tine trust sign` takes one) and the signer label is bound to that key at
 `tine-attest/1`, covering the target run, the claim, the signer, and the
-evidence. `tine repo-verify` checks one attestation or every attestation on a
+evidence. `tine repo verify` checks one attestation or every attestation on a
 run, with `tine verify`'s own verdicts (`verified`, `unsigned`, `no-key`,
 `mismatch`, `error`) and the same fail-closed rule — `--require-signature` makes
 an unsigned or mismatched approval exit non-zero. A CI gate should also name the
@@ -722,7 +722,7 @@ See [SECURITY_MODEL.md](https://github.com/0xcircuitbreaker/opentine/blob/main/d
 
 ## CLI Reference
 
-`tine` ships 165 subcommands; `tine --help` lists the 58 everyday ones (the
+`tine` ships 105 subcommands; `tine --help` lists the 58 everyday ones (the
 porcelain first, then the command groups) and `tine help --all` lists every one,
 including the low-level `tine repo` plumbing. Each one prints its own `--help`, which is
 authoritative when this page has drifted. `tine --version` (`-V`) prints the
@@ -763,7 +763,7 @@ plugins, pricing, git
 Also listed: `ls`, `hook`, `code-graph`, `stats`, `promote`, `fleet`, `budget`,
 `custody`, `dataset`, `policy`, `stop`, `fan-out`. The low-level `repo-*` verbs are
 hidden `tine repo` members (`tine repo show|diff|fork|resume|search|log|verify`),
-shown only by `tine help --all`; `tine repo-show` and the other old spellings keep
+shown only by `tine help --all`; `tine repo show` and the other old spellings keep
 working without a notice.
 
 Named trust policies keep verification flags in one place: store them once with
@@ -1086,8 +1086,8 @@ tine diff <run_a> <run_b> [--json] [--exit-code]
 tine import <trace> [--format FMT] [--save PATH] [--repo PATH] [--price] --json
 tine tag <run> [--list] --json
 tine pricing list|show|check|update ... --json
-tine repo-log|repo-show|repo-diff|repo-search|context ... --json
-tine repo-fork|repo-resume|attest|evaluate|promote ... --json
+tine repo log|repo-show|repo-diff|repo-search|context ... --json
+tine repo fork|repo-resume|attest|evaluate|promote ... --json
 ```
 
 Scripts and agents that always want JSON can set it once:
@@ -1106,7 +1106,7 @@ in `opentine/commands/json_flow.py`, for `import` and `tag` in
 `opentine/commands/json_surface.py`, and for `pricing` in
 `opentine/commands/json_pricing.py` — and are added to but never renamed
 within a major version. Five v3 plumbing verbs — `fsck`, `object`,
-`migrate-v3`, `fetch`, and `push` — take no `--json` flag *by design*: they are
+`repo migrate --to-v3`, `fetch`, and `push` — take no `--json` flag *by design*: they are
 machine reports with no human rendering to replace, so they always print bare
 JSON. Their exact bytes predate the shared writer and are pinned by tests, so
 they are left as they are rather than reformatted.
@@ -1141,20 +1141,20 @@ tine init [path] [--bare]
 tine repo migrate --to-v3 <run.tine> --repo . --ref heads/main [--allow-unverified] \
     [--key-env VAR | --key-file PATH | --pubkey PATH | --trust-embedded-key] [--pin FINGERPRINT]...
 tine repo storage fsck --repo . [--shallow]
-tine repo-log [ref] --repo . [--limit N] [--json]
-tine repo-show <ref-or-run-oid> --repo . [--json]
-tine repo-diff <left> <right> --repo . [--exit-code] [--json]
-tine repo-search [query] --repo . [--limit N] [--min-score S] [--model M] [--json]
+tine repo log [ref] --repo . [--limit N] [--json]
+tine repo show <ref-or-run-oid> --repo . [--json]
+tine repo diff <left> <right> --repo . [--exit-code] [--json]
+tine repo search [query] --repo . [--limit N] [--min-score S] [--model M] [--json]
 tine repo context <event-oid> --repo . [--depth N] [--json]
-tine repo-fork <ref-or-run-oid> --from-event <oid> --ref REF \
+tine repo fork <ref-or-run-oid> --from-event <oid> --ref REF \
     [--model M] [--prompt P] [--policy JSON] [--repo .] [--json]
-tine repo-resume <ref-or-run-oid> --ref REF [--repo .] [--json]
+tine repo resume <ref-or-run-oid> --ref REF [--repo .] [--json]
 tine trust attest <ref-or-run-oid> --signer NAME (--claim JSON | --claim-file PATH) \
     [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] [--key-id ID] [--json]
 tine eval score <ref-or-run-oid> --evaluator NAME --score NAME=VALUE... \
     [--key-env VAR | --key-file PATH | --ed25519-key-file PATH] [--key-id ID] [--json]
 tine trust promote <ref-or-run-oid> --name NAME [--expected-old OID] [--json]
-tine repo-verify <attestation-oid|ref-or-run-oid> --repo . \
+tine repo verify <attestation-oid|ref-or-run-oid> --repo . \
     [--key-env VAR | --key-file PATH | --pubkey PATH | --trust-embedded-key] \
     [--pin FINGERPRINT]... [--require-signature] [--signer NAME]... [--claim JSON] [--json]
 tine repo object <object-id> --repo . [--resolve-blobs]

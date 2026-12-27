@@ -4763,7 +4763,7 @@ Every `tine ... --json` writes one JSON object (`tine-cli-envelope-1`): an
 object with a non-empty `command` naming its shape, the fallback wrapper
 `{"command", "exit_code", "output"}` of a command with no JSON of its own, or
 `{"error": {"code", "exit_code", "message"}}`. The five v3 plumbing verbs
-(`fsck`, `object`, `migrate-v3`, `fetch`, `push`) print bare JSON and are
+(`fsck`, `object`, `repo migrate --to-v3`, `fetch`, `push`) print bare JSON and are
 outside the envelope. Where a schema is published for a `command`, the
 object also validates against it. Since 0.99.12 an `error` object also
 validates against `tine-cli-error-1`: `code` is one of `error`, `usage`,

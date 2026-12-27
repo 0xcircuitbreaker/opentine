@@ -58,7 +58,7 @@ skipping" and "deselected the broken cases" are not.
 `--backend MODULE:ATTR` (and `--embedding-backend` on `tine dataset
 contamination`) names an object importable on this machine with `name`, `dim`,
 `embed(texts) -> list[list[float]]` (the hybrid-search embedder protocol,
-`tine repo-search --hybrid`, docs/CLI.md) **and** `weights_digest` (`sha256:<hex>` of the model weights).
+`tine repo search --hybrid`, docs/CLI.md) **and** `weights_digest` (`sha256:<hex>` of the model weights).
 A model without a weights digest is refused, and a spec that looks like a URL
 is refused: text is never sent anywhere to be embedded. The adapter is
 responsible for loading weights from local files only, for example:
