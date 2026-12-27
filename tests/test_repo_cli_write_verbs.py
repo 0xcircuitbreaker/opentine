@@ -388,7 +388,7 @@ def test_promote_defaults_to_expect_absent_and_refuses_to_clobber(fresh_repo, ca
     assert _json_out(capsys)["created"] is True
 
     repo = Repo.open(root)
-    other = repo.fork(run, repo.get(run).payload()["events"][0], ref="experiments/next")
+    other = repo.fork(run, repo.get(run).payload()["events"][0], ref="heads/next")
     message = _refused(capsys, "promote", other, "--repo", str(root), "--name", "prod")
     assert "--expected-old" in message and run in message
     # The refusal is total: the release gate still points where it did.
@@ -400,7 +400,7 @@ def test_expected_old_is_the_only_way_to_move_a_promotion(fresh_repo, capsys):
     _run("promote", "heads/main", "--repo", str(root), "--name", "prod")
     capsys.readouterr()
     repo = Repo.open(root)
-    other = repo.fork(run, repo.get(run).payload()["events"][0], ref="experiments/next")
+    other = repo.fork(run, repo.get(run).payload()["events"][0], ref="heads/next")
 
     # A stale expected value is refused just as an absent one is, and says so.
     stale = _refused(

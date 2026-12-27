@@ -1,6 +1,6 @@
 """Repository guards ``tine promote`` runs before the statistics gate (0.57).
 
-Two refusals tie promotion to the rest of a self-improving agent loop:
+Three refusals tie promotion to the rest of a self-improving agent loop:
 
 - ``promote.key-separation``: the promoting key also holds a scorer, dataset,
   verdict or approver key in the repository's key-role policy
@@ -11,6 +11,9 @@ Two refusals tie promotion to the rest of a self-improving agent loop:
   label; reverting stays allowed. The loop is also read from the candidate
   run's metadata (``opentine.loop``, or an ``opentine.task`` generation), so
   a stopped loop's candidate is refused without ``--loop`` too.
+- ``promote.experimental-run``: the candidate is an experiment: marked, holding an edited
+  step, or kept under ``experiments/*`` and not evaluated as a normal run since
+  (:mod:`opentine._experimental`). Only an eval signer of the policy clears it.
 """
 
 from __future__ import annotations
@@ -60,9 +63,22 @@ def loop_stopped(repo_path: Path | None, loop: str | None,
     return out
 
 
+def experimental(repo_path: Path | None, candidate: str | None,
+                 signers: list[str]) -> list[dict[str, str]]:  # fmt: skip
+    from opentine import _experimental
+    from opentine._eval_result import open_store
+
+    repo = open_store(repo_path) if repo_path is not None else None
+    if repo is None or not candidate:
+        return []
+    return _experimental.refusals(repo, candidate, set(signers))
+
+
 def guards(repo_path: Path | None, signer: str, loop: str | None,
-           candidate: str | None = None) -> list[dict[str, str]]:  # fmt: skip
-    return key_separation(repo_path, signer) + loop_stopped(repo_path, loop, candidate)
+           candidate: str | None = None,
+           eval_signers: list[str] = ()) -> list[dict[str, str]]:  # fmt: skip
+    return (key_separation(repo_path, signer) + loop_stopped(repo_path, loop, candidate)
+            + experimental(repo_path, candidate, eval_signers))  # fmt: skip
 
 
 def late(repo_path: Path | None, candidate: str, label: str, record: dict,
@@ -78,4 +94,4 @@ def late(repo_path: Path | None, candidate: str, label: str, record: dict,
         sequence=len(record["history"]), evals=evals)  # fmt: skip
 
 
-__all__ = ["guards", "key_separation", "late", "loop_stopped"]
+__all__ = ["experimental", "guards", "key_separation", "late", "loop_stopped"]

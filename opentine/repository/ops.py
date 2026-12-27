@@ -232,10 +232,10 @@ attest = _attest
 
 
 def promote(repo: Repo, run_id: str, name: str, *, expected_old: str | None = None) -> dict:
-    """Move ``promotions/<name>``; a ``.tine/promotion.toml`` floor must hold first (RSI-3)."""
+    """Move ``promotions/<name>``; the floor (RSI-3) holds first, and no experiment passes."""
     from opentine._promotion_require import ref_check
 
-    evidence = ref_check(repo, run_id)
+    evidence = ref_check(repo, run_id, promoting=True)
     repo.update_ref(f"promotions/{name}", run_id, expected_old=expected_old)
     return evidence
 

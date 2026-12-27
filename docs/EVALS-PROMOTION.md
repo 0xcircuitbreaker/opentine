@@ -212,12 +212,43 @@ A label moves only when every check passes. Each refusal names its reason:
 | `promote.judge-unvalidated`, `promote.judge-agreement`, `promote.judge-not-independent` | (0.89) one gate for every `llm-judge` pin of an eval folder the gate reads, while the policy sets `judge_assurance = "required"` (or `profile = "rsi"`): *unvalidated* when there is no held `opentine.judge-validation/1` record signed by a pinned non-`optimizer` `scorer` or `policy` key, `judge.json` is missing or not what the verdicts pin, or a verdict has no `jp1+sha256:` pin; *agreement* when the agreement recomputed from `REPO/.tine/labels/*` (signed judge outcomes, labels before the reveal, judge-vs-consensus kappa and multi-rater alpha lower bounds at `agreement_floor`, `agreement_min_coverage`, `agreement_min_items`) fails, no queue revealed the judge, or a queue does not verify; *not-independent* when the judge belongs to the candidate's lineage family or no signed lineage record names the candidate. `agreement_floor`, `agreement_min_coverage` are plain decimals in [0, 1] with at most six places. Otherwise the advisories `advisory:judge.unvalidated`, `advisory:promote.judge-agreement` and `advisory:lineage.judge-not-independent` (docs/JUDGES.md) |
 | `promote.skill-label-required`, `promote.skill-unrecorded` | (0.88) the candidate's signed lineage record names another `skill` tree than the holder's and the label is not a skill label (`skill.*`), or a skill label moves to a candidate whose record names no skill, while the policy sets `skill_labels = "required"` (or `profile = "rsi"`); otherwise a skill change under another label is the advisory `advisory:promote.skill-changed`. The change is shown as `skills` (`from`, `to`, `label`) in the output and the signed decision, and `--revert` moves a skill label back like any other (docs/LINEAGE.md). Under the rule a lineage record counts only when signed by a pinned non-`optimizer` key role; an optimizer-signed or unpinned record makes the skill unknown and is refused |
 | `promote.monitor-coverage` | (0.90) a required monitor did not watch the candidate. The candidate's events are the captured ingest events whose `run` names it (`run:sha256:HEX`, `sha256:HEX` or `HEX`, after NFKC normalization and case folding) in every held stream; its window runs from the first to the last batch holding one, both ends included. For each required monitor every such event must be evaluated (not errored) in a ledger with no unsigned, broken or forged record, signed by a key the trust bundle binds to that monitor; all of them under one config whose digest and threshold have a validated operating point; and the monitor must have a heartbeat of that config at or before the window's start and no stale stretch touching the window (checked at the window's end, never the wall clock). No event naming the candidate is a refusal too. Required monitors are the trust bundle's `monitors.required` (a pinned rule: refused in every mode, and `[promote]` cannot mark one not required; under a pinned owner a missing or unverifiable bundle refuses too) plus `required_monitors`; with `monitor_coverage = "required"` (or `profile = "rsi"`) a gap of the latter refuses, otherwise it is `advisory:promote.monitor-coverage`. With no required monitor nothing changes (docs/MONITORS.md) |
+| `promote.experimental-run` | the candidate is an experiment ([below](#experiments-are-not-promoted)). `tine promote --name` refuses it too |
 | `promote.already-current` | the run already holds the label |
 | `promote.not-current` | the run to revert does not hold the label |
 
 The holdout must beat the baseline under the same test as the main set.
 Advisory findings never block by default (owner decision D12). Only these
 facts do: hashes, signatures and the policy.
+
+### Experiments are not promoted
+
+A run is an experiment when:
+
+- its metadata, or that of a run it was forked from, sets `opentine.experimental` or
+  `opentine.counterfactual`;
+- it holds a step that a fork edited (`tine repo fork --set`, `--unset`,
+  `--edit-file`); or
+- a ref under `experiments/*` names it, or the reflog says one did. A run that
+  `heads/*` or `runs/*` held first stays normal when an experiment starts from it.
+
+The first two are refused for good. Record the task again as a normal run and
+evaluate that. A run that only lived under `experiments/*` can also be cleared:
+
+```bash
+tine repo branch kept experiments/try      # keep it as a normal run
+tine eval run DATASET.jsonl --run RUN ...  # evaluate it there
+tine promote RUN --name production
+```
+
+What clears it is a verified `opentine.eval-run-result/1` on the run that says
+`experimental: false`; an eval made while it was an experiment says `true` and does
+not count. The signed gate accepts only results signed by the policy's
+`eval_signers`, and a floor with `signed_evals` only those by its own.
+
+`--revert` stays allowed. A clone, a bundle and an archive copy an existing promotion
+as it is, unless the repository has a floor. The reflog is local history that can
+expire, so the `experiments/*` rule guards against mistakes, not against someone who
+can rewrite `.tine`. A run the repository does not hold is not judged.
 
 ### Signing the policy
 

@@ -67,9 +67,9 @@ def test_v3_repository_example_builds_a_promoted_verified_repository(tmp_path, c
 
     repo = Repo.open(root)
     assert repo.fsck().ok
-    # The promotion points at the forked experiment, not at the baseline.
+    # The promotion points at the normal run of the variant, not at the experiment.
     promoted = repo.read_ref("promotions/production")
-    assert promoted == repo.read_ref("experiments/terse")
+    assert promoted == repo.read_ref("heads/terse") != repo.read_ref("experiments/terse")
     assert promoted != repo.read_ref("heads/main")
 
     cli.main(["repo", "diff", "heads/main", "experiments/terse", "--repo", str(root), "--json"])

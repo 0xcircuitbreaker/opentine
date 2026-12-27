@@ -10,6 +10,11 @@ with every import, as before:
 tine import trace.json --repo . --ref heads/main --force
 ```
 
+**`tine promote` refuses an experiment.** A run that lived under `experiments/*` must
+be kept under `heads/*` and evaluated there first; a marked run, or one with an edited
+step, must be recorded again. See
+[EVALS-PROMOTION.md](docs/EVALS-PROMOTION.md#experiments-are-not-promoted).
+
 ### Added
 
 - `tine eval run` and `eval ci` write a signed `result.json`: a result id over the
@@ -36,6 +41,9 @@ tine import trace.json --repo . --ref heads/main --force
 
 - `tine eval run` and `eval ci` refuse an output that the stored run it names did not
   produce (`eval.run-mismatch`).
+- `tine promote`, `Repo.promote` and MCP `promote_run` refuse an experimental run
+  (`promote.experimental-run`). `opentine.experimental` or `opentine.counterfactual`
+  in a run's metadata marks one.
 - `tine eval compare --attest` needs at least 10 paired items.
 - The query index has a new format and is rebuilt on the next query.
 - `tine import --repo` stores a run under `runs/<id>`. Only a repository with no
