@@ -10,6 +10,7 @@ documented with the real flags, and ``typable`` drops removed spellings.
 from __future__ import annotations
 
 import argparse
+import copy
 
 from opentine.commands.registry import EXPORT_WORDS, GROUPS
 from opentine.commands.removed import is_removed_path
@@ -45,4 +46,45 @@ def typable(path: tuple[str, ...], names) -> list[str]:
     return [name for name in sorted(names) if not is_removed_path((*path, name))]
 
 
-__all__ = ["find", "subparsers", "target", "typable"]
+def _listing(parser: argparse.ArgumentParser, hidden: frozenset[str]) -> None:
+    """An invalid choice under *parser* lists its choices without *hidden*."""
+    check = parser._check_value
+
+    def _check_value(action, value):
+        if (
+            action.choices is None
+            or value in action.choices
+            or not isinstance(action, argparse._SubParsersAction)
+        ):
+            return check(action, value)
+        view = copy.copy(action)  # same name and metavar, the typable choices only
+        view.choices = [name for name in action.choices if name not in hidden]
+        view.metavar = getattr(action, "tine_metavar", action.metavar)  # errors name the dest
+        return check(view, value)
+
+    parser._check_value = _check_value  # type: ignore[method-assign]
+
+
+def hide_removed(root: argparse.ArgumentParser, path: tuple[str, ...] = ()):
+    """Drop removed spellings from every usage listing under *root* (0.99.16).
+
+    They still parse (an internal rewrite target is one): only the ``{a,b}``
+    metavar, the help rows and the invalid-choice error leave them out.
+    """
+    sub = subparsers(root)
+    if sub is None:
+        return root
+    hidden = frozenset(name for name in sub.choices if is_removed_path((*path, name)))
+    for name, child in sub.choices.items():
+        if name not in hidden:  # an internal target keeps its own listing
+            hide_removed(child, (*path, name))
+    if hidden:
+        sub.tine_metavar = sub.metavar  # type: ignore[attr-defined]
+        if sub.metavar is None:
+            sub.metavar = "{" + ",".join(n for n in sub.choices if n not in hidden) + "}"
+        sub._choices_actions = [a for a in sub._choices_actions if a.dest not in hidden]
+        _listing(root, hidden)
+    return root
+
+
+__all__ = ["find", "hide_removed", "subparsers", "target", "typable"]

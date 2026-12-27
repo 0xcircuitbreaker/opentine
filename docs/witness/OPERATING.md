@@ -75,13 +75,13 @@ keys, and keep a signed written record.
 ## 4. Deploy
 
 ```sh
-docker build -f deploy/witness/Containerfile -t opentine-witness:0.99.16 deploy/witness
+docker build -f deploy/witness/Containerfile -t opentine-witness:0.99.15 deploy/witness
 cp deploy/witness/witness.env.example witness.env   # edit: name and log vkeys
 docker run -d --name witness --restart unless-stopped \
   --env-file witness.env \
   -v witness-state:/var/lib/witness \
   -v /secure/witness-1.key:/run/secrets/witness-1.key:ro \
-  -p 127.0.0.1:8080:8080 opentine-witness:0.99.16
+  -p 127.0.0.1:8080:8080 opentine-witness:0.99.15
 ```
 
 Put the TLS proxy in front of `127.0.0.1:8080`. Before announcing the

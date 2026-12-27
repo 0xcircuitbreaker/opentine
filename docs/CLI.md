@@ -229,8 +229,8 @@ or unreadable at capture) are left alone; a file stored redacted is refused.
 
 CLI layout batch 3 (0.99.10) moved the repo, share, trust, key and agent verbs
 (the 0.99.10 rows above). The group
-spelling is canonical; the old top-level spelling of a moved verb prints the
-deprecation notice until 1.0, except `tine reset`, `tine branch`, `tine config`,
+spelling is canonical; the old top-level spelling of a moved verb was removed in
+0.99.16 (docs/DEPRECATION.md §5.3), except `tine reset`, `tine branch`, `tine config`,
 `tine tag` and `tine cherry-pick` (kept), and `tine keygen`, `tine custody` and
 `tine why` (permanent: hooks and IDEs call them). `tine fork RUN --onto MODEL` is
 rewritten to the `rebase` parser (`--onto` becomes `--onto-model`), so it takes
@@ -238,9 +238,12 @@ the same flags and prints the same `--json`. `tine policy` is the admission poli
 file; `tine trust policy` is the signature trust policy.
 
 CLI layout batch 4 (0.99.10) added the `eval`, `study` and `safety` groups and `tine export bom|evidence|html`. The
-group spelling is canonical; the old spelling of a moved verb prints the
-deprecation notice until 1.0, except `tine incident` and `tine bom export`
-(permanent: the frozen `incident record` and `bom export` argv). Frozen `--json`
+group spelling is canonical; the old spelling of a moved verb was removed in
+0.99.16, except `tine incident` and `tine bom export` (permanent: the frozen
+`incident record` and `bom export` argv) and the agent-hook argv
+`tine monitor gate` and `tine organism gate` (permanent: hook configs written
+from the 0.94 docs call them; `tine safety monitor gate` and
+`tine safety organism gate` are canonical). Frozen `--json`
 schemas and error codes are tied to the argv: both spellings reach one handler and
 print the same document. `tine evidence report`, `tine issue` and `tine dataset`
 stay where they are. `tine export WORD` keeps its old meaning when a file named
@@ -263,8 +266,7 @@ spellings `tine repo show|diff|fork|resume|search|log|verify`. Command overview:
   `diff`, `fork`, `resume`, `search`, `log` and `verify` run `tine repo show` and
   the rest. `tine repo --help` does not list them; `tine help --all` does, under
   "Plumbing". They are not folded into the plain verbs: each keeps its own flags
-  and `--json` schema, and the `repo-*` spellings keep working without a notice
-  (not deprecated).
+  and `--json` schema. The hyphenated `repo-*` spellings were removed in 0.99.16.
 - Every other command is listed under "Advanced" by `tine help --all`.
 
 ## Deprecated spellings (0.85)

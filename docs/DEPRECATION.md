@@ -266,7 +266,10 @@ demoted git verbs `tine reset`, `tine branch`, `tine config`, `tine tag` and
 `tine cherry-pick` (canonical `tine repo VERB`); the pre-0.16 storage verbs `tine
 gc`, `du`, `fsck`, `prune`, `repack`, `compress`, `reindex`, `pack`, `reflog`,
 `worktree`, `archive` and `bundle`; and the permanent argv `tine keygen`, `tine
-custody`, `tine why`, `tine incident` and `tine bom export`. `tine fork RUN --onto
+custody`, `tine why`, `tine incident` and `tine bom export`, and the agent-hook argv
+`tine monitor gate` and `tine organism gate` (the docs up to 0.94 told users to put
+them in hook configs, where an exit 2 blocks every tool call; the rest of `tine
+monitor` and `tine organism` is removed). `tine fork RUN --onto
 MODEL` is still parsed by the internal `rebase` parser, so its `--json` keeps
 `"command": "rebase"`. `tine evidence report` and `tine issue` stay.
 

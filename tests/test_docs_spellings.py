@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from opentine.commands.aliases import table
-from opentine.commands.removed import REMOVED
+from opentine.commands.removed import REMOVED, match
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "gen_cli_spellings.py"
@@ -106,6 +106,18 @@ def _docs() -> list[Path]:
     return [p for p in found if not p.relative_to(ROOT).as_posix().startswith(HISTORY)]
 
 
+def _removed_uses(pattern: re.Pattern[str], line: str) -> list[re.Match[str]]:
+    """Matches that spell a removed command; permanent argv under one (``tine monitor
+    gate``, the agent-hook argv) is not removed."""
+    return [m for m in pattern.finditer(line) if match(line[m.start(1) :].split("`")[0].split())]
+
+
+def test_permanent_hook_argv_is_not_a_removed_spelling() -> None:
+    line = "run `tine monitor gate --config m.toml`, not `tine monitor` or `tine organism list`"
+    hits = [m.group(1) for m in _removed_uses(_deprecated(), line)]
+    assert hits == ["monitor", "organism"]
+
+
 def test_docs_do_not_teach_removed_spellings() -> None:
     pattern, found = _deprecated(), []
     for path in _docs():
@@ -113,7 +125,7 @@ def test_docs_do_not_teach_removed_spellings() -> None:
         for number, line in _lines(path.read_text("utf-8")):
             if name in TABLES and line.startswith("|"):
                 continue
-            found += [f"{name}:{number}: {m.group(0)}" for m in pattern.finditer(line)]
+            found += [f"{name}:{number}: {m.group(0)}" for m in _removed_uses(pattern, line)]
     assert not found, "removed spellings in docs (see docs/CLI.md):\n" + "\n".join(found)
 
 

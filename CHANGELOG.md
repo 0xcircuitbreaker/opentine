@@ -13,10 +13,16 @@
   every stored format (`.tine` v1-v5, packs, bundles, signatures, AES-encrypted
   runs) stays readable and verifiable through a canonical command. Permanent
   argv (`tine keygen`, `tine why`, `tine custody`, `tine incident record`, `tine
-  bom export`) and the `--legacy` format-reader flags are unchanged.
+  bom export`, and the agent-hook argv `tine monitor gate` and `tine organism
+  gate` that hook configs from the 0.94 docs run) and the `--legacy`
+  format-reader flags are unchanged.
 - A removed spelling now fails with exit 2 and one line,
   ``tine: error: `tine OLD` was removed in 0.99.16; use `tine NEW` ``, and under
-  `--json` prints a `tine-cli-error-1` object (`"code": "usage"`). Nothing runs.
+  `--json` prints a `tine-cli-error-1` object (`"code": "usage"`). Nothing runs,
+  whatever comes before the verb (an abbreviated root flag such as `--fip`,
+  `--`, or `--json`), and `tine help OLD` and `tine help --json OLD` give the
+  same error. Usage listings (`tine feed --help`, an invalid-choice error) name
+  no removed spelling.
   `tine help --json` lists the rows under a new `removed` field; its `aliases`
   rows no longer include them (`deprecated` is now always false). The removed
   verbs are no longer listed by `tine help --all`, `tine help --json` or
@@ -115,10 +121,14 @@
   is still printed, unchanged, by the replacement.
 - Errors from the v3 verbs name the canonical spelling (`tine repo fork: ...`,
   `tine trust attest: ...`, `tine repo op log: ...`) instead of the internal verb.
-- `deploy/witness`: the entrypoint runs `tine trust witness serve`, and the image
-  installs opentine 0.99.16 by default (the `witness` spelling is gone).
-- Internal: `cli.LEGACY_COMMANDS` is renamed `cli.FILE_COMMANDS` (it was the
-  non-repository dispatch table, not a list of legacy commands).
+- `deploy/witness`: the entrypoint runs `tine trust witness serve` (in every
+  release since 0.99.10), the image still installs 0.99.15 by default, and the
+  build fails when `--build-arg OPENTINE_VERSION` names a release without it.
+- `tine fork RUN --onto-model MODEL` is routed like `--onto` (the help of `tine
+  fork --onto` lists both spellings).
+- Internal (not public API, docs/API.md): `cli.LEGACY_COMMANDS` is renamed
+  `cli.FILE_COMMANDS` (it was the non-repository dispatch table, not a list of
+  legacy commands).
 - Tests: the append-only `tests/cli_compat_table.py` rows are unchanged. A row
   that pins a removed spelling now asserts that it is refused with exit 2 naming
   the replacement, and that the replacement reaches the pinned handler with the

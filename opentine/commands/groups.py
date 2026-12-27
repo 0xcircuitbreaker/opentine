@@ -58,7 +58,8 @@ def _flag_verb(argv: list[str]) -> list[str] | None:
         return None
     flag, target, old = FLAG_VERBS[argv[0]]
     head = _head(argv[1:])
-    if not any(a == flag or a.startswith(f"{flag}=") for a in head):
+    # The target parser also takes the old flag spelling, which its help lists.
+    if not any(a.partition("=")[0] in (flag, old) for a in head):
         return None
     renamed = [old + a[len(flag) :] if a == flag or a.startswith(f"{flag}=") else a for a in head]
     return [*target, *renamed, *argv[1 + len(head) :]]

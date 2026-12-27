@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import sys
 
+from opentine.commands.permanent_argv import PERMANENT_ARGV
+
 REMOVED_IN = "0.99.16"
 
 _GROUPED: dict[str, tuple[str, ...]] = {
@@ -71,25 +73,64 @@ REMOVED: dict[tuple[str, ...], tuple[str, ...]] = {
 #: Top-level verbs that are only internal rewrite targets now: unlisted, untypable.
 INTERNAL: frozenset[str] = frozenset(old[0] for old in REMOVED if len(old) == 1)
 
-# Global flags that may precede the verb (``tine --fips ls``).
-_GLOBALS: frozenset[str] = frozenset({"--no-compress", "--fips", "--for-legacy"})
+# Root options that may precede the verb (``tine --fips ls``): name -> takes a value.
+# argparse also accepts a unique prefix (``--fip``) and stops at ``--``.
+_GLOBALS: dict[str, bool] = {
+    "--no-compress": False, "--fips": False, "--for-legacy": False, "--format": True,
+}  # fmt: skip
+# Root options that end the parse before any verb runs: nothing is removed there.
+_STOPS = frozenset({"-h", "--help", "-V", "--version"})
+
+
+def _option(word: str) -> str | None:
+    """The root option *word* names, exactly or as argparse's unique prefix."""
+    name = word.partition("=")[0]
+    known = [*_GLOBALS, *(stop for stop in _STOPS if stop.startswith("--"))]
+    hits = [option for option in known if option == name or option.startswith(name)]
+    return name if name in known else (hits[0] if len(hits) == 1 else None)
 
 
 def _lead(argv: list[str]) -> int:
+    """How many leading words are root options, so ``argv[_lead(argv):]`` starts at the verb.
+
+    An unknown leading option (``--json``) counts as one word: argparse refuses
+    it, and a removed verb after it must still be named as removed.
+    """
     at = 0
-    while at < len(argv):
-        if argv[at] in _GLOBALS or argv[at].startswith("--format="):
-            at += 1
-        elif argv[at] == "--format" and at + 1 < len(argv):
-            at += 2
-        else:
-            break
+    while at < len(argv) and argv[at].startswith("-") and argv[at] != "-":
+        word = argv[at]
+        if word == "--":
+            return at + 1
+        option = _option(word) if word.startswith("--") else word
+        if option in _STOPS:
+            return len(argv)
+        takes_value = _GLOBALS.get(option or "", False) and "=" not in word
+        at += 2 if takes_value else 1
     return at
+
+
+def _typed(argv: list[str]) -> tuple[str, ...]:
+    """The command words of *argv*; ``tine help [--json] WORDS`` names WORDS."""
+    words = argv[_lead(argv) :]
+    if words[:1] == ["help"]:
+        words = [word for word in words[1:] if not word.startswith("-")]
+    return tuple(words)
+
+
+def _command(entry: tuple[str, ...]) -> tuple[str, ...]:
+    words = _typed(list(entry))
+    return words[: next((i for i, w in enumerate(words) if w.startswith("-")), len(words))]
+
+
+# The command words of each permanent argv (``monitor gate``): never removed.
+_KEPT: frozenset[tuple[str, ...]] = frozenset(_command(e) for e in PERMANENT_ARGV) - {()}
 
 
 def match(argv: list[str] | tuple[str, ...]) -> tuple[tuple[str, ...], tuple[str, ...]] | None:
     """``(removed, replacement)`` for the longest removed spelling *argv* starts with."""
-    words = tuple(argv[_lead(list(argv)) :])
+    words = _typed(list(argv))
+    if any(words[: len(kept)] == kept for kept in _KEPT):
+        return None  # `tine monitor gate`: permanent hook argv under a removed verb
     best = None
     for old, new in REMOVED.items():
         if words[: len(old)] == old and (best is None or len(old) > len(best[0])):

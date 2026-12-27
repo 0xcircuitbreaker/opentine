@@ -66,6 +66,99 @@ def test_a_global_flag_does_not_hide_a_removed_spelling(capsys) -> None:
     assert "use `tine trust witness`" in capsys.readouterr().err
 
 
+# argparse reaches the verb past an abbreviated root flag, `--` and an unknown
+# leading option, so the removal check must too (red-team finding 1, 7).
+BYPASSES = [
+    ["--", "repo-log"],
+    ["--", "repo-log", "--json"],
+    ["--no-comp", "view", "--json", "nosuchrun"],
+    ["--fip", "witness", "--help"],
+    ["--fip", "repo-log"],
+    ["--forma", "5", "witness", "--help"],
+    ["--format=5", "--for-leg", "migrate-v3", "--help"],
+    ["--no-c", "keys", "lint", "--help"],
+    ["--fips", "--", "rebase", "r1", "--onto-model", "m"],
+    ["--json", "witness"],
+    ["--json", "view", "--help"],
+    ["--json", "repo-log"],
+]
+
+
+@pytest.mark.parametrize("argv", BYPASSES, ids=" ".join)
+def test_no_leading_word_hides_a_removed_spelling(argv, capsys) -> None:
+    with pytest.raises(SystemExit) as exited:
+        cli.main(argv)
+    assert exited.value.code == 2
+    captured = capsys.readouterr()
+    assert "was removed in" in captured.err + captured.out
+
+
+@pytest.mark.parametrize("argv", [["-V", "witness"], ["--help", "repo-log"]], ids=" ".join)
+def test_help_and_version_before_a_removed_verb_still_answer(argv, capsys) -> None:
+    with pytest.raises(SystemExit) as exited:
+        cli.main(argv)
+    assert exited.value.code == 0
+    assert "was removed" not in capsys.readouterr().err
+
+
+HELP_TOPICS = [
+    (["help", "remote", "rm"], "tine remote remove"),
+    (["help", "keys", "lint"], "tine key lint"),
+    (["help", "op", "log"], "tine repo op log"),
+    (["help", "share", "create"], "tine share link create"),
+    (["help", "trust", "keygen"], "tine key generate"),
+    (["help", "evidence", "export"], "tine export evidence"),
+    (["help", "--json", "witness"], "tine trust witness"),
+    (["help", "--json", "feed", "hub"], "tine hub verdicts"),
+]
+
+
+@pytest.mark.parametrize(("argv", "new"), HELP_TOPICS, ids=[" ".join(a) for a, _ in HELP_TOPICS])
+def test_help_on_any_removed_spelling_names_the_replacement(argv, new, capsys) -> None:
+    with pytest.raises(SystemExit) as exited:
+        cli.main(argv)
+    assert exited.value.code == 2
+    captured = capsys.readouterr()
+    if "--json" in argv:
+        document = json.loads(captured.out)
+        assert document["error"]["code"] == "usage"
+        assert f"use `{new}`" in document["error"]["message"]
+    else:
+        assert f"use `{new}`" in captured.err
+
+
+LISTINGS = [
+    (["feed", "--help"], ("hub", "report", "export")),
+    (["evidence", "--help"], ("export",)),
+]
+
+
+@pytest.mark.parametrize(("argv", "gone"), LISTINGS, ids=[a[0] for a, _ in LISTINGS])
+def test_usage_lists_no_removed_subcommand(argv, gone, capsys) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(argv)
+    out = capsys.readouterr().out
+    listed = set(re.search(r"\{([^}]*)\}", out).group(1).split(","))
+    assert listed and listed.isdisjoint(gone)
+    assert not [line for line in out.splitlines() if line.split()[:1] in ([g] for g in gone)]
+
+
+def test_an_invalid_choice_lists_no_internal_verb(capsys) -> None:
+    with pytest.raises(SystemExit) as exited:
+        cli.main(["bogus"])
+    assert exited.value.code == 2
+    error = capsys.readouterr().err
+    listed = set(re.findall(r"'([^']+)'", error.split("choose from", 1)[1]))
+    assert "run" in listed and listed.isdisjoint(INTERNAL)
+
+
+def test_fork_takes_the_onto_model_spelling_its_help_shows() -> None:
+    _parser, args = cli.parse(["fork", "r1", "--onto-model", "m"])
+    assert args.command == "rebase" and args.onto_model == "m"
+    _parser, args = cli.parse(["fork", "r1", "--onto-model=m"])
+    assert args.command == "rebase" and args.onto_model == "m"
+
+
 def test_help_on_a_removed_verb_names_the_replacement(capsys) -> None:
     with pytest.raises(SystemExit) as exited:
         cli.main(["help", "repo-log"])
@@ -108,7 +201,15 @@ def test_the_witness_container_runs_the_canonical_spelling() -> None:
     assert not re.search(r"set -- witness\b", entry)
 
 
-def test_the_witness_image_installs_a_release_with_the_canonical_spelling() -> None:
+def test_the_witness_image_installs_a_published_release_with_the_canonical_spelling() -> None:
+    from opentine import __version__
+
     containerfile = (ROOT / "deploy" / "witness" / "Containerfile").read_text("utf-8")
     pinned = re.search(r"ARG OPENTINE_VERSION=(\S+)", containerfile).group(1)
-    assert tuple(int(part) for part in pinned.split(".")) >= (0, 99, 16)
+    version = tuple(int(part) for part in pinned.split("."))
+    # `tine trust witness serve` exists since 0.99.10; an unreleased pin cannot build.
+    assert (0, 99, 10) <= version <= tuple(int(part) for part in __version__.split("."))
+    # A --build-arg below 0.99.10 fails the build instead of the entrypoint.
+    assert "tine trust witness serve --help" in containerfile
+    operating = (ROOT / "docs" / "witness" / "OPERATING.md").read_text("utf-8")
+    assert set(re.findall(r"opentine-witness:(\S+)", operating)) == {pinned}
