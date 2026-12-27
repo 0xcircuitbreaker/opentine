@@ -2,7 +2,8 @@
 
 A run's recorded paths are untrusted. Restoring into ``.git/hooks`` or
 ``.github/workflows`` would turn a rewind into code execution, so those
-directories are refused unless the caller opts in. Each file is written by
+directories are refused unless the caller opts in (which paths, and every
+spelling of them: :mod:`opentine._rewind_paths`). Each file is written by
 walking the root one component at a time with ``O_DIRECTORY | O_NOFOLLOW``
 directory descriptors and replacing it through its parent's descriptor, so a
 link swapped in after the plan was checked is not followed.
@@ -17,32 +18,7 @@ import stat
 from pathlib import Path
 
 from opentine._rewind import RewindError
-
-CONTROL_DIRS = (".git", ".tine", ".hg", ".svn", ".bzr", "_darcs", ".jj", ".pijul")
-CONTROL_PREFIXES = (
-    (".github", "workflows"),
-    (".gitlab",),
-    (".circleci",),
-    (".buildkite",),
-    (".husky",),
-)
-CONTROL_FILES = (".gitlab-ci.yml", ".gitmodules", ".gitattributes", ".pre-commit-config.yaml")
-
-
-def control_reason(root: Path, path: Path) -> str:
-    """Why *path* is a version-control or CI control file ("" when it is not)."""
-    parts = path.relative_to(root).parts
-    lowered = tuple(part.lower() for part in parts)
-    if any(part in CONTROL_DIRS for part in lowered[:-1]):
-        return "inside a version-control directory"
-    if lowered[-1] in CONTROL_DIRS:  # a ``.git`` file redirects to another gitdir
-        return "a version-control control file"
-    if any(lowered[: len(prefix)] == prefix for prefix in CONTROL_PREFIXES):
-        return "inside a CI configuration directory"
-    if len(lowered) == 1 and lowered[0] in CONTROL_FILES:
-        return "a version-control or CI control file"
-    return ""
-
+from opentine._rewind_paths import CONTROL_DIRS, control_reason
 
 _SAFE = hasattr(os, "O_NOFOLLOW") and hasattr(os, "O_DIRECTORY") and os.open in os.supports_dir_fd
 

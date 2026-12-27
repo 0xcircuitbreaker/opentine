@@ -225,9 +225,30 @@ by default; `--apply` writes every file, link and executable bit back byte for
 byte and removes tracked paths the snapshot did not have, so changes made
 through a shell are undone too. Writes go through the 0.35 `O_NOFOLLOW`
 directory-descriptor writer; control files are refused without
-`--allow-control-dirs`; ignored, version-control and omitted paths (too large
+`--allow-control-dirs` and agent configuration without `--allow-agent-config`
+(below); ignored, version-control and omitted paths (too large
 or unreadable at capture) are left alone; a file stored redacted is refused.
 `--json` reports `restore`, `remove`, `unchanged`, `refused` and `kept`.
+
+What `tine rewind` refuses, with or without `--tree` (each refusal is listed
+with its path and reason, and the other files are still restored):
+
+- Version-control and CI files, without `--allow-control-dirs`.
+- Agent, editor and shell configuration at any depth, without
+  `--allow-agent-config`: `.claude`, `.mcp.json`, `.cursor`, `.codex`, `.gemini`,
+  `.vscode`, `*.code-workspace`, `.idea`, `.devcontainer`, `.envrc`, `mise.toml`,
+  `.bashrc`, `.ssh` and similar. Such a file can start a command or grant an
+  agent permissions when the folder is next opened. The full list is
+  `AGENT_CONFIG` in `opentine/_rewind_paths.py`. `--tree` does not remove these
+  files either.
+- Both rules hold for every spelling a file system would open as that file, on
+  every platform: another case, a trailing dot or space (`.git.`), an NTFS stream
+  (`.git::$INDEX_ALLOCATION`), an 8.3 short name (`GIT~1`), or characters HFS+
+  ignores.
+- On Windows, any name it would change or open as a device: `a.txt.`, `a.txt:x`,
+  `NUL`, `aux.c`, `LONGNA~1`. These are ordinary names elsewhere.
+- Where the file system folds case, two paths that differ only in case
+  (`src/a.py` and `SRC/b.py`), since one would overwrite the other.
 
 CLI layout batch 3 (0.99.10) moved the repo, share, trust, key and agent verbs
 (the 0.99.10 rows above). The group

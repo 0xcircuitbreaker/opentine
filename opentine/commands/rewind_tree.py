@@ -43,7 +43,11 @@ def rewind_tree(args: argparse.Namespace, tree_oid: str, extra: dict[str, Any]) 
     root = Path(args.root or ".").resolve()
     try:
         repo = Repo.open(getattr(args, "repo", None) or root)
-        plan = plan_tree(repo, tree_oid, root, allow_control=args.allow_control_dirs)
+        allowed = {
+            "allow_control": args.allow_control_dirs,
+            "allow_agent": getattr(args, "allow_agent_config", False),
+        }
+        plan = plan_tree(repo, tree_oid, root, **allowed)
     except (KernelError, KeyError, OSError, ValueError) as exc:
         _fail(f"Cannot read tree {tree_oid}: {exc}")
     applied = bool(args.apply)

@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased — Safer imports and eval results
+
+### Changed
+
+- `tine rewind` refuses agent, editor and shell configuration (`.claude`,
+  `.mcp.json`, `.vscode`, `.cursor`, `.envrc`, `*.code-workspace`, `.bashrc` and
+  similar) at any depth: such a file can run a command or grant an agent
+  permissions. The refusal names the file; `--allow-agent-config` restores it.
+
+### Fixed
+
+- `tine rewind` and `rewind --tree` wrote version-control and CI files whose name
+  was spelled the way a file system resolves it to one: `.git./hooks`, `.git `,
+  `.git::$INDEX_ALLOCATION`, `GIT~1`, `.github./workflows`. Every spelling is
+  refused now, on every platform.
+- On Windows, `tine rewind` refuses names Windows would change or open as a
+  device (`a.txt.`, `a.txt:x`, `NUL`, `LONGNA~1`). Where the file system folds
+  case it refuses two paths that differ only in case; one overwrote the other.
+- `tine remote add` and `remote rename` accepted names no ref can hold (`con`,
+  `nul.txt`, `a.lock`, `a..b`), and every fetch then failed after the download.
+  They are refused; a remote already saved under one can still be removed.
+
 ## 0.99.18 — Consistent flags and an MCP server (2026-12-27)
 
 ### Added
