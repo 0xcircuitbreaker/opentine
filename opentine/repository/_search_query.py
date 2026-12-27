@@ -5,7 +5,9 @@ tokens, case- and diacritic-insensitive); matches rank by BM25. An empty query
 lists indexed runs newest first. There is no candidate cap: filters stream
 over the ranked rows until ``limit`` results are kept. Evaluation scores are
 still read from the attestation objects, for the kept rows only, so a score
-written after indexing is never stale. ``None`` means "no usable index": the
+written after indexing is never stale. A run still ``running`` is a result unless it
+is an earlier snapshot of another stored run (:mod:`._live_runs`), so an interrupted
+run is found and a finished one is not listed once per step. ``None`` means "no usable index": the
 caller then scans as before.
 """
 
@@ -15,8 +17,10 @@ import json
 import re
 import sqlite3
 from contextlib import closing
+from itertools import islice
 from typing import TYPE_CHECKING, Any
 
+from opentine.repository._live_runs import earlier_snapshots
 from opentine.repository._search_index import INDEX_FORMAT, fts5_available, index_path
 
 if TYPE_CHECKING:
@@ -48,6 +52,29 @@ def _open(repo: Repo) -> sqlite3.Connection | None:
     return connection
 
 
+def settled(repo: Repo, rows: Any) -> Any:
+    """*rows* (run id first, then status) without unfinished snapshots of a later run.
+
+    Which those are is asked only when a row needs it; if it cannot be told, the
+    row stays.
+    """
+    try:
+        current = set(repo.list_refs().values())
+    except (OSError, ValueError):
+        current = set()
+    earlier: set[str] | None = None
+    for row in rows:
+        if row[1] not in ("completed", "failed") and row[0] not in current:
+            if earlier is None:
+                try:
+                    earlier = earlier_snapshots(repo)
+                except (KeyError, OSError, ValueError):
+                    earlier = set()
+            if row[0] in earlier:
+                continue
+        yield row
+
+
 def ranked_rows(repo: Repo, query: str, *, successful_only: bool, limit: int | None = None):
     """``(run_id, status, models, cost, latency, snippet)`` rows, best first, or None."""
     expression = fts_query(query)
@@ -57,26 +84,25 @@ def ranked_rows(repo: Repo, query: str, *, successful_only: bool, limit: int | N
     if connection is None:
         return None
     status = " AND r.status = 'completed'" if successful_only else ""
-    bound = f" LIMIT {int(limit)}" if limit else ""
     if expression:
         sql = (
             "SELECT r.run_id, r.status, r.models, r.cost, r.latency,"
             " snippet(docs, -1, '', '', '...', 32) FROM docs JOIN runs r ON r.id = docs.rowid"
-            f" WHERE docs MATCH ?{status} ORDER BY bm25(docs), r.run_id{bound}"
+            f" WHERE docs MATCH ?{status} ORDER BY bm25(docs), r.run_id"
         )
         params: tuple[Any, ...] = (expression,)
     else:
         where = status.replace(" AND", " WHERE", 1)
         sql = (
             "SELECT r.run_id, r.status, r.models, r.cost, r.latency, '' FROM runs r"
-            f"{where} ORDER BY r.created_at DESC, r.run_id{bound}"
+            f"{where} ORDER BY r.created_at DESC, r.run_id"
         )
         params = ()
 
     def rows():
         with closing(connection):
             try:
-                yield from connection.execute(sql, params)
+                yield from islice(settled(repo, connection.execute(sql, params)), limit)
             except sqlite3.Error:
                 return
 

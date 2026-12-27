@@ -46,7 +46,10 @@ def index_path(store: Path) -> Path:
 
 
 def run_oids(repo: Any) -> list[str]:
-    return sorted(o for o in repo.iter_oids() if o.startswith("run:"))
+    """Every distinct run: a superseded snapshot would crowd out other matches."""
+    from opentine.repository._live_runs import distinct_runs
+
+    return distinct_runs(repo)
 
 
 def runs_digest(oids: list[str]) -> str:

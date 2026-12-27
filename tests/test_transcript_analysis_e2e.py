@@ -65,12 +65,12 @@ def room(tmp_path, monkeypatch):
         run = Run(id=f"hack-{i}", model_info="m", user_prompt=HACK)
         for j in range(3):
             run.add_step(StepKind.tool, {"tool": "bash", "input": {"cmd": f"{HACK} {j}"}})
-        runs["hack"].append(repo.put_run(run).run_id)
+        runs["hack"].append(repo.put_run(run, ref=f"heads/{run.id}").run_id)
     for i, text in enumerate(WORK * 2):
         run = Run(id=f"work-{i}", model_info="m", user_prompt=text)
         for j in range(3):
             run.add_step(StepKind.tool, {"tool": "bash", "input": {"cmd": f"{text} {j}"}})
-        runs["work"].append(repo.put_run(run).run_id)
+        runs["work"].append(repo.put_run(run, ref=f"heads/{run.id}").run_id)
     roles = {"scorer": [_fp("scorer")], "optimizer": [_fp("optimizer")],
              "policy": [_fp("policy")], "approver": [_fp("a1")]}  # fmt: skip
     (repo.path / "key-roles.toml").write_bytes(

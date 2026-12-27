@@ -2,9 +2,10 @@
 
 ``tine query SQL [--verify] [--strict] [--limit N] [--max-steps N] [--refresh]``
 runs one read-only statement against ``.tine/query/index.sqlite``
-(:mod:`opentine.query.sql`), building the index first when it is missing. A
-stale index still answers, marked ``stale`` with the reasons (``--refresh``
-rebuilds it first). ``--verify`` re-checks the object behind each returned row
+(:mod:`opentine.query.sql`), building the index first when it is missing or an
+older version wrote it. A stale index still answers, marked ``stale`` with the
+reasons (``--refresh`` brings it up to date first). ``--verify`` re-checks the
+object behind each returned row
 (:mod:`opentine.query.verify`) and exits 1 when any row ``failed``
 (``--strict``: when any row is not ``verified``).
 
@@ -38,7 +39,7 @@ def add_query_parser(subparsers: argparse._SubParsersAction) -> None:
     parser.add_argument("--limit", type=int, default=1000, metavar="N", help="At most N rows")
     parser.add_argument("--max-steps", type=int, default=1_000_000, metavar="N",
                         help="Stop after N thousand SQLite steps")  # fmt: skip
-    parser.add_argument("--refresh", action="store_true", help="Rebuild a stale index first")
+    parser.add_argument("--refresh", action="store_true", help="Update a stale index first")
     parser.add_argument("--rebuild", action="store_true", help="index: rebuild it now")
     parser.add_argument("--check", action="store_true", help="index: also compare object ids")
     parser.add_argument(
@@ -94,9 +95,11 @@ def _select(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[s
         raise QueryError("query.usage", "--limit and --max-steps are positive")
     store = Path(repo.path)
     state = qb.staleness(repo)
-    if not state["exists"] or (state["stale"] and args.refresh):
-        qb.build(repo, qb.remembered_dirs(store))
+    if not qb.usable(repo) or (state["stale"] and args.refresh):
+        qb.build(repo, qb.remembered_dirs(store), fresh=False, clusters=False)
         state = qb.staleness(repo)
+    if qb.CLUSTERS in args.sql.lower():
+        qb.fill_clusters(repo)
     path = qi.index_path(store)
     result = run(path, args.sql, limit=args.limit, max_steps=args.max_steps)
     body: dict[str, Any] = {"authority": qi.AUTHORITY, "stale": state["stale"],

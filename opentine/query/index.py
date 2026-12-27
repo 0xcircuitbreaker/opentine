@@ -8,14 +8,19 @@ index and moved into place, so a reader never sees half an index.
 
 ``meta`` holds ``authority`` (always ``non-authoritative``) and what the index
 was built from: ``fingerprint`` (a cheap stat of the object store: the
-modification times of its object folders and the names and sizes of its packs),
-``objects`` (sha256 of the sorted object ids), ``lineage`` (a digest of the
+modification times of its object folders, the names and sizes of its packs and
+the folders that hold refs, logs and records), ``objects`` (sha256 of the sorted
+object ids), ``roots`` (a digest of what keeps objects live), ``clusters``
+(``pending`` until a statement needs ``transcript_clusters``), ``lineage`` (a digest of the
 lineage folder), ``evals`` (the eval folders read and a digest of their
 verdict files), ``experiments`` (the same for experiment files, 0.67) and
 ``elicit`` (a digest of ``.tine/elicit/links``, 0.68). The index is stale
 when the lineage, eval, experiment or elicitation digest differs, or
-when the fingerprint differs *and* the object ids do (a repack moves objects
-without changing them).
+when the fingerprint differs *and* the object ids or the roots do (a repack
+moves objects without changing them).
+
+``indexed`` names every object whose rows the index holds, so an update reads
+only the others (:mod:`opentine.query.build`).
 """
 
 from __future__ import annotations
@@ -23,15 +28,19 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import sqlite3
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from contextlib import closing
 from pathlib import Path
 from typing import Any
 
 from opentine.query.rows import COLUMNS
+from opentine.repository._prune_roots import git_state, roots_stat
 
-FORMAT = "opentine-query-index/1"
+#: /2: only runs that count, one row per step in ``unique_steps``,
+#: cache token columns. An index in another format is rebuilt by the next query.
+FORMAT = "opentine-query-index/2"
 AUTHORITY = "non-authoritative"
 _INDEXES = (
     "CREATE INDEX steps_oid ON steps (oid)", "CREATE INDEX steps_model ON steps (model)",
@@ -54,7 +63,8 @@ _INDEXES = (
     "CREATE INDEX ingest_audits_segment ON ingest_audits (segment)",
     "CREATE INDEX artifact_provenance_digest ON artifact_provenance (digest)",
 )  # fmt: skip
-_KEYS = {"runs": "PRIMARY KEY (oid)", "steps": "PRIMARY KEY (run, seq)",
+_KEYS = {"runs": "PRIMARY KEY (oid)", "superseded_runs": "PRIMARY KEY (oid)",
+         "steps": "PRIMARY KEY (run, seq)",
          "monitor_verdicts": "PRIMARY KEY (oid)", "oversight_decisions": "PRIMARY KEY (oid)",
          "lineage_variants": "PRIMARY KEY (variant)", "experiments": "PRIMARY KEY (oid)",
          "experiment_results": "PRIMARY KEY (oid, id)",
@@ -78,6 +88,10 @@ _KEYS = {"runs": "PRIMARY KEY (oid)", "steps": "PRIMARY KEY (run, seq)",
 VIEWS = (
     "CREATE VIEW costs AS SELECT oid, run, model, provider, cost, input_tokens, output_tokens"
     " FROM steps",
+    # One row per step however many runs share it (forks); ``runs`` says how many do.
+    "CREATE VIEW unique_steps AS SELECT oid, kind, model, provider, cost, duration, time_unix,"
+    " input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, error,"
+    " COUNT(*) AS runs FROM steps GROUP BY oid",
 )
 
 
@@ -90,7 +104,9 @@ def _schema() -> str:
     for name, columns in COLUMNS.items():
         key = f", {_KEYS[name]}" if name in _KEYS else ""
         tables.append(f"CREATE TABLE {name} ({', '.join(columns)}{key});")
-    return "\n".join([*tables, "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);"])
+    tables.append("CREATE TABLE indexed (oid TEXT PRIMARY KEY) WITHOUT ROWID;")
+    tables.append("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);")
+    return "\n".join(tables)
 
 
 def fingerprint(store: Path) -> str:
@@ -105,6 +121,7 @@ def fingerprint(store: Path) -> str:
     packs = Path(store) / "packs"
     for pack in sorted(packs.iterdir()) if packs.is_dir() else []:
         lines.append(f"packs/{pack.name} {pack.stat().st_size}")
+    lines += [*roots_stat(Path(store)), git_state(Path(store).parent)]
     return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
 
@@ -118,31 +135,75 @@ def files_digest(files: dict[str, bytes]) -> str:
 
 
 def write(path: Path, chunks: Iterable[dict[str, Iterable[dict[str, Any] | tuple]]],
-          meta: dict[str, str]) -> dict[str, int]:  # fmt: skip
+          meta: dict[str, str], *, keep: Callable[[sqlite3.Connection], None] | None = None,
+          indexed: Iterable[str] = ()) -> dict[str, int]:  # fmt: skip
     """Write the index at *path* (staged, then moved into place). Row counts per table.
 
-    *chunks* yields ``{table: rows}`` pieces, so a large build streams.
+    *chunks* yields ``{table: rows}`` pieces, so a large build streams. With *keep*
+    the rows start from a copy of the index at *path*, after ``keep(db)`` has
+    deleted those that no longer hold. *indexed* are the objects added.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     staged = path.with_name(f"{path.name}.{os.getpid()}.staged")
     for stale in (staged, Path(f"{staged}-journal")):
         stale.unlink(missing_ok=True)
-    counts = dict.fromkeys(COLUMNS, 0)
+    if keep:
+        shutil.copyfile(path, staged)
     with closing(sqlite3.connect(staged)) as db:
-        db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + _schema())
+        db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;")
+        if keep:
+            keep(db)
+        else:
+            db.executescript(_schema())
         for chunk in chunks:
             for name, rows in chunk.items():
                 _insert(db, name, rows)
-        for statement in (*_INDEXES, *VIEWS):
+        db.executemany("INSERT OR IGNORE INTO indexed VALUES (?)", ((oid,) for oid in indexed))
+        for statement in () if keep else (*_INDEXES, *VIEWS):
             db.execute(statement)
-        for name in COLUMNS:
-            counts[name] = db.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]
-        full = {"format": FORMAT, "authority": AUTHORITY, **meta,
-                "counts": json.dumps(counts, sort_keys=True)}  # fmt: skip
-        db.executemany("INSERT INTO meta VALUES (?, ?)", sorted(full.items()))
+        counts = _set_counts(db)
+        full = {"format": FORMAT, "authority": AUTHORITY, **meta}
+        db.executemany("INSERT OR REPLACE INTO meta VALUES (?, ?)", sorted(full.items()))
         db.commit()
     os.replace(staged, path)
     return counts
+
+
+def _set_counts(db: sqlite3.Connection) -> dict[str, int]:
+    counts = {name: db.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0] for name in COLUMNS}
+    db.execute("INSERT OR REPLACE INTO meta VALUES ('counts', ?)",
+               (json.dumps(counts, sort_keys=True),))  # fmt: skip
+    return counts
+
+
+def drop(db: sqlite3.Connection, tables: Iterable[str], gone: Iterable[str]) -> None:
+    """Empty *tables*, and delete every row the objects *gone* contributed to the others."""
+    tables = set(tables)
+    db.execute("CREATE TEMP TABLE gone (oid TEXT PRIMARY KEY)")
+    db.executemany("INSERT INTO gone VALUES (?)", ((oid,) for oid in gone))
+    for name in COLUMNS:
+        column = "run" if name == "steps" else "oid"
+        where = "" if name in tables else f" WHERE {column} IN (SELECT oid FROM gone)"
+        db.execute(f"DELETE FROM {name}{where}")
+    db.execute("DELETE FROM indexed WHERE oid IN (SELECT oid FROM gone)")
+
+
+def fill(path: Path, name: str, rows: Iterable[dict[str, Any]], key: str, value: str,
+         *, read_from: dict[str, str]) -> None:  # fmt: skip
+    """Replace one table's rows in place and set the ``meta`` *key* that says so.
+
+    Nothing is written when the index at *path* is no longer the one whose ``meta``
+    was *read_from*: another process may have replaced it since.
+    """
+    with closing(sqlite3.connect(path, timeout=10)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        now = dict(db.execute("SELECT key, value FROM meta"))
+        if any(now.get(k) != read_from.get(k) for k in ("format", "objects", "roots")):
+            return
+        db.execute(f"DELETE FROM {name}")
+        _insert(db, name, rows)
+        _set_counts(db)
+        db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (key, value))
 
 
 def _insert(db: sqlite3.Connection, name: str, rows: Iterable[dict[str, Any] | tuple]) -> None:
@@ -168,5 +229,6 @@ def set_meta(path: Path, key: str, value: str) -> None:
         db.commit()
 
 
-__all__ = ["AUTHORITY", "FORMAT", "VIEWS", "files_digest", "fingerprint", "index_path",
+__all__ = ["AUTHORITY", "FORMAT", "VIEWS", "drop", "files_digest", "fill", "fingerprint",
+           "index_path",
            "objects_digest", "read_meta", "set_meta", "write"]  # fmt: skip

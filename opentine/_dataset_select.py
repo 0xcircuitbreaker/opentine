@@ -2,7 +2,7 @@
 
 An expression is terms joined by ``and``; a term may start with ``not``::
 
-    all                     every run (record anchors excluded)
+    all                     every run (record anchors and superseded snapshots excluded)
     failures:EVAL           runs with a signed eval verdict of EVAL that did not pass
     passes:EVAL             runs with a signed eval verdict of EVAL that passed
     eval:EVAL               runs with any signed eval verdict of EVAL
@@ -74,16 +74,17 @@ def _verdicts(repo: Any, dirs: list[str]) -> list[dict[str, Any]]:
 
 
 def candidates(repo: Any, expr: str, eval_dirs: list[str] | None = None) -> list[str]:
-    """The run ids *expr* selects, sorted."""
+    """The run ids *expr* selects among the distinct runs, sorted."""
+    from opentine.repository._live_runs import distinct_runs
+
     terms = parse(expr)
     runs: dict[str, str] = {}
-    for oid in repo.iter_oids():
-        if oid.startswith("run:"):
-            payload = repo.get(oid).payload()
-            model = payload.get("model_info") if isinstance(payload, dict) else None
-            model = model if isinstance(model, str) else ""
-            if not model.startswith("opentine/"):
-                runs[oid] = model
+    for oid in distinct_runs(repo):
+        payload = repo.get(oid).payload()
+        model = payload.get("model_info") if isinstance(payload, dict) else None
+        model = model if isinstance(model, str) else ""
+        if not model.startswith("opentine/"):
+            runs[oid] = model
     verdicts = _verdicts(repo, eval_dirs or []) if any(t[1] in _ATOMS[:3] for t in terms) else []
 
     def by_eval(name: str, passed: int | None) -> set[str]:

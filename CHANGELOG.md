@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.99.17 — Correct query totals (2026-12-27)
+
+**Earlier totals may have been doubled.** `tine import` stores a `running`
+snapshot of a run before the finished one, and `tine query` and `tine stats`
+counted both, so a sum over imported runs, `SUM(cost)` above all, could be
+twice the real figure. Run the query again, over `unique_steps` in place of
+`steps`: the index rebuilds itself. `steps` has a row per run, so a session that was
+imported again after it grew, and a fork, still add their common steps more than
+once there.
+
+### Fixed
+
+- `tine query` indexes only runs that count: those reachable from a ref, a
+  reflog, a hold, a record or a git trailer, by the same roots and walk as
+  `tine repo storage prune`, and no superseded snapshot, also when an annotation, an
+  evaluation or a commit trailer names one. [QUERY.md](docs/QUERY.md#which-runs-are-indexed) says what is covered.
+- `tine stats --repo` counts the same runs, and its total cost counts a step that
+  a fork shares with its parent once.
+- `tine transcripts`, `tine dataset curate`, `tine repo search` and the MCP
+  recall tool no longer return a superseded snapshot beside the run it became
+  (a dataset could hold both as separate members). A run saved again with another
+  prompt, model or manifest is not a snapshot there, so no text is lost, and a run
+  that was interrupted is still found.
+- Commit trailers and notes are read from a git history of any size. Over 16 MiB of
+  messages, prune refused to run and a run only a trailer names was not listed.
+- `tine query --refresh` reads only objects stored since the last build. It used
+  to read every run again and cluster every transcript, which was about 90% of
+  the time; `transcript_clusters` is now filled by `--rebuild` or by the first
+  statement that names it.
+- `input_tokens` and `output_tokens` are filled for steps recorded with
+  OpenTine's own counters: every imported agent transcript, not only Claude Code. They
+  count as `tine cost` does.
+- `time_unix` and `created_at` are null when the source gave no time, not 0 (1970).
+- `tine prune` no longer takes the derived indexes under `.tine` (query, search,
+  transcript, lineage, canary) for roots. An index kept every run it was built
+  from, and one over 16 MiB made prune refuse to delete anything.
+
+### Added
+
+- `unique_steps`, a view with one row per step however many runs share it: the
+  way to total cost across forks.
+- `superseded_runs`, a table of the snapshots left out and the run each became.
+- `cache_read_tokens` and `cache_write_tokens` columns in `steps`.
+
 ## 0.99.16 — Legacy CLI removed (2026-12-27)
 
 ### Removed

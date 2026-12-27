@@ -1,6 +1,7 @@
 """What ``tine transcripts`` analyses (0.74): repository runs or a JSONL corpus.
 
-From a repository, every ``run:`` object's indexed text (the same text the
+From a repository, the indexed text of every run but superseded snapshots
+(:mod:`opentine.repository._live_runs`: each is a near copy of the run it became) (the same text the
 search index holds) after credential and PII redaction
 (:func:`opentine.repository._embed_index.redacted_text`), so no analysis or
 annotation can recover a secret. The run's own object id is removed from its
@@ -23,14 +24,19 @@ from opentine import _json_shallow
 MAX_RUNS = 1_000_000
 
 
-def from_repo(repo: Any, *, limit: int = MAX_RUNS) -> dict[str, str]:
-    """``{run id: redacted text}`` for every run in *repo*."""
+def from_repo(repo: Any, runs: list[str] | None = None, *,
+              limit: int = MAX_RUNS) -> dict[str, str]:  # fmt: skip
+    """``{run id: redacted text}`` for *runs*, else for every distinct run of *repo*."""
     from opentine._pii_classify import load as load_classifier
     from opentine.repository._embed_index import redacted_text
+    from opentine.repository._live_runs import distinct_runs
 
     classifier = load_classifier()
     out: dict[str, str] = {}
-    for oid in sorted(o for o in repo.iter_oids(limit=limit) if o.startswith("run:")):
+    chosen = sorted(distinct_runs(repo) if runs is None else runs)
+    if len(chosen) > limit:
+        raise ValueError("the repository holds more runs than the limit")
+    for oid in chosen:
         try:  # one unreadable run is left out, never the whole corpus
             text = redacted_text(repo, oid, classifier)
         except (KeyError, OSError, ValueError):

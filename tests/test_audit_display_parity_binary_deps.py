@@ -297,6 +297,7 @@ BINARY_DEPENDENT_TEST_MODULES = {
     "tests/test_git_push_sync.py": "git",
     "tests/test_git_sync.py": "git",
     "tests/test_gitlink.py": "git",
+    "tests/test_query_snapshots.py": "git",
     "tests/test_audit_inventory_crlf.py": "git",
     "tests/test_release_inventory.py": "git",
     "tests/test_security_shell_git_allowlist.py": "git",

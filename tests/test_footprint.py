@@ -282,13 +282,13 @@ def test_prune_honours_every_root_kind(tmp_path, monkeypatch):
         (repo.path / "refs" / "heads" / name).unlink()
         (repo.path / "logs" / "heads" / name).unlink()
     (repo.path / "refs" / "heads" / "l").unlink()  # only the reflog remembers it
-    from opentine import _git_link
+    from opentine import _git_scan
     from opentine.repository import _prune_roots
 
     # a git checkout whose refs/notes/tine names the run
     monkeypatch.setattr(_prune_roots, "in_git_checkout", lambda worktree: True)
 
-    monkeypatch.setattr(_git_link, "git", lambda *a, **k: f"note\n{noted}\n")
+    monkeypatch.setattr(_git_scan, "git_matches", lambda *a: {noted.encode()})
     (repo.path / "shallow").write_bytes((shallow + "\n").encode("ascii"))
     (repo.path / "worktrees" / "w1").mkdir(parents=True)
     (repo.path / "worktrees" / "w1" / "HEAD").write_text(worktree + "\n")
@@ -302,7 +302,7 @@ def test_prune_honours_every_root_kind(tmp_path, monkeypatch):
 
 def test_prune_refuses_when_git_links_cannot_be_read(tmp_path, monkeypatch):
     repo = _repo(tmp_path)
-    from opentine import _git_link
+    from opentine import _git_link, _git_scan
     from opentine.repository import _prune_roots
 
     monkeypatch.setattr(_prune_roots, "in_git_checkout", lambda worktree: True)
@@ -310,10 +310,11 @@ def test_prune_refuses_when_git_links_cannot_be_read(tmp_path, monkeypatch):
     def broken(*args, **kwargs):
         raise _git_link.GitLinkError("git is not installed")
 
-    monkeypatch.setattr(_git_link, "git", broken)
-    with pytest.raises(UnsafePlan):
+    monkeypatch.setattr(_git_scan, "git_matches", broken)
+    with pytest.raises(UnsafePlan, match="--no-git-links"):
         prune(repo, delete=True)
-    monkeypatch.setattr(_git_link, "git", lambda *a, **k: f"Tine-Run: {repo.put('blob', b'x')}")
+    named = repo.put("blob", b"x").encode()
+    monkeypatch.setattr(_git_scan, "git_matches", lambda *a: {named})
     assert prune(repo).unreachable == 0  # the trailer's id is a root
 
 

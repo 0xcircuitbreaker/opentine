@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 from opentine.repository import _embed_index
 from opentine.repository._search_index import fts5_available, index_path, rebuild
-from opentine.repository._search_query import indexed_search, ranked_rows
+from opentine.repository._search_query import indexed_search, ranked_rows, settled
 
 if TYPE_CHECKING:
     from opentine.repository.search import SearchResult
@@ -46,7 +46,7 @@ def _runs(repo: Repo, successful_only: bool) -> dict[str, tuple[Any, ...]]:
         rows = connection.execute(
             f"SELECT run_id, status, models, cost, latency FROM runs{status}"
         ).fetchall()
-    return {row[0]: row for row in rows}
+    return {row[0]: row for row in settled(repo, rows)}
 
 
 def hybrid_search(
