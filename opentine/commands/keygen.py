@@ -49,6 +49,8 @@ def _refuse_flags(args: argparse.Namespace) -> None:
         _misuse("--unencrypted has no effect without an Ed25519 key from --output or --agent.")
     if getattr(args, "stdout", False) and args.out:
         _misuse("--stdout and --output cannot be combined: the private key goes to one place.")
+    if getattr(args, "stdout", False) and getattr(args, "json", False):
+        _misuse("--json never holds a private key: pass --output PATH, or --stdout without --json.")
     if not args.out and not getattr(args, "stdout", False):
         _refuse(
             "Pass --output PATH to write the private key (mode 0600), or --stdout to print it; "
@@ -101,7 +103,7 @@ def _write_private(args: argparse.Namespace, seed: str) -> None:
 
 
 def _emit(algorithm: str, **body: str | None) -> None:
-    """The new key: where it went, its public half, and the private one only on stdout."""
+    """Where the new key went and its public half; never the private one (JSON gets logged)."""
     emit({"command": "keygen", "algorithm": algorithm,
           **{name: value for name, value in body.items() if value is not None}})  # fmt: skip
 
@@ -120,8 +122,6 @@ def cmd_keygen(args: argparse.Namespace) -> None:
             if wants_json(args):
                 return _emit("hmac-sha256", path=args.out)
             console.print(f"Wrote a {HMAC_KEY_BYTES}-byte HMAC key to {_terminal(args.out)}")
-        elif wants_json(args):
-            _emit("hmac-sha256", private=secret)
         else:
             console.print(f"hmac key (hex): {secret}")
         return
@@ -138,8 +138,7 @@ def cmd_keygen(args: argparse.Namespace) -> None:
     if target_pub:
         atomic_write_text(target_pub, public + "\n")
     if wants_json(args):
-        _emit("ed25519", path=args.out, public_path=target_pub, public=public,
-              private=None if args.out else seed)  # fmt: skip
+        _emit("ed25519", path=args.out, public_path=target_pub, public=public)
     elif not target_pub:
         console.print(f"public (hex): {public}")
 

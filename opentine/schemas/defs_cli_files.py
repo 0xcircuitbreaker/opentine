@@ -121,10 +121,10 @@ _DEFS = [
              "installed", "not installed", "removed", "unchanged", "preview", "refused",
              "manual")}),
     _cli("keygen", ("keygen",), "tine keygen --json",
-         "The generated key: `path` holds the private half. `private` is present only "
-         "under `--stdout`, when no file holds it.", ["algorithm"],
+         "The generated key: `path` is the file that holds the private half, which is "
+         "never part of the JSON.", ["algorithm", "path"],
          {"algorithm": _enum("ed25519", "hmac-sha256"), "path": STR, "public_path": STR,
-          "public": STR, "private": STR}),
+          "public": STR}),
     _cli("media", ("media",), "tine media image|speech|transcribe --json",
          "One media call: its cost, the files written and, for `transcribe`, the text.",
          ["kind", "provider", "model", "cost", "billing_status", "paths"],

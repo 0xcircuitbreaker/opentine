@@ -23,6 +23,8 @@
   `trust timestamp`, `trust policy` and `trust verify-report`. 25 new schemas in `docs/schemas`; no
   published schema changed. Only the servers and the agent-hook gates are left
   without one.
+- `tine keygen --json` names the files it wrote and never holds a private key:
+  `--stdout --json` is refused, because JSON output tends to be logged.
 - Every flag and argument has help text.
 - `tine mcp serve [--repo PATH] [--allow-writes]`: the repository's MCP server
   on stdin and stdout, read-only unless `--allow-writes` is given. Setup for

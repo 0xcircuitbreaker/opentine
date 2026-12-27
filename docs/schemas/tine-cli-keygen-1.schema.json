@@ -2,11 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://opentine.com/schemas/tine-cli-keygen-1.schema.json",
   "title": "tine keygen --json",
-  "description": "The generated key: `path` holds the private half. `private` is present only under `--stdout`, when no file holds it.",
+  "description": "The generated key: `path` is the file that holds the private half, which is never part of the JSON.",
   "type": "object",
   "required": [
     "command",
-    "algorithm"
+    "algorithm",
+    "path"
   ],
   "properties": {
     "command": {
@@ -27,9 +28,6 @@
       "type": "string"
     },
     "public": {
-      "type": "string"
-    },
-    "private": {
       "type": "string"
     }
   }

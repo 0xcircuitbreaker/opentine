@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import re
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -140,11 +141,13 @@ def test_a_document_on_stdout_ignores_the_output_format_setting(room, capsys, mo
         monkeypatch.delenv("OPENTINE_OUTPUT")
 
 
-def test_keygen_prints_no_private_key_it_wrote(room, capsys):
+def test_keygen_json_never_holds_a_private_key(room, capsys):
     made = _json(capsys, "keygen", "keygen", "-o", "k.key")
     assert "private" not in made and made["public"] == (room / "k.key.pub").read_text().strip()
-    shown = _json(capsys, "keygen", "keygen", "--stdout")
-    assert len(shown["private"]) == 64 and "path" not in shown
+    for kind in ((), ("--hmac",)):
+        code, out = _tine(capsys, "keygen", "--stdout", "--json", *kind)[:2]
+        assert code == 2 and "--json never holds a private key" in out
+        assert not re.search("[0-9a-f]{64}", out)
     assert _json(capsys, "keygen", "keygen", "--hmac", "-o", "h.key")["algorithm"] == "hmac-sha256"
 
 
