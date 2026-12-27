@@ -36,7 +36,8 @@ def add_key_parser(sub: Any) -> None:
     key = sub.add_parser("key", help="Encrypt, inspect, rotate, revoke or delegate signing keys")
     verbs = key.add_subparsers(dest="key_command")
     encrypt = verbs.add_parser("encrypt", help="Rewrite a plaintext-hex key as encrypted PKCS#8")
-    encrypt.add_argument("path", metavar="PATH")
+    encrypt.add_argument("path", metavar="PATH",
+                         help="The plaintext private key file to encrypt in place")  # fmt: skip
     encrypt.add_argument("--json", action="store_true", help="Print a JSON object")
     show = verbs.add_parser("show", help="Print a signer's key id and public key")
     show.add_argument("signer", metavar="SIGNER", help="file:PATH, ssh-agent:FPR, pkcs11:..., kms:")

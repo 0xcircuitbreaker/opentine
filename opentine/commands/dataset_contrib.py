@@ -39,16 +39,18 @@ def add_contrib_verbs(verbs: Any) -> None:
         help="Opt in: curators may relicense the contribution",
     )
     red.add_argument("--key", required=True, metavar="KEY", help="The contributor Ed25519 key")
-    red.add_argument("--out", required=True, metavar="BUNDLE")
-    red.add_argument("--pack-format", choices=("TINEPACK3", "TINEPACK5"), default="TINEPACK3")
+    red.add_argument("--out", required=True, metavar="BUNDLE",
+                     help="The redacted public bundle to write")  # fmt: skip
+    red.add_argument("--pack-format", choices=("TINEPACK3", "TINEPACK5"), default="TINEPACK3",
+                     help="Object pack format inside the bundle (default TINEPACK3)")  # fmt: skip
     check = verbs.add_parser("check", help="Refuse a contributed bundle without a valid licence")
-    check.add_argument("bundle", metavar="BUNDLE")
+    check.add_argument("bundle", metavar="BUNDLE", help="The contributed bundle to check")
     check.add_argument("--pubkey", metavar="PATH", help="Require this contributor Ed25519 key")
     check.add_argument("--tombstones", metavar="FILE", help="Refuse a tombstoned run")
     wd = verbs.add_parser("withdraw", help="Sign and hold the withdrawal of a contributed run")
     wd.add_argument("run", metavar="RUN", help="A run ref or run id")
     wd.add_argument("--key", required=True, metavar="KEY", help="The contributor Ed25519 key")
-    wd.add_argument("--reason", required=True, choices=REASONS)
+    wd.add_argument("--reason", required=True, choices=REASONS, help="Why the run is withdrawn")
     wd.add_argument("--tombstones", metavar="FILE", help="Add the tombstone to this manifest")
     for verb in (red, check):
         verb.add_argument(

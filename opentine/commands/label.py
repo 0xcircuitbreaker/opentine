@@ -91,15 +91,16 @@ def add_label_parser(sub: Any) -> None:
     assign.add_argument("--items", required=True, metavar="FILE.jsonl", help="One item per line")
     assign.add_argument("--reviewer", action="append", metavar="KEY", help="Reviewer key")
     move = verbs.add_parser("reassign", help="Move an item from one reviewer to another")
-    move.add_argument("--item", required=True, metavar="SHA256")
-    move.add_argument("--from", dest="from_reviewer", required=True, metavar="KEY")
-    move.add_argument("--to", required=True, metavar="KEY")
+    move.add_argument("--item", required=True, metavar="SHA256", help="The item's sha256")
+    move.add_argument("--from", dest="from_reviewer", required=True, metavar="KEY",
+                      help="The reviewer it is taken from")  # fmt: skip
+    move.add_argument("--to", required=True, metavar="KEY", help="The reviewer it is given to")
     move.add_argument("--reason", required=True, help="Why (recorded, signed)")
     nxt = verbs.add_parser("next", help="A reviewer's unlabelled items, without judge output")
-    nxt.add_argument("--reviewer", required=True, metavar="KEY")
+    nxt.add_argument("--reviewer", required=True, metavar="KEY", help="The reviewer's public key")
     submit = verbs.add_parser("submit", help="Sign one label")
-    submit.add_argument("--item", required=True, metavar="SHA256")
-    submit.add_argument("--label", required=True)
+    submit.add_argument("--item", required=True, metavar="SHA256", help="The item's sha256")
+    submit.add_argument("--label", required=True, help="One of the rubric's labels")
     reveal = verbs.add_parser("reveal", help="File a judge's outputs; later labels do not count")
     reveal.add_argument("--judge", required=True, metavar="FILE", help="The judge's judge.json")
     reveal.add_argument(

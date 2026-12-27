@@ -18,7 +18,7 @@ def add_eval_parsers(sub: Any) -> None:
     evals = sub.add_parser("eval", help="Score a dataset into signed verdicts; verify, compare")
     verbs = evals.add_subparsers(dest="eval_command", required=True)
     run = verbs.add_parser("run", help="Score every dataset item and sign one verdict each")
-    run.add_argument("dataset", metavar="DATASET.jsonl")
+    run.add_argument("dataset", metavar="DATASET.jsonl", help="The dataset file to evaluate")
     run.add_argument("--scorer", required=True, metavar="SPEC",
                      help="exact | regex:PAT | json-schema:FILE | python:MOD:FUNC | "
                           "llm-judge:PROVIDER[:MODEL] | plugin:NAME")  # fmt: skip
@@ -44,10 +44,10 @@ def add_eval_parsers(sub: Any) -> None:
 
     planning.add_run_args(run)  # 0.86: --epochs, --cluster-key, --plan, --continue-on-error
     verify = verbs.add_parser("verify", help="Verify an eval folder's verdicts offline")
-    verify.add_argument("eval_dir", metavar="DIR")
+    verify.add_argument("eval_dir", metavar="DIR", help="The eval folder to verify")
     compare = verbs.add_parser("compare", help="Diff two evals item by item (both verified)")
-    compare.add_argument("left", metavar="A")
-    compare.add_argument("right", metavar="B")
+    compare.add_argument("left", metavar="A", help="The baseline eval folder")
+    compare.add_argument("right", metavar="B", help="The eval folder compared with it")
     compare.add_argument("--exit-code", action="store_true", help="Exit 1 on any regression")
     compare.add_argument(
         "--ci",

@@ -39,8 +39,10 @@ def add_incident_parser(subparsers: argparse._SubParsersAction) -> None:
         verb.add_argument("--discovered-at", required=True, metavar="TIME",
                           help="ISO 8601 instant with an offset (stored as UTC)")  # fmt: skip
         verb.add_argument("--key", required=True, metavar="KEY", help="Pinned policy key")
-    rec.add_argument("--severity", required=True, choices=SEVERITIES)
-    rec.add_argument("--category", action="append", required=True, choices=CATEGORIES)
+    rec.add_argument("--severity", required=True, choices=SEVERITIES,
+                     help="How severe the incident is")  # fmt: skip
+    rec.add_argument("--category", action="append", required=True, choices=CATEGORIES,
+                     help="A category it falls under (repeatable)")  # fmt: skip
     rec.add_argument("--summary", default="", help="What happened")
     rec.add_argument("--evidence", action="append", default=[], metavar="OID",
                      help="A linked evidence object of this repository (repeatable)")  # fmt: skip

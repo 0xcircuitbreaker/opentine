@@ -20,7 +20,8 @@ def add_hold_parser(sub: argparse._SubParsersAction) -> None:
     ):
         action = actions.add_parser(name, help=text)
         if name != "list":
-            action.add_argument("target", metavar="OID|REF")
+            action.add_argument("target", metavar="OID|REF",
+                help="An object id, or a ref (the object it names now)")  # fmt: skip
         action.add_argument("--repo", default=".")
         action.add_argument("--json", action="store_true")
 

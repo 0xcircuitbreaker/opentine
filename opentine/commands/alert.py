@@ -48,7 +48,7 @@ def add_alert_parser(sub: Any) -> None:
     add.add_argument("--replace", action="store_true", help="Replace a rule of the same name")
     actions.add_parser("list", help="The rules and the webhook signing key")
     remove = actions.add_parser("remove", help="Remove an alert rule")
-    remove.add_argument("name")
+    remove.add_argument("name", help="The alert rule's name")
     test = actions.add_parser("test", help="Evaluate the rules on one event and deliver")
     test.add_argument("name", nargs="?", help="Only this rule")
     test.add_argument("--event", metavar="FILE", help="A tine-event/1 JSON (default: newest op)")

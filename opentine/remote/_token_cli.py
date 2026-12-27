@@ -18,7 +18,8 @@ def add_token_parser(actions: Any) -> argparse.ArgumentParser:
     token = actions.add_parser("token", help="Mint, list or revoke scoped API tokens (0.52)")
     verbs = token.add_subparsers(dest="token_action", metavar="VERB", required=True)
     mint = verbs.add_parser("mint", help="Mint a token; its secret is printed once")
-    mint.add_argument("--access", choices=("read", "write"), default="read")
+    mint.add_argument("--access", choices=("read", "write"), default="read",
+                      help="What the token may do (default read)")  # fmt: skip
     mint.add_argument(
         "--ref",
         dest="refs",
@@ -37,7 +38,7 @@ def add_token_parser(actions: Any) -> argparse.ArgumentParser:
     mint.add_argument("--agent", default=None, help="The agent id a role token acts as")
     listing = verbs.add_parser("list", help="The tenant's tokens (never their secrets)")
     revoke = verbs.add_parser("revoke", help="Revoke a token by id (idempotent)")
-    revoke.add_argument("token_id", metavar="ID")
+    revoke.add_argument("token_id", metavar="ID", help="The token's id (`tine serve token list`)")
     for parser in (mint, listing, revoke):
         parser.add_argument("--root", default=argparse.SUPPRESS, help="Remote state directory")
         parser.add_argument("--tenant", default=argparse.SUPPRESS, help="Tenant namespace")

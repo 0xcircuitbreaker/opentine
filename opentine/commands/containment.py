@@ -78,7 +78,8 @@ def add_containment_parser(subparsers: argparse._SubParsersAction) -> None:
     scan = verbs.add_parser("scan", help="Advisory detectors over a run's recorded steps")
     scan.add_argument("--key", metavar="KEY", help="Sign and hold each new finding")
     imp = verbs.add_parser("import-violations", help="Sign a sandbox's exported violations")
-    imp.add_argument("--format", required=True, choices=("srt", "agents-sdk"), dest="fmt")
+    imp.add_argument("--format", required=True, choices=("srt", "agents-sdk"), dest="fmt",
+                     help="Which sandbox wrote the log")  # fmt: skip
     imp.add_argument("--key", required=True, metavar="KEY", help="Pinned runner/auditor key")
     imp.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default now)")
     seen = verbs.add_parser("violations", help="List a run's imported sandbox violations")

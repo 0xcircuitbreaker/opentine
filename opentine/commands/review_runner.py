@@ -21,13 +21,14 @@ def add_runner_parsers(actions: Any) -> list[argparse.ArgumentParser]:
     from opentine._review_runner import MODES
 
     runner = actions.add_parser("runner", help="Review, evaluate and attest one push")
-    runner.add_argument("review_id")
+    runner.add_argument("review_id", help="The Review the push belongs to")
     runner.add_argument("--fleet", required=True, metavar="TOML", help="The reviewers' fleet.toml")
     runner.add_argument("--trust", action="store_true", help="Trust this manifest's exact bytes")
     runner.add_argument("--event", required=True, metavar="JSON",
                         help="The push: {source, ref, before?, after?, at, run?}")  # fmt: skip
     runner.add_argument("--config", metavar="TOML", help="Runner config (.tine/runner.toml)")
-    runner.add_argument("--hosting", choices=MODES, default="self-hosted")
+    runner.add_argument("--hosting", choices=MODES, default="self-hosted",
+        help="Who operates the runner, as recorded (default self-hosted)")  # fmt: skip
     runner.add_argument("--out", required=True, metavar="DIR", help="Where decisions are written")
     ident = actions.add_parser("runner-identity", help="Print the runner's service identity")
     ident.add_argument("--previous-pubkey", action="append", default=[], metavar="FILE",

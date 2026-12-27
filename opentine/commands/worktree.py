@@ -12,7 +12,7 @@ def add_worktree_parser(sub: argparse._SubParsersAction) -> None:
     tree = sub.add_parser("worktree", help="Add, list, remove or prune per-branch worktrees")
     actions = tree.add_subparsers(dest="worktree_action", required=True)
     add = actions.add_parser("add", help="Create an isolated directory for a ref or run")
-    add.add_argument("path")
+    add.add_argument("path", help="The directory to create")
     add.add_argument("ref", help="A ref or run the worktree works on")
     add.add_argument("--name", help="Registry name (default: the directory name)")
     add.add_argument(
@@ -24,7 +24,7 @@ def add_worktree_parser(sub: argparse._SubParsersAction) -> None:
     )
     actions.add_parser("list", help="List registered worktrees")
     remove = actions.add_parser("remove", help="Remove a worktree and its directory")
-    remove.add_argument("name")
+    remove.add_argument("name", help="The worktree to remove")
     remove.add_argument("--force", action="store_true", help="Also delete files in it")
     actions.add_parser("prune", help="Forget worktrees whose directory is gone")
     for parser in (tree, *actions.choices.values()):

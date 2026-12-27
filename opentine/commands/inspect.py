@@ -50,18 +50,19 @@ def add_inspect_parser(subparsers: argparse._SubParsersAction) -> None:
                       help="Refuse a log unless a pinned scorer key signed it")  # fmt: skip
     out = verbs.add_parser("export", help="Write imported runs back as an Inspect log")
     out.add_argument("--prefix", metavar="PREFIX", help="Which imported eval (see --json import)")
-    out.add_argument("--format", choices=("json", "eval"), default="json", dest="log_format")
+    out.add_argument("--format", choices=("json", "eval"), default="json", dest="log_format",
+                     help="json (default) or eval, Inspect's binary log")  # fmt: skip
     out.add_argument("--output", metavar="PATH", help="Write here, not stdout")
     out.add_argument("--force", action="store_true", help="Replace an existing --output")
     metr = verbs.add_parser("metr", help="Read a METR task family into an eval dataset")
     metr.add_argument("family", metavar="DIR", help="Task family directory")
     metr.add_argument("--out", required=True, metavar="FILE.jsonl", help="Dataset to write")
     sign = verbs.add_parser("sign", help="Write a detached signature beside an Inspect log")
-    sign.add_argument("log", metavar="LOG")
+    sign.add_argument("log", metavar="LOG", help="The Inspect log to sign")
     sign.add_argument("--key", required=True, metavar="KEY", help="Ed25519 private key")
     sign.add_argument("--signed-at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default now)")
     check = verbs.add_parser("verify", help="Check an Inspect log against its signature")
-    check.add_argument("log", metavar="LOG")
+    check.add_argument("log", metavar="LOG", help="The signed Inspect log to check")
     check.add_argument("--strict", action="store_true", help="Exit non-zero for an unpinned signer")
     for verb in (into, out, check):
         verb.add_argument("--repo", default=".", metavar="PATH", help="Repository")

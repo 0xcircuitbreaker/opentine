@@ -87,7 +87,8 @@ def add_witness_parsers(sub: Any) -> None:
     check = scitt_actions.add_parser("verify", help="Check a COSE_Sign1 statement and receipts")
     check.add_argument("statement", metavar="STATEMENT", help="COSE_Sign1 file (CBOR)")
     check.add_argument("--key", required=True, metavar="PEM", help="Issuer's pinned public key")
-    check.add_argument("--receipt", action="append", default=[], metavar="FILE", help="Receipt")
+    check.add_argument("--receipt", action="append", default=[], metavar="FILE",
+                       help="A transparency receipt to check (repeatable)")  # fmt: skip
     check.add_argument("--service-key", metavar="PEM", help="Transparency service public key")
     check.add_argument("--experimental", action="store_true", help="Required: interop unproven")
     check.add_argument("--json", action="store_true", help="Emit a JSON object instead")

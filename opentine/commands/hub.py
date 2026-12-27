@@ -33,22 +33,25 @@ def add_hub_parser(subparsers: argparse._SubParsersAction) -> None:
     verbs = parser.add_subparsers(dest="hub_command", required=True)
     listing = verbs.add_parser("list", help="Sign a public listing of a run, eval or verdict")
     listing.add_argument("item", metavar="ITEM", help="A run or attestation oid (or - with --eval)")
-    listing.add_argument("--kind", choices=KINDS, required=True)
+    listing.add_argument("--kind", choices=KINDS, required=True, help="What is listed")
     listing.add_argument("--eval", dest="eval_dir", metavar="DIR", help="The eval folder listed")
-    listing.add_argument("--title", required=True)
-    listing.add_argument("--tag", action="append", default=[], metavar="TAG")
+    listing.add_argument("--title", required=True, help="The listing's title")
+    listing.add_argument("--tag", action="append", default=[], metavar="TAG",
+                         help="A tag to list it under (repeatable)")  # fmt: skip
     report = verbs.add_parser("report", help="Sign a report on a listing")
     delist = verbs.add_parser("delist", help="Sign a delisting (moderator or the publisher)")
     for verb in (report, delist):
         verb.add_argument("listing", metavar="LISTING", help="The listing's sha256: digest")
-        verb.add_argument("--reason", required=True)
-        verb.add_argument("--feed", action="append", default=[], metavar="PATH")
+        verb.add_argument("--reason", required=True, help="Why, as recorded in the signed record")
+        verb.add_argument("--feed", action="append", default=[], metavar="PATH",
+                          help="A feed file the listing may be in (repeatable)")  # fmt: skip
     for verb in (listing, report, delist):
         verb.add_argument("--key", required=True, metavar="KEY", help="Ed25519 private key")
         verb.add_argument("--at", metavar="TIME", help="Signing time (default: now)")
     records = verbs.add_parser("records", help="Write this repository's hub records as a feed")
     index = verbs.add_parser("index", help="Build the hub index from feeds")
-    index.add_argument("--feed", action="append", default=[], metavar="PATH")
+    index.add_argument("--feed", action="append", default=[], metavar="PATH",
+                       help="A feed file to index (repeatable)")  # fmt: skip
     index.add_argument("--no-local", action="store_true", help="Ignore this repository's records")
     index.add_argument("--log-vkey", action="append", metavar="VKEY",
                        help="Pin a checkpointed feed's log key")  # fmt: skip
@@ -56,10 +59,12 @@ def add_hub_parser(subparsers: argparse._SubParsersAction) -> None:
         verb.add_argument("--output", metavar="PATH", help="Write here, not stdout")
         verb.add_argument("--force", action="store_true", help="Replace an existing --output")
     search = verbs.add_parser("search", help="Search a hub index")
-    search.add_argument("text", nargs="?", default="", metavar="TEXT")
-    search.add_argument("--index", dest="index_file", required=True, metavar="FILE")
-    search.add_argument("--kind", choices=KINDS)
-    search.add_argument("--tag", metavar="TAG")
+    search.add_argument("text", nargs="?", default="", metavar="TEXT",
+                        help="Words to look for (default: every listing)")  # fmt: skip
+    search.add_argument("--index", dest="index_file", required=True, metavar="FILE",
+                        help="The index file to search")  # fmt: skip
+    search.add_argument("--kind", choices=KINDS, help="Only listings of this kind")
+    search.add_argument("--tag", metavar="TAG", help="Only listings with this tag")
     for verb in (listing, report, delist, records, index, search):
         verb.add_argument("--repo", default=".", metavar="PATH", help="Repository")
         verb.add_argument("--json", action="store_true", help="Print a JSON object")

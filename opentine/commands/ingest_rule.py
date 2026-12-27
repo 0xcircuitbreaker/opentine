@@ -24,7 +24,7 @@ def add_rule_parser(verbs: Any) -> list[Any]:
     rule = verbs.add_parser("rule", help="Score an ingest stream with a signed scoring rule")
     acts = rule.add_subparsers(dest="rule_command", required=True)
     add = acts.add_parser("add", help="Sign and hold a scoring rule for a stream")
-    add.add_argument("name", metavar="NAME")
+    add.add_argument("name", metavar="NAME", help="The rule's name")
     add.add_argument("--stream", required=True, metavar="NAME", help="The ingest stream")
     add.add_argument("--scorer", required=True, metavar="SPEC", help="python:FILE.py:FUNC")
     add.add_argument("--closure", metavar="DIGEST", help="Pin the scorer closure (sha256:...)")

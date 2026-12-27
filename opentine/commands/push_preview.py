@@ -16,9 +16,11 @@ from opentine._signing_keys import ed25519_private_from_file, hmac_key_from_file
 def add_push_parser(subparsers, remote_args: Callable[[argparse.ArgumentParser], None]) -> None:
     push = subparsers.add_parser("push", help="Push a pack and CAS-update a remote ref")
     remote_args(push)
-    push.add_argument("--ref", default="heads/main")
+    push.add_argument("--ref", default="heads/main",
+                      help="The local ref to push (default heads/main)")  # fmt: skip
     push.add_argument("--all", action="store_true", help="Push every heads/* ref")
-    push.add_argument("--remote-ref")
+    push.add_argument("--remote-ref",
+                      help="The ref to update on the remote (default: the same name)")  # fmt: skip
     push.add_argument("--force", action="store_true", help="Non-fast-forward (admin)")
     push.add_argument("--repo", default=".")
     push.add_argument(

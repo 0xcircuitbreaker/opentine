@@ -37,19 +37,20 @@ def add_prompt_parser(sub: Any) -> None:
     push.add_argument("--label", action="append", default=[], help="Also point LABEL here")
     push.add_argument("--created-at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
     label = actions.add_parser("label", help="Point a label at a version (moves the label)")
-    label.add_argument("spec", metavar="NAME[@vN]")
-    label.add_argument("label")
+    label.add_argument("spec", metavar="NAME[@vN]", help="The prompt version to label")
+    label.add_argument("label", help="The label to move to it")
     get = actions.add_parser("get", help="Resolve NAME, NAME@LABEL or NAME@vN")
-    get.add_argument("spec", metavar="NAME[@LABEL|@vN]")
+    get.add_argument("spec", metavar="NAME[@LABEL|@vN]",
+                     help="The prompt to print, by label or version")  # fmt: skip
     get.add_argument("--var", action="append", default=[], metavar="KEY=VALUE",
                      help="Render the template with this value (repeatable)")  # fmt: skip
     actions.add_parser("list", help="Every prompt, its head version and labels")
     verify = actions.add_parser("verify", help="Check a prompt's whole signed history")
-    verify.add_argument("name")
+    verify.add_argument("name", help="The prompt whose history to check")
     verify.add_argument("--pubkey", metavar="PUB", help="Pin the prompt's Ed25519 key")
     link = actions.add_parser("link", help="Record the prompt version a run used")
-    link.add_argument("spec", metavar="NAME[@LABEL|@vN]")
-    link.add_argument("run", metavar="RUN_ID")
+    link.add_argument("spec", metavar="NAME[@LABEL|@vN]", help="The prompt version the run used")
+    link.add_argument("run", metavar="RUN_ID", help="The run to record it on")
     sync = actions.add_parser("sync", help="Send and fetch prompt histories and labels")
     add_remote_args(sync)
     for parser in actions.choices.values():

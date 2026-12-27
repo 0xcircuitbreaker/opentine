@@ -31,11 +31,14 @@ ACTIONS = ("init", "link", "show", "history", "verify", "push", "claim", "fork")
 
 def _slot_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--forge", required=True, choices=("github", "gitlab", "forgejo", "git",
-                                                           "entire"))  # fmt: skip
+                                                           "entire"),
+                        help="Where the code repository is hosted")  # fmt: skip
     parser.add_argument("--url", required=True, help="Clone URL (https://, ssh:// or git@)")
     parser.add_argument("--forge-repo-id", help="The forge's own repository id, where it has one")
-    parser.add_argument("--default-branch", default="main")
-    parser.add_argument("--upstream-visibility", choices=("public", "private"))
+    parser.add_argument("--default-branch", default="main",
+                        help="The code repository's default branch (default main)")  # fmt: skip
+    parser.add_argument("--upstream-visibility", choices=("public", "private"),
+                        help="Whether the code repository is public")  # fmt: skip
     parser.add_argument("--ed25519-key-file", required=True, metavar="PATH",
                         help="An owner's Ed25519 key; it signs the new version")  # fmt: skip
     parser.add_argument("--key-id", help="Key id recorded in the signature")
@@ -48,14 +51,17 @@ def add_project_parser(sub: Any) -> None:
     actions = project.add_subparsers(dest="project_action", required=True)
     init = actions.add_parser("init", help="Write the first, signed project manifest")
     init.add_argument("project_id", help="[a-z0-9][a-z0-9._-]{0,63}")
-    init.add_argument("--tenant", required=True)
-    init.add_argument("--visibility", choices=("public", "private"), default="public")
+    init.add_argument("--tenant", required=True, help="The tenant the project belongs to")
+    init.add_argument("--visibility", choices=("public", "private"), default="public",
+        help="Whether the project is public (default); private hides upstream URLs")  # fmt: skip
     init.add_argument("--owner", action="append", default=[], metavar="HEX",
                       help="A further owner's Ed25519 public key (repeatable)")  # fmt: skip
-    init.add_argument("--forked-from", metavar="PROJECT_ID")
+    init.add_argument("--forked-from", metavar="PROJECT_ID",
+                      help="The project this one was forked from")  # fmt: skip
     _slot_args(init)
     link = actions.add_parser("link", help="Sign a new version with a code slot set")
-    link.add_argument("--role", choices=("primary", "secondary"), default="primary")
+    link.add_argument("--role", choices=("primary", "secondary"), default="primary",
+                      help="Which code slot to set (default primary)")  # fmt: skip
     _slot_args(link)
     for name, text in (
         ("show", "The current manifest"),

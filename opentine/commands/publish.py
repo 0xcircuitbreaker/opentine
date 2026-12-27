@@ -37,9 +37,10 @@ def add_publish_parser(sub: Any) -> None:
         metavar="NAME",
         help="A creator, 'Family, Given' (repeatable; at least one)",
     )
-    z.add_argument("--title")
-    z.add_argument("--description")
-    z.add_argument("--access-right", choices=("open", "closed"), default="open")
+    z.add_argument("--title", help="The deposit's title")
+    z.add_argument("--description", help="The deposit's description")
+    z.add_argument("--access-right", choices=("open", "closed"), default="open",
+                   help="Who may download the deposit (default open)")  # fmt: skip
     z.add_argument("--license", default="cc-by-4.0", help="A Zenodo license id")
     z.add_argument(
         "--publish",
@@ -54,7 +55,8 @@ def add_publish_parser(sub: Any) -> None:
     )
     h = actions.add_parser("hf", help="Upload a redacted, signed run bundle to a HF dataset")
     h.add_argument("ref", help="The run ref whose redacted copy is published")
-    h.add_argument("--dataset", required=True, metavar="OWNER/NAME")
+    h.add_argument("--dataset", required=True, metavar="OWNER/NAME",
+                   help="The Hugging Face dataset to upload to")  # fmt: skip
     keys = h.add_mutually_exclusive_group()
     keys.add_argument("--key-file", metavar="PATH", help="Sign the copy's record (HMAC key)")
     keys.add_argument("--ed25519-key-file", metavar="PATH", help="Sign the copy's record")

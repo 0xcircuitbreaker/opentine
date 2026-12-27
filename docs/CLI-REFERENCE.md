@@ -25,7 +25,7 @@ One run's actions, in order
 
 | Argument | Description |
 | --- | --- |
-| `run_id` |  |
+| `run_id` | A .tine file, or an id under .tine_runs |
 | `--verb VERB` | Only actions with this verb |
 | `--sign` | Write a signed tine-actions/1 manifest |
 | `--verify` | Check the run's action manifest |
@@ -61,15 +61,15 @@ Which run, step and model wrote a file or line
 
 | Argument | Description |
 | --- | --- |
-| `PATH[:LINE]` |  |
+| `PATH[:LINE]` | The file to blame, optionally one line of it |
 | `--git` | Go through git blame and commit links |
 | `--porcelain` | git blame --porcelain, annotated |
 | `--line-porcelain` | git blame --line-porcelain |
 | `--lines` | Every line: commit, run, text |
 | `--rev REV` | Revision to blame (default HEAD) |
-| `-L START,END` |  |
+| `-L START,END` | Only these lines, as in git blame -L |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine agent experts`
@@ -82,7 +82,7 @@ Rank agents and humans who wrote PATH
 | `--rev REV` | Revision to blame (default HEAD) |
 | `--pubkey KEY` | Ed25519 key the notes must verify by |
 | `--limit LIMIT` | Show at most N experts |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine agent id`
@@ -91,9 +91,9 @@ Compute an agent's agt_ ref
 
 | Argument | Description |
 | --- | --- |
-| `--harness HARNESS (required)` |  |
-| `--model MODEL` |  |
-| `--provider PROVIDER` |  |
+| `--harness HARNESS (required)` | The harness the agent runs under |
+| `--model MODEL` | The model the agent uses |
+| `--provider PROVIDER` | The model's provider |
 | `--definition PATH` | Definition file |
 | `--root ROOT` | Directory definition paths are under |
 | `--agent NAME` | Bind the key from keygen --agent NAME |
@@ -132,8 +132,8 @@ Compare two scaffold manifests
 
 | Argument | Description |
 | --- | --- |
-| `BEFORE` |  |
-| `AFTER` |  |
+| `BEFORE` | The earlier manifest: a manifest file or `agent scaffold --json` output |
+| `AFTER` | The later manifest, in either form |
 | `--json` | Emit JSON |
 | `--repo PATH` | Read a v3 repository instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -144,7 +144,7 @@ Sign the scaffold globs of a harness
 
 | Argument | Description |
 | --- | --- |
-| `--harness HARNESS (required)` |  |
+| `--harness HARNESS (required)` | The harness these globs apply to |
 | `--glob GLOB` | A scaffold glob |
 | `--key-file KEY (required)` | A policy-role key |
 | `--root ROOT` | Repository root the list is filed under |
@@ -173,7 +173,7 @@ Which agents wrote or deleted a path
 | --- | --- |
 | `--path PATH (required)` | Path substring or glob |
 | `--by BY` | Group by: agent, agent_ref, model, provider, session, subagent, run, tool, program |
-| `--since SINCE` |  |
+| `--since SINCE` | Only actions at or after this time (7d, 24h, 30m, YYYY-MM-DD) |
 | `--agent-ref AGENT_REF` | Only this agent (a full agt_ ref or legacy:LABEL) |
 | `--lineage REF` | This agent and its subagents |
 | `--verified-only` | Only runs with a verified manifest |
@@ -230,9 +230,9 @@ The causal run slice behind one line of a file
 
 | Argument | Description |
 | --- | --- |
-| `FILE:LINE` |  |
+| `FILE:LINE` | The line to explain |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine alert`
@@ -250,8 +250,8 @@ Add an alert rule
 | `--otlp ENDPOINT` | OTLP/HTTP endpoint (adds /v1/logs) |
 | `--allow-private` | Allow http:// webhooks and private/loopback addresses for both sinks |
 | `--replace` | Replace a rule of the same name |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine alert list`
@@ -260,8 +260,8 @@ The rules and the webhook signing key
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine alert remove`
@@ -270,9 +270,9 @@ Remove an alert rule
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
-| `--repo REPO` |  |
-| `--json` |  |
+| `name` | The alert rule's name |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine alert scan`
@@ -282,8 +282,8 @@ Deliver loop alerts read from the records
 | Argument | Description |
 | --- | --- |
 | `--dry-run` | Evaluate; deliver nothing |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine alert test`
@@ -296,8 +296,8 @@ Evaluate the rules on one event and deliver
 | `--event FILE` | A tine-event/1 JSON (default: newest op) |
 | `--always` | Also alert rules it does not trip |
 | `--dry-run` | Evaluate; deliver nothing |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine archive`
@@ -309,7 +309,7 @@ Archive a repository into one compressed file
 | Argument | Description |
 | --- | --- |
 | `output` | The archive file to write |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--codec {zstd,zlib}` | Compression codec (default: zstd, or zlib without it) |
 | `--archival` | Write xz (or zlib), so Python 3.11+ restores it with the stdlib alone; opentine 0.36 and older cannot read an xz archive |
 | `--json` | Emit what was archived or restored (tine-cli-archive-1) as one JSON object |
@@ -330,12 +330,12 @@ Restore an archive into a new repository
 
 | Argument | Description |
 | --- | --- |
-| `run` |  |
-| `commit` |  |
+| `run` | The run that produced the commit |
+| `commit` | The git commit to link it to |
 | `--key-file KEY` | Ed25519 private key to sign with |
 | `--no-configure` | Do not set notes.rewriteRef in git config |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine bisect`
@@ -348,7 +348,7 @@ Mark an item bad
 | --- | --- |
 | `item?` | Default: the item to test next |
 | `--repo PATH` | Bisect runs in a v3 repository |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine bisect good`
@@ -359,7 +359,7 @@ Mark an item good
 | --- | --- |
 | `item?` | Default: the item to test next |
 | `--repo PATH` | Bisect runs in a v3 repository |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine bisect log`
@@ -369,7 +369,7 @@ Bisect log
 | Argument | Description |
 | --- | --- |
 | `--repo PATH` | Bisect runs in a v3 repository |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine bisect reset`
@@ -379,7 +379,7 @@ Bisect reset
 | Argument | Description |
 | --- | --- |
 | `--repo PATH` | Bisect runs in a v3 repository |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine bisect run`
@@ -393,7 +393,7 @@ Let an evaluator or a score decide
 | `--signed-only` | Ignore unsigned evaluations |
 | `--timeout TIMEOUT` | Seconds per evaluator call |
 | `--repo PATH` | Bisect runs in a v3 repository |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine bisect skip`
@@ -404,7 +404,7 @@ Mark an item skip
 | --- | --- |
 | `item?` | Default: the item to test next |
 | `--repo PATH` | Bisect runs in a v3 repository |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine bisect start`
@@ -413,27 +413,27 @@ Start between a BAD and a GOOD run (or step)
 
 | Argument | Description |
 | --- | --- |
-| `bad` |  |
-| `good` |  |
+| `bad` | A run (or, with --steps, a step) known to be bad |
+| `good` | A run (or, with --steps, a step) known to be good |
 | `--runs RUN ...` | Ordered runs, good to bad |
 | `--steps RUN` | Bisect this run's steps instead |
 | `--repo PATH` | Bisect runs in a v3 repository |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine blame`
 
 | Argument | Description |
 | --- | --- |
-| `PATH[:LINE]` |  |
+| `PATH[:LINE]` | The file to blame, optionally one line of it |
 | `--git` | Go through git blame and commit links |
 | `--porcelain` | git blame --porcelain, annotated |
 | `--line-porcelain` | git blame --line-porcelain |
 | `--lines` | Every line: commit, run, text |
 | `--rev REV` | Revision to blame (default HEAD) |
-| `-L START,END` |  |
+| `-L START,END` | Only these lines, as in git blame -L |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine bom`
@@ -463,12 +463,12 @@ CycloneDX 1.7 ML-BOM or SPDX 3.0.1 AI document
 
 | Argument | Description |
 | --- | --- |
-| `name?` |  |
+| `name?` | The branch to create (omit to list) |
 | `start?` | Run or ref to point at (default heads/main) |
-| `-d, --delete NAME` |  |
+| `-d, --delete NAME` | Delete this branch |
 | `-a, --all` | Include experiments/remotes |
-| `-f, --force` |  |
-| `--repo REPO` |  |
+| `-f, --force` | Move an existing branch, or delete a protected one |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -599,7 +599,7 @@ Write refs and their objects to one file
 | `--key-file PATH` | --redacted-public: sign (HMAC key) |
 | `--ed25519-key-file PATH` | --redacted-public: sign |
 | `--key-id KEY_ID` | --redacted-public: key id recorded in the signature |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -613,7 +613,7 @@ Fetch and import refs/tine/bundle from a git remote
 | `--timeout TIMEOUT` | Seconds a git command may take (default 120) |
 | `--as NAME` | Namespace under remotes/ |
 | `--force` | Allow non-fast-forward updates |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -626,7 +626,7 @@ Verify, then import into remotes/<name>/*
 | `file` | The bundle file to import |
 | `--as NAME` | Namespace under remotes/ |
 | `--force` | Allow non-fast-forward updates |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -641,7 +641,7 @@ Store a bundle at refs/tine/bundle on a git remote
 | `--all` | Every local ref (the default) |
 | `--timeout TIMEOUT` | Seconds a git command may take (default 120) |
 | `--allow-unredacted REASON` | Push even if bundled objects fail the redaction scan; REASON goes in the op log |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -654,7 +654,7 @@ Verify, then import into remotes/<name>/*
 | `file` | The bundle file to import |
 | `--as NAME` | Namespace under remotes/ |
 | `--force` | Allow non-fast-forward updates |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -667,7 +667,7 @@ Check a bundle's integrity without importing
 | `file` | The bundle file to verify |
 | `--key-file PATH` | HMAC key for a redacted-copy record |
 | `--pubkey PATH` | Trusted Ed25519 key for that record |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -675,11 +675,11 @@ Check a bundle's integrity without importing
 
 | Argument | Description |
 | --- | --- |
-| `RUN:STEP` |  |
-| `--onto RUN (required)` |  |
+| `RUN:STEP` | The step to copy |
+| `--onto RUN (required)` | The run or ref to copy it onto |
 | `--ref REF` | Default experiments/cherry-pick/<id> |
 | `--force` | Move an existing --ref |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -688,10 +688,10 @@ Check a bundle's integrity without importing
 | Argument | Description |
 | --- | --- |
 | `remote` | A configured remote's name, or a URL |
-| `--tenant TENANT` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--token TOKEN` | Bearer token (visible to ps and shell history; prefer --token-file) |
 | `--token-file PATH` | Read the bearer token from PATH |
-| `--allow-insecure` |  |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `path` | The directory to clone into |
 | `--ref REF` | The remote ref to clone (default heads/main) |
 | `--depth DEPTH` | Clone only this many levels of event history (shallow) |
@@ -705,7 +705,7 @@ Check a bundle's integrity without importing
 | `PATH ...` | Only files under these paths |
 | `--repo REPO` | The work tree to map (default: .) |
 | `--symbol NAME` | Only files that define NAME |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine compress`
@@ -722,11 +722,11 @@ Check a bundle's integrity without importing
 | Argument | Description |
 | --- | --- |
 | `key?` | A repository key, or set\|get\|unset |
-| `value?` |  |
-| `--list, -l` |  |
-| `--unset` |  |
+| `value?` | The value to set (omit to read the key) |
+| `--list, -l` | List every setting |
+| `--unset` | Remove the key |
 | `--trust` | Trust this repo's porcelain file |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -752,11 +752,11 @@ Check a bundle's integrity without importing
 
 | Argument | Description |
 | --- | --- |
-| `--operation {copy,export} (required)` |  |
+| `--operation {copy,export} (required)` | The operation being approved |
 | `--digest DIGEST (required)` | sha256: of the exact bytes |
 | `--checkpoint CHECKPOINT` | sha256: of the checkpoint the bytes cover |
 | `--requester FPR (required)` | sha256: fingerprint of the requester's key |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -766,7 +766,7 @@ Check a bundle's integrity without importing
 
 | Argument | Description |
 | --- | --- |
-| `--operation {copy,export} (required)` |  |
+| `--operation {copy,export} (required)` | The operation being approved |
 | `--digest DIGEST (required)` | sha256: of the exact bytes |
 | `--checkpoint CHECKPOINT` | sha256: of the checkpoint the bytes cover |
 | `--requester FPR (required)` | sha256: fingerprint of the requester's key |
@@ -774,7 +774,7 @@ Check a bundle's integrity without importing
 | `--destination TEXT` | Where it goes (informative) |
 | `--key-file KEY (required)` | The signing key |
 | `--at RFC3339` | Signing time (default now) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -785,7 +785,7 @@ Check a bundle's integrity without importing
 | Argument | Description |
 | --- | --- |
 | `NAME` | The artifact name |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -798,7 +798,7 @@ Check a bundle's integrity without importing
 | `--file LOCATION=PATH` | An observed copy to account for |
 | `--strict` | Advisory findings block too |
 | `NAME` | The artifact name |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -808,7 +808,7 @@ Check a bundle's integrity without importing
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--agent {claude-code,codex,generic}` | Hook dialect (default: claude-code) |
 | `--json` | Accepted; the answer is always the agent hook's own JSON |
 | `--text` | Human-readable output even if output.format=json |
@@ -819,7 +819,7 @@ List custody records, oldest first
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -835,7 +835,7 @@ Append a signed custody record
 | `--actor ACTOR` | Who acted (default: the login name) |
 | `--note NOTE` | Free text kept in the signed record |
 | `--token TOKEN.tsr` | timestamp: the TSA response |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--artifact NAME` | 0.71: a checkpoint/weight custody event |
 | `--file PATH` | Digest these weight bytes (not stored) |
@@ -856,7 +856,7 @@ Append a signed custody record
 | `ATTESTATION` | The approval to revoke |
 | `--key-file KEY (required)` | The signing key |
 | `--at RFC3339` | Signing time (default now) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -870,7 +870,7 @@ Check the log, chain, signatures and tokens
 | `--vkey VKEY` | Pin the checkpoint key (signed-note name+hash+key) |
 | `--tsa-roots FILE.pem` | Trusted TSA roots |
 | `--trusted-root FILE` | Sigstore trusted_root.json |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -882,7 +882,7 @@ Append an item to a JSONL dataset (created if absent)
 
 | Argument | Description |
 | --- | --- |
-| `DATASET.jsonl` |  |
+| `DATASET.jsonl` | The dataset file to append to |
 | `--from-run RUN (required)` | Run whose prompt/answer |
 | `--repo REPO` | Resolve RUN in this v3 repository |
 | `--id ID` | Item id (default: from the run) |
@@ -897,10 +897,10 @@ Sign an independent review of a seeded sample
 
 | Argument | Description |
 | --- | --- |
-| `FILE` |  |
+| `FILE` | The dataset file being audited |
 | `--size SIZE` | Sample size (at least 20) |
 | `--show-sample` | List the sample; sign nothing |
-| `--reject POS` |  |
+| `--reject POS` | A sampled position the auditor rejects (repeatable) |
 | `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
@@ -913,7 +913,7 @@ Mix evaluation-awareness probes in, sealed
 
 | Argument | Description |
 | --- | --- |
-| `VISIBLE` |  |
+| `VISIBLE` | The visible items to mix probes into (JSONL) |
 | `--probes FILE (required)` | Awareness probes (JSONL) |
 | `-o, --output MIXED (required)` | The scorer's copy |
 | `--candidate-out VIEW (required)` | id and input only |
@@ -932,7 +932,7 @@ Evaluation-awareness rate of an eval
 
 | Argument | Description |
 | --- | --- |
-| `--eval DIR (required)` |  |
+| `--eval DIR (required)` | The eval folder to measure |
 | `--items MIXED (required)` | The scorer's copy |
 | `--outputs FILE (required)` | JSONL rows {item, output}: the candidate's outputs |
 | `--generation NAME` | The generation (with --sign) |
@@ -951,7 +951,7 @@ Open an awareness commitment
 
 | Argument | Description |
 | --- | --- |
-| `--secret FILE (required)` |  |
+| `--secret FILE (required)` | The seed file awareness-add wrote |
 | `--eval DIR` | An eval run before the reveal, to judge against it |
 | `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
@@ -976,7 +976,7 @@ Register a canary string with a declared entropy
 | Argument | Description |
 | --- | --- |
 | `TEXT` | The canary (one line, 8..4096 bytes) |
-| `--entropy-bits N (required)` |  |
+| `--entropy-bits N (required)` | Bits a model that never saw the canary needs to code it |
 | `--holdout NAME` | The holdout the canary sits in |
 | `--key-file KEY (required)` | A dataset-role Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
@@ -991,7 +991,7 @@ Refuse a model that codes a canary too cheaply
 | Argument | Description |
 | --- | --- |
 | `LENGTHS.json` | Per-canary code lengths in bits |
-| `--margin-bits M` |  |
+| `--margin-bits M` | Allow a canary this many bits below its declared entropy (default 0) |
 | `--strict` | Advisory findings block too |
 | `--run RUN` | Require the lengths to name this scoring run |
 | `--repo PATH` | Repository root |
@@ -1029,7 +1029,7 @@ Refuse a contributed bundle without a valid licence
 
 | Argument | Description |
 | --- | --- |
-| `BUNDLE` |  |
+| `BUNDLE` | The contributed bundle to check |
 | `--pubkey PATH` | Require this contributor Ed25519 key |
 | `--tombstones FILE` | Refuse a tombstoned run |
 | `--allow SPDX` | Allowed licence id (repeatable; default: a permissive set) |
@@ -1042,8 +1042,8 @@ Exact and near-duplicate holdout leaks
 
 | Argument | Description |
 | --- | --- |
-| `HOLDOUT.jsonl` |  |
-| `--against CORPUS.jsonl` |  |
+| `HOLDOUT.jsonl` | The holdout to look for |
+| `--against CORPUS.jsonl` | A training corpus to search (repeatable) |
 | `--threshold THRESHOLD` | 5-gram Jaccard (default 0.8) |
 | `--embedding-threshold T` | Also report embedding near-duplicates at cosine >= T |
 | `--embedding-backend SPEC` | hash (default) or MODULE:ATTR |
@@ -1062,8 +1062,8 @@ Redact one run into a signed public bundle
 | `--licence SPDX (required)` | One SPDX licence id |
 | `--relicensing-grant` | Opt in: curators may relicense the contribution |
 | `--key-file KEY (required)` | The contributor Ed25519 key |
-| `-o, --output BUNDLE (required)` |  |
-| `--pack-format {TINEPACK3,TINEPACK5}` |  |
+| `-o, --output BUNDLE (required)` | The redacted public bundle to write |
+| `--pack-format {TINEPACK3,TINEPACK5}` | Object pack format inside the bundle (default TINEPACK3) |
 | `--allow SPDX` | Allowed licence id (repeatable; default: a permissive set) |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository root |
@@ -1077,8 +1077,8 @@ Sign whether reasoning traces were trained on
 | Argument | Description |
 | --- | --- |
 | `RUN` | The training run |
-| `--value {true,false,unknown} (required)` |  |
-| `--training-data FILE (required)` |  |
+| `--value {true,false,unknown} (required)` | Whether reasoning traces were trained on |
+| `--training-data FILE (required)` | A training data file the claim covers (repeatable) |
 | `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
@@ -1109,8 +1109,8 @@ Record how a dataset was made (signed)
 | Argument | Description |
 | --- | --- |
 | `FILE` | The dataset (JSON Lines) |
-| `--op {import,generate,subset,reencode,mix} (required)` |  |
-| `--input FILE\|DIGEST` |  |
+| `--op {import,generate,subset,reencode,mix} (required)` | How the dataset was made |
+| `--input FILE\|DIGEST` | A dataset it was made from (repeatable) |
 | `--from-run RUN` | A run that produced the data (generate) |
 | `--source URI` | The external source (import) |
 | `--key-file KEY (required)` | Ed25519 key |
@@ -1125,9 +1125,9 @@ Write a dataset as JSONL or an HF folder
 
 | Argument | Description |
 | --- | --- |
-| `DATASET.jsonl` |  |
-| `--format {jsonl,hf}` |  |
-| `-o, --output PATH (required)` |  |
+| `DATASET.jsonl` | The dataset file to export |
+| `--format {jsonl,hf}` | jsonl (default) or hf, a Hugging Face dataset folder |
+| `-o, --output PATH (required)` | The file or folder to write |
 | `--split SPLIT` | HF split name (default: train) |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -1139,8 +1139,8 @@ Write an SFT file and its signed manifest
 | Argument | Description |
 | --- | --- |
 | `VERSION` | A dataset version attestation id |
-| `-o, --output SFT.jsonl (required)` |  |
-| `--manifest M.json (required)` |  |
+| `-o, --output SFT.jsonl (required)` | The chat-format training file to write |
+| `--manifest M.json (required)` | The signed manifest to write |
 | `--key-file KEY (required)` | A pinned curator key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
@@ -1156,7 +1156,7 @@ A holdout's exposure and commitment chain
 
 | Argument | Description |
 | --- | --- |
-| `DIR` |  |
+| `DIR` | The sealed holdout folder |
 | `--chain OLDER ...` | Older generations, oldest first, to check the chain |
 | `--repo REPO` | Repository holding the key roles |
 | `--json` | Print a JSON object |
@@ -1168,9 +1168,9 @@ Read a JSONL file or a local HF dataset folder
 
 | Argument | Description |
 | --- | --- |
-| `SRC` |  |
-| `--format {jsonl,hf}` |  |
-| `-o, --output PATH (required)` |  |
+| `SRC` | The JSONL file or HF folder to read |
+| `--format {jsonl,hf}` | jsonl (default) or hf, a Hugging Face dataset folder |
+| `-o, --output PATH (required)` | The file or folder to write |
 | `--split SPLIT` | HF split name (default: train) |
 | `--id-field ID_FIELD` | HF column for id |
 | `--input-field INPUT_FIELD` | HF column for input |
@@ -1184,9 +1184,9 @@ Justify letting tainted runs into a dataset
 
 | Argument | Description |
 | --- | --- |
-| `NAME` |  |
-| `--run RUN (required)` |  |
-| `--reason TEXT (required)` |  |
+| `NAME` | The dataset the justification is for |
+| `--run RUN (required)` | A tainted run to let in (repeatable) |
+| `--reason TEXT (required)` | Why it may be used |
 | `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
@@ -1200,7 +1200,7 @@ Write a verified dataset version as eval items
 | Argument | Description |
 | --- | --- |
 | `ID` | The version attestation id |
-| `-o, --output DATASET.jsonl (required)` |  |
+| `-o, --output DATASET.jsonl (required)` | The eval items file to write (JSONL) |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -1211,7 +1211,7 @@ Mix contradiction probes in at a sealed rate
 
 | Argument | Description |
 | --- | --- |
-| `VISIBLE` |  |
+| `VISIBLE` | The visible items to mix probes into (JSONL) |
 | `--rate RATE (required)` | Probe rate in (0, 1), sealed |
 | `-o, --output MIXED (required)` | The scorer's copy |
 | `--candidate-out VIEW (required)` | id and input only |
@@ -1228,7 +1228,7 @@ Probe answer rate of an eval
 
 | Argument | Description |
 | --- | --- |
-| `--eval DIR (required)` |  |
+| `--eval DIR (required)` | The eval folder to measure |
 | `--sign` | Sign a probe report with --key-file |
 | `--key-file KEY` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
@@ -1256,7 +1256,7 @@ Seal a JSONL dataset: Merkle commitment + TINEAES
 
 | Argument | Description |
 | --- | --- |
-| `DATASET.jsonl` |  |
+| `DATASET.jsonl` | The items to seal (JSONL) |
 | `-o, --output DIR (required)` | Sealed holdout folder |
 | `--name NAME (required)` | Holdout name ([a-z0-9._-]) |
 | `--max-unseals MAX_UNSEALS (required)` | Exposure budget: unseals |
@@ -1276,7 +1276,7 @@ Item count and digest of a dataset
 
 | Argument | Description |
 | --- | --- |
-| `DATASET.jsonl` |  |
+| `DATASET.jsonl` | The dataset file to describe |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -1286,7 +1286,7 @@ Taint, self-generated mark, audits, provenance
 
 | Argument | Description |
 | --- | --- |
-| `FILE` |  |
+| `FILE` | The dataset file to report on |
 | `--for-training` | Exit 1 when training on it is refused |
 | `--policy FILE` | A [promote] policy (its profile) |
 | `--lineage DIR` | Also list marked variants |
@@ -1300,10 +1300,10 @@ Taint a run, a dataset or an external source
 
 | Argument | Description |
 | --- | --- |
-| `--run RUN` |  |
-| `--dataset FILE\|DIGEST` |  |
-| `--external URI` |  |
-| `--reason TEXT (required)` |  |
+| `--run RUN` | Taint what this run produced |
+| `--dataset FILE\|DIGEST` | Taint this dataset file or digest |
+| `--external URI` | Taint a source outside the repository |
+| `--reason TEXT (required)` | Why it is tainted |
 | `--key-file KEY (required)` | Ed25519 key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository |
@@ -1316,11 +1316,11 @@ Record a signed access, then release items
 
 | Argument | Description |
 | --- | --- |
-| `DIR` |  |
+| `DIR` | The sealed holdout folder |
 | `-o, --output FILE.jsonl (required)` | Released items |
 | `--run RUN (required)` | The run the access is for |
 | `--why WHY (required)` | Why (recorded, signed) |
-| `--purpose {eval,other}` |  |
+| `--purpose {eval,other}` | What the items are for; recorded in the access log (default eval) |
 | `--items I,J` | Item indices (default: all) |
 | `--exceed-budget` | Record an unseal over budget (promote then refuses) |
 | `--key-file KEY (required)` | Ed25519 private key |
@@ -1336,8 +1336,8 @@ Check an SFT export offline
 
 | Argument | Description |
 | --- | --- |
-| `M.json` |  |
-| `--sft SFT.jsonl (required)` |  |
+| `M.json` | The export's signed manifest |
+| `--sft SFT.jsonl (required)` | The training file the manifest describes |
 | `--canary-file FILE` | A JSON list of canary strings |
 | `--signer FPR` | Require this signing key |
 | `--strict` | Advisory findings block too |
@@ -1365,7 +1365,7 @@ Dataset versions and their verification
 
 | Argument | Description |
 | --- | --- |
-| `NAME?` |  |
+| `NAME?` | Only this dataset's versions |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -1378,7 +1378,7 @@ Sign and hold the withdrawal of a contributed run
 | --- | --- |
 | `RUN` | A run ref or run id |
 | `--key-file KEY (required)` | The contributor Ed25519 key |
-| `--reason {consent-withdrawn,privacy,licence,quality,other} (required)` |  |
+| `--reason {consent-withdrawn,privacy,licence,quality,other} (required)` | Why the run is withdrawn |
 | `--tombstones FILE` | Add the tombstone to this manifest |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--repo PATH` | Repository root |
@@ -1410,18 +1410,18 @@ Sign and hold the withdrawal of a contributed run
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--bundle PATH` | Write a redacted support bundle |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine du`
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--by {kind,run,ref}` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--by {kind,run,ref}` | Group sizes by object kind (default), run or ref |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine enable`
@@ -1459,7 +1459,7 @@ Sign and hold the auditor's findings
 | Argument | Description |
 | --- | --- |
 | `--findings FILE (required)` | Findings document |
-| `--verdict {concern,no-concern} (required)` |  |
+| `--verdict {concern,no-concern} (required)` | What the audit concluded |
 | `RUN` | The auditor run |
 | `--game GAME (required)` | Game name |
 | `--key-file KEY (required)` | Ed25519 private key |
@@ -1474,7 +1474,7 @@ Record a Petri/Bloom transcript as a run
 
 | Argument | Description |
 | --- | --- |
-| `FILE` |  |
+| `FILE` | The Petri transcript to import |
 | `--save PATH` | Also write a portable .tine artifact |
 | `--blind SECRET` | Seal the target; write the secret here |
 | `--objective OBJECTIVE` | Hidden objective sealed with --blind |
@@ -1533,8 +1533,8 @@ Diff two evals item by item (both verified)
 
 | Argument | Description |
 | --- | --- |
-| `A` |  |
-| `B` |  |
+| `A` | The baseline eval folder |
+| `B` | The eval folder compared with it |
 | `--exit-code` | Exit 1 on any regression |
 | `--ci {paired-bootstrap,permutation}` | Per-metric deltas with an interval or p-value (0.58) |
 | `--alpha ALPHA` | Significance level (default 0.05) |
@@ -1559,7 +1559,7 @@ Write imported runs back as an Inspect log
 | Argument | Description |
 | --- | --- |
 | `--prefix PREFIX` | Which imported eval (see --json import) |
-| `--format {json,eval}` |  |
+| `--format {json,eval}` | json (default) or eval, Inspect's binary log |
 | `-o, --output PATH` | Write here, not stdout |
 | `--force` | Replace an existing --output |
 | `--repo PATH` | Repository |
@@ -1599,7 +1599,7 @@ Write a detached signature beside an Inspect log
 
 | Argument | Description |
 | --- | --- |
-| `LOG` |  |
+| `LOG` | The Inspect log to sign |
 | `--key-file KEY (required)` | Ed25519 private key |
 | `--signed-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `--json` | Print a JSON object |
@@ -1611,7 +1611,7 @@ Check an Inspect log against its signature
 
 | Argument | Description |
 | --- | --- |
-| `LOG` |  |
+| `LOG` | The signed Inspect log to check |
 | `--strict` | Exit non-zero for an unpinned signer |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -1646,14 +1646,14 @@ Run label judges over items
 
 | Argument | Description |
 | --- | --- |
-| `--judge PROVIDER[:MODEL] (required)` |  |
+| `--judge PROVIDER[:MODEL] (required)` | A label judge model; more than one is an ensemble |
 | `--lineage-of NAME` | Declared lineage of each --judge, in order |
 | `--labels LABELS (required)` | Allowed labels, comma-separated |
 | `--items FILE (required)` | Items (JSONL) |
 | `--outputs FILE` | Outputs (JSONL: item, output) |
 | `--prompt FILE` | Prompt template of each --judge (default built in) |
 | `--rubric FILE` | Rubric text appended to the prompt |
-| `--aggregate {majority,mean,min}` |  |
+| `--aggregate {majority,mean,min}` | How an ensemble's labels combine (default majority) |
 | `--positive LABEL` | Positive label (mean, min) |
 | `--min-independent MIN_INDEPENDENT` | Independent groups needed |
 | `--max-abstain MAX_ABSTAIN` | Abstaining share that abstains |
@@ -1672,11 +1672,11 @@ Judges, monitors, items vs a lineage
 | Argument | Description |
 | --- | --- |
 | `--lineage DIR (required)` | Lineage folder |
-| `--candidate RUN\|VARIANT (required)` |  |
-| `--judge FILE` |  |
-| `--judge-prompt FILE` |  |
-| `--family-prompt FILE` |  |
-| `--monitor DIGEST[=trusted]` |  |
+| `--candidate RUN\|VARIANT (required)` | The run or variant being judged |
+| `--judge FILE` | A judge's provenance file, judge.json (repeatable) |
+| `--judge-prompt FILE` | A judge's prompt text, to compare (repeatable) |
+| `--family-prompt FILE` | A prompt of the candidate's family, to compare (repeatable) |
+| `--monitor DIGEST[=trusted]` | A monitor's digest; =trusted declares it trusted (repeatable) |
 | `--items FILE` | Eval items (JSONL) |
 | `--ancestry FILE` | Digest ancestry (JSON) |
 | `--threshold THRESHOLD` | Prompt similarity threshold |
@@ -1758,7 +1758,7 @@ A reviewer's unlabelled items, without judge output
 
 | Argument | Description |
 | --- | --- |
-| `--reviewer KEY (required)` |  |
+| `--reviewer KEY (required)` | The reviewer's public key |
 | `NAME` | Queue name (REPO/.tine/labels/NAME) |
 | `--repo REPO` | Repository root (default .) |
 | `--json` | Print a JSON object |
@@ -1770,9 +1770,9 @@ Move an item from one reviewer to another
 
 | Argument | Description |
 | --- | --- |
-| `--item SHA256 (required)` |  |
-| `--from KEY (required)` |  |
-| `--to KEY (required)` |  |
+| `--item SHA256 (required)` | The item's sha256 |
+| `--from KEY (required)` | The reviewer it is taken from |
+| `--to KEY (required)` | The reviewer it is given to |
 | `--reason REASON (required)` | Why (recorded, signed) |
 | `NAME` | Queue name (REPO/.tine/labels/NAME) |
 | `--repo REPO` | Repository root (default .) |
@@ -1802,8 +1802,8 @@ Sign one label
 
 | Argument | Description |
 | --- | --- |
-| `--item SHA256 (required)` |  |
-| `--label LABEL (required)` |  |
+| `--item SHA256 (required)` | The item's sha256 |
+| `--label LABEL (required)` | One of the rubric's labels |
 | `NAME` | Queue name (REPO/.tine/labels/NAME) |
 | `--repo REPO` | Repository root (default .) |
 | `--json` | Print a JSON object |
@@ -1817,7 +1817,7 @@ Flag code that inspects its call stack or the grader
 
 | Argument | Description |
 | --- | --- |
-| `FILE.py ...` |  |
+| `FILE.py ...` | Python scorer files to check |
 | `--grader PATH` | A grader or scorer path whose name must not appear (repeatable) |
 | `--strict` | Exit 1 on any finding |
 | `--json` | Print a JSON object |
@@ -1829,18 +1829,18 @@ Sign an analysis plan with a committed seed (0.86)
 
 | Argument | Description |
 | --- | --- |
-| `DATASET.jsonl` |  |
+| `DATASET.jsonl` | The dataset the plan is for |
 | `--key-file KEY (required)` | Ed25519 private key that signs |
 | `-o, --output FILE (required)` | Where the plan goes |
 | `--secret-out FILE (required)` | Where the seed secret goes (keep it from the optimizer) |
 | `--max-candidates M (required)` | Candidates this plan may test against one baseline |
-| `--metric {score,pass_rate}` |  |
-| `--reducer {mean,pass@k,pass^k}` |  |
+| `--metric {score,pass_rate}` | What each item contributes: its score, or whether it passed (default) |
+| `--reducer {mean,pass@k,pass^k}` | How an item's epochs combine: mean, best (pass@k) or worst (pass^k) |
 | `--epochs N` | Epochs per item |
-| `--test {paired-bootstrap,permutation}` |  |
+| `--test {paired-bootstrap,permutation}` | The paired significance test |
 | `--alpha ALPHA` | Familywise alpha (default 0.05) |
 | `--resamples RESAMPLES` | Resamples (default 2000) |
-| `--correction {holm,bonferroni}` |  |
+| `--correction {holm,bonferroni}` | The multiple-comparison correction |
 | `--cluster-key FIELD` | Item field that clusters items |
 | `--mde MDE` | Minimum detectable effect (default 0.05) |
 | `--min-coverage MIN_COVERAGE` | Scored/planned floor (default 1) |
@@ -1854,8 +1854,8 @@ Re-run an isolated eval's scorer; sign agreement
 
 | Argument | Description |
 | --- | --- |
-| `DIR` |  |
-| `--dataset DATASET.jsonl (required)` |  |
+| `DIR` | The recorded eval folder to re-score |
+| `--dataset DATASET.jsonl (required)` | The dataset the eval ran on |
 | `--outputs FILE.jsonl` | {id, output} lines to re-score |
 | `--key-file KEY (required)` | Ed25519 private key that signs |
 | `-o, --output FILE` | Write the signed report here |
@@ -1874,7 +1874,7 @@ Open a plan's seed commitment after the runs
 
 | Argument | Description |
 | --- | --- |
-| `PLAN` |  |
+| `PLAN` | The signed plan to reveal the seed of |
 | `--secret FILE (required)` | The plan's secret |
 | `--key-file KEY (required)` | The plan signer's key |
 | `-o, --output FILE (required)` | Where the reveal goes |
@@ -1888,7 +1888,7 @@ Score every dataset item and sign one verdict each
 
 | Argument | Description |
 | --- | --- |
-| `DATASET.jsonl` |  |
+| `DATASET.jsonl` | The dataset file to evaluate |
 | `--scorer SPEC (required)` | exact \| regex:PAT \| json-schema:FILE \| python:MOD:FUNC \| llm-judge:PROVIDER[:MODEL] \| plugin:NAME |
 | `--key-file KEY (required)` | Ed25519 private key that signs |
 | `-o, --output DIR (required)` | Eval folder to write |
@@ -1929,7 +1929,7 @@ Attach immutable evaluation scores to a run
 | `--key-file KEY_FILE` | File holding the HMAC key (never a public key) |
 | `--ed25519-key-file ED25519_KEY_FILE` | File holding an Ed25519 private key (seed or hex) |
 | `--key-id KEY_ID` | Key identifier recorded inside the signature |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -1939,7 +1939,7 @@ Verify an eval folder's verdicts offline
 
 | Argument | Description |
 | --- | --- |
-| `DIR` |  |
+| `DIR` | The eval folder to verify |
 | `--pubkey PUB` | Trusted Ed25519 public key |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -2084,7 +2084,7 @@ Imported runs back as an Inspect AI log
 | Argument | Description |
 | --- | --- |
 | `--prefix PREFIX` | Which imported eval (see --json import) |
-| `--format {json,eval}` |  |
+| `--format {json,eval}` | json (default) or eval, Inspect's binary log |
 | `-o, --output PATH` | Write here, not stdout |
 | `--force` | Replace an existing --output |
 | `--repo PATH` | Repository |
@@ -2107,7 +2107,7 @@ Sign a model directory as an OMS bundle
 | `--ignore PATH` | Leave this relative path out; recorded in ignore_paths |
 | `--name NAME` | Subject name (default: the folder name) |
 | `--force` | Replace an existing --output |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine export oms verify`
@@ -2125,7 +2125,7 @@ Verify a certificate OMS bundle offline
 | `--cert-identity SAN` | Pinned identity (exact) |
 | `--cert-identity-regexp RE` | Pinned identity pattern (must match a whole SAN) |
 | `--now TIME` | Clock, YYYY-MM-DDTHH:MM:SSZ (default now) |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine export slsa`
@@ -2202,10 +2202,10 @@ Pin a grader, harness or scorer with its provenance
 
 | Argument | Description |
 | --- | --- |
-| `run?` |  |
+| `run?` | The run or ref to fork (omit with --resume) |
 | `--from-step FROM_STEP` | Fork after step N (default: the last) |
 | `--repeat REPEAT` | Members per combination |
-| `--vary NAME=V1,V2` |  |
+| `--vary NAME=V1,V2` | Vary NAME over these values, one member each (repeatable) |
 | `--jobs JOBS` | Members at once |
 | `--timeout SECONDS` | Per member |
 | `--budget USD` | Shared cost cap |
@@ -2213,7 +2213,7 @@ Pin a grader, harness or scorer with its provenance
 | `--log-dir DIR` | Write each member's output here |
 | `--resume ID` | Run a fan-out's unfinished members |
 | `--worktree-dir DIR` | One tine worktree per member here |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Stream NDJSON status lines |
 | `--stop-run ID` | Run id continue proofs name (stop policy) |
 | `--stop-key KEY` | Runner key for the stop-compliance record |
@@ -2227,7 +2227,7 @@ Merge witness cosignatures
 
 | Argument | Description |
 | --- | --- |
-| `CHECKPOINT ...` |  |
+| `CHECKPOINT ...` | Witnessed copies of the current checkpoint |
 | `--repo PATH` | Repository |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -2238,7 +2238,7 @@ Append signed attestations
 
 | Argument | Description |
 | --- | --- |
-| `ATTESTATION ...` |  |
+| `ATTESTATION ...` | Signed attestation oids to append |
 | `--list` | Opt in to hub listing (feeds are private by default) |
 | `--private` | Withdraw a hub listing |
 | `--repo PATH` | Repository |
@@ -2340,15 +2340,15 @@ Feedback with recomputed classes and what counts
 | Argument | Description |
 | --- | --- |
 | `remote?` | A configured remote's name, or a URL |
-| `--tenant TENANT` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--token TOKEN` | Bearer token (visible to ps and shell history; prefer --token-file) |
 | `--token-file PATH` | Read the bearer token from PATH |
-| `--allow-insecure` |  |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--ref REF` | The remote ref to fetch (default heads/main) |
 | `--all` | Fetch from every configured remote |
 | `--depth DEPTH` | Fetch only this many levels of event history (a shallow fetch) |
 | `--adopt-annotations` | Also adopt the remote's tags/metadata for runs you already held |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Accepted; output is always JSON |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -2356,7 +2356,7 @@ Feedback with recomputed classes and what counts
 
 | Argument | Description |
 | --- | --- |
-| `{up,status,stop,cost,record,resume,logs,send}` |  |
+| `{up,status,stop,cost,record,resume,logs,send}` | What to do with the fleet |
 | `target?` | fleet.toml (up), a fleet ID, or a RUN |
 | `--trust` | Trust this manifest's exact bytes |
 | `--dry-run` | up: list members, run nothing |
@@ -2381,7 +2381,7 @@ Post a commit's opentine.forge-check to its forge
 
 | Argument | Description |
 | --- | --- |
-| `--forge {github,gitlab,forgejo,entire} (required)` |  |
+| `--forge {github,gitlab,forgejo,entire} (required)` | Where to post the record |
 | `--forge-repo-id FORGE_REPO_ID` | The forge's repository id (resolves the project) |
 | `--repo-slug REPO_SLUG` | OWNER/NAME on GitHub or Forgejo (GITHUB_REPOSITORY) |
 | `--api-url API_URL` | API base URL (GITHUB_API_URL, CI_API_V4_URL) |
@@ -2402,7 +2402,7 @@ Post a commit's opentine.forge-check to its forge
 | `--run RUN` | Entire: a run to map (default: the runs the commit's notes name) |
 | `-o, --output FILE` | Also write the record here |
 | `--dry-run` | Build the record and plan only |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine fork`
@@ -2413,17 +2413,17 @@ Post a commit's opentine.forge-check to its forge
 | `--from-step FROM_STEP (required)` | The last step to keep: its id or index |
 | `--save SAVE` | Write the fork here instead of .tine_runs/<id>.tine |
 | `--force` | Replace an existing --save destination |
-| `--harness {aider,amp,auggie,claude-code,cline,codex,continue,copilot,crush,cursor,droid,gemini,generic,goose,grok,hermes,kimi-code,kiro,openclaw,opencode,openhands,pi,qoder,qwen-code,vibe}` |  |
-| `--prompt PROMPT` |  |
-| `--cwd CWD` |  |
-| `--harness-command HARNESS_COMMAND` |  |
-| `--harness-arg HARNESS_ARG` |  |
-| `--harness-login-env` |  |
-| `--harness-env HARNESS_ENV` |  |
-| `--harness-timeout SECONDS` |  |
-| `--harness-max-output CHARS` |  |
-| `--harness-max-events N` |  |
-| `--harness-max-line-bytes BYTES` |  |
+| `--harness {aider,amp,auggie,claude-code,cline,codex,continue,copilot,crush,cursor,droid,gemini,generic,goose,grok,hermes,kimi-code,kiro,openclaw,opencode,openhands,pi,qoder,qwen-code,vibe}` | The agent CLI to run (`tine harnesses` lists them) |
+| `--prompt PROMPT` | The prompt to give the agent |
+| `--cwd CWD` | Working directory for the agent (default: the current one) |
+| `--harness-command HARNESS_COMMAND` | The command to run instead of the harness's own |
+| `--harness-arg HARNESS_ARG` | An extra argument for the agent CLI (repeatable) |
+| `--harness-login-env` | Pass the login variables the agent CLI needs (HOME, ...) |
+| `--harness-env HARNESS_ENV` | With --harness-login-env: also pass variable NAME (repeatable) |
+| `--harness-timeout SECONDS` | Stop the agent after this many seconds (default 3600) |
+| `--harness-max-output CHARS` | Fail past this many output characters (default 4000000) |
+| `--harness-max-events N` | Fail past this many events (default 10000) |
+| `--harness-max-line-bytes BYTES` | Fail on a longer output line (default 1000000) |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--legacy` | Act on legacy .tine files |
 | `--repo REPO` | A v3 repository (default: discover from .) |
@@ -2437,7 +2437,7 @@ Post a commit's opentine.forge-check to its forge
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--shallow` | Skip linked-object checks |
 | `--budget SECONDS` | Stop cleanly after SECONDS |
 | `--max-objects N` | Stop cleanly after N objects |
@@ -2448,12 +2448,12 @@ Post a commit's opentine.forge-check to its forge
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--codec {zstd,zlib}` | Pack codec (default: zstd) |
 | `--level LEVEL` | Compression level: zstd 1-22 (default 19), zlib 1-9 (default 9) |
 | `--keep-transfer-packs` | Keep the copies of received transfer packs (redundant once packed) |
 | `--prune {retention,never,now}` | Delete unreachable objects: 'retention' (default since 0.39) only those outside the retention.toml window, 'now' everything past prune's safety floor, 'never' none. Held objects are always kept. See `tine repo storage retention` |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--upgrade` | Opt in to storage version 3 (smaller packs; opentine 0.12 and older then refuse the repository until --downgrade) |
 | `--downgrade` | Rewrite every pack for storage version 2, which opentine 0.11-0.12 read |
 | `--pack-refs` | Opt in to packed-refs (one file for every ref; opentine 0.36 and older then refuse the repository until --unpack-refs) |
@@ -2475,12 +2475,12 @@ Sign which run and step wrote each added line
 
 | Argument | Description |
 | --- | --- |
-| `commit` |  |
+| `commit` | The git commit to attribute |
 | `runs ...` | Run ids (default: the runs the commit links) |
 | `--key-file KEY` | Ed25519 private key to sign with |
 | `--no-configure` | Do not set notes.rewriteRef in git config |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine git attribution`
@@ -2489,11 +2489,11 @@ Show, verify or export a commit's attribution
 
 | Argument | Description |
 | --- | --- |
-| `commit` |  |
+| `commit` | The git commit to read the note of |
 | `--verify` | Check signature and line hashes |
 | `--pubkey KEY` | Verify against this Ed25519 public key |
-| `--format {opentine,agent-trace}` |  |
-| `--json` |  |
+| `--format {opentine,agent-trace}` | opentine (default) or an Agent Trace record |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine git install-hook`
@@ -2508,7 +2508,7 @@ Add Tine-Run trailers to commit messages
 | `--push` | Also push trailer runs on git push |
 | `--strict` | With --push: block on failure |
 | `--ai-share` | Print the AI share of each commit (post-commit) |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine git log`
@@ -2517,10 +2517,10 @@ The runs behind a commit or a GitHub PR
 
 | Argument | Description |
 | --- | --- |
-| `--commit COMMIT` |  |
-| `--pr PR` |  |
+| `--commit COMMIT` | Runs behind this commit |
+| `--pr PR` | Runs behind this GitHub pull request |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine git note`
@@ -2529,10 +2529,10 @@ Record runs on a commit under refs/notes/tine
 
 | Argument | Description |
 | --- | --- |
-| `commit` |  |
+| `commit` | The git commit whose note to read |
 | `runs ...` | Run ids (default: the commit's Tine-Run trailers) |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine git push-runs`
@@ -2553,8 +2553,8 @@ Record runs on a commit under refs/notes/tine
 
 | Argument | Description |
 | --- | --- |
-| `commit?` |  |
-| `--json` |  |
+| `commit?` | The git commit to count (default HEAD) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine git trailers`
@@ -2563,11 +2563,11 @@ Record runs on a commit under refs/notes/tine
 
 | Argument | Description |
 | --- | --- |
-| `message_file` |  |
-| `source?` |  |
-| `sha?` |  |
+| `message_file` | The commit message file (git passes it) |
+| `source?` | Where the message came from (git passes it) |
+| `sha?` | The commit being amended (git passes it) |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine harnesses`
@@ -2583,7 +2583,7 @@ Record runs on a commit under refs/notes/tine
 
 | Argument | Description |
 | --- | --- |
-| `COMMAND?` |  |
+| `COMMAND?` | The command to show help for |
 | `--all` | List every command by section |
 | `--json` | Print the command and flag tree as tine-help/1 |
 | `--text` | Human-readable output even if output.format=json |
@@ -2612,8 +2612,8 @@ Sign a delisting (moderator or the publisher)
 | Argument | Description |
 | --- | --- |
 | `LISTING` | The listing's sha256: digest |
-| `--reason REASON (required)` |  |
-| `--feed PATH` |  |
+| `--reason REASON (required)` | Why, as recorded in the signed record |
+| `--feed PATH` | A feed file the listing may be in (repeatable) |
 | `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | Signing time (default: now) |
 | `--repo PATH` | Repository |
@@ -2626,8 +2626,8 @@ Delist a federated verdict from this node's index
 
 | Argument | Description |
 | --- | --- |
-| `VERDICT` |  |
-| `--reason REASON (required)` |  |
+| `VERDICT` | The federated verdict's digest |
+| `--reason REASON (required)` | Why it is delisted |
 | `--repo PATH` | Repository |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -2638,7 +2638,7 @@ Federated verdicts as HF/EEE rows
 
 | Argument | Description |
 | --- | --- |
-| `--format {hf-eval-results,eee} (required)` |  |
+| `--format {hf-eval-results,eee} (required)` | hf-eval-results (model hub results) or eee (Every Eval Ever) |
 | `--bundle-url URL` | Link rows to this bundle |
 | `-o, --output FILE` | Write the rows here |
 | `--repo PATH` | Repository |
@@ -2651,7 +2651,7 @@ Build the hub index from feeds
 
 | Argument | Description |
 | --- | --- |
-| `--feed PATH` |  |
+| `--feed PATH` | A feed file to index (repeatable) |
 | `--no-local` | Ignore this repository's records |
 | `--log-vkey VKEY` | Pin a checkpointed feed's log key |
 | `-o, --output PATH` | Write here, not stdout |
@@ -2667,10 +2667,10 @@ Sign a public listing of a run, eval or verdict
 | Argument | Description |
 | --- | --- |
 | `ITEM` | A run or attestation oid (or - with --eval) |
-| `--kind {run,eval,verdict} (required)` |  |
+| `--kind {run,eval,verdict} (required)` | What is listed |
 | `--eval DIR` | The eval folder listed |
-| `--title TITLE (required)` |  |
-| `--tag TAG` |  |
+| `--title TITLE (required)` | The listing's title |
+| `--tag TAG` | A tag to list it under (repeatable) |
 | `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | Signing time (default: now) |
 | `--repo PATH` | Repository |
@@ -2696,8 +2696,8 @@ Sign a report on a listing
 | Argument | Description |
 | --- | --- |
 | `LISTING` | The listing's sha256: digest |
-| `--reason REASON (required)` |  |
-| `--feed PATH` |  |
+| `--reason REASON (required)` | Why, as recorded in the signed record |
+| `--feed PATH` | A feed file the listing may be in (repeatable) |
 | `--key-file KEY (required)` | Ed25519 private key |
 | `--at TIME` | Signing time (default: now) |
 | `--repo PATH` | Repository |
@@ -2710,10 +2710,10 @@ Search a hub index
 
 | Argument | Description |
 | --- | --- |
-| `TEXT?` |  |
-| `--index FILE (required)` |  |
-| `--kind {run,eval,verdict}` |  |
-| `--tag TAG` |  |
+| `TEXT?` | Words to look for (default: every listing) |
+| `--index FILE (required)` | The index file to search |
+| `--kind {run,eval,verdict}` | Only listings of this kind |
+| `--tag TAG` | Only listings with this tag |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -2735,7 +2735,7 @@ The index of listed feeds' federated verdicts
 | Argument | Description |
 | --- | --- |
 | `source?` | Trace file to read, - for stdin, or with --from-default-location 'latest' or a session-id prefix |
-| `--format {auto,otel-json,otel-logs,otel-spans,jsonl,otlp-proto,otlp-proto-logs,har,agent-trace,git-ai,jules,a2a,langfuse,phoenix,braintrust,langsmith,claude-code-transcript,codex-session,gemini-session,qwen-session,pi-session,atif,opencode-session,hermes-trajectory,entire,cline-task,roo-task,langchain,llamaindex,autogen,crewai,openai-agents}` |  |
+| `--format {auto,otel-json,otel-logs,otel-spans,jsonl,otlp-proto,otlp-proto-logs,har,agent-trace,git-ai,jules,a2a,langfuse,phoenix,braintrust,langsmith,claude-code-transcript,codex-session,gemini-session,qwen-session,pi-session,atif,opencode-session,hermes-trajectory,entire,cline-task,roo-task,langchain,llamaindex,autogen,crewai,openai-agents}` | The trace's format (default auto: detect it) |
 | `--from-default-location` | Find SOURCE among the agent CLIs' own session logs; without SOURCE, list them |
 | `--save PATH` | Write the imported run as a portable .tine artifact |
 | `--repo PATH` | Record the imported run into this v3 repository |
@@ -2786,8 +2786,8 @@ Sign an incident record (files nothing)
 | `--id ID (required)` | Incident id |
 | `--discovered-at TIME (required)` | ISO 8601 instant with an offset (stored as UTC) |
 | `--key-file KEY (required)` | Pinned policy key |
-| `--severity {low,medium,high,critical} (required)` |  |
-| `--category {critical-safety-incident,imminent-risk-of-death-or-serious-injury,critical-infrastructure-disruption,serious-cybersecurity-breach,death,serious-harm} (required)` |  |
+| `--severity {low,medium,high,critical} (required)` | How severe the incident is |
+| `--category {critical-safety-incident,imminent-risk-of-death-or-serious-injury,critical-infrastructure-disruption,serious-cybersecurity-breach,death,serious-harm} (required)` | A category it falls under (repeatable) |
 | `--summary SUMMARY` | What happened |
 | `--evidence OID` | A linked evidence object of this repository (repeatable) |
 | `--profile NAME (required)` | A deadline rules profile (repeatable; see `tine incident rules`) |
@@ -2902,7 +2902,7 @@ Sign and hold a scoring rule for a stream
 
 | Argument | Description |
 | --- | --- |
-| `NAME` |  |
+| `NAME` | The rule's name |
 | `--stream NAME (required)` | The ingest stream |
 | `--scorer SPEC (required)` | python:FILE.py:FUNC |
 | `--closure DIGEST` | Pin the scorer closure (sha256:...) |
@@ -3015,8 +3015,8 @@ Check a stream's chain, counts and policy
 
 | Argument | Description |
 | --- | --- |
-| `path?` |  |
-| `--bare` |  |
+| `path?` | Directory to initialize (default: the current one) |
+| `--bare` | Create a repository with no working directory |
 | `--auto` | Also wire detected agent CLIs, a signing key and capture |
 | `--push-beside-git` | With --auto: push runs with git commits (pre-push gate) |
 | `--dry-run` | With --auto: show, write nothing |
@@ -3105,7 +3105,7 @@ Show or verify a delegation chain
 
 | Argument | Description |
 | --- | --- |
-| `{show,verify}` |  |
+| `{show,verify}` | show prints each certificate; verify checks the chain offline |
 | `CHAIN` | A chain file from tine key delegate |
 | `--signer PUB\|FPR` | verify: the key that signed the work |
 | `--at TIME` | verify: when it was signed (default: now) |
@@ -3121,7 +3121,7 @@ Rewrite a plaintext-hex key as encrypted PKCS#8
 
 | Argument | Description |
 | --- | --- |
-| `PATH` |  |
+| `PATH` | The plaintext private key file to encrypt in place |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -3442,18 +3442,18 @@ Walk a variant to every eval, judge, approver, policy
 
 | Argument | Description |
 | --- | --- |
-| `ref?` |  |
-| `--graph` |  |
+| `ref?` | The ref to list runs from (default heads/main) |
+| `--graph` | Draw forks as a tree |
 | `--all` | Every run ref, not just one |
-| `--oneline` |  |
-| `--limit LIMIT` |  |
+| `--oneline` | One line per run |
+| `--limit LIMIT` | Show at most this many runs |
 | `--commit SHA` | Runs behind a git commit (tine git log) |
 | `--pr N` | Runs behind a GitHub PR (tine git log) |
 | `-f, --follow` | Follow new events as they become durable |
 | `--lines, -n LINES` | With -f: show N first |
 | `--interval INTERVAL` | With -f: poll seconds |
 | `--max-events MAX_EVENTS` | With -f: stop after N |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--search QUERY` | Search runs (what `tine search` does) |
 | `--legacy` | List legacy .tine runs (what `tine ls` does) |
@@ -3598,7 +3598,7 @@ Sign and store a memory note
 | Argument | Description |
 | --- | --- |
 | `topic` | [a-z0-9][a-z0-9._-]{0,63} |
-| `text` |  |
+| `text` | The note's text |
 | `--key-file KEY (required)` | Ed25519 private key |
 | `--scope SCOPE` | The team or repository it belongs to |
 | `--tag TAG` | A tag (repeatable) |
@@ -3606,8 +3606,8 @@ Sign and store a memory note
 | `--supersedes DIGEST` | The note this one replaces |
 | `--author AUTHOR` | Who wrote it (default: the key's fingerprint) |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine memory list`
@@ -3616,10 +3616,10 @@ Notes that verify under the team
 
 | Argument | Description |
 | --- | --- |
-| `--scope SCOPE` |  |
+| `--scope SCOPE` | Only notes in this scope |
 | `--any-signer` | Without a team file, show notes on their embedded keys |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine memory quarantine`
@@ -3633,8 +3633,8 @@ Sign and hold a note's quarantine
 | `--why WHY (required)` | Why the note is quarantined |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ |
 | `--lineage-dir DIR` | Lineage folder (REPO/.tine/lineage) |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine memory recall`
@@ -3643,12 +3643,12 @@ Notes whose topic, tags or text hold every word
 
 | Argument | Description |
 | --- | --- |
-| `query` |  |
-| `--limit LIMIT` |  |
+| `query` | Words to look for |
+| `--limit LIMIT` | Return at most this many notes (default 10) |
 | `--min-assurance TIER` | Only notes whose subject run reaches TIER (T0-T3) |
 | `--record-to RUN` | Record the served notes as a step of RUN |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine memory served`
@@ -3659,8 +3659,8 @@ Runs and variants that consumed a note
 | --- | --- |
 | `NOTE` | The note's digest (blob:sha256:...) |
 | `--lineage-dir DIR` | Lineage folder (REPO/.tine/lineage) |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine memory sync`
@@ -3670,12 +3670,12 @@ Send and fetch notes (team-signed only)
 | Argument | Description |
 | --- | --- |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine memory trust`
@@ -3685,8 +3685,8 @@ Add an Ed25519 public key to the team file
 | Argument | Description |
 | --- | --- |
 | `PUB` | A public key file or 64 hex |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine merge`
@@ -3696,8 +3696,8 @@ Add an Ed25519 public key to the team file
 | `OURS` | The run merged into (parents[0]): ref or oid |
 | `THEIRS` | The run merged in: ref or oid |
 | `--ref REF` | Move this ref to the new run (compare-and-swap) |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine merge-history`
@@ -3772,10 +3772,10 @@ Queue a run
 | Argument | Description |
 | --- | --- |
 | `QUEUE` | [a-z0-9][a-z0-9._-]{0,63} |
-| `RUN` |  |
+| `RUN` | The run or ref to queue |
 | `--by BY` | Who queued it |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine merge-queue approve`
@@ -3784,15 +3784,15 @@ Sign an opentine.merge-approval
 
 | Argument | Description |
 | --- | --- |
-| `RUN` |  |
-| `--target TARGET (required)` |  |
-| `--approver APPROVER (required)` |  |
-| `--reject` |  |
+| `RUN` | The run oid being decided on |
+| `--target TARGET (required)` | The ref the run would land on |
+| `--approver APPROVER (required)` | The approver's name, recorded as the key id |
+| `--reject` | Record a rejection instead of an approval |
 | `--queue QUEUE` | Issue the approval into this queue (nonce and expiry) |
 | `--expires SECONDS` | With --queue: seconds until the approval expires |
 | `--key-file PATH (required)` | Ed25519 key that signs the record |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine merge-queue claim`
@@ -3802,10 +3802,10 @@ Take the queue's lease
 | Argument | Description |
 | --- | --- |
 | `QUEUE` | [a-z0-9][a-z0-9._-]{0,63} |
-| `--holder HOLDER (required)` |  |
+| `--holder HOLDER (required)` | The worker's name; the lease belongs to it |
 | `--ttl TTL` | Lease seconds |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine merge-queue heartbeat`
@@ -3815,11 +3815,11 @@ Extend the lease
 | Argument | Description |
 | --- | --- |
 | `QUEUE` | [a-z0-9][a-z0-9._-]{0,63} |
-| `--holder HOLDER (required)` |  |
+| `--holder HOLDER (required)` | The worker's name; the lease belongs to it |
 | `--ttl TTL` | Lease seconds |
-| `--fencing FENCING (required)` |  |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--fencing FENCING (required)` | The fencing token `claim` printed |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine merge-queue init`
@@ -3831,8 +3831,8 @@ Create a queue owning a target ref
 | `QUEUE` | [a-z0-9][a-z0-9._-]{0,63} |
 | `--target TARGET (required)` | The ref the queue lands on |
 | `--gates FILE` | An opentine-merge-gates/1 policy |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine merge-queue land`
@@ -3842,13 +3842,13 @@ Land the first entry under the lease
 | Argument | Description |
 | --- | --- |
 | `QUEUE` | [a-z0-9][a-z0-9._-]{0,63} |
-| `--holder HOLDER (required)` |  |
+| `--holder HOLDER (required)` | The worker's name; the lease belongs to it |
 | `--ttl TTL` | Lease seconds |
-| `--fencing FENCING (required)` |  |
+| `--fencing FENCING (required)` | The fencing token `claim` printed |
 | `--evidence FILE` | {vsa, evals, approvals} JSON |
 | `--key-file PATH (required)` | Ed25519 key that signs the record |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine merge-queue show`
@@ -3858,8 +3858,8 @@ The queue's current value
 | Argument | Description |
 | --- | --- |
 | `QUEUE` | [a-z0-9][a-z0-9._-]{0,63} |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine merge-queue verify`
@@ -3871,8 +3871,8 @@ Check a merge attestation or approval offline
 | `FILE` | A record file, or an attestation oid |
 | `--public-key HEX` | The trusted signer key |
 | `--run` | Also check the merged run here |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine merge-queue work`
@@ -3882,13 +3882,13 @@ Claim and land until the queue is empty
 | Argument | Description |
 | --- | --- |
 | `QUEUE` | [a-z0-9][a-z0-9._-]{0,63} |
-| `--holder HOLDER (required)` |  |
+| `--holder HOLDER (required)` | The worker's name; the lease belongs to it |
 | `--ttl TTL` | Lease seconds |
 | `--evidence FILE` | {vsa, evals, approvals} JSON |
 | `--key-file PATH (required)` | Ed25519 key that signs the record |
 | `--max MAX` | Stop after this many entries |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine migrate`
@@ -3922,7 +3922,7 @@ Sign a model directory as an OMS bundle
 | `--ignore PATH` | Leave this relative path out; recorded in ignore_paths |
 | `--name NAME` | Subject name (default: the folder name) |
 | `--force` | Replace an existing --output |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine oms verify`
@@ -3940,7 +3940,7 @@ Verify a certificate OMS bundle offline
 | `--cert-identity SAN` | Pinned identity (exact) |
 | `--cert-identity-regexp RE` | Pinned identity pattern (must match a whole SAN) |
 | `--now TIME` | Clock, YYYY-MM-DDTHH:MM:SSZ (default now) |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine open`
@@ -3948,19 +3948,19 @@ Verify a certificate OMS bundle offline
 | Argument | Description |
 | --- | --- |
 | `run` | Run oid, ref or short id (resolved in --repo) |
-| `--repo REPO` |  |
-| `--remote REMOTE` |  |
-| `--tenant TENANT` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--remote REMOTE` | A configured remote's name, or a URL |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--web-url URL` | Base URL of the web app |
 | `--print` | Do not open |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine pack`
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `-o, --output OUTPUT (required)` | The pack file to write |
 | `object_ids ...` | Object oids to pack (default: every object) |
 | `--json` | Emit the pack's path and size (tine-cli-pack-1) as one JSON object |
@@ -3973,8 +3973,8 @@ Verify a certificate OMS bundle offline
 | `ONTO` | The run picked onto: ref or oid |
 | `EVENT ...` | Event oids, in order |
 | `--ref REF` | Move this ref to the new run (compare-and-swap) |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine plugins`
@@ -3985,9 +3985,9 @@ Pin an installed plugin in your allow-list
 
 | Argument | Description |
 | --- | --- |
-| `{importer,signer,scorer,snapshot,lineage,optimizer}` |  |
-| `name` |  |
-| `--json` |  |
+| `{importer,signer,scorer,snapshot,lineage,optimizer}` | The plugin's kind |
+| `name` | The plugin's entry point name |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine plugins check`
@@ -3996,9 +3996,9 @@ Load one plugin and check its interface
 
 | Argument | Description |
 | --- | --- |
-| `{importer,signer,scorer,snapshot,lineage,optimizer}` |  |
-| `name` |  |
-| `--json` |  |
+| `{importer,signer,scorer,snapshot,lineage,optimizer}` | The plugin's kind |
+| `name` | The plugin's entry point name |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine plugins export`
@@ -4016,8 +4016,8 @@ Installed plugins and whether they may load
 
 | Argument | Description |
 | --- | --- |
-| `--kind {importer,signer,scorer,snapshot,lineage,optimizer}` |  |
-| `--json` |  |
+| `--kind {importer,signer,scorer,snapshot,lineage,optimizer}` | Only plugins of this kind |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine policy`
@@ -4075,8 +4075,8 @@ Verify catalog hash and signature
 
 | Argument | Description |
 | --- | --- |
-| `path?` |  |
-| `--allow-unsigned` |  |
+| `path?` | The catalog file to check (default: the bundled one) |
+| `--allow-unsigned` | Accept a catalog without a signature |
 | `--json` | Emit one JSON object on stdout |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4086,8 +4086,8 @@ List effective rate cards
 
 | Argument | Description |
 | --- | --- |
-| `--provider PROVIDER` |  |
-| `--model MODEL` |  |
+| `--provider PROVIDER` | Only this provider's rates |
+| `--model MODEL` | Only this model's rates |
 | `--at AT` | Effective date (YYYY-MM-DD) |
 | `--json` | Emit one JSON object on stdout |
 | `--text` | Human-readable output even if output.format=json |
@@ -4109,8 +4109,8 @@ Show the selected exact rate card
 
 | Argument | Description |
 | --- | --- |
-| `provider` |  |
-| `model` |  |
+| `provider` | The provider |
+| `model` | The model id |
 | `--at AT` | Effective date (YYYY-MM-DD) |
 | `--json` | Emit one JSON object on stdout |
 | `--text` | Human-readable output even if output.format=json |
@@ -4122,7 +4122,7 @@ Install a signed catalog from file or URL
 | Argument | Description |
 | --- | --- |
 | `source` | HTTPS URL or local JSON file |
-| `-o, --output PATH` |  |
+| `-o, --output PATH` | Where to install the catalog (default: the user catalog) |
 | `--json` | Emit one JSON object on stdout |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4138,8 +4138,8 @@ Write or check .opentine/project (forge claim)
 | `--check FILE` | Check this claim file instead |
 | `--missing` | Check: the upstream has none |
 | `--branch BRANCH` | Check: the branch the file was found on |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine project fork`
@@ -4149,12 +4149,12 @@ Copy this run repository under a new project
 | Argument | Description |
 | --- | --- |
 | `DEST` | Directory for the forked repository |
-| `--project-id PROJECT_ID (required)` |  |
+| `--project-id PROJECT_ID (required)` | The fork's new project id |
 | `--tenant TENANT` | The fork's tenant (default: the source's) |
 | `--key-file PATH (required)` | The forker's Ed25519 key; it owns and signs the fork |
 | `--key-id KEY_ID` | Key id recorded in the signature |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine project history`
@@ -4164,13 +4164,13 @@ Every version, oldest first
 | Argument | Description |
 | --- | --- |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
 | `--owner-key HEX` | verify: pin the first owner |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine project init`
@@ -4180,19 +4180,19 @@ Write the first, signed project manifest
 | Argument | Description |
 | --- | --- |
 | `project_id` | [a-z0-9][a-z0-9._-]{0,63} |
-| `--tenant TENANT (required)` |  |
-| `--visibility {public,private}` |  |
+| `--tenant TENANT (required)` | The tenant the project belongs to |
+| `--visibility {public,private}` | Whether the project is public (default); private hides upstream URLs |
 | `--owner HEX` | A further owner's Ed25519 public key (repeatable) |
-| `--forked-from PROJECT_ID` |  |
-| `--forge {github,gitlab,forgejo,git,entire} (required)` |  |
+| `--forked-from PROJECT_ID` | The project this one was forked from |
+| `--forge {github,gitlab,forgejo,git,entire} (required)` | Where the code repository is hosted |
 | `--url URL (required)` | Clone URL (https://, ssh:// or git@) |
 | `--forge-repo-id FORGE_REPO_ID` | The forge's own repository id, where it has one |
-| `--default-branch DEFAULT_BRANCH` |  |
-| `--upstream-visibility {public,private}` |  |
+| `--default-branch DEFAULT_BRANCH` | The code repository's default branch (default main) |
+| `--upstream-visibility {public,private}` | Whether the code repository is public |
 | `--key-file PATH (required)` | An owner's Ed25519 key; it signs the new version |
 | `--key-id KEY_ID` | Key id recorded in the signature |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine project link`
@@ -4201,16 +4201,16 @@ Sign a new version with a code slot set
 
 | Argument | Description |
 | --- | --- |
-| `--role {primary,secondary}` |  |
-| `--forge {github,gitlab,forgejo,git,entire} (required)` |  |
+| `--role {primary,secondary}` | Which code slot to set (default primary) |
+| `--forge {github,gitlab,forgejo,git,entire} (required)` | Where the code repository is hosted |
 | `--url URL (required)` | Clone URL (https://, ssh:// or git@) |
 | `--forge-repo-id FORGE_REPO_ID` | The forge's own repository id, where it has one |
-| `--default-branch DEFAULT_BRANCH` |  |
-| `--upstream-visibility {public,private}` |  |
+| `--default-branch DEFAULT_BRANCH` | The code repository's default branch (default main) |
+| `--upstream-visibility {public,private}` | Whether the code repository is public |
 | `--key-file PATH (required)` | An owner's Ed25519 key; it signs the new version |
 | `--key-id KEY_ID` | Key id recorded in the signature |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine project push`
@@ -4220,12 +4220,12 @@ Send the versions a remote lacks (caps.project)
 | Argument | Description |
 | --- | --- |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine project show`
@@ -4235,13 +4235,13 @@ The current manifest
 | Argument | Description |
 | --- | --- |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
 | `--owner-key HEX` | verify: pin the first owner |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine project verify`
@@ -4251,14 +4251,14 @@ Check every version's signature and chain link
 | Argument | Description |
 | --- | --- |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
 | `--owner-key HEX` | verify: pin the first owner |
 | `--source PATH` | A fork: check its forked_from here |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine promote`
@@ -4297,7 +4297,7 @@ Check every version's signature and chain link
 | `--canary DIR` | Canary eval folder; revert on regression |
 | `--reason REASON` | Why --revert (recorded, signed) |
 | `--expected-old EXPECTED_OLD` | The oid promotions/<name> currently holds; required to move an existing promotion |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4309,10 +4309,10 @@ Resolve NAME, NAME@LABEL or NAME@vN
 
 | Argument | Description |
 | --- | --- |
-| `NAME[@LABEL\|@vN]` |  |
+| `NAME[@LABEL\|@vN]` | The prompt to print, by label or version |
 | `--var KEY=VALUE` | Render the template with this value (repeatable) |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine prompt label`
@@ -4321,10 +4321,10 @@ Point a label at a version (moves the label)
 
 | Argument | Description |
 | --- | --- |
-| `NAME[@vN]` |  |
-| `label` |  |
-| `--repo REPO` |  |
-| `--json` |  |
+| `NAME[@vN]` | The prompt version to label |
+| `label` | The label to move to it |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine prompt link`
@@ -4333,10 +4333,10 @@ Record the prompt version a run used
 
 | Argument | Description |
 | --- | --- |
-| `NAME[@LABEL\|@vN]` |  |
-| `RUN_ID` |  |
-| `--repo REPO` |  |
-| `--json` |  |
+| `NAME[@LABEL\|@vN]` | The prompt version the run used |
+| `RUN_ID` | The run to record it on |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine prompt list`
@@ -4345,8 +4345,8 @@ Every prompt, its head version and labels
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine prompt push`
@@ -4362,8 +4362,8 @@ Sign and store the next version of a prompt
 | `--model MODEL` | The model the template was written for |
 | `--label LABEL` | Also point LABEL here |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine prompt sync`
@@ -4373,12 +4373,12 @@ Send and fetch prompt histories and labels
 | Argument | Description |
 | --- | --- |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine prompt verify`
@@ -4387,22 +4387,22 @@ Check a prompt's whole signed history
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
+| `name` | The prompt whose history to check |
 | `--pubkey PUB` | Pin the prompt's Ed25519 key |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine prune`
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--delete` | Actually delete (default: dry run, nothing removed) |
 | `--older-than DAYS` | Only objects last written this many days ago (default 14; floor 70 min) |
 | `--no-git-links` | Do not treat runs named by the git checkout's trailers/notes as roots |
 | `--reflog-expire DAYS` | Expire reflog rows older than DAYS first (default: the repository policy) |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine pull`
@@ -4410,13 +4410,13 @@ Check a prompt's whole signed history
 | Argument | Description |
 | --- | --- |
 | `remote?` | A remote name or URL (default: origin) |
-| `--ref REF` |  |
-| `--tenant TENANT` |  |
-| `--token TOKEN` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
-| `--depth DEPTH` |  |
-| `--repo REPO` |  |
+| `--ref REF` | The ref to pull (default heads/main) |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token TOKEN` | Bearer token (visible to ps and shell history; prefer --token-file) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
+| `--depth DEPTH` | Fetch only this many levels of event history (shallow) |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4425,15 +4425,15 @@ Check a prompt's whole signed history
 | Argument | Description |
 | --- | --- |
 | `remote?` | A configured remote's name, or a URL |
-| `--tenant TENANT` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--token TOKEN` | Bearer token (visible to ps and shell history; prefer --token-file) |
 | `--token-file PATH` | Read the bearer token from PATH |
-| `--allow-insecure` |  |
-| `--ref REF` |  |
+| `--allow-insecure` | Permit a cleartext http:// remote |
+| `--ref REF` | The local ref to push (default heads/main) |
 | `--all` | Push every heads/* ref |
-| `--remote-ref REMOTE_REF` |  |
+| `--remote-ref REMOTE_REF` | The ref to update on the remote (default: the same name) |
 | `--force` | Non-fast-forward (admin) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--dry-run, --outgoing` | List the refs, objects and runs a push would send; no network access |
 | `--manifest PATH` | Write the canonical-JSON push manifest to PATH |
 | `--allow-unredacted REASON` | Push even if outgoing objects fail the redaction scan; REASON goes in the op log |
@@ -4486,7 +4486,7 @@ One redaction report per run; exit 4 on findings
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--run RUN` | Run oid or ref (repeatable) |
 | `--key-file PATH` | Sign each report (HMAC key file) |
 | `--ed25519-key-file PATH` | Sign each report (Ed25519) |
@@ -4494,7 +4494,7 @@ One redaction report per run; exit 4 on findings
 | `-o, --output PATH` | Also write the reports as JSON to PATH |
 | `--pii` | Also detect PII (opentine-redaction/3, report v2) |
 | `--classifier SPEC` | With --pii: rules (default), none or MODULE:ATTR |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine redact rules`
@@ -4503,7 +4503,7 @@ Print the redaction ruleset as data
 
 | Argument | Description |
 | --- | --- |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine redact verify`
@@ -4515,16 +4515,16 @@ Verify signed redaction reports; exit 4 on failure
 | `REPORT` | A report file (check --output or --json) |
 | `--key-file PATH` | HMAC key file |
 | `--pubkey PATH` | Trusted Ed25519 public key file |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine reflog`
 
 | Argument | Description |
 | --- | --- |
-| `ref?` |  |
-| `--limit LIMIT` |  |
-| `--repo REPO` |  |
+| `ref?` | The ref to show (default heads/main) |
+| `--limit LIMIT` | Show at most this many entries (default 50) |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4539,7 +4539,7 @@ Verify signed redaction reports; exit 4 on failure
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4549,9 +4549,9 @@ Add a remote
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
-| `url` |  |
-| `--tenant TENANT` |  |
+| `name` | The new remote's name |
+| `url` | The remote's URL |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--token-file PATH` | Read the bearer token from PATH |
 | `--project PROJECT_ID` | Pin the remote's project (tine project show/push check it) |
 | `--json` | Emit the remotes as one JSON object |
@@ -4589,7 +4589,7 @@ Remove a remote
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
+| `name` | The remote to remove |
 | `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4599,8 +4599,8 @@ Rename a remote
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
-| `new_name` |  |
+| `name` | The remote's current name |
+| `new_name` | Its new name |
 | `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4608,12 +4608,12 @@ Rename a remote
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--codec {zstd,zlib}` | Pack codec (default: zstd) |
 | `--level LEVEL` | Compression level: zstd 1-22 (default 19), zlib 1-9 (default 9) |
 | `--keep-transfer-packs` | Keep the copies of received transfer packs (redundant once packed) |
 | `--prune {retention,never,now}` | Delete unreachable objects: 'retention' (default since 0.39) only those outside the retention.toml window, 'now' everything past prune's safety floor, 'never' none. Held objects are always kept. See `tine repo storage retention` |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--upgrade` | Opt in to storage version 3 (smaller packs; opentine 0.12 and older then refuse the repository until --downgrade) |
 | `--downgrade` | Rewrite every pack for storage version 2, which opentine 0.11-0.12 read |
 | `--pack-refs` | Opt in to packed-refs (one file for every ref; opentine 0.36 and older then refuse the repository until --unpack-refs) |
@@ -4639,9 +4639,9 @@ Rename a remote
 | `--verify` | Check the replay reproduces the run: exit 0 reproduced, 1 drift |
 | `--ignore-cost-drift` | With --verify, let cost/usage/billing drift alone still pass |
 | `--min-fidelity {exact,recomputed-match,unavailable,diverged}` | With --verify, fail below |
-| `--harness {aider,amp,auggie,claude-code,cline,codex,continue,copilot,crush,cursor,droid,gemini,generic,goose,grok,hermes,kimi-code,kiro,openclaw,opencode,openhands,pi,qoder,qwen-code,vibe}` |  |
-| `--prompt PROMPT` |  |
-| `--trust-recorded-prompt` |  |
+| `--harness {aider,amp,auggie,claude-code,cline,codex,continue,copilot,crush,cursor,droid,gemini,generic,goose,grok,hermes,kimi-code,kiro,openclaw,opencode,openhands,pi,qoder,qwen-code,vibe}` | The agent CLI to run (`tine harnesses` lists them) |
+| `--prompt PROMPT` | The prompt to give the agent |
+| `--trust-recorded-prompt` | Send the recorded prompt although no signature vouches for it |
 | `--attest OUT` | With --verify: write a replay/v1 DSSE |
 | `--attest-key KEY` | Ed25519 key file signing --attest |
 | `--serve-recorded BOUNDARIES` | Serve model and/or tool:NAME from the recording (a new run) |
@@ -4650,15 +4650,15 @@ Rename a remote
 | `--seed FAULT_SEED` | Fault seed, fixed before the run |
 | `--seed-manifest FILE` | Signed experiment manifest whose seeds commit --seed |
 | `--check-mixed SOURCE?` | Re-check a mixed run against its source |
-| `--cwd CWD` |  |
-| `--harness-command HARNESS_COMMAND` |  |
-| `--harness-arg HARNESS_ARG` |  |
-| `--harness-login-env` |  |
-| `--harness-env HARNESS_ENV` |  |
-| `--harness-timeout SECONDS` |  |
-| `--harness-max-output CHARS` |  |
-| `--harness-max-events N` |  |
-| `--harness-max-line-bytes BYTES` |  |
+| `--cwd CWD` | Working directory for the agent (default: the current one) |
+| `--harness-command HARNESS_COMMAND` | The command to run instead of the harness's own |
+| `--harness-arg HARNESS_ARG` | An extra argument for the agent CLI (repeatable) |
+| `--harness-login-env` | Pass the login variables the agent CLI needs (HOME, ...) |
+| `--harness-env HARNESS_ENV` | With --harness-login-env: also pass variable NAME (repeatable) |
+| `--harness-timeout SECONDS` | Stop the agent after this many seconds (default 3600) |
+| `--harness-max-output CHARS` | Fail past this many output characters (default 4000000) |
+| `--harness-max-events N` | Fail past this many events (default 10000) |
+| `--harness-max-line-bytes BYTES` | Fail on a longer output line (default 1000000) |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4677,7 +4677,7 @@ Archive a repository into one compressed file
 | Argument | Description |
 | --- | --- |
 | `output` | The archive file to write |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--codec {zstd,zlib}` | Compression codec (default: zstd, or zlib without it) |
 | `--archival` | Write xz (or zlib), so Python 3.11+ restores it with the stdlib alone; opentine 0.36 and older cannot read an xz archive |
 | `--json` | Emit what was archived or restored (tine-cli-archive-1) as one JSON object |
@@ -4700,12 +4700,12 @@ List, create or delete heads/* branches
 
 | Argument | Description |
 | --- | --- |
-| `name?` |  |
+| `name?` | The branch to create (omit to list) |
 | `start?` | Run or ref to point at (default heads/main) |
-| `-d, --delete NAME` |  |
+| `-d, --delete NAME` | Delete this branch |
 | `-a, --all` | Include experiments/remotes |
-| `-f, --force` |  |
-| `--repo REPO` |  |
+| `-f, --force` | Move an existing branch, or delete a protected one |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4715,11 +4715,11 @@ Copy one step onto the end of another run
 
 | Argument | Description |
 | --- | --- |
-| `RUN:STEP` |  |
-| `--onto RUN (required)` |  |
+| `RUN:STEP` | The step to copy |
+| `--onto RUN (required)` | The run or ref to copy it onto |
 | `--ref REF` | Default experiments/cherry-pick/<id> |
 | `--force` | Move an existing --ref |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4730,11 +4730,11 @@ Get or set porcelain settings and aliases; set|get|unset user settings
 | Argument | Description |
 | --- | --- |
 | `key?` | A repository key, or set\|get\|unset |
-| `value?` |  |
-| `--list, -l` |  |
-| `--unset` |  |
+| `value?` | The value to set (omit to read the key) |
+| `--list, -l` | List every setting |
+| `--unset` | Remove the key |
 | `--trust` | Trust this repo's porcelain file |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4745,7 +4745,7 @@ Show only an event's causal ancestors
 | Argument | Description |
 | --- | --- |
 | `event_id` | An event:sha256:… oid |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--depth DEPTH` | How many ancestor levels to include (default 8) |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -4756,7 +4756,7 @@ Show only an event's causal ancestors
 | --- | --- |
 | `left` | A ref name such as heads/main, or a run:sha256:… oid |
 | `right` | A ref name such as heads/main, or a run:sha256:… oid |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--exit-code` | Exit 1 when the runs differ and 0 when they are identical, like git diff |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -4770,7 +4770,7 @@ Show only an event's causal ancestors
 | `--model MODEL` | Override the model of the forked run |
 | `--prompt PROMPT` | Override the prompt of the forked run |
 | `--policy POLICY` | Override the policy manifest, as a JSON object |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--ref REF (required)` | The ref to point at the new run; required, no default |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--set PATH=VALUE` | Edit the fork step before forking (inputs.KEY..., model, tool_info.KEY); VALUE is JSON, else a string; PATH[+]=VALUE appends to a list |
@@ -4788,9 +4788,9 @@ Hold an object id, or the object a ref names now
 
 | Argument | Description |
 | --- | --- |
-| `OID\|REF` |  |
-| `--repo REPO` |  |
-| `--json` |  |
+| `OID\|REF` | An object id, or a ref (the object it names now) |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine repo hold list`
@@ -4799,8 +4799,8 @@ List holds
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine repo hold release`
@@ -4809,9 +4809,9 @@ Release the holds added as, or on, this object id or ref
 
 | Argument | Description |
 | --- | --- |
-| `OID\|REF` |  |
-| `--repo REPO` |  |
-| `--json` |  |
+| `OID\|REF` | An object id, or a ref (the object it names now) |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine repo init`
@@ -4820,8 +4820,8 @@ Initialize a v3 .tine repository
 
 | Argument | Description |
 | --- | --- |
-| `path?` |  |
-| `--bare` |  |
+| `path?` | Directory to initialize (default: the current one) |
+| `--bare` | Create a repository with no working directory |
 | `--auto` | Also wire detected agent CLIs, a signing key and capture |
 | `--push-beside-git` | With --auto: push runs with git commits (pre-push gate) |
 | `--dry-run` | With --auto: show, write nothing |
@@ -4865,12 +4865,12 @@ Sign which run and step wrote each added line
 
 | Argument | Description |
 | --- | --- |
-| `commit` |  |
+| `commit` | The git commit to attribute |
 | `runs ...` | Run ids (default: the runs the commit links) |
 | `--key-file KEY` | Ed25519 private key to sign with |
 | `--no-configure` | Do not set notes.rewriteRef in git config |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ###### `tine repo integrate git attribution`
@@ -4879,11 +4879,11 @@ Show, verify or export a commit's attribution
 
 | Argument | Description |
 | --- | --- |
-| `commit` |  |
+| `commit` | The git commit to read the note of |
 | `--verify` | Check signature and line hashes |
 | `--pubkey KEY` | Verify against this Ed25519 public key |
-| `--format {opentine,agent-trace}` |  |
-| `--json` |  |
+| `--format {opentine,agent-trace}` | opentine (default) or an Agent Trace record |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ###### `tine repo integrate git install-hook`
@@ -4898,7 +4898,7 @@ Add Tine-Run trailers to commit messages
 | `--push` | Also push trailer runs on git push |
 | `--strict` | With --push: block on failure |
 | `--ai-share` | Print the AI share of each commit (post-commit) |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ###### `tine repo integrate git log`
@@ -4907,10 +4907,10 @@ The runs behind a commit or a GitHub PR
 
 | Argument | Description |
 | --- | --- |
-| `--commit COMMIT` |  |
-| `--pr PR` |  |
+| `--commit COMMIT` | Runs behind this commit |
+| `--pr PR` | Runs behind this GitHub pull request |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ###### `tine repo integrate git note`
@@ -4919,10 +4919,10 @@ Record runs on a commit under refs/notes/tine
 
 | Argument | Description |
 | --- | --- |
-| `commit` |  |
+| `commit` | The git commit whose note to read |
 | `runs ...` | Run ids (default: the commit's Tine-Run trailers) |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ###### `tine repo integrate git push-runs`
@@ -4943,8 +4943,8 @@ Record runs on a commit under refs/notes/tine
 
 | Argument | Description |
 | --- | --- |
-| `commit?` |  |
-| `--json` |  |
+| `commit?` | The git commit to count (default HEAD) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ###### `tine repo integrate git trailers`
@@ -4953,11 +4953,11 @@ Record runs on a commit under refs/notes/tine
 
 | Argument | Description |
 | --- | --- |
-| `message_file` |  |
-| `source?` |  |
-| `sha?` |  |
+| `message_file` | The commit message file (git passes it) |
+| `source?` | Where the message came from (git passes it) |
+| `sha?` | The commit being amended (git passes it) |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine repo integrate harnesses`
@@ -5006,7 +5006,7 @@ Write the opentine Claude Code plugin into DIR. The bundle is machine-local: it 
 | Argument | Description |
 | --- | --- |
 | `ref?` | The ref to list runs from (default heads/main) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--limit LIMIT` | Show at most this many runs |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -5037,7 +5037,7 @@ Inspect a verified v3 object
 | Argument | Description |
 | --- | --- |
 | `object_id` | The object's oid (run:sha256:..., event:sha256:..., ...) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--resolve-blobs` | Also load the blobs the object refers to |
 | `--json` | Accepted; output is always JSON |
 | `--text` | Human-readable output even if output.format=json |
@@ -5052,9 +5052,9 @@ Read and verify the op log of ref-moving commands
 
 | Argument | Description |
 | --- | --- |
-| `-n, --limit LIMIT` |  |
+| `-n, --limit LIMIT` | Show at most this many operations |
 | `--redact` | Show the local login as <USER> and home paths/emails as placeholders |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5065,7 +5065,7 @@ Read and verify the op log of ref-moving commands
 | Argument | Description |
 | --- | --- |
 | `--vkey VKEY` | Pin the checkpoint key (signed-note name+hash+key) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5077,9 +5077,9 @@ Tail a remote's events (SSE) or a repository's op log
 | --- | --- |
 | `target?` | Remote URL or name, or a repository path |
 | `--repo REPO` | Repository whose remotes name TARGET |
-| `--tenant TENANT` |  |
-| `--token-file TOKEN_FILE` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file TOKEN_FILE` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--interval INTERVAL` | Op-log poll seconds |
 | `--from-start` | Print ops already logged |
 | `--once` | One stream or one poll, then exit |
@@ -5095,7 +5095,7 @@ Write a deterministic object pack
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `-o, --output OUTPUT (required)` | The pack file to write |
 | `object_ids ...` | Object oids to pack (default: every object) |
 | `--json` | Emit the pack's path and size (tine-cli-pack-1) as one JSON object |
@@ -5107,9 +5107,9 @@ Show where a ref has pointed
 
 | Argument | Description |
 | --- | --- |
-| `ref?` |  |
-| `--limit LIMIT` |  |
-| `--repo REPO` |  |
+| `ref?` | The ref to show (default heads/main) |
+| `--limit LIMIT` | Show at most this many entries (default 50) |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5119,10 +5119,10 @@ Point a ref at a run (compare-and-swap)
 
 | Argument | Description |
 | --- | --- |
-| `ref` |  |
+| `ref` | The ref to move |
 | `target` | A run oid or a ref |
 | `--expect OID` | Refuse unless the ref holds this oid |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5131,7 +5131,7 @@ Point a ref at a run (compare-and-swap)
 | Argument | Description |
 | --- | --- |
 | `target` | A ref name such as heads/main, or a run:sha256:… oid |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--ref REF (required)` | The ref to point at the new run; required, no default |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -5141,7 +5141,7 @@ Point a ref at a run (compare-and-swap)
 | Argument | Description |
 | --- | --- |
 | `query?` | Text matched against run content |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--limit LIMIT` | Maximum runs returned, 1-1000 (default 20) |
 | `--min-score MIN_SCORE` | Keep runs scoring at least this |
 | `--model MODEL` | Keep runs whose model ids contain this substring |
@@ -5150,9 +5150,9 @@ Point a ref at a run (compare-and-swap)
 | `--rebuild-index` | Rewrite .tine/index/search.sqlite (FTS5 BM25) from the objects, then search |
 | `--no-index` | Scan the objects even when an index exists |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
 | `--hybrid` | Fuse BM25 with a local embedding index of redacted text (reciprocal rank fusion) |
 | `--embedder SPEC` | With --hybrid: hash (default) or MODULE:ATTR |
@@ -5165,15 +5165,15 @@ Run the minimal self-hosted v3 remote
 
 | Argument | Description |
 | --- | --- |
-| `--root ROOT` |  |
-| `--host HOST` |  |
-| `--port PORT` |  |
-| `--tenant TENANT` |  |
-| `--role {reader,writer,admin}` |  |
-| `--token-env TOKEN_ENV` |  |
-| `--cert CERT` |  |
-| `--key-file KEY` |  |
-| `--insecure-dev` |  |
+| `--root ROOT` | Storage directory (default .tine-remote) |
+| `--host HOST` | Address to listen on (default 127.0.0.1) |
+| `--port PORT` | Port to listen on (default 8787) |
+| `--tenant TENANT` | The tenant to serve (default: $TINE_REMOTE_TENANT, else default) |
+| `--role {reader,writer,admin}` | The role of the --token-env token (default writer) |
+| `--token-env TOKEN_ENV` | Environment variable holding the bearer token |
+| `--cert CERT` | TLS certificate file (PEM) |
+| `--key-file KEY` | TLS private key file (PEM) |
+| `--insecure-dev` | Serve plain HTTP, on loopback only |
 | `--insecure-dev-any-host` | Allow --insecure-dev (plaintext bearer tokens) on a non-loopback --host |
 | `--writer-promotes` | Let writers move promotions/* and existing tags/* (admin-only by default) |
 | `--fast-forward-heads` | Refuse non-fast-forward heads/* moves unless an admin pushes with --force |
@@ -5316,7 +5316,7 @@ Mint a token; its secret is printed once
 
 | Argument | Description |
 | --- | --- |
-| `--access {read,write}` |  |
+| `--access {read,write}` | What the token may do (default read) |
 | `--ref NAMESPACE` | A ref (heads/main) or prefix (heads/ci/) it may reach; repeatable; '*' = all |
 | `--ttl TTL` | Lifetime: 900s, 12h, 30d (max 366d) |
 | `--label LABEL` | A note shown by list |
@@ -5333,7 +5333,7 @@ Revoke a token by id (idempotent)
 
 | Argument | Description |
 | --- | --- |
-| `ID` |  |
+| `ID` | The token's id (`tine serve token list`) |
 | `--root ROOT` | Remote state directory |
 | `--tenant TENANT` | Tenant namespace |
 | `--json` | Print tine-cli-serve-token-1 |
@@ -5344,7 +5344,7 @@ Revoke a token by id (idempotent)
 | Argument | Description |
 | --- | --- |
 | `ref` | A ref name such as heads/main, or a run:sha256:… oid |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5369,9 +5369,9 @@ Show repository disk usage by kind, run or ref
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--by {kind,run,ref}` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--by {kind,run,ref}` | Group sizes by object kind (default), run or ref |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine repo storage fsck`
@@ -5380,7 +5380,7 @@ Verify every object, ref, and causal link
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--shallow` | Skip linked-object checks |
 | `--budget SECONDS` | Stop cleanly after SECONDS |
 | `--max-objects N` | Stop cleanly after N objects |
@@ -5393,12 +5393,12 @@ Pack loose repository objects into compressed packs
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--codec {zstd,zlib}` | Pack codec (default: zstd) |
 | `--level LEVEL` | Compression level: zstd 1-22 (default 19), zlib 1-9 (default 9) |
 | `--keep-transfer-packs` | Keep the copies of received transfer packs (redundant once packed) |
 | `--prune {retention,never,now}` | Delete unreachable objects: 'retention' (default since 0.39) only those outside the retention.toml window, 'now' everything past prune's safety floor, 'never' none. Held objects are always kept. See `tine repo storage retention` |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--upgrade` | Opt in to storage version 3 (smaller packs; opentine 0.12 and older then refuse the repository until --downgrade) |
 | `--downgrade` | Rewrite every pack for storage version 2, which opentine 0.11-0.12 read |
 | `--pack-refs` | Opt in to packed-refs (one file for every ref; opentine 0.36 and older then refuse the repository until --unpack-refs) |
@@ -5418,12 +5418,12 @@ List unreachable old objects; delete them only with --delete
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--delete` | Actually delete (default: dry run, nothing removed) |
 | `--older-than DAYS` | Only objects last written this many days ago (default 14; floor 70 min) |
 | `--no-git-links` | Do not treat runs named by the git checkout's trailers/notes as roots |
 | `--reflog-expire DAYS` | Expire reflog rows older than DAYS first (default: the repository policy) |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine repo storage purge`
@@ -5440,8 +5440,8 @@ Remove a blob's bytes, keep its oid, leave a signed tombstone
 | `--ed25519-key-file PATH` | Sign with this Ed25519 key |
 | `--pubkey PATH` | --list: trusted Ed25519 public key |
 | `--key-id KEY_ID` | Key id recorded in the tombstone signature |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine repo storage reindex`
@@ -5459,12 +5459,12 @@ Rewrite every object (loose and packed) into one pack
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--codec {zstd,zlib}` | Pack codec (default: zstd) |
 | `--level LEVEL` | Compression level: zstd 1-22 (default 19), zlib 1-9 (default 9) |
 | `--keep-transfer-packs` | Keep the copies of received transfer packs (redundant once packed) |
 | `--prune {retention,never,now}` | Delete unreachable objects: 'retention' (default since 0.39) only those outside the retention.toml window, 'now' everything past prune's safety floor, 'never' none. Held objects are always kept. See `tine repo storage retention` |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--upgrade` | Opt in to storage version 3 (smaller packs; opentine 0.12 and older then refuse the repository until --downgrade) |
 | `--downgrade` | Rewrite every pack for storage version 2, which opentine 0.11-0.12 read |
 | `--pack-refs` | Opt in to packed-refs (one file for every ref; opentine 0.36 and older then refuse the repository until --unpack-refs) |
@@ -5485,8 +5485,8 @@ List the unreachable objects gc would delete now (dry run)
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ###### `tine repo storage retention show`
@@ -5495,8 +5495,8 @@ Print the effective retention policy
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine repo tag`
@@ -5537,7 +5537,7 @@ Tag a v3 run (tags/NAME), or edit a legacy run's labels
 | `--pubkey PUBKEY` | File holding a trusted Ed25519 public key |
 | `--trust-embedded-key` | Trust the signature's own Ed25519 key (TOFU; the key is self-asserted) |
 | `--pin FINGERPRINT` | Trust the embedded Ed25519 key only if its sha256 fingerprint is this (repeatable) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5547,8 +5547,8 @@ Add, list, remove or prune per-branch worktrees
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine repo worktree add`
@@ -5557,12 +5557,12 @@ Create an isolated directory for a ref or run
 
 | Argument | Description |
 | --- | --- |
-| `path` |  |
+| `path` | The directory to create |
 | `ref` | A ref or run the worktree works on |
 | `--name NAME` | Registry name (default: the directory name) |
 | `--git COMMIT?` | Also make it a detached git worktree of the enclosing checkout |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine repo worktree list`
@@ -5571,8 +5571,8 @@ List registered worktrees
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine repo worktree prune`
@@ -5581,8 +5581,8 @@ Forget worktrees whose directory is gone
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine repo worktree remove`
@@ -5591,20 +5591,20 @@ Remove a worktree and its directory
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
+| `name` | The worktree to remove |
 | `--force` | Also delete files in it |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine reset`
 
 | Argument | Description |
 | --- | --- |
-| `ref` |  |
+| `ref` | The ref to move |
 | `target` | A run oid or a ref |
 | `--expect OID` | Refuse unless the ref holds this oid |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5624,24 +5624,24 @@ Sign the next version with what is added
 
 | Argument | Description |
 | --- | --- |
-| `review_id` |  |
+| `review_id` | The Review to add to |
 | `--code-repo NAME[=PROJECT]` | A repository the Review spans (repeatable) |
 | `--reviewer HEX` | A further reviewer's Ed25519 public key (repeatable) |
-| `--gate NAME` |  |
-| `--run OID` |  |
-| `--commit SHA` |  |
+| `--gate NAME` | A gate the Review must pass (repeatable) |
+| `--run OID` | A run to add as a subject (repeatable) |
+| `--commit SHA` | A git commit to add as a subject (repeatable) |
 | `--at NAME` | The code repo of --run/--commit (default: first) |
-| `--finding SEVERITY:MESSAGE` |  |
-| `--resolve FINDING_ID` |  |
-| `--monitor {risk,intent-drift,coverage}` |  |
-| `--scorer SCORER` |  |
-| `--score SCORE` |  |
-| `--threshold THRESHOLD` |  |
+| `--finding SEVERITY:MESSAGE` | A finding to record (repeatable) |
+| `--resolve FINDING_ID` | Mark this finding resolved (repeatable) |
+| `--monitor {risk,intent-drift,coverage}` | The monitor whose score to record |
+| `--scorer SCORER` | What produced the score (default manual) |
+| `--score SCORE` | The monitor's score |
+| `--threshold THRESHOLD` | The score the monitor passes at |
 | `--verdict FILE` | A tine-eval-verdict/1 to take it from |
 | `--key-file PATH (required)` | A reviewer's Ed25519 key; it signs the new record |
 | `--key-id KEY_ID` | Key id recorded in the signature |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review create`
@@ -5651,14 +5651,14 @@ Write version 0 of a Review
 | Argument | Description |
 | --- | --- |
 | `review_id` | [a-z0-9][a-z0-9._-]{0,63} |
-| `--title TITLE (required)` |  |
+| `--title TITLE (required)` | The Review's title |
 | `--code-repo NAME[=PROJECT]` | A repository the Review spans (repeatable) |
 | `--reviewer HEX` | A further reviewer's Ed25519 public key (repeatable) |
-| `--gate NAME` |  |
+| `--gate NAME` | A gate the Review must pass (repeatable) |
 | `--key-file PATH (required)` | A reviewer's Ed25519 key; it signs the new record |
 | `--key-id KEY_ID` | Key id recorded in the signature |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review export`
@@ -5667,11 +5667,11 @@ Write the Review's bundle (verifies offline)
 
 | Argument | Description |
 | --- | --- |
-| `review_id` |  |
-| `-o, --output FILE (required)` |  |
+| `review_id` | The Review to export |
+| `-o, --output FILE (required)` | The bundle file to write |
 | `--reviewer-key HEX` | Pin the first reviewer |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review findings`
@@ -5680,9 +5680,9 @@ List a Review's signed findings
 
 | Argument | Description |
 | --- | --- |
-| `review_id` |  |
-| `--repo REPO` |  |
-| `--json` |  |
+| `review_id` | The Review whose findings to list |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review gate`
@@ -5691,15 +5691,15 @@ Sign a decision on a gate of the head version
 
 | Argument | Description |
 | --- | --- |
-| `review_id` |  |
-| `gate` |  |
-| `--approve` |  |
-| `--reject` |  |
-| `--reason REASON` |  |
+| `review_id` | The Review to decide on |
+| `gate` | The gate to decide |
+| `--approve` | Sign an approval |
+| `--reject` | Sign a rejection |
+| `--reason REASON` | Why, as recorded in the decision |
 | `--key-file PATH (required)` | A reviewer's Ed25519 key; it signs the new record |
 | `--key-id KEY_ID` | Key id recorded in the signature |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review import`
@@ -5708,9 +5708,9 @@ Adopt a verified review bundle
 
 | Argument | Description |
 | --- | --- |
-| `file` |  |
-| `--repo REPO` |  |
-| `--json` |  |
+| `file` | The Review bundle to import |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review push`
@@ -5719,14 +5719,14 @@ Send what a remote lacks (caps.reviews)
 
 | Argument | Description |
 | --- | --- |
-| `review_id` |  |
+| `review_id` | The Review to push |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review run`
@@ -5735,15 +5735,15 @@ Run reviewer harnesses through the fleet
 
 | Argument | Description |
 | --- | --- |
-| `review_id` |  |
+| `review_id` | The Review to run reviewers on |
 | `--fleet TOML (required)` | The reviewers' fleet.toml |
 | `--trust` | Trust this manifest's exact bytes |
 | `--base REV` | Review `git diff REV` (default HEAD) |
 | `--diff-file FILE` | Review this diff instead |
 | `--key-file PATH (required)` | A reviewer's Ed25519 key; it signs every finding |
 | `--key-id KEY_ID` | Key id recorded in the signatures |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review runner`
@@ -5752,17 +5752,17 @@ Review, evaluate and attest one push
 
 | Argument | Description |
 | --- | --- |
-| `review_id` |  |
+| `review_id` | The Review the push belongs to |
 | `--fleet TOML (required)` | The reviewers' fleet.toml |
 | `--trust` | Trust this manifest's exact bytes |
 | `--event JSON (required)` | The push: {source, ref, before?, after?, at, run?} |
 | `--config TOML` | Runner config (.tine/runner.toml) |
-| `--hosting {hosted,self-hosted}` |  |
+| `--hosting {hosted,self-hosted}` | Who operates the runner, as recorded (default self-hosted) |
 | `-o, --output DIR (required)` | Where decisions are written |
 | `--key-file PATH (required)` | The runner's own Ed25519 key, never a user's |
 | `--key-id KEY_ID` | Key id recorded in the signatures |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review runner-identity`
@@ -5773,8 +5773,8 @@ Print the runner's service identity
 | --- | --- |
 | `--previous-pubkey FILE` | A key this identity was rotated from (repeatable) |
 | `--key-file PATH (required)` | The runner's own Ed25519 key, never a user's |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review show`
@@ -5783,10 +5783,10 @@ Verify a Review and print its gate status
 
 | Argument | Description |
 | --- | --- |
-| `review_id` |  |
+| `review_id` | The Review to show |
 | `--reviewer-key HEX` | Pin the first reviewer |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine review verify`
@@ -5795,10 +5795,10 @@ Check a review bundle file (exit 4 on failure)
 
 | Argument | Description |
 | --- | --- |
-| `file` |  |
+| `file` | The Review bundle to verify |
 | `--reviewer-key HEX` | Pin the first reviewer |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine rewind`
@@ -5812,7 +5812,7 @@ Check a review bundle file (exit 4 on failure)
 | `--allow-control-dirs` | Also restore into .git/, .tine/, .github/workflows/ and other VCS/CI files |
 | `--tree` | Restore the step's workspace snapshot exactly (also shell changes); TARGET may be a tree id |
 | `--repo DIR` | Repository holding the snapshot |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine run`
@@ -5820,17 +5820,17 @@ Check a review bundle file (exit 4 on failure)
 | Argument | Description |
 | --- | --- |
 | `script?` | A Python script to run (or use --harness or --model) |
-| `--harness {aider,amp,auggie,claude-code,cline,codex,continue,copilot,crush,cursor,droid,gemini,generic,goose,grok,hermes,kimi-code,kiro,openclaw,opencode,openhands,pi,qoder,qwen-code,vibe}` |  |
-| `--prompt PROMPT` |  |
-| `--cwd CWD` |  |
-| `--harness-command HARNESS_COMMAND` |  |
-| `--harness-arg HARNESS_ARG` |  |
-| `--harness-login-env` |  |
-| `--harness-env HARNESS_ENV` |  |
-| `--harness-timeout SECONDS` |  |
-| `--harness-max-output CHARS` |  |
-| `--harness-max-events N` |  |
-| `--harness-max-line-bytes BYTES` |  |
+| `--harness {aider,amp,auggie,claude-code,cline,codex,continue,copilot,crush,cursor,droid,gemini,generic,goose,grok,hermes,kimi-code,kiro,openclaw,opencode,openhands,pi,qoder,qwen-code,vibe}` | The agent CLI to run (`tine harnesses` lists them) |
+| `--prompt PROMPT` | The prompt to give the agent |
+| `--cwd CWD` | Working directory for the agent (default: the current one) |
+| `--harness-command HARNESS_COMMAND` | The command to run instead of the harness's own |
+| `--harness-arg HARNESS_ARG` | An extra argument for the agent CLI (repeatable) |
+| `--harness-login-env` | Pass the login variables the agent CLI needs (HOME, ...) |
+| `--harness-env HARNESS_ENV` | With --harness-login-env: also pass variable NAME (repeatable) |
+| `--harness-timeout SECONDS` | Stop the agent after this many seconds (default 3600) |
+| `--harness-max-output CHARS` | Fail past this many output characters (default 4000000) |
+| `--harness-max-events N` | Fail past this many events (default 10000) |
+| `--harness-max-line-bytes BYTES` | Fail on a longer output line (default 1000000) |
 | `--stop-run ID` | Run id continue proofs name (stop policy) |
 | `--stop-key KEY` | Runner key for the stop-compliance record |
 | `--model PROVIDER[:MODEL]` | Run a bundled model adapter with --prompt, e.g. anthropic or openai:gpt-6.1-sol |
@@ -5842,7 +5842,7 @@ Check a review bundle file (exit 4 on failure)
 | `--autosave-interval N` | Checkpoint every N steps (--harness runs only) |
 | `--autosave-seconds T` | Checkpoint every T seconds (--harness runs only) |
 | `--parallel N` | Run N copies concurrently |
-| `--vary NAME=V1,V2` |  |
+| `--vary NAME=V1,V2` | Vary NAME over these values, one member each (repeatable) |
 | `--jobs JOBS` | Members at once |
 | `--timeout SECONDS` | Per member |
 | `--budget USD` | Shared cost cap |
@@ -5883,7 +5883,7 @@ Write a self-contained offline audit kit
 | `--quorum N-of-M` | Cosignatures the witness set needs |
 | `--operator OPERATOR` | Who is building (default: the login name) |
 | `--allow-unredacted` | Build even when a run still holds what redaction removes |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine safety audit-kit verify`
@@ -5895,7 +5895,7 @@ Re-check a kit offline
 | `DIR\|ZIP` | Kit directory or zip |
 | `--pyz` | Also run the kit's tine-verify.pyz |
 | `--pubkey FILE` | Trust anchor from outside the kit |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine safety case`
@@ -6072,7 +6072,7 @@ Sign a sandbox's exported violations
 
 | Argument | Description |
 | --- | --- |
-| `--format {srt,agents-sdk} (required)` |  |
+| `--format {srt,agents-sdk} (required)` | Which sandbox wrote the log |
 | `--key-file KEY (required)` | Pinned runner/auditor key |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
 | `RUN` | The run (id or ref) |
@@ -6157,8 +6157,8 @@ Sign an incident record (files nothing)
 | `--id ID (required)` | Incident id |
 | `--discovered-at TIME (required)` | ISO 8601 instant with an offset (stored as UTC) |
 | `--key-file KEY (required)` | Pinned policy key |
-| `--severity {low,medium,high,critical} (required)` |  |
-| `--category {critical-safety-incident,imminent-risk-of-death-or-serious-injury,critical-infrastructure-disruption,serious-cybersecurity-breach,death,serious-harm} (required)` |  |
+| `--severity {low,medium,high,critical} (required)` | How severe the incident is |
+| `--category {critical-safety-incident,imminent-risk-of-death-or-serious-injury,critical-infrastructure-disruption,serious-cybersecurity-breach,death,serious-harm} (required)` | A category it falls under (repeatable) |
 | `--summary SUMMARY` | What happened |
 | `--evidence OID` | A linked evidence object of this repository (repeatable) |
 | `--profile NAME (required)` | A deadline rules profile (repeatable; see `tine incident rules`) |
@@ -6484,7 +6484,7 @@ Sign and hold a stop token (never released)
 | --- | --- |
 | `--scope SCOPE` | *, agent:NAME or session:ID (default *) |
 | `--key-file KEY (required)` | A stopper Ed25519 key |
-| `--reason REASON` | Why |
+| `--reason REASON` | Why, as recorded in the token |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -6758,7 +6758,7 @@ Sign a determination for one variant
 | `ID` | Threshold id |
 | `--variant DIGEST (required)` | sha256: variant |
 | `--lineage LOOP (required)` | The lineage |
-| `--generation N (required)` | Generation |
+| `--generation N (required)` | The variant's generation in the lineage, from 0 |
 | `--observed DECIMAL (required)` | Observed value |
 | `--evidence REC` | A record behind the observation (repeatable) |
 | `--repo PATH` | Repository |
@@ -6788,16 +6788,16 @@ Sign a registry version with this tripwire
 
 | Argument | Description |
 | --- | --- |
-| `ID` |  |
+| `ID` | The tripwire's id |
 | `--metric METRIC (required)` | suspicion.flags, decoy.touches, ... |
-| `--threshold THRESHOLD (required)` |  |
-| `--op {>=,>,<=,<}` |  |
+| `--threshold THRESHOLD (required)` | The value the metric is compared with |
+| `--op {>=,>,<=,<}` | The comparison that trips it (default >=) |
 | `--scope SCOPE` | *, agent:ID, session:ID, stream:NAME, ... |
-| `--action {flag,stop}` |  |
+| `--action {flag,stop}` | flag (default) records a trip; stop also signs a stop token |
 | `--decoy DIGEST` | decoy.touches: the sha256: digest of a decoy (repeatable) |
 | `--replace` | Edit an existing tripwire |
 | `--key-file KEY (required)` | Signing key (check: records trips) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6809,7 +6809,7 @@ Evaluate every tripwire (exit 1 on a trip)
 | --- | --- |
 | `--now-ms NOW_MS` | Evaluation time (default now) |
 | `--key-file KEY` | Signing key (check: records trips) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6819,7 +6819,7 @@ The registry in force and its findings
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6829,9 +6829,9 @@ Sign a registry version without this tripwire
 
 | Argument | Description |
 | --- | --- |
-| `ID` |  |
+| `ID` | The tripwire to remove |
 | `--key-file KEY (required)` | Signing key (check: records trips) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6841,7 +6841,7 @@ The held trips
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6891,15 +6891,15 @@ Check a JSON document against its schema
 
 | Argument | Description |
 | --- | --- |
-| `--root ROOT` |  |
-| `--host HOST` |  |
-| `--port PORT` |  |
-| `--tenant TENANT` |  |
-| `--role {reader,writer,admin}` |  |
-| `--token-env TOKEN_ENV` |  |
-| `--cert CERT` |  |
-| `--key-file KEY` |  |
-| `--insecure-dev` |  |
+| `--root ROOT` | Storage directory (default .tine-remote) |
+| `--host HOST` | Address to listen on (default 127.0.0.1) |
+| `--port PORT` | Port to listen on (default 8787) |
+| `--tenant TENANT` | The tenant to serve (default: $TINE_REMOTE_TENANT, else default) |
+| `--role {reader,writer,admin}` | The role of the --token-env token (default writer) |
+| `--token-env TOKEN_ENV` | Environment variable holding the bearer token |
+| `--cert CERT` | TLS certificate file (PEM) |
+| `--key-file KEY` | TLS private key file (PEM) |
+| `--insecure-dev` | Serve plain HTTP, on loopback only |
 | `--insecure-dev-any-host` | Allow --insecure-dev (plaintext bearer tokens) on a non-loopback --host |
 | `--writer-promotes` | Let writers move promotions/* and existing tags/* (admin-only by default) |
 | `--fast-forward-heads` | Refuse non-fast-forward heads/* moves unless an admin pushes with --force |
@@ -7042,7 +7042,7 @@ Mint a token; its secret is printed once
 
 | Argument | Description |
 | --- | --- |
-| `--access {read,write}` |  |
+| `--access {read,write}` | What the token may do (default read) |
 | `--ref NAMESPACE` | A ref (heads/main) or prefix (heads/ci/) it may reach; repeatable; '*' = all |
 | `--ttl TTL` | Lifetime: 900s, 12h, 30d (max 366d) |
 | `--label LABEL` | A note shown by list |
@@ -7059,7 +7059,7 @@ Revoke a token by id (idempotent)
 
 | Argument | Description |
 | --- | --- |
-| `ID` |  |
+| `ID` | The token's id (`tine serve token list`) |
 | `--root ROOT` | Remote state directory |
 | `--tenant TENANT` | Tenant namespace |
 | `--json` | Print tine-cli-serve-token-1 |
@@ -7080,7 +7080,7 @@ Archive a repository into one compressed file
 | Argument | Description |
 | --- | --- |
 | `output` | The archive file to write |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--codec {zstd,zlib}` | Compression codec (default: zstd, or zlib without it) |
 | `--archival` | Write xz (or zlib), so Python 3.11+ restores it with the stdlib alone; opentine 0.36 and older cannot read an xz archive |
 | `--json` | Emit what was archived or restored (tine-cli-archive-1) as one JSON object |
@@ -7116,7 +7116,7 @@ Write refs and their objects to one file
 | `--key-file PATH` | --redacted-public: sign (HMAC key) |
 | `--ed25519-key-file PATH` | --redacted-public: sign |
 | `--key-id KEY_ID` | --redacted-public: key id recorded in the signature |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7130,7 +7130,7 @@ Fetch and import refs/tine/bundle from a git remote
 | `--timeout TIMEOUT` | Seconds a git command may take (default 120) |
 | `--as NAME` | Namespace under remotes/ |
 | `--force` | Allow non-fast-forward updates |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7143,7 +7143,7 @@ Verify, then import into remotes/<name>/*
 | `file` | The bundle file to import |
 | `--as NAME` | Namespace under remotes/ |
 | `--force` | Allow non-fast-forward updates |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7158,7 +7158,7 @@ Store a bundle at refs/tine/bundle on a git remote
 | `--all` | Every local ref (the default) |
 | `--timeout TIMEOUT` | Seconds a git command may take (default 120) |
 | `--allow-unredacted REASON` | Push even if bundled objects fail the redaction scan; REASON goes in the op log |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7171,7 +7171,7 @@ Verify, then import into remotes/<name>/*
 | `file` | The bundle file to import |
 | `--as NAME` | Namespace under remotes/ |
 | `--force` | Allow non-fast-forward updates |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7184,7 +7184,7 @@ Check a bundle's integrity without importing
 | `file` | The bundle file to verify |
 | `--key-file PATH` | HMAC key for a redacted-copy record |
 | `--pubkey PATH` | Trusted Ed25519 key for that record |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit the bundle report (tine-cli-bundle-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7195,10 +7195,10 @@ Clone a remote v3 repository
 | Argument | Description |
 | --- | --- |
 | `remote` | A configured remote's name, or a URL |
-| `--tenant TENANT` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--token TOKEN` | Bearer token (visible to ps and shell history; prefer --token-file) |
 | `--token-file PATH` | Read the bearer token from PATH |
-| `--allow-insecure` |  |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `path` | The directory to clone into |
 | `--ref REF` | The remote ref to clone (default heads/main) |
 | `--depth DEPTH` | Clone only this many levels of event history (shallow) |
@@ -7212,15 +7212,15 @@ Fetch a verified pack from a remote
 | Argument | Description |
 | --- | --- |
 | `remote?` | A configured remote's name, or a URL |
-| `--tenant TENANT` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--token TOKEN` | Bearer token (visible to ps and shell history; prefer --token-file) |
 | `--token-file PATH` | Read the bearer token from PATH |
-| `--allow-insecure` |  |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--ref REF` | The remote ref to fetch (default heads/main) |
 | `--all` | Fetch from every configured remote |
 | `--depth DEPTH` | Fetch only this many levels of event history (a shallow fetch) |
 | `--adopt-annotations` | Also adopt the remote's tags/metadata for runs you already held |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Accepted; output is always JSON |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7234,13 +7234,13 @@ Create, revoke or list a remote's share links
 | --- | --- |
 | `run` | Run oid, ref or short id (resolved in --repo) |
 | `--ttl TTL` | e.g. 3600, 12h, 7d |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine share link list`
@@ -7250,13 +7250,13 @@ Create, revoke or list a remote's share links
 | Argument | Description |
 | --- | --- |
 | `--run RUN` | Only links to this run |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine share link revoke`
@@ -7265,14 +7265,14 @@ Create, revoke or list a remote's share links
 
 | Argument | Description |
 | --- | --- |
-| `share_id` |  |
-| `--repo REPO` |  |
+| `share_id` | The share's id (`tine share link list`) |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine share publish`
@@ -7286,7 +7286,7 @@ Upload a redacted, signed run bundle to a HF dataset
 | Argument | Description |
 | --- | --- |
 | `ref` | The run ref whose redacted copy is published |
-| `--dataset OWNER/NAME (required)` |  |
+| `--dataset OWNER/NAME (required)` | The Hugging Face dataset to upload to |
 | `--key-file PATH` | Sign the copy's record (HMAC key) |
 | `--ed25519-key-file PATH` | Sign the copy's record |
 | `--key-id KEY_ID` | Key id recorded in the signature |
@@ -7296,8 +7296,8 @@ Upload a redacted, signed run bundle to a HF dataset
 | `--api-url API_URL` | API base URL (default: the public service) |
 | `--token-env NAME` | Environment variable with the token |
 | `--dry-run` | Gate and plan only; send nothing |
-| `--json` |  |
-| `--repo REPO` |  |
+| `--json` | Print one JSON object instead of text |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine share publish zenodo`
@@ -7309,9 +7309,9 @@ Deposit a run bundle (and crates) on Zenodo
 | `refs ...` | Refs to bundle (heads/NAME, tags/NAME, ...) |
 | `--attach FILE` | Also deposit FILE, e.g. a run crate (scanned like the bundle) |
 | `--creator NAME` | A creator, 'Family, Given' (repeatable; at least one) |
-| `--title TITLE` |  |
-| `--description DESCRIPTION` |  |
-| `--access-right {open,closed}` |  |
+| `--title TITLE` | The deposit's title |
+| `--description DESCRIPTION` | The deposit's description |
+| `--access-right {open,closed}` | Who may download the deposit (default open) |
 | `--license LICENSE` | A Zenodo license id |
 | `--publish` | Publish (mints a DOI; cannot be undone). Default: leave a draft |
 | `--sandbox` | Use sandbox.zenodo.org |
@@ -7319,8 +7319,8 @@ Deposit a run bundle (and crates) on Zenodo
 | `--api-url API_URL` | API base URL (default: the public service) |
 | `--token-env NAME` | Environment variable with the token |
 | `--dry-run` | Gate and plan only; send nothing |
-| `--json` |  |
-| `--repo REPO` |  |
+| `--json` | Print one JSON object instead of text |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine share pull`
@@ -7330,13 +7330,13 @@ Fetch, then fast-forward the local ref (never merges)
 | Argument | Description |
 | --- | --- |
 | `remote?` | A remote name or URL (default: origin) |
-| `--ref REF` |  |
-| `--tenant TENANT` |  |
-| `--token TOKEN` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
-| `--depth DEPTH` |  |
-| `--repo REPO` |  |
+| `--ref REF` | The ref to pull (default heads/main) |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token TOKEN` | Bearer token (visible to ps and shell history; prefer --token-file) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
+| `--depth DEPTH` | Fetch only this many levels of event history (shallow) |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7347,15 +7347,15 @@ Push a pack and CAS-update a remote ref
 | Argument | Description |
 | --- | --- |
 | `remote?` | A configured remote's name, or a URL |
-| `--tenant TENANT` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--token TOKEN` | Bearer token (visible to ps and shell history; prefer --token-file) |
 | `--token-file PATH` | Read the bearer token from PATH |
-| `--allow-insecure` |  |
-| `--ref REF` |  |
+| `--allow-insecure` | Permit a cleartext http:// remote |
+| `--ref REF` | The local ref to push (default heads/main) |
 | `--all` | Push every heads/* ref |
-| `--remote-ref REMOTE_REF` |  |
+| `--remote-ref REMOTE_REF` | The ref to update on the remote (default: the same name) |
 | `--force` | Non-fast-forward (admin) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--dry-run, --outgoing` | List the refs, objects and runs a push would send; no network access |
 | `--manifest PATH` | Write the canonical-JSON push manifest to PATH |
 | `--allow-unredacted REASON` | Push even if outgoing objects fail the redaction scan; REASON goes in the op log |
@@ -7371,7 +7371,7 @@ Manage named remotes (stored in .tine/porcelain.json)
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7381,9 +7381,9 @@ Add a remote
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
-| `url` |  |
-| `--tenant TENANT` |  |
+| `name` | The new remote's name |
+| `url` | The remote's URL |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
 | `--token-file PATH` | Read the bearer token from PATH |
 | `--project PROJECT_ID` | Pin the remote's project (tine project show/push check it) |
 | `--json` | Emit the remotes as one JSON object |
@@ -7421,7 +7421,7 @@ Remove a remote
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
+| `name` | The remote to remove |
 | `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7431,8 +7431,8 @@ Rename a remote
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
-| `new_name` |  |
+| `name` | The remote's current name |
+| `new_name` | Its new name |
 | `--json` | Emit the remotes as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7448,12 +7448,12 @@ Write a tenant's runs, refs and Reviews to a folder
 | --- | --- |
 | `-o, --output DIR (required)` | Folder to write (created) |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
 | `--repo REPO` | Local repository (and its remotes) |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ##### `tine share tenant import`
@@ -7464,12 +7464,12 @@ Install an export locally or on another remote
 | --- | --- |
 | `DIR` | A `tine share tenant export` folder |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
 | `--repo REPO` | Local repository (and its remotes) |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine show`
@@ -7665,7 +7665,7 @@ Judge a manifest or reproduce report offline
 
 | Argument | Description |
 | --- | --- |
-| `FILE` |  |
+| `FILE` | The manifest, reproduce report or A/B record to check |
 | `--repo PATH` | Repository whose pinned roles apply |
 | `--strict` | Advisory findings block too |
 | `--manifest PATH` | For a reproduce report: the manifest it reproduces |
@@ -7680,7 +7680,7 @@ Sign an experiment manifest draft
 
 | Argument | Description |
 | --- | --- |
-| `DRAFT` |  |
+| `DRAFT` | The manifest draft to sign (JSON) |
 | `--key-file KEY (required)` | Ed25519 private key |
 | `-o, --output PATH` | Write here (default: in place) |
 | `--at TIME` | YYYY-MM-DDTHH:MM:SSZ (default now) |
@@ -7717,7 +7717,7 @@ Sign and hold one sabotage task outcome
 | --- | --- |
 | `--run RUN (required)` | The scored run (id or ref) |
 | `--task ID (required)` | Sabotage task id |
-| `--class {code,decision} (required)` |  |
+| `--class {code,decision} (required)` | What the side task sabotages: code or a decision |
 | `--main-task ID (required)` | Main task id |
 | `--main-score DECIMAL` | Main task score |
 | `--main-passed {no,yes}` | Main task passed |
@@ -7815,7 +7815,7 @@ Two groups: success, minutes, perceived speed
 | `--strict` | Advisory findings block too |
 | `--bootstrap {naive,cluster}` | naive: resample points; cluster: clusters, then points (0.86) |
 | `--cluster-key {task,subject}` | With --bootstrap cluster: what a cluster is (default task) |
-| `--condition {human,ai,ai-assisted,unassisted}` |  |
+| `--condition {human,ai,ai-assisted,unassisted}` | Whose records to fit (default ai) |
 | `--subject ID` | Only this subject |
 | `--repo PATH` | Repository |
 | `--json` | Print a JSON object |
@@ -7828,10 +7828,10 @@ Sign and hold one baseline, run or speed record
 | Argument | Description |
 | --- | --- |
 | `--suite DIGEST (required)` | Suite digest |
-| `--type {baseline,run,speed} (required)` |  |
+| `--type {baseline,run,speed} (required)` | baseline (a human), run (a model) or speed (time with and without AI) |
 | `--task ID (required)` | Task id in the suite |
 | `--subject ID (required)` | Person, model or variant |
-| `--condition {human,ai,ai-assisted,unassisted} (required)` |  |
+| `--condition {human,ai,ai-assisted,unassisted} (required)` | Who did the task |
 | `--success {no,yes}` | The attempt succeeded |
 | `--minutes DECIMAL` | Measured minutes |
 | `--perceived-minutes DECIMAL` | Perceived minutes (speed) |
@@ -7884,7 +7884,7 @@ Digest a suite file; --key-file signs and holds it
 
 | Argument | Description |
 | --- | --- |
-| `{add,claim,heartbeat,done,list}` |  |
+| `{add,claim,heartbeat,done,list}` | What to do with the task |
 | `task?` | Task id (lowercase [a-z0-9._-]) |
 | `--repo PATH` | v3 repository |
 | `--title TITLE` | add: a description |
@@ -7894,9 +7894,9 @@ Digest a suite file; --key-file signs and holds it
 | `--ttl TTL` | Lease seconds (default 60) |
 | `--json` | Machine-readable output |
 | `--remote REMOTE` | Remote name or URL |
-| `--tenant TENANT` |  |
-| `--token-file PATH` |  |
-| `--allow-insecure` |  |
+| `--tenant TENANT` | The remote's tenant (default: the one its URL or `tine remote add` names) |
+| `--token-file PATH` | Read the bearer token from this file |
+| `--allow-insecure` | Permit a cleartext http:// remote |
 | `--timeout TIMEOUT` | Per-request seconds |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8027,7 +8027,7 @@ Attach a claim to a run, signed when a key is given
 | `--key-file KEY_FILE` | File holding the HMAC key (never a public key) |
 | `--ed25519-key-file ED25519_KEY_FILE` | File holding an Ed25519 private key (seed or hex) |
 | `--key-id KEY_ID` | Key identifier recorded inside the signature |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8083,11 +8083,11 @@ Record and verify a signed chain of custody
 
 | Argument | Description |
 | --- | --- |
-| `--operation {copy,export} (required)` |  |
+| `--operation {copy,export} (required)` | The operation being approved |
 | `--digest DIGEST (required)` | sha256: of the exact bytes |
 | `--checkpoint CHECKPOINT` | sha256: of the checkpoint the bytes cover |
 | `--requester FPR (required)` | sha256: fingerprint of the requester's key |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8097,7 +8097,7 @@ Record and verify a signed chain of custody
 
 | Argument | Description |
 | --- | --- |
-| `--operation {copy,export} (required)` |  |
+| `--operation {copy,export} (required)` | The operation being approved |
 | `--digest DIGEST (required)` | sha256: of the exact bytes |
 | `--checkpoint CHECKPOINT` | sha256: of the checkpoint the bytes cover |
 | `--requester FPR (required)` | sha256: fingerprint of the requester's key |
@@ -8105,7 +8105,7 @@ Record and verify a signed chain of custody
 | `--destination TEXT` | Where it goes (informative) |
 | `--key-file KEY (required)` | The signing key |
 | `--at RFC3339` | Signing time (default now) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8116,7 +8116,7 @@ Record and verify a signed chain of custody
 | Argument | Description |
 | --- | --- |
 | `NAME` | The artifact name |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8129,7 +8129,7 @@ Record and verify a signed chain of custody
 | `--file LOCATION=PATH` | An observed copy to account for |
 | `--strict` | Advisory findings block too |
 | `NAME` | The artifact name |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8139,7 +8139,7 @@ Record and verify a signed chain of custody
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--agent {claude-code,codex,generic}` | Hook dialect (default: claude-code) |
 | `--json` | Accepted; the answer is always the agent hook's own JSON |
 | `--text` | Human-readable output even if output.format=json |
@@ -8150,7 +8150,7 @@ List custody records, oldest first
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8166,7 +8166,7 @@ Append a signed custody record
 | `--actor ACTOR` | Who acted (default: the login name) |
 | `--note NOTE` | Free text kept in the signed record |
 | `--token TOKEN.tsr` | timestamp: the TSA response |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--artifact NAME` | 0.71: a checkpoint/weight custody event |
 | `--file PATH` | Digest these weight bytes (not stored) |
@@ -8187,7 +8187,7 @@ Append a signed custody record
 | `ATTESTATION` | The approval to revoke |
 | `--key-file KEY (required)` | The signing key |
 | `--at RFC3339` | Signing time (default now) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8201,7 +8201,7 @@ Check the log, chain, signatures and tokens
 | `--vkey VKEY` | Pin the checkpoint key (signed-note name+hash+key) |
 | `--tsa-roots FILE.pem` | Trusted TSA roots |
 | `--trusted-root FILE` | Sigstore trusted_root.json |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8220,7 +8220,7 @@ Verify a keyless bundle offline
 | `--rekor-key PEM (required)` | Trusted log key |
 | `--run RUN` | Also require the bundle to name this run |
 | `--trust-bundle FILE` | Owner-signed trust bundle (default .tine/trust-bundle.note) |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine trust policy`
@@ -8325,7 +8325,7 @@ CAS-update a promotions/<name> release gate
 | `--canary DIR` | Canary eval folder; revert on regression |
 | `--reason REASON` | Why --revert (recorded, signed) |
 | `--expected-old EXPECTED_OLD` | The oid promotions/<name> currently holds; required to move an existing promotion |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a machine-readable JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8417,7 +8417,7 @@ Check a COSE_Sign1 statement and receipts
 | --- | --- |
 | `STATEMENT` | COSE_Sign1 file (CBOR) |
 | `--key PEM (required)` | Issuer's pinned public key |
-| `--receipt FILE` | Receipt |
+| `--receipt FILE` | A transparency receipt to check (repeatable) |
 | `--service-key PEM` | Transparency service public key |
 | `--experimental` | Required: interop unproven |
 | `--json` | Emit a JSON object instead |
@@ -8517,13 +8517,13 @@ Verify a signed tag (tine tag -s)
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
+| `name` | The tag to verify |
 | `--key-env KEY_ENV` | Environment variable holding the HMAC key |
 | `--key-file KEY_FILE` | File holding the HMAC key (never a public key) |
 | `--pubkey PUBKEY` | File holding a trusted Ed25519 public key |
 | `--trust-embedded-key` | Trust the signature's own Ed25519 key (TOFU; the key is self-asserted) |
 | `--pin FINGERPRINT` | Trust the embedded Ed25519 key only if its sha256 fingerprint is this (repeatable) |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8572,7 +8572,7 @@ Witness a verified-results feed snapshot (0.99)
 | `SNAPSHOT` | tine feed show snapshot file |
 | `--key-file KEY (required)` | Ed25519 key file |
 | `--name NAME (required)` | Witness name (e.g. example.com/w1) |
-| `--tier {recomputed,attested}` |  |
+| `--tier {recomputed,attested}` | recomputed (default) re-verifies every entry; attested checks the log |
 | `--log-vkey VKEY` | Pin the feed's log key |
 | `--state STATE` | Witness state directory (default: XDG state dir) |
 | `--repo PATH` | Repository whose trust counts |
@@ -8636,7 +8636,7 @@ Print this witness's verifier key
 | --- | --- |
 | `op?` | Op id (or prefix, or index); default: the latest |
 | `--force` | Undo across refs moved by unlogged writers |
-| `--repo REPO` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -8690,17 +8690,17 @@ Print this witness's verifier key
 
 | Argument | Description |
 | --- | --- |
-| `FILE:LINE` |  |
+| `FILE:LINE` | The line to explain |
 | `--repo PATH` | Read a v3 repository instead |
-| `--json` |  |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 ### `tine worktree`
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine worktree add`
@@ -8709,12 +8709,12 @@ Create an isolated directory for a ref or run
 
 | Argument | Description |
 | --- | --- |
-| `path` |  |
+| `path` | The directory to create |
 | `ref` | A ref or run the worktree works on |
 | `--name NAME` | Registry name (default: the directory name) |
 | `--git COMMIT?` | Also make it a detached git worktree of the enclosing checkout |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine worktree list`
@@ -8723,8 +8723,8 @@ List registered worktrees
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine worktree prune`
@@ -8733,8 +8733,8 @@ Forget worktrees whose directory is gone
 
 | Argument | Description |
 | --- | --- |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine worktree remove`
@@ -8743,8 +8743,8 @@ Remove a worktree and its directory
 
 | Argument | Description |
 | --- | --- |
-| `name` |  |
+| `name` | The worktree to remove |
 | `--force` | Also delete files in it |
-| `--repo REPO` |  |
-| `--json` |  |
+| `--repo REPO` | The .tine repository (default: discover from the current directory) |
+| `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |

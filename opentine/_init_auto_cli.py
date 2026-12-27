@@ -10,8 +10,10 @@ from opentine.commands.json_agent import add_json, emit_init_auto, wants_json
 
 def add_init_parser(subparsers: argparse._SubParsersAction) -> None:
     init = subparsers.add_parser("init", help="Initialize a v3 .tine repository")
-    init.add_argument("path", nargs="?", default=".")
-    init.add_argument("--bare", action="store_true")
+    init.add_argument("path", nargs="?", default=".",
+                      help="Directory to initialize (default: the current one)")  # fmt: skip
+    init.add_argument("--bare", action="store_true",
+                      help="Create a repository with no working directory")  # fmt: skip
     init.add_argument("--auto", action="store_true",
                       help="Also wire detected agent CLIs, a signing key and capture")  # fmt: skip
     init.add_argument("--push-beside-git", action="store_true",

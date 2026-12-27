@@ -25,31 +25,34 @@ VERBS = ("taint", "derive", "status", "audit", "probe-add", "probe-reveal", "pro
 def add_lineage_verbs(verbs: Any) -> None:
     taint = verbs.add_parser("taint", help="Taint a run, a dataset or an external source")
     group = taint.add_mutually_exclusive_group(required=True)
-    group.add_argument("--run", metavar="RUN")
-    group.add_argument("--dataset", metavar="FILE|DIGEST")
-    group.add_argument("--external", metavar="URI")
-    taint.add_argument("--reason", required=True, metavar="TEXT")
+    group.add_argument("--run", metavar="RUN", help="Taint what this run produced")
+    group.add_argument("--dataset", metavar="FILE|DIGEST", help="Taint this dataset file or digest")
+    group.add_argument("--external", metavar="URI", help="Taint a source outside the repository")
+    taint.add_argument("--reason", required=True, metavar="TEXT", help="Why it is tainted")
     derive = verbs.add_parser("derive", help="Record how a dataset was made (signed)")
     derive.add_argument("file", metavar="FILE", help="The dataset (JSON Lines)")
     derive.add_argument("--op", required=True, choices=("import", "generate", "subset",
-                                                        "reencode", "mix"))  # fmt: skip
-    derive.add_argument("--input", action="append", default=[], metavar="FILE|DIGEST")
+                                                        "reencode", "mix"),
+                        help="How the dataset was made")  # fmt: skip
+    derive.add_argument("--input", action="append", default=[], metavar="FILE|DIGEST",
+                        help="A dataset it was made from (repeatable)")  # fmt: skip
     derive.add_argument("--from-run", action="append", default=[], metavar="RUN",
                         help="A run that produced the data (generate)")  # fmt: skip
     derive.add_argument("--source", metavar="URI", help="The external source (import)")
     status = verbs.add_parser("status", help="Taint, self-generated mark, audits, provenance")
-    status.add_argument("file", metavar="FILE")
+    status.add_argument("file", metavar="FILE", help="The dataset file to report on")
     status.add_argument("--for-training", action="store_true",
                         help="Exit 1 when training on it is refused")  # fmt: skip
     status.add_argument("--policy", metavar="FILE", help="A [promote] policy (its profile)")
     status.add_argument("--lineage", metavar="DIR", help="Also list marked variants")
     audit = verbs.add_parser("audit", help="Sign an independent review of a seeded sample")
-    audit.add_argument("file", metavar="FILE")
+    audit.add_argument("file", metavar="FILE", help="The dataset file being audited")
     audit.add_argument("--size", type=int, default=20, help="Sample size (at least 20)")
     audit.add_argument("--show-sample", action="store_true", help="List the sample; sign nothing")
-    audit.add_argument("--reject", action="append", type=int, default=[], metavar="POS")
+    audit.add_argument("--reject", action="append", type=int, default=[], metavar="POS",
+                       help="A sampled position the auditor rejects (repeatable)")  # fmt: skip
     add = verbs.add_parser("probe-add", help="Mix contradiction probes in at a sealed rate")
-    add.add_argument("file", metavar="VISIBLE")
+    add.add_argument("file", metavar="VISIBLE", help="The visible items to mix probes into (JSONL)")
     add.add_argument("--rate", required=True, help="Probe rate in (0, 1), sealed")
     add.add_argument("--out", required=True, metavar="MIXED", help="The scorer's copy")
     add.add_argument("--candidate-out", required=True, metavar="VIEW", help="id and input only")
@@ -66,7 +69,7 @@ def add_lineage_verbs(verbs: Any) -> None:
     reveal.add_argument("--eval", action="append", default=[], metavar="DIR",
                         help="An eval run before the reveal, to judge against it")  # fmt: skip
     report = verbs.add_parser("probe-report", help="Probe answer rate of an eval")
-    report.add_argument("--eval", required=True, metavar="DIR")
+    report.add_argument("--eval", required=True, metavar="DIR", help="The eval folder to measure")
     report.add_argument("--sign", action="store_true", help="Sign a probe report with --key-file")
     for verb in (taint, derive, audit, add, reveal, report):
         verb.add_argument("--key", required=verb is not report, metavar="KEY", help="Ed25519 key")

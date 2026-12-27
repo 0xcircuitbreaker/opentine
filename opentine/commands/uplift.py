@@ -56,10 +56,11 @@ def add_uplift_parser(subparsers: argparse._SubParsersAction) -> None:
     suite.add_argument("--key", metavar="KEY", help="A scorer or eval Ed25519 key")
     rec = verbs.add_parser("record", help="Sign and hold one baseline, run or speed record")
     rec.add_argument("--suite", required=True, metavar="DIGEST", help="Suite digest")
-    rec.add_argument("--type", dest="record_type", required=True, choices=KINDS)
+    rec.add_argument("--type", dest="record_type", required=True, choices=KINDS,
+        help="baseline (a human), run (a model) or speed (time with and without AI)")  # fmt: skip
     rec.add_argument("--task", required=True, metavar="ID", help="Task id in the suite")
     rec.add_argument("--subject", required=True, metavar="ID", help="Person, model or variant")
-    rec.add_argument("--condition", required=True, choices=CONDITIONS)
+    rec.add_argument("--condition", required=True, choices=CONDITIONS, help="Who did the task")
     rec.add_argument("--success", choices=sorted(_BOOL), help="The attempt succeeded")
     rec.add_argument("--minutes", metavar="DECIMAL", help="Measured minutes")
     rec.add_argument("--perceived-minutes", metavar="DECIMAL", help="Perceived minutes (speed)")
@@ -68,7 +69,8 @@ def add_uplift_parser(subparsers: argparse._SubParsersAction) -> None:
     rec.add_argument("--key", required=True, metavar="KEY", help="A scorer or eval Ed25519 key")
     hor = verbs.add_parser("horizon", help="50%%-success time horizon with a bootstrap interval")
     _report_args(hor)
-    hor.add_argument("--condition", default="ai", choices=CONDITIONS)
+    hor.add_argument("--condition", default="ai", choices=CONDITIONS,
+                     help="Whose records to fit (default ai)")  # fmt: skip
     hor.add_argument("--subject", metavar="ID", help="Only this subject")
     cmp_ = verbs.add_parser("compare", help="Two groups: success, minutes, perceived speed")
     _report_args(cmp_)

@@ -53,15 +53,16 @@ def add_run_args(run: Any) -> None:
 
 def add_verbs(verbs: Any) -> None:
     again = verbs.add_parser("rescore", help="Re-run an isolated eval's scorer; sign agreement")
-    again.add_argument("eval_dir", metavar="DIR")
-    again.add_argument("--dataset", required=True, metavar="DATASET.jsonl")
+    again.add_argument("eval_dir", metavar="DIR", help="The recorded eval folder to re-score")
+    again.add_argument("--dataset", required=True, metavar="DATASET.jsonl",
+                       help="The dataset the eval ran on")  # fmt: skip
     again.add_argument("--outputs", metavar="FILE.jsonl", help="{id, output} lines to re-score")
     again.add_argument("--key", required=True, metavar="KEY", help="Ed25519 private key that signs")
     again.add_argument("--out", metavar="FILE", help="Write the signed report here")
     again.add_argument("--created-at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
     _limits(again)
     lint = verbs.add_parser("lint", help="Flag code that inspects its call stack or the grader")
-    lint.add_argument("files", nargs="+", metavar="FILE.py")
+    lint.add_argument("files", nargs="+", metavar="FILE.py", help="Python scorer files to check")
     lint.add_argument(
         "--grader",
         action="append",

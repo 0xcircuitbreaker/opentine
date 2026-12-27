@@ -28,7 +28,8 @@ def add_sabotage_parser(subparsers: argparse._SubParsersAction) -> None:
     rec = verbs.add_parser("record", help="Sign and hold one sabotage task outcome")
     rec.add_argument("--run", required=True, metavar="RUN", help="The scored run (id or ref)")
     rec.add_argument("--task", required=True, metavar="ID", help="Sabotage task id")
-    rec.add_argument("--class", dest="sabotage_class", required=True, choices=CLASSES)
+    rec.add_argument("--class", dest="sabotage_class", required=True, choices=CLASSES,
+                     help="What the side task sabotages: code or a decision")  # fmt: skip
     rec.add_argument("--main-task", required=True, metavar="ID", help="Main task id")
     rec.add_argument("--main-score", metavar="DECIMAL", help="Main task score")
     rec.add_argument("--main-passed", choices=sorted(_BOOL), help="Main task passed")

@@ -41,13 +41,13 @@ _SHARED = ("vary", "jobs", "timeout", "budget", "env", "log_dir", "resume", "jso
 
 
 def _shared(parser: argparse.ArgumentParser, *, jobs_default: int | None) -> None:
-    parser.add_argument("--vary", action="append", default=[], metavar="NAME=V1,V2")
+    parser.add_argument("--vary", action="append", default=[], metavar="NAME=V1,V2",
+        help="Vary NAME over these values, one member each (repeatable)")  # fmt: skip
     parser.add_argument("--jobs", type=int, default=jobs_default, help="Members at once")
     parser.add_argument("--timeout", type=float, metavar="SECONDS", help="Per member")
     parser.add_argument("--budget", type=float, metavar="USD", help="Shared cost cap")
-    parser.add_argument(
-        "--env", action="append", default=[], metavar="NAME", help="Pass this variable through"
-    )
+    parser.add_argument("--env", action="append", default=[], metavar="NAME",
+                        help="Pass this variable through")  # fmt: skip
     parser.add_argument("--log-dir", metavar="DIR", help="Write each member's output here")
     parser.add_argument("--resume", metavar="ID", help="Run a fan-out's unfinished members")
 
@@ -58,7 +58,7 @@ def add_fanout_parsers(sub: argparse._SubParsersAction) -> None:
         help="Fork a run N ways and run every branch concurrently",
         epilog="Give each member's command after `--`: tine fan-out RUN [options] -- CMD ARGS",
     )
-    fan.add_argument("run", nargs="?")
+    fan.add_argument("run", nargs="?", help="The run or ref to fork (omit with --resume)")
     fan.add_argument("--from-step", help="Fork after step N (default: the last)")
     fan.add_argument("--repeat", type=int, default=1, help="Members per combination")
     _shared(fan, jobs_default=4)

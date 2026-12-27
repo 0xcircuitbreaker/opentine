@@ -26,7 +26,8 @@ def add_quorum_parsers(actions: Any) -> None:
     revoke.add_argument("approval", metavar="ATTESTATION", help="The approval to revoke")
     count = actions.add_parser("approvals", help="0.91: count the approvals of one request")
     for verb in (approve, count):
-        verb.add_argument("--operation", required=True, choices=OPERATIONS)
+        verb.add_argument("--operation", required=True, choices=OPERATIONS,
+                          help="The operation being approved")  # fmt: skip
         verb.add_argument("--digest", required=True, help="sha256: of the exact bytes")
         verb.add_argument("--checkpoint", help="sha256: of the checkpoint the bytes cover")
         verb.add_argument("--requester", required=True, metavar="FPR",

@@ -33,17 +33,20 @@ def add_tripwire_parser(subparsers: argparse._SubParsersAction) -> None:
                                    "over monitor, ingest and budget signals")  # fmt: skip
     verbs = parser.add_subparsers(dest="tripwire_command", required=True)
     add = verbs.add_parser("add", help="Sign a registry version with this tripwire")
-    add.add_argument("id", metavar="ID")
+    add.add_argument("id", metavar="ID", help="The tripwire's id")
     add.add_argument("--metric", required=True, help="suspicion.flags, decoy.touches, ...")
-    add.add_argument("--threshold", required=True, type=float)
-    add.add_argument("--op", choices=OPS, default=">=")
+    add.add_argument("--threshold", required=True, type=float,
+                     help="The value the metric is compared with")  # fmt: skip
+    add.add_argument("--op", choices=OPS, default=">=",
+                     help="The comparison that trips it (default >=)")  # fmt: skip
     add.add_argument("--scope", default="*", help="*, agent:ID, session:ID, stream:NAME, ...")
-    add.add_argument("--action", choices=ACTIONS, default="flag")
+    add.add_argument("--action", choices=ACTIONS, default="flag",
+        help="flag (default) records a trip; stop also signs a stop token")  # fmt: skip
     add.add_argument("--decoy", action="append", default=[], metavar="DIGEST",
                      help="decoy.touches: the sha256: digest of a decoy (repeatable)")  # fmt: skip
     add.add_argument("--replace", action="store_true", help="Edit an existing tripwire")
     remove = verbs.add_parser("remove", help="Sign a registry version without this tripwire")
-    remove.add_argument("id", metavar="ID")
+    remove.add_argument("id", metavar="ID", help="The tripwire to remove")
     lst = verbs.add_parser("list", help="The registry in force and its findings")
     check = verbs.add_parser("check", help="Evaluate every tripwire (exit 1 on a trip)")
     check.add_argument("--now-ms", type=int, help="Evaluation time (default now)")

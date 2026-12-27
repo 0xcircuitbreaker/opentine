@@ -30,12 +30,13 @@ def add_experiment_parser(subparsers: argparse._SubParsersAction) -> None:
     parser = subparsers.add_parser("experiment", help="Signed experiment manifests")
     verbs = parser.add_subparsers(dest="experiment_command", required=True)
     sign = verbs.add_parser("sign", help="Sign an experiment manifest draft")
-    sign.add_argument("manifest", metavar="DRAFT")
+    sign.add_argument("manifest", metavar="DRAFT", help="The manifest draft to sign (JSON)")
     sign.add_argument("--key", required=True, metavar="KEY", help="Ed25519 private key")
     sign.add_argument("--out", metavar="PATH", help="Write here (default: in place)")
     sign.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default now)")
     check = verbs.add_parser("check", help="Judge a manifest or reproduce report offline")
-    check.add_argument("manifest", metavar="FILE")
+    check.add_argument("manifest", metavar="FILE",
+                       help="The manifest, reproduce report or A/B record to check")  # fmt: skip
     check.add_argument("--repo", metavar="PATH", help="Repository whose pinned roles apply")
     check.add_argument("--strict", action="store_true", help="Advisory findings block too")
     check.add_argument("--manifest", dest="against", metavar="PATH",

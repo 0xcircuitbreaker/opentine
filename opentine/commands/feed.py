@@ -33,7 +33,8 @@ def add_feed_parser(sub: Any) -> None:
     actions = feed.add_subparsers(dest="feed_command", required=True)
     verbs = {}
     verbs["publish"] = actions.add_parser("publish", help="Append signed attestations")
-    verbs["publish"].add_argument("oids", nargs="+", metavar="ATTESTATION")
+    verbs["publish"].add_argument("oids", nargs="+", metavar="ATTESTATION",
+                                  help="Signed attestation oids to append")  # fmt: skip
     listing = verbs["publish"].add_mutually_exclusive_group()
     listing.add_argument(
         "--list",
@@ -47,7 +48,8 @@ def add_feed_parser(sub: Any) -> None:
     verbs["show"] = actions.add_parser("show", help="Write the feed snapshot subscribers read")
     verbs["show"].add_argument("--out", metavar="FILE", help="Write the snapshot here")
     verbs["cosign"] = actions.add_parser("cosign", help="Merge witness cosignatures")
-    verbs["cosign"].add_argument("notes", nargs="+", metavar="CHECKPOINT")
+    verbs["cosign"].add_argument("notes", nargs="+", metavar="CHECKPOINT",
+                                 help="Witnessed copies of the current checkpoint")  # fmt: skip
     verbs["push"] = actions.add_parser("push", help="Upload the snapshot to a tine serve tenant")
     verbs["push"].add_argument("url", metavar="URL", help="Tenant URL (.../v1/tenants/T)")
     verbs["subscribe"] = actions.add_parser("subscribe", help="Check feeds and record verdicts")
@@ -74,10 +76,12 @@ def add_feed_parser(sub: Any) -> None:
     verbs["hub"].add_argument("--query", metavar="TEXT", help="Only verdicts mentioning TEXT")
     verbs["hub"].add_argument("--write", metavar="FILE", help="Write the canonical index here")
     verbs["report"] = actions.add_parser("report", help="Report and delist a verdict")
-    verbs["report"].add_argument("verdict", metavar="VERDICT")
-    verbs["report"].add_argument("--reason", required=True)
+    verbs["report"].add_argument("verdict", metavar="VERDICT",
+                                 help="The federated verdict's digest")  # fmt: skip
+    verbs["report"].add_argument("--reason", required=True, help="Why it is delisted")
     verbs["export"] = actions.add_parser("export", help="Federated verdicts as HF/EEE rows")
-    verbs["export"].add_argument("--format", required=True, choices=("hf-eval-results", "eee"))
+    verbs["export"].add_argument("--format", required=True, choices=("hf-eval-results", "eee"),
+        help="hf-eval-results (model hub results) or eee (Every Eval Ever)")  # fmt: skip
     verbs["export"].add_argument("--bundle-url", metavar="URL", help="Link rows to this bundle")
     verbs["export"].add_argument("--out", metavar="FILE", help="Write the rows here")
     for parser in verbs.values():

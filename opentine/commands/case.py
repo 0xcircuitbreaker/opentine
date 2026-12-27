@@ -70,7 +70,8 @@ def add_case_parsers(subparsers: argparse._SubParsersAction) -> None:
     add.add_argument("--op", required=True, choices=OPS, help="How observed meets the limit")
     det.add_argument("--variant", required=True, metavar="DIGEST", help="sha256: variant")
     det.add_argument("--lineage", required=True, metavar="LOOP", help="The lineage")
-    det.add_argument("--generation", type=int, required=True, metavar="N", help="Generation")
+    det.add_argument("--generation", type=int, required=True, metavar="N",
+                     help="The variant's generation in the lineage, from 0")  # fmt: skip
     det.add_argument("--observed", required=True, metavar="DECIMAL", help="Observed value")
     det.add_argument("--evidence", action="append", default=[], metavar="REC",
                      help="A record behind the observation (repeatable)")  # fmt: skip

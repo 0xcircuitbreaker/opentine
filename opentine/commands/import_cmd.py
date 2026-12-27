@@ -94,7 +94,8 @@ def add_import_parser(subparsers: argparse._SubParsersAction) -> argparse.Argume
         help="Trace file to read, - for stdin, or with --from-default-location "
         "'latest' or a session-id prefix",
     )
-    parser.add_argument("--format", choices=IMPORT_FORMATS, default="auto")
+    parser.add_argument("--format", choices=IMPORT_FORMATS, default="auto",
+                        help="The trace's format (default auto: detect it)")  # fmt: skip
     parser.add_argument(
         "--from-default-location",
         action="store_true",

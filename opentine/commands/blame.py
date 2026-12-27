@@ -29,22 +29,24 @@ from opentine.commands.who_render import emit_or_print
 
 def add_blame_parser(sub: Any) -> None:
     blame = sub.add_parser("blame", help="Which run, step and model wrote a file or line")
-    blame.add_argument("target", metavar="PATH[:LINE]")
+    blame.add_argument("target", metavar="PATH[:LINE]",
+                       help="The file to blame, optionally one line of it")  # fmt: skip
     blame.add_argument("--git", action="store_true", help="Go through git blame and commit links")
     blame.add_argument("--porcelain", action="store_true", help="git blame --porcelain, annotated")
     blame.add_argument("--line-porcelain", action="store_true", help="git blame --line-porcelain")
     blame.add_argument("--lines", action="store_true", help="Every line: commit, run, text")
     blame.add_argument("--rev", default="HEAD", help="Revision to blame (default HEAD)")
-    blame.add_argument("-L", dest="line_range", default="", metavar="START,END")
+    blame.add_argument("-L", dest="line_range", default="", metavar="START,END",
+                       help="Only these lines, as in git blame -L")  # fmt: skip
     blame.add_argument("--repo", metavar="PATH", help="Read a v3 repository instead")
     blame.add_argument("--json", action="store_true")
     why = sub.add_parser("why", help="The causal run slice behind one line of a file")
-    why.add_argument("target", metavar="FILE:LINE")
+    why.add_argument("target", metavar="FILE:LINE", help="The line to explain")
     why.add_argument("--repo", metavar="PATH", help="Read a v3 repository instead")
     why.add_argument("--json", action="store_true")
     attach = sub.add_parser("attach", help="Attach a run to a commit after the fact")
-    attach.add_argument("run")
-    attach.add_argument("commit")
+    attach.add_argument("run", help="The run that produced the commit")
+    attach.add_argument("commit", help="The git commit to link it to")
     attach.add_argument(
         "--key",
         "--sign-key",

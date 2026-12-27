@@ -25,14 +25,17 @@ VERBS = ("export-sft", "verify-sft")
 def add_sft_verbs(verbs: Any) -> None:
     export = verbs.add_parser("export-sft", help="Write an SFT file and its signed manifest")
     export.add_argument("record", metavar="VERSION", help="A dataset version attestation id")
-    export.add_argument("--out", required=True, metavar="SFT.jsonl")
-    export.add_argument("--manifest", required=True, metavar="M.json")
+    export.add_argument("--out", required=True, metavar="SFT.jsonl",
+                        help="The chat-format training file to write")  # fmt: skip
+    export.add_argument("--manifest", required=True, metavar="M.json",
+                        help="The signed manifest to write")  # fmt: skip
     export.add_argument("--key", required=True, metavar="KEY", help="A pinned curator key")
     export.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
     export.add_argument("--repo", default=".", metavar="PATH", help="Repository")
     check = verbs.add_parser("verify-sft", help="Check an SFT export offline")
-    check.add_argument("manifest", metavar="M.json")
-    check.add_argument("--sft", required=True, metavar="SFT.jsonl")
+    check.add_argument("manifest", metavar="M.json", help="The export's signed manifest")
+    check.add_argument("--sft", required=True, metavar="SFT.jsonl",
+                       help="The training file the manifest describes")  # fmt: skip
     check.add_argument("--canary-file", metavar="FILE", help="A JSON list of canary strings")
     check.add_argument("--signer", metavar="FPR", help="Require this signing key")
     check.add_argument("--strict", action="store_true", help="Advisory findings block too")
