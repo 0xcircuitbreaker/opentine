@@ -61,6 +61,9 @@
 
 ### Fixed
 
+- A recording no longer stops with a false `missing linked object` when `tine gc`,
+  `tine prune` or auto-pack replaces a pack at the moment it lists them. Nothing
+  was lost on disk, but the recording failed.
 - `tine log -f --json`, `tine repo op watch --json`, `tine fan-out --json` and
   `tine run --parallel --json` print each line as it happens. They held all of
   it back until the command ended.
