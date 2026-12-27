@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Legacy CLI removed
+## 0.99.16 — Legacy CLI removed (2026-12-27)
 
 ### Removed
 
