@@ -77,6 +77,24 @@ def test_config_set_get_unset_and_trust_revocation(repo, capsys):
     _fails(["config", "alias.st"])
 
 
+@pytest.mark.parametrize("name", ["con", "nul.txt", "com1", "a.lock", "a..b", "x."])
+def test_a_remote_name_must_be_a_ref_component(repo, monkeypatch, name):
+    _fails(["remote", "add", name, "https://tine.example/r"])
+    cli.main(["remote", "add", "up", "https://tine.example/r"])
+    _fails(["remote", "rename", "up", name])
+    # refused before the download, not after it
+    monkeypatch.setattr("opentine.repository.client._client", lambda *a, **k: pytest.fail("used"))
+    with pytest.raises(ValueError, match="invalid ref name"):
+        repo.fetch("https://tine.example/r", remote_name=name)
+
+
+def test_a_bad_remote_name_from_an_older_release_can_be_removed(repo, capsys):
+    text = json.dumps({"remotes": {"con": {"url": "https://tine.example/r"}}, "config": {}})
+    (repo.path / "porcelain.json").write_text(text)
+    cli.main(["remote", "remove", "con"])
+    assert "con" not in _json(capsys, ["remote"])["remotes"]
+
+
 def test_untrusted_remote_token_file_is_refused(repo):
     cli.main(["remote", "add", "origin", "https://h/r", "--token-file", "/etc/hostname"])
     path = repo.path / "porcelain.json"
