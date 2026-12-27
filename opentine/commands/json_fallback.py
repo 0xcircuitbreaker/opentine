@@ -167,7 +167,9 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
             payload.update(_cli_errors.error_payload(message, code, **typed))
         sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
     elif not code or _is_json(text):
-        sys.stdout.write(text if code or _is_json(text) else not_json(args, text))
+        # Zero lines are a valid answer from a stream of JSON lines (`tine repo op watch`).
+        fine = code or _is_json(text) or (not text and getattr(args, "json_lines", False))
+        sys.stdout.write(text if fine else not_json(args, text))
     else:
         sys.stderr.write(text)
         extra = _cli_errors.last_error.get("extra") or {}

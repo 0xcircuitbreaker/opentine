@@ -99,6 +99,7 @@ def add_follow_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--lines", "-n", type=int, default=None, help="With -f: show N first")
     parser.add_argument("--interval", type=float, default=None, help="With -f: poll seconds")
     parser.add_argument("--max-events", type=int, default=None, help="With -f: stop after N")
+    parser.set_defaults(json_lines=True)  # interrupted before the first event, it printed none
 
 
 __all__ = ["SCHEMA", "add_follow_args", "follow", "ref_name", "text_line"]
