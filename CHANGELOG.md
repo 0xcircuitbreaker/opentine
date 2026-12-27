@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Consistent flags and an MCP server
+## 0.99.18 — Consistent flags and an MCP server (2026-12-27)
 
 ### Added
 
@@ -59,6 +59,10 @@
 
 ### Fixed
 
+- `tine log -f --json`, `tine repo op watch --json`, `tine fan-out --json` and
+  `tine run --parallel --json` print each line as it happens. They held all of
+  it back until the command ended.
+- The error object of `tine task ... --json` carries `exit_code` like every other.
 - `tine export evidence RUN -o evidence` works a second time.
 - A command that takes `--json` and succeeds never prints plain text or nothing.
 - The MCP tools `cost`, `verify_run` and `agent_show` opened any `.tine` file a

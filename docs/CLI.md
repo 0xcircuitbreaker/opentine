@@ -335,7 +335,7 @@ always absolute). Under
 `tine record --json` the recorded program's stdout goes to stderr, so stdout is
 exactly one JSON object; the exit status is still the program's. Because these
 are now a command's own JSON, `output.format = json` turns them on too. The
-other leaves followed in the release after 0.99.16 (`archive`, `bundle`,
+other leaves followed in 0.99.18 (`archive`, `bundle`,
 `export`, `keygen`, `hook`, `migrate`, `media`, the `serve` maintenance actions
 and more; schemas in `docs/schemas`).
 
