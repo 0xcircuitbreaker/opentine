@@ -4,8 +4,8 @@
 
 ### Removed
 
-- The pre-1.0 legacy command spellings, by the owner's decision to remove
-  legacy commands before 1.0 ([DEPRECATION §5.3](docs/DEPRECATION.md#53-pre-10-removal-of-the-legacy-cli-09916),
+- The pre-1.0 legacy command spellings, removed before 1.0 so that 1.0 starts
+  with one spelling per command ([DEPRECATION §5.3](docs/DEPRECATION.md#53-pre-10-removal-of-the-legacy-cli-09916),
   a one-time pre-1.0 exception to §5.1). Gone: every spelling deprecated in
   0.85, 0.99.9 and 0.99.10, the hyphenated low-level `repo-*` verbs and
   `migrate-v3`. Only duplicate spellings went: each one's replacement below

@@ -100,10 +100,9 @@ set may still change: by adding, never by taking away from readers.
 
 ### 5.3 Pre-1.0 removal of the legacy CLI (0.99.16)
 
-By the owner's explicit decision ("remove legacy commands in the next version
-before v1.x.x"), 0.99.16 removed the legacy command spellings before 1.0 instead
-of at 1.0. This is a one-time pre-1.0 exception to §5.1; from 1.0 on, §5.1 holds
-without exception. What was removed is duplicate surface only:
+0.99.16 removed the legacy command spellings before 1.0 instead of at 1.0, so
+that 1.0 starts with one spelling per command. This is a one-time pre-1.0
+exception to §5.1; from 1.0 on, §5.1 holds without exception. What was removed is duplicate surface only:
 
 * every command spelling §8 listed as deprecated (0.85, 0.99.9, 0.99.10);
 * the hyphenated low-level verbs `repo-show`, `repo-diff`, `repo-fork`,
