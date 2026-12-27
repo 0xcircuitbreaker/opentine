@@ -120,7 +120,7 @@ def web_url(args) -> tuple[str, str]:
             from opentine.commands.du import _repo
 
             path = _repo(args.repo).path  # a cloned, unreviewed file must not pick the page
-            web = porcelain.effective(path).get("web.url") if porcelain.trusted(path) else None
+            web = porcelain.effective(path).get("web.url") if porcelain.is_trusted(path) else None
         except (KeyError, OSError, ValueError):
             web = None
     if entry is None and not web:

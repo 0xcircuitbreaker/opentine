@@ -92,7 +92,7 @@ def test_capture_is_off_unless_the_trusted_config_enables_it(tmp_path, monkeypat
     porcelain.save(repo_path, {"remotes": {}, "config": {"hooks.capture": "true"}})
     # The same file without this machine's trust (as a clone ships it): still off.
     Path(porcelain._trust_file()).unlink()
-    assert not porcelain.trusted(repo_path)
+    assert not porcelain.is_trusted(repo_path)
     assert _send(root, _generic("prompt", prompt="x"))["ok"] is False
     porcelain.trust(repo_path)
     assert _send(root, _generic("prompt", prompt="x"))["ok"] is True

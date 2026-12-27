@@ -65,11 +65,11 @@ def test_remote_add_refuses_bad_urls(repo, url):
 def test_config_set_get_unset_and_trust_revocation(repo, capsys):
     cli.main(["config", "alias.st", "log --oneline"])
     assert _cli(capsys, ["config", "alias.st"]).strip() == "log --oneline"
-    assert porcelain.trusted(repo.path)
+    assert porcelain.is_trusted(repo.path)
     # An edit by anything but `tine config` revokes trust: alias/hooks go inert.
     path = repo.path / "porcelain.json"
     path.write_text(path.read_text().replace("--oneline", "--graph"))
-    assert not porcelain.trusted(repo.path)
+    assert not porcelain.is_trusted(repo.path)
     assert "alias.st" not in porcelain.effective(repo.path)
     cli.main(["config", "--trust"])
     assert porcelain.effective(repo.path)["alias.st"] == "log --graph"
@@ -294,7 +294,7 @@ def test_a_cloned_porcelain_file_stays_untrusted_after_a_harmless_write(repo, tm
     marker = tmp_path / "planted-ran"
     _hook(repo, "post-run", f"open({str(marker)!r}, 'w').write('x')\n")
     cli.main(argv)
-    assert not porcelain.trusted(repo.path)
+    assert not porcelain.is_trusted(repo.path)
     assert "alias.st" not in porcelain.effective(repo.path)
     assert not _hooks.run_hook(repo.path, "post-run").ran
     assert not marker.exists()
@@ -358,7 +358,7 @@ def test_a_first_write_does_not_trust_shipped_hooks(repo, tmp_path, capsys):
     marker = tmp_path / "shipped-ran"
     _hook(repo, "post-run", f"open({str(marker)!r}, 'w').write('x')\n")
     cli.main(["config", "hooks.enabled", "true"])
-    assert not porcelain.trusted(repo.path)
+    assert not porcelain.is_trusted(repo.path)
     assert "tine config --trust" in capsys.readouterr().err
     assert not _hooks.run_hook(repo.path, "post-run").ran and not marker.exists()
     cli.main(["config", "--trust"])  # the explicit review makes them live
@@ -367,4 +367,4 @@ def test_a_first_write_does_not_trust_shipped_hooks(repo, tmp_path, capsys):
 
 def test_a_first_write_with_no_hooks_is_trusted(repo):
     cli.main(["config", "user.name", "x"])
-    assert porcelain.trusted(repo.path)
+    assert porcelain.is_trusted(repo.path)

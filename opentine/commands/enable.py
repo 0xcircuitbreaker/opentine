@@ -177,7 +177,7 @@ def _set_capture(repo: Path, *, quiet: bool = False) -> bool:
     if settings["config"].get("hooks.capture") != "true":
         settings["config"]["hooks.capture"] = "true"
         porcelain.save(repo, settings)
-    trusted = porcelain.trusted(repo)
+    trusted = porcelain.is_trusted(repo)
     if not trusted and not quiet:
         console.print("hooks.capture is set but this repository's config is not trusted: "
                       "review it, then run `tine config --trust`.", markup=False)  # fmt: skip

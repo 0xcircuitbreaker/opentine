@@ -12,7 +12,7 @@ from opentine.repo import Repo
 
 
 def _list(repo: Repo, args: argparse.Namespace, console, config: dict[str, str]) -> None:
-    trusted = porcelain.trusted(repo.path)
+    trusted = porcelain.is_trusted(repo.path)
     if wants_json(args):
         emit({"command": "config", "config": config, "trusted": trusted})
         return
