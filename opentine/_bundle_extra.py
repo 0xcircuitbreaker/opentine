@@ -30,11 +30,11 @@ def _bad(message: str) -> ValueError:
     return BundleError(f"invalid bundle {message}")
 
 
-def tombstones_for(repo: Any, pack: bytes) -> list[dict[str, Any]]:
+def tombstones_for(repo: Any, pack: bytes, *, received: bool = False) -> list[dict[str, Any]]:
     from opentine.repository import _tombstones
     from opentine.repository._tombstone_sync import boundaries
 
-    return _tombstones.carried(repo, boundaries(pack))
+    return _tombstones.carried(repo, boundaries(pack), received=received)
 
 
 def check(manifest: dict, shallow: list[str], refs: dict[str, str]) -> tuple[list, dict | None]:

@@ -2228,8 +2228,9 @@ A received tombstone is stored only for a blob the receiver does not hold: it
 never deletes bytes the receiver has. A repository that receives one also writes an
 empty `tombstones/<blob hex>.unverified` beside it, before the record; `fsck`
 reports the oid under `tombstones_unverified`, and the file is removed when the
-signature holds under a key the operator names. A reader that does not know the
-file ignores it. A remote purge (a `PUT` for a blob the
+signature holds under a key the operator names. A writer
+leaves a marked tombstone out of a push and a bundle, except one that copies a
+whole tenant. A reader that does not know the file ignores it. A remote purge (a `PUT` for a blob the
 tenant holds) is refused for any object a hold reaches, and a remote never
 stores a tombstoned blob again: a pushed pack that carries one is installed
 without it.

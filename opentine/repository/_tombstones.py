@@ -13,7 +13,9 @@ question, because an imported record may be HMAC-signed under a key this
 repository never holds. One that came from a bundle, a fetch or a pack is
 marked by an empty ``<blob hex>.unverified`` file beside it, written first.
 ``fsck`` lists the marked ones and ``tine repo storage purge verify`` removes
-the mark once the signature holds under a key the caller names. A record
+the mark once the signature holds under a key the caller names. A marked record
+is not passed on (:func:`carried`): a server that gets a tombstone drops the blob
+from every later push, so a forged one would travel with an honest push. A record
 received before the mark existed carries none.
 """
 
@@ -99,12 +101,16 @@ def write(repo: Any, record: dict[str, Any], *, received: bool = False) -> bool:
     return True
 
 
-def carried(repo: Any, oids: Any) -> list[dict[str, Any]]:
-    """The stored tombstones of *oids* (the shallow boundaries of a pack), sorted by oid."""
+def carried(repo: Any, oids: Any, *, received: bool = False) -> list[dict[str, Any]]:
+    """The stored tombstones of *oids* (the shallow boundaries of a pack), sorted by oid.
+
+    Those marked unverified are left out, unless *received*: only a copy of a whole
+    tenant (``tine share tenant``) passes them on.
+    """
     out = []
     for oid in sorted(set(oids)):
         record = read(repo, oid) if BLOB_OID.fullmatch(oid) else None
-        if record is not None:
+        if record is not None and (received or not _mark(repo, oid).exists()):
             out.append(record)
     return out
 

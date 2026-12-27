@@ -9,10 +9,16 @@ unresolved boundary). After a fetch, :func:`receive` asks for the tombstone of
 each blob boundary the pack left out and this repository does not hold, and
 stores the well-formed ones (``_tombstones.install``): a ``404`` means the
 remote has none, which is a plain shallow boundary. Nothing is signed here.
+
+A tombstone received and not verified since is not sent: the remote would drop the
+blob from every later push. A remote that has the blob, or the tombstone, takes
+the pack without it; one that has neither refuses, and :func:`sending` says why.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 from urllib.parse import quote
 
@@ -29,15 +35,34 @@ def boundaries(pack: bytes) -> list[str]:
 
 
 def send(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict, pack: bytes,
-         timeout: float) -> int:  # fmt: skip
-    """PUT the tombstone of every purged boundary of *pack*; return how many were sent."""
+         timeout: float, *, received: bool = False) -> int:  # fmt: skip
+    """PUT the tombstone of every purged boundary of *pack*; return how many were sent.
+
+    *received* also sends the unverified ones: only a tenant import does."""
     if not caps.get("tombstones"):
         return 0
-    records = _tombstones.carried(repo, boundaries(pack))
+    records = _tombstones.carried(repo, boundaries(pack), received=received)
     for record in records:
         path = f"{prefix}/tombstones/{quote(record['oid'], safe='')}"
         request_json(client, "PUT", path, json=record, allowed=(201,), max_seconds=timeout)
     return len(records)
+
+
+@contextmanager
+def sending(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict, pack: bytes,
+            timeout: float) -> Iterator[None]:  # fmt: skip
+    """:func:`send`, then the pack's upload; a refused upload names what was not sent."""
+    send(repo, client, request_json, prefix, caps, pack, timeout)
+    try:
+        yield
+    except ValueError as exc:
+        held = set(_tombstones.unverified(repo)) & set(boundaries(pack))
+        if not held:
+            raise
+        raise ValueError(
+            f"{exc}; {len(held)} received tombstone(s) were not sent because nobody checked "
+            "them: run `tine repo storage purge verify --pubkey KEY`, then push again"
+        ) from exc
 
 
 def receive(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict, pack: bytes,
@@ -57,4 +82,4 @@ def receive(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict, 
     return _tombstones.install(repo, found)
 
 
-__all__ = ["MAX_FETCHED", "boundaries", "receive", "send"]
+__all__ = ["MAX_FETCHED", "boundaries", "receive", "send", "sending"]

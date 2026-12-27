@@ -83,20 +83,20 @@ def create(
     return create_refs(repo, chosen, pack_format=pack_format, transparency=transparency)
 
 
-def create_refs(
-    repo: Repo, chosen: dict[str, str], *, pack_format: str = V3, transparency: bool = False
-) -> bytes:
+def create_refs(repo: Repo, chosen: dict[str, str], *, pack_format: str = V3,
+                transparency: bool = False, received: bool = False) -> bytes:  # fmt: skip
     """Bundle exactly the ``ref name -> object id`` mapping *chosen*.
 
     The pack is ``TINEPACK3``, which every reader since 0.11 opens, unless
     *pack_format* asks for ``TINEPACK5`` (0.37+) or ``TINEPACK6`` (0.81+, opt-in).
+    *received* also carries tombstones nobody has verified: a tenant export does.
     """
     if pack_format not in (V3, V5, V6 := _pack6_build.V6):
         raise ValueError(f"bundles carry {V3}, {V5} or {V6}, not {pack_format!r}")
     pack, carried = fitted_pack(repo, sorted(set(chosen.values())), [])
     extra = {
         "signatures": _bundle_sigs.collect(repo, carried),  # tine-sig/3 sidecars travel too
-        "tombstones": _bundle_extra.tombstones_for(repo, pack),  # 0.46: purged boundaries
+        "tombstones": _bundle_extra.tombstones_for(repo, pack, received=received),  # 0.46
     }
     if transparency:  # opt-in: readers before 0.44 refuse the extra manifest key
         from opentine._transparency import receipts_for

@@ -38,7 +38,8 @@ def _stage(repo: Any, http: Any, prefix: str, caps: dict, refs: dict[str, str],
     if not wants:
         return 0
     pack, missing = fitted_pack(repo, wants, [])
-    _tombstone_sync.send(repo, http, request_json, prefix, caps, pack, timeout)
+    _tombstone_sync.send(repo, http, request_json, prefix, caps, pack, timeout,
+                         received=True)  # fmt: skip
     pack = _pack_peer.for_peer(pack, caps)
     state = upload(http, prefix + "/packs", pack, chunk_size=4 * 1024 * 1024, timeout=timeout)
     objects, _ = _upload_result(state, expected_objects=len(missing),

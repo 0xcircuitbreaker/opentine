@@ -197,15 +197,13 @@ def push(
         if gate is not None:
             gate(missing)
         prefix = _prefix(namespace)
-        _tombstone_sync.send(repo, client, _request_json, prefix, caps, pack, timeout)  # 0.46
-        pack = _pack_peer.for_peer(pack, caps)  # v4/v5 only to a server listing it
-        uploaded = _upload(
-            client,
-            _prefix(namespace) + "/packs",
-            pack,
-            chunk_size=chunk_size,
-            timeout=timeout,
-        )
+        with _tombstone_sync.sending(  # 0.46
+            repo, client, _request_json, prefix, caps, pack, timeout
+        ):
+            pack = _pack_peer.for_peer(pack, caps)  # v4/v5 only to a server listing it
+            uploaded = _upload(
+                client, prefix + "/packs", pack, chunk_size=chunk_size, timeout=timeout
+            )
         expected_pack = _pack4.pack_digest(pack)
         objects, pack_id = _upload_result(
             uploaded, expected_objects=len(missing), expected_pack=expected_pack

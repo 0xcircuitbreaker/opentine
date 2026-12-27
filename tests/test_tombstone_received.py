@@ -10,6 +10,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from opentine import _bundle, _tombstone
 from opentine.commands.errors import VERIFICATION_FAILED
 from opentine.repository import Repo, _tombstones
+from opentine.repository._pack_fit import fitted_pack
 from opentine.repository._purge import purge
 from tests import test_tombstones as shared
 from tests.test_tombstones import KEY, _remote, _tine, _tomb
@@ -104,3 +105,40 @@ def test_purge_list_says_which_records_were_received(store, tmp_path, capsys):
     code, out = _tine(capsys, *argv, str(target.path), "--json")
     assert code == 0 and json.loads(out)["unverified"] == [blob]
     assert "received, not verified" in _tine(capsys, *argv, str(target.path))[1]
+
+
+def test_a_received_tombstone_is_not_passed_on_until_it_is_verified(store, tmp_path, monkeypatch):
+    """A forged tombstone carried by an honest push would strip the blob from later pushes."""
+    from opentine.repository import client
+
+    repo, run, blob = store
+    bob = Repo.init(tmp_path / "bob")
+    bob.import_pack(fitted_pack(repo, [run], [])[0])
+    bob.update_ref("heads/main", run, expected_old=None)
+    victim = _received(repo, tmp_path, _tomb(blob, "forged"))
+    victim.update_ref("heads/main", run, expected_old=None)
+    assert _bundle.verify(_bundle.create(victim, ["heads/main"])).tombstones == []
+    service, _http = _remote(tmp_path, monkeypatch)
+    at = {"tenant": "acme", "token": "t"}
+    with pytest.raises(ValueError, match="purge verify"):
+        client.push(victim, "https://remote", **at)
+    assert not service.objects.tombstoned("acme", blob)
+    client.push(bob, "https://remote", ref="heads/main", remote_ref="heads/bob", **at)
+    client.push(victim, "https://remote", **at)  # the remote has the blob now
+    carol = Repo.init(tmp_path / "carol")
+    client.fetch(carol, "https://remote", ref="heads/bob", **at)
+    assert carol.has(blob) and carol.fsck().content_unavailable == ()
+
+
+def test_a_verified_tombstone_is_passed_on(store, tmp_path, monkeypatch, capsys, keys):
+    from opentine.repository import client
+
+    repo, run, blob = store
+    middle = _received(repo, tmp_path, _tomb(blob))
+    middle.update_ref("heads/main", run, expected_old=None)
+    assert _verify(capsys, middle, "--key-file", keys[0])[0] == 0
+    service, _http = _remote(tmp_path, monkeypatch)
+    client.push(middle, "https://remote", tenant="acme", token="t")
+    assert service.objects.tombstoned("acme", blob)
+    carried = _bundle.verify(_bundle.create(middle, ["heads/main"])).tombstones
+    assert [record["oid"] for record in carried] == [blob]
