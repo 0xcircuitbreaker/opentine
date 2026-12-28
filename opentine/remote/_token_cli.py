@@ -48,6 +48,7 @@ def add_token_parser(actions: Any) -> argparse.ArgumentParser:
 
 def cmd_token(args: argparse.Namespace, console: Any) -> None:
     from opentine.commands.json import emit
+    from opentine.remote._admin_store import AdminStore
     from opentine.remote._token_store import TokenStore, parse_ttl
 
     verb = args.token_action
@@ -89,6 +90,11 @@ def cmd_token(args: argparse.Namespace, console: Any) -> None:
             highlight=False,
         )
     if secret:
+        row = AdminStore(args.root).tenant(args.tenant)
+        if row:  # the token's holder shares the tenant with these people
+            admins = ", ".join(s for s, role in sorted(row["members"].items()) if role == "admin")
+            console.print(f"tenant {args.tenant} is registered; its admins: {admins}",
+                          markup=False, highlight=False)  # fmt: skip
         console.print(f"token (shown once): {secret}", markup=False, highlight=False)
 
 

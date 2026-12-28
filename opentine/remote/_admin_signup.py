@@ -33,7 +33,11 @@ def registration(app, surface, rest, environ, sr, client):
     invitation = request.get("invitation")
     signed_in = bool(app._headers(environ).get("authorization"))
     if signed_in:
-        subject = _caller(app, surface, environ, client).subject
+        caller = _caller(app, surface, environ, client)
+        if caller.shared:  # a passkey session would act for the other tenant's member too
+            raise Refused("403 Forbidden", "another tenant's token uses this subject too",
+                          "tenant.forbidden")  # fmt: skip
+        subject = caller.subject
     elif not _invitation_live(store, invitation):
         app.auth_throttle.failed(client)
         raise Refused("401 Unauthorized", "sign in or present a live invitation", "auth.required")

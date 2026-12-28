@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 from opentine.remote._admin_store import Conflict, check_text
+from opentine.remote._tenant_names import taken
 from opentine.remote._webauthn import WebAuthnError
 from opentine.remote.backend import valid_tenant
 
@@ -115,7 +116,8 @@ def _route(app, surface, path, method, environ, sr, client):
 
 
 def whoami(surface, caller) -> dict[str, Any]:
-    tenants = {row["name"]: row for row in surface.store.tenants_of(caller.subject)}
+    tenants = {row["name"]: row for row in surface.store.tenants_of(caller.subject)
+               if surface.role(caller, row["name"])}  # fmt: skip
     identity = caller.identity
     if identity is not None and identity.tenant not in tenants:
         row = surface.store.tenant(identity.tenant)
@@ -139,25 +141,19 @@ def _create(app, surface, caller, environ):
     name = valid_tenant(check_text(request.get("name"), "name"))
     display = check_text(request.get("display_name", name), "display_name")
     own_token_tenant = caller.identity is not None and caller.identity.tenant == name
-    if not (surface.open_signup or (own_token_tenant and surface.role(caller, name) == "admin")):
+    own_token_tenant = own_token_tenant and surface.role(caller, name) == "admin"
+    if caller.shared and not own_token_tenant:
+        raise Refused("403 Forbidden", "another tenant's token uses this subject too",
+                      "tenant.forbidden")  # fmt: skip
+    if not (surface.open_signup or own_token_tenant):
         raise Refused("403 Forbidden", "tenant creation is not open on this server",
                       "tenant.signup_closed")  # fmt: skip
     service = app.service
-    in_use = service.index.list_refs(name) or service.objects.list(name, limit=1)
-    if (in_use or name in configured_tenants(service.identities)) and not own_token_tenant:
+    if not own_token_tenant and taken(app, name):
         raise Conflict("tenant already exists", "tenant.exists")
     created = surface.store.create_tenant(name, display, caller.subject)
     audit(service, caller, name, "admin.tenant_create", {})
     return created
-
-
-def configured_tenants(provider) -> set[str]:
-    """Tenants the server's static bearer tokens already name: never claimable by signup."""
-    names: set[str] = set()
-    while provider is not None:
-        names.update(i.tenant for i in getattr(provider, "_tokens", {}).values())
-        provider = getattr(provider, "inner", None) or getattr(provider, "fallback", None)
-    return names
 
 
 def _auth(app, surface, rest, method, environ, sr, client):

@@ -437,8 +437,10 @@ tenants, members, invitations, settings, retention and holds. `serve
 --passkey-rp-id ID --passkey-origin https://ORIGIN` turns on passkey (WebAuthn)
 login, where the server keeps public keys only; `serve --insecure-dev
 --dev-login` lets a local developer sign in as any subject with no proof;
-`serve --open-signup` lets any signed-in subject create tenants (otherwise an
-admin bearer token registers its own tenant and invites people). No new verb;
+`serve --open-signup` lets any signed-in subject create a tenant under a name nothing on
+the server knows (SPEC 8.27; it stays off with `--oidc-issuer`); otherwise an
+admin bearer token registers its own tenant and invites people. `serve token mint` says
+when the tenant is already registered, and by whom. No new verb;
 `scripts/check_api_contract.py ROUTES` lists a hosted deployment's `/api/*`
 routes the spec does not document.
 

@@ -4223,9 +4223,14 @@ still travel only through the protocol routes, client-signed.
 - **Tenants.** `GET`/`POST /v1/tenants` list the caller's tenants and create
   one (the creator is its admin). On `tine serve` creation is open to sessions
   only with `--open-signup`; an admin bearer token may always register its own
-  tenant; a name whose tenant already holds data is never claimable by
-  anyone else, nor is one a configured static bearer token names
-  (`409 tenant.exists`). The tenant id is immutable (`PATCH`
+  tenant. A name is claimable by anyone else only when nothing on the server
+  knows it (`409 tenant.exists`): no data or audited use, no static bearer
+  token, no scoped token (live, expired or revoked), no CI trust rule and no
+  quota. A server whose bearer tokens may name any tenant (`--oidc-issuer`)
+  has no name it knows to be free, so creation is closed there except to a
+  tenant's own admin token. A static subject that tokens of several tenants
+  use holds no role outside its token's tenant, creates no other tenant and
+  registers no passkey (`403 tenant.forbidden`). The tenant id is immutable (`PATCH`
   changes the display name only: every URL and signed project manifest names
   the id). `archive` makes the tenant read-only for every caller and every
   route, deleting nothing (holds may still be placed, never released);
