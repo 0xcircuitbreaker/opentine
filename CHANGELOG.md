@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — Types and structure
+
+### Changed
+
+- mypy checks the package for Linux, macOS and Windows in CI. New errors fail, and the
+  list of old ones (`scripts/mypy-baseline.txt`) only shrinks. `opentine/repository`,
+  `opentine/schemas` and `opentine/promotion` pass strict flags.
+- Every function behind the names in `opentine.__all__` is fully annotated, so a type
+  checker now sees what `Run.load`, `Run.fork`, `Run.diff`, `Repo.load_run` and
+  `Repo.fetch` return, among others.
+
+### Fixed
+
+- `tine promote` on a label state file that is not a JSON object says so instead of
+  ending in a traceback. The prompt, project, memory and review stores refuse such a
+  record the same way.
+- An unsigned `coverage.json` no longer counts as signed when a verdict row beside it
+  names no signer.
+
 ## 0.99.20 — Security hardening (2026-12-31)
 
 Runs, bundles and attestations signed by older releases still verify.
