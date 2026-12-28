@@ -45,7 +45,7 @@ def fill(fd: int, temporary: str, data: bytes, *, full: bool = False) -> None:
     try:
         write_synced(fd, data, full=full)
     except BaseException:
-        os.unlink(temporary)
+        discard(temporary)  # already gone must not hide the failure
         raise
 
 

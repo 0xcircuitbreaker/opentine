@@ -177,3 +177,24 @@ def test_put_back_keeps_the_file_when_it_cannot_link(tmp_path, monkeypatch):
     with pytest.raises(PermissionError):
         put_back(aside, tmp_path / "path")
     assert _files(tmp_path) == {"aside": b"moved"}
+
+
+@pytest.mark.parametrize("write", [atomic_bytes, lambda path, data: _reflog._rotate(path, 2, data)])
+def test_a_staging_file_already_gone_does_not_hide_the_failure(tmp_path, monkeypatch, write):
+    target = tmp_path / "a"
+    target.write_bytes(b"x\n" * 3)
+    real_unlink = os.unlink
+
+    def gone(path, *args, **kwargs):
+        real_unlink(path, *args, **kwargs)
+        raise FileNotFoundError(errno.ENOENT, "already gone", str(path))
+
+    def full(_fd):
+        raise OSError(errno.ENOSPC, "no space left on device")
+
+    monkeypatch.setattr(os, "fsync", full)
+    monkeypatch.setattr(os, "unlink", gone)  # Windows cannot remove the open file itself
+    with pytest.raises(OSError) as failed:
+        write(target, b"y\n")
+    assert failed.value.errno == errno.ENOSPC
+    assert _files(tmp_path) == {"a": b"x\n" * 3}
