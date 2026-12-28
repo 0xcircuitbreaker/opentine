@@ -98,7 +98,11 @@ def _write(app: Any, repo: CoordRepo, task: str | None, action: str, environ) ->
     tasks.get(repo, task)  # a missing task is the uniform 404, not a lease code
     if action == "claim":
         value = tasks.claim(repo, task, holder, float(ttl))
-        _bind(repo, task, value["fencing"])
+        try:
+            _bind(repo, task, value["fencing"])
+        except BaseException:  # the caller got no lease: leave the task as it was found
+            tasks.release(repo, task, holder, value["fencing"])
+            raise
         return "200 OK", value
     fencing = request.get("fencing")
     if not isinstance(fencing, int) or isinstance(fencing, bool):

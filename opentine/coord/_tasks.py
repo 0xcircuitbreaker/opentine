@@ -175,6 +175,12 @@ def done(
                       {"status": "done", "lease_expires_ms": None}, now)  # fmt: skip
 
 
+def release(repo: Any, task: str, holder: str, fencing: int) -> dict[str, Any]:
+    """Give a lease back before its end; the next claim gets the next fencing token."""
+    given = {"status": "open", "holder": None, "lease_expires_ms": None}
+    return _as_holder(repo, task, holder, fencing, given, None)
+
+
 def list_tasks(repo: Any) -> list[dict[str, Any]]:
     rows = []
     for name in sorted(repo.list_refs()):
@@ -190,4 +196,4 @@ def task_history(repo: Any, task: str) -> list[dict[str, Any]]:
 
 
 __all__ = ["KIND", "LeaseError", "add", "claim", "done", "expired", "get", "heartbeat",
-           "list_tasks", "ref_name", "task_history"]  # fmt: skip
+           "list_tasks", "ref_name", "release", "task_history"]  # fmt: skip
