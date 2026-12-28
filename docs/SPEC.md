@@ -2542,7 +2542,10 @@ loop's namespace (`LOOP.` followed by anything) without `loop`, and adding a
 task to a stopped loop is refused. The stop is also kept by a `tine-holds/1`
 row `{"oid": STOP, "target": "loop-stop:LOOP"}` that `tine repo hold release`
 refuses, and the fence reads it when the coord record is gone or holds no
-stop; an unreadable holds file fences (fail closed). With a pinned (0.59: owner-signed
+stop; an unreadable holds file fences (fail closed). With no such row, a stored
+stop counts when the log of `coord/loops/<loop>` in this repository names it or a
+pinned `stopper` key signed it; one that only arrived with another repository's
+objects does not. With a pinned (0.59: owner-signed
 trust bundle) `stopper` role, a stop signed by another key still fences and is
 reported `unverified`. Verifiers read nothing new.
 

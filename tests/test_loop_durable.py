@@ -10,12 +10,13 @@ import json
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from opentine import _bundle
 from opentine._ref_delete import delete_ref
 from opentine._signing_pins import key_fingerprint
 from opentine.coord import _loop_stop, _tasks
 from opentine.coord._store import swap
 from opentine.coord._tasks import LeaseError
-from opentine.repository import Repo, _holds
+from opentine.repository import Repo, _holds, _stored_claims
 from tests.key_roles_helpers import isolated_trust_config, pin_roles  # noqa: F401
 
 TTL = 30.0
@@ -110,3 +111,43 @@ def test_deleting_the_record_and_the_holds_file_does_not_un_stop(repo):
     state = _loop_stop.loop_state(repo, "opt")
     assert state["status"] == "stopped" and state["stop"] == record["stop"]
     _refused(repo, "g0")
+
+
+def _imported_stop(repo, tmp_path, loop: str, key=None) -> str:
+    """A stop of the same loop name that arrives with another repository's objects."""
+    other = Repo.init(tmp_path / "other")
+    if key is not None:
+        _loop_stop.stop(other, loop, key, now=T0)
+    else:
+        run = _loop_stop._control_run(other, loop, "")
+        other.update_ref("heads/main", run, expected_old=None)
+        other.attest(run, {"convention": _loop_stop.CONVENTION, "loop": loop}, signer="someone")
+    _bundle.unbundle(repo, _bundle.create(other), "colleague")
+    (oid,) = _stored_claims.stored(repo, _loop_stop.CONVENTION, lambda c: c["loop"] == loop)
+    return oid
+
+
+@pytest.mark.parametrize("signed", [False, True])
+def test_another_repositorys_stop_does_not_stop_a_loop_here(repo, tmp_path, signed):
+    _loop_stop.stop(repo, "else", _key(), now=T0)  # the holds file exists
+    _imported_stop(repo, tmp_path, "opt", _key(3) if signed else None)
+    assert _loop_stop.loop_state(repo, "opt")["status"] == "running"
+    _tasks.add(repo, "opt.gen-1", now=T0)
+    assert _tasks.claim(repo, "opt.gen-1", "m0", TTL, now=T0)["fencing"] == 1
+    assert _loop_stop.loop_state(repo, "else")["status"] == "stopped"
+
+
+def test_a_pinned_stoppers_stop_counts_wherever_it_was_written(repo, tmp_path):
+    _roles(repo, stopper=[_fpr(9)])
+    oid = _imported_stop(repo, tmp_path, "opt", _key(9))
+    state = _loop_stop.loop_state(repo, "opt")
+    assert state["stop"] == oid and state["verification"] == "verified"
+
+
+def test_a_loop_without_a_stop_reads_no_attestations(repo, monkeypatch):
+    run = _loop_stop._control_run(repo, "x", "")
+    for n in range(5):
+        repo.attest(run, {"n": n}, signer="a")
+    read, get = [], type(repo).get
+    monkeypatch.setattr(type(repo), "get", lambda self, *a: read.append(a) or get(self, *a))
+    assert _loop_stop.loop_state(repo, "opt")["status"] == "running" and read == []

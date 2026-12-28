@@ -2452,7 +2452,9 @@ whatever its clock says; the generation holding a lease cannot extend it, so it
 ends within one lease period, and may still `done` its task. The first stop
 stands; a stopped loop restarts under a new loop id. The stop is also kept by
 a hold (`loop-stop:LOOP`) that `tine repo hold release` refuses, so deleting or
-rewriting `coord/loops/LOOP` does not un-stop the loop. A task whose id starts
+rewriting `coord/loops/LOOP` does not un-stop the loop. A stop that arrives in
+another repository's bundle stops that repository's loop, not yours of the same
+name, unless a pinned `stopper` key signed it. A task whose id starts
 with `LOOP.` is fenced with or without `--loop`. `--json` prints
 `tine-cli-loop/1`. Local repositories only: `--loop` is refused with `--remote`.
 
