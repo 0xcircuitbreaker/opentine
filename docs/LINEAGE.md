@@ -87,7 +87,7 @@ every reachable record once, and exits 1 when it finds anything:
 | `lineage.cycle` | The ancestry comes back to a variant on the current path |
 | `lineage.evidence-missing` | A justifying eval is absent, its verdicts do not hash to `verdicts_sha256`, a verdict is unsigned, does not verify, repeats an item or scores another run than the mutation run (an eval of another variant cannot justify this one), or a variant with parents names no eval |
 | `lineage.decision-mismatch` | The cited decision is absent or unsigned, is not an `opentine.promotion-decision/1` promote of the mutation run, was made under another policy than the record names, or cites none of the variant's evals among its `inputs` |
-| `lineage.signer-untrusted` | Eval signers are pinned (below) and a justifying verdict is signed by a key that is not an allowed eval signer, or by an optimizer key |
+| `lineage.signer-untrusted` | Eval signers are pinned (below) and a justifying verdict is signed by a key that is not an allowed eval signer, or by an optimizer key; or the cited promotion decision is signed by an optimizer key |
 
 Each finding names the variant it is about, so a problem in an ancestor shows
 up when checking any of its descendants. `--json` prints `tine-cli-lineage/1`:
@@ -110,6 +110,12 @@ refused), or the variant gets `lineage.signer-untrusted`. The output says
 `"signers": "pinned"`. With neither source the output says
 `"signers": "unpinned"` and the text output prints a warning: the check then
 proves who signed, and makes no claim that the signer is trusted.
+
+The cited promotion decision is held to the same separation: signed by an
+optimizer key, it gets `lineage.signer-untrusted`. When a decision was read, the
+output also has `"decisions"`: `"pinned"` when every decision's signer holds the
+pinned `policy` or `verdict` role, else `"unpinned"` with a warning. Give the
+promoter's key one of those roles to have it recognised.
 
 ### Size limit
 

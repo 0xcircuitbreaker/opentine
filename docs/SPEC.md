@@ -3265,7 +3265,7 @@ One JSON object (`_verify_report.JSON_SCHEMA`, JSON Schema 2020-12):
 | `unavailable_required` | array of string | required checks that could not run offline |
 | `location` | object | `--locate` only: `{region, reason, detail, field_path, …}` |
 | `timestamps` | array of object | 0.31.0, present only when a check ran on a stored token (§8.6): `{bound, binding, outcome, reason, gen_time, tsa, policy, hash_algorithm, serial}`; `binding` (0.39) is `root` or `signature` |
-| `signing_time` | string | 0.39 (X20): the earliest `gen_time` of a passing token bound to one of the run's signatures; absent otherwise |
+| `signing_time` | string | 0.39 (X20): the earliest `gen_time` of a passing token bound to the signature block the verdict rests on; absent otherwise |
 | `signature` | object | 0.39 (X22), `--sign-key` only: the report's `tine-sig/3` block (§8.7) |
 | `signature_timestamps` | array of object | 0.39, unsigned: `{bound, token}` RFC 3161 tokens over `signature` (§8.7) |
 | `crypto` | object | 0.41 (X30), under `--fips` only: `{mode, provider_fips, openssl}` — `"fips"`, whether `cryptography`'s OpenSSL has the FIPS provider active, and its version text |
@@ -3487,8 +3487,9 @@ block the run stores (a v4 `signatures[i]`, or a v2/v3 `metadata.integrity.signa
 Such a token must name a block the run still carries
 (`timestamp.signature-mismatch` otherwise) and is then checked exactly as
 above against those bytes. Its timestamps entry has `binding: "signature"`,
-and the earliest passing one is the report's `signing_time`: the **verified
-signing time**, an upper bound on when that signature was made. Key validity
+and the earliest passing one over the block that verified (§9.6) is the
+report's `signing_time`: the **verified signing time**, an upper bound on when
+that signature was made. A token over any other block dates only that block. Key validity
 against that time is not checked before 0.41. Root-bound tokens keep their
 0.31 meaning (`binding: "root"`).
 
@@ -4054,6 +4055,9 @@ Under `/v1/tenants/<t>/`:
   (`update_ref`): `200 {"task"}`, or `409 {"error", "code"}` with the lease
   code `exists`, `held`, `done`, `stale` or `contended`.
 
+These moves of `coord/tasks/<id>` and `coord/leases/<id>` pass the server's
+admission policy (8.17) like any other ref update: 403 when none admits them.
+
 The server applies exactly the local rules (one compare-and-swap per claim;
 heartbeat and done only for the current holder and fencing token before the
 lease ends; the token only grows) on **its own clock**, never the client's.
@@ -4459,8 +4463,9 @@ and the annotation head to its tags and metadata. Blocks have the §4.1 shape
 and are stored in `signatures`, at most `_signing_v4.MAX_V4_SIGNATURES` (16) of
 them. A verifier MUST first verify the artifact per §9.4: content that does not
 match its root is `mismatch`, as an edited v2 body is. A block naming any other
-scheme is `error`. With several blocks the first one the caller's key verifies
-decides; otherwise the first block's verdict is returned, in the §4.7
+scheme is `error`. With several blocks each is checked on its own, pins
+included, and the first that passes decides: the verdict, the key it names, its
+pin, its key window and its signing time (§8.6) are all that block's. Otherwise the first block's verdict is returned, in the §4.7
 vocabulary. Since 0.26.0 `tine-sig/1` is never written and `tine-sig/2` and
 `tine-attest/1` only as §4.4–§4.5 describe; all three verify forever.
 

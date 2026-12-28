@@ -789,7 +789,8 @@ consistency proof (`--proof`, or computed from a local tile mirror with
 the key others pin with `--witness-vkey`. `verify --offline --witnesses N-of-M`
 takes a bundle, an `opentine-tlog-receipt/1` file or a bare checkpoint (with
 one `--log-vkey`) and exits 4 unless N of the M pinned witnesses cosigned every
-checkpoint; `--log-vkey` pins a log key by origin (otherwise the receipt's key
+checkpoint; `--log-vkey` pins a log key by origin, and a receipt from any log it
+does not name is then refused (without it the receipt's key
 is used, trust on first use). `bundle create --transparency` embeds op-log and
 push receipts for the bundled refs so they verify from the bundle alone; such
 bundles need opentine 0.44+ to read. `tine push` and `tine fetch` check the
@@ -933,6 +934,9 @@ content="VKEY">`. The browser verifier then reads a signature by a pinned key as
 verified, and one by any other key as failed, exactly like `tine verify --pin`.
 It remembers the highest serial it accepted. The TS command line takes the same
 bundle: `opentine-verify FILE --trust-bundle bundle.note --owner-vkey VKEY`.
+FILE may be a `.tine` or a `tine bundle` file; every signed run in a bundle must
+then carry a block by a pinned key (`bundle.signer-unpinned` otherwise), and a
+run with no signature is listed as unchecked.
 
 ## Keyless run signing: `tine sign --keyless`, `tine trust keyless verify` (0.74)
 
@@ -1581,7 +1585,17 @@ signature-bound RFC 3161 token): `lifecycle.valid`, `lifecycle.expired`,
 fails (`lifecycle.revoked-unverified-time`) and a claimed `signed_at` outside
 the window fails. Plain `tine verify RUN --pubkey/--pin` has no verified time:
 it exits 4 (`verification_failed`) on those failures and otherwise notes that
-the window was checked against an unverified time.
+the window was checked against an unverified time. `--json` gives the same exit
+code, with `signature.ok` false and `signature.lifecycle` (`outcome`, `reason`,
+`detail`). `--attestation`, `tine repo verify`, `tine trust verify-tag`, `tine
+repo migrate`, `tine bundle verify`, `--min-assurance T2` and action manifests
+apply the same windows; an attestation's verified Rekor receipt is its signing
+time.
+
+A format v4 run may carry several signature blocks. Each is checked on its own:
+`--pin` passes when one block verifies under a pinned key, and the key reported
+is that block's. When several pass, the first whose key window accepts it is
+used. `--pubkey` with `--pin` requires both, for `--attestation` too.
 
 Timestamp tokens now fail with `timestamp.signing-cert-mismatch` (no single
 ESS signingCertificate/V2 attribute binding the TSA certificate),

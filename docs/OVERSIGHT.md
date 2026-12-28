@@ -168,9 +168,12 @@ A decision counts only when all of these hold:
 
 Distinct approvers are counted per person: the same key twice counts once,
 keys listed for one person under `[humans]` count once, and keys whose
-decisions declare the same `--human` count once. A signer's newest decision
+approvals declare the same `--human` count once. A signer's newest decision
 replaces its earlier ones, so an approver can change a rejection into an
-approval and back.
+approval and back; so do decisions by keys `[humans]` lists for one person. A
+name a decision declares is only its signer's word: it never replaces another
+key's decision, and an approval declaring a name that `[humans]` gives to other
+keys does not count (`human-mismatch`). A rejection counts whatever it declares.
 
 ## Items and decisions
 

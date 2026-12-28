@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased — Security hardening
+
+Runs, bundles and attestations signed by older releases still verify.
+
+### Changed
+
+- A signature verdict names the block it rests on. `--pin`, a trust policy's `pin` and
+  `tine repo migrate --pin` are checked against the key of the block that verified, and
+  that is the key reported. A run signed by several keys passes when one of them is
+  pinned, in whatever order the blocks are stored.
+- One rule applies a key's window (`tine key revoke`, `tine key rotate`) in `tine
+  verify` in every output mode and with `--attestation`, `tine repo verify`, `tine trust
+  verify-tag`, `tine repo migrate`, a bundle's redacted-copy record, proxy witnesses
+  (assurance T2), action manifests, and the recorded prompt of a harness replay. JSON
+  output has a `lifecycle` object when a window names the key; `tine verify --json` exits
+  4 on a refusal, as the text form does. If the key registry cannot be read, no Ed25519
+  key passes.
+- The verified signing time comes only from a timestamp over the block that verified.
+  Without a checked signature the report has no `signing_time`. An attestation's verified
+  Rekor receipt dates it.
+- `tine verify --attestation` with both `--pubkey` and `--pin` requires both.
+- `tine verify` reads a run once, so every check of a report describes the same bytes.
+- `opentine-verify --trust-bundle` applies its pins to a `tine bundle` file: every signed
+  run in it needs a signature by a pinned key (`bundle.signer-unpinned` otherwise), and
+  so does its redacted-copy record.
+- With `--log-vkey`, a receipt from a log it does not name is refused. The text output
+  says whether the log key was pinned or trusted on first use.
+- In `tine safety oversight`, a `--human` name only makes two approvals count once. It
+  does not replace another key's decision, and an approval under a name that `[humans]`
+  gives to other keys does not count (`human-mismatch`).
+- `tine lineage check` with pinned signers refuses a promotion decision signed by an
+  optimizer key (`lineage.signer-untrusted`), and reports `decisions` as `pinned` or
+  `unpinned`.
+- A stopped loop stays stopped while its signed stop is stored, whatever the holds file
+  says.
+- `tine serve --trust-policy` also decides on `coord/*` routes. A policy must name
+  `coord/tasks/*` and `coord/leases/*` for `tine task --remote` to work there.
+
 ## 0.99.19 — Safer imports and eval results (2026-12-27)
 
 **`tine import --repo` no longer moves `heads/main`.** Each imported run is stored
