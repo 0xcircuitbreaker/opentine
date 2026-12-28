@@ -44,16 +44,17 @@ def _basis(args: argparse.Namespace, state: str, fpr: str | None) -> str:
 def signature_claim(args: argparse.Namespace, path: Path, data: dict[str, Any]) -> dict[str, Any]:
     """The ``upgraded_from.signature`` block: the verdict on the source, right now."""
     from opentine._artifact_io import artifact_signature
+    from opentine._key_lifecycle_verify import enforce
     from opentine.commands.security import signature_requested, signature_result
     from opentine.core import Run
 
-    block = artifact_signature(data)
-    scheme = block.get("scheme") if isinstance(block, dict) else None
     if signature_requested(args):
-        verdict, fpr = signature_result(args, path, data)
+        verdict = enforce(signature_result(args, path, data)[0])
     else:
-        verdict, fpr = Run.verify_signature(data), None
-    state = verdict.state or "error"
+        verdict = Run.verify_signature(data)
+    state, fpr = verdict.state or "error", verdict.key_fingerprint
+    block = verdict.block or artifact_signature(data)
+    scheme = block.get("scheme") if isinstance(block, dict) else None
     return {
         "key_fingerprint": fpr if state in ("verified", "verified-tofu") else None,
         "scheme": scheme if isinstance(scheme, str) else None,

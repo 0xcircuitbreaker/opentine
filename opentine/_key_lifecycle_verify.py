@@ -1,28 +1,42 @@
-"""Where ``tine verify`` applies key lifecycle (X23, ``_key_lifecycle``).
+"""Where every verdict meets the key lifecycle (X23, ``_key_lifecycle``).
 
-* ``tine verify RUN --offline`` adds a ``key-lifecycle`` check after the
-  timestamp checks, judged against the report's verified ``signing_time``.
-* plain ``tine verify RUN --pubkey/--pin`` has no verified time, so it refuses
-  (exit 4) a revoked key or a claimed time outside the window, and otherwise
-  says the window was checked against an unverified time.
+A signature that verifies still says nothing about whether its key was good when
+it signed. :meth:`Windows.judge` answers that for one key fingerprint, and it is the only
+place a verdict asks: ``tine verify`` in every output mode, attestations, ``repo
+verify`` and ``verify-tag``, proxy witnesses, action manifests and migration.
+
+* :func:`settle` picks the passing block an artifact verdict rests on: the first
+  whose key's window accepts it, judged at the verified signing time of *that*
+  block (a token covers one signature, and says nothing about another).
+* :func:`enforce` turns a refused window into a failed verdict (``mismatch``, the
+  state an unpinned key gets, with the ``lifecycle.*`` code in the reason).
+* ``tine verify RUN --offline`` reports the window as its own ``key-lifecycle``
+  check instead (:func:`lifecycle_check`).
 """
 
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from typing import Any
 
+from opentine._signing_verify import SignatureResult
 from opentine._verify_report import Check
 
 NAME = "key-lifecycle"
+Tables = tuple[dict[str, dict[str, Any]], ...]
 
 
-def sources(args: argparse.Namespace) -> tuple[dict, ...]:
-    """Registry, trusted agents.toml and trust-policy lifecycle tables."""
+def sources(args: argparse.Namespace | None = None) -> Tables:
+    """Registry, trusted agents.toml and trust-policy lifecycle tables.
+
+    ``ValueError`` or ``OSError`` when one cannot be read: no verdict may pass then.
+    """
     from opentine._key_lifecycle import agent_lifecycle, check_table, load_registry
     from opentine.commands import who_trust as who_trust
 
+    args = args if args is not None else argparse.Namespace()
     try:
         _, _, agents = who_trust.scope_paths(args)
     except (OSError, ValueError, AttributeError, SystemExit):
@@ -31,54 +45,145 @@ def sources(args: argparse.Namespace) -> tuple[dict, ...]:
     return load_registry(), agent_lifecycle(agents), check_table(policy) if policy else {}
 
 
-def signer(args: argparse.Namespace, path: Path) -> tuple[str | None, str | None]:
-    """``(fingerprint, claimed signed_at)`` of the key the signature verdict rests on."""
-    from opentine._signing_pins import used_key_fingerprint
-    from opentine.commands.verify_report import read_once, signature_block
-    from opentine.signing import ed25519_public_from_file
+@dataclass(frozen=True)
+class Windows:
+    """The key windows in force, or the *error* that kept them from being read.
 
-    pubkey = getattr(args, "pubkey", None)
-    block = signature_block(read_once(path))
-    fpr = used_key_fingerprint(block, ed25519_public_from_file(pubkey) if pubkey else None)
-    claimed = block.get("signed_at") if isinstance(block, dict) else None
-    return fpr, claimed if isinstance(claimed, str) else None
+    An unreadable source refuses every Ed25519 key: which one it revoked is unknown.
+    """
+
+    tables: Tables = ()
+    error: str | None = None
+
+    def judge(
+        self, fingerprint: str | None, *, verified: str | None = None, claimed: Any = None
+    ) -> dict[str, str] | None:
+        """``{outcome, reason, detail}`` of a signature by *fingerprint*.
+
+        ``None`` when nothing names the key. *verified* is the time a verified token or
+        receipt gives this very signature; *claimed* is the signer's own word.
+        """
+        from opentine._key_lifecycle import evaluate, lifecycle_for
+
+        if fingerprint is None:  # HMAC and post-quantum keys have no window
+            return None
+        if self.error is not None:
+            return {"outcome": "fail", "reason": "lifecycle.unreadable", "detail": self.error}
+        named = lifecycle_for(fingerprint, *self.tables)
+        if named is None:
+            return None
+        try:
+            when = stamp_of(claimed)
+        except ValueError:  # not a time: it shows nothing
+            when = None
+        outcome, reason, detail = evaluate(named, verified, when)
+        return {"outcome": outcome, "reason": reason, "detail": detail}
 
 
-def lifecycle_check(
-    args: argparse.Namespace, path: Path, signature: Check, verified: str | None
-) -> Check | None:
+def stamp_of(claimed: Any) -> str | None:
+    from opentine._key_lifecycle import parse_time
+
+    if not isinstance(claimed, str):
+        return None
+    parse_time(claimed)
+    return claimed
+
+
+def windows(args: argparse.Namespace | None = None) -> Windows:
+    """:func:`sources`, never raising: an unreadable one refuses instead."""
+    try:
+        return Windows(sources(args))
+    except (OSError, ValueError) as exc:
+        return Windows(error=str(exc))
+
+
+def settle(
+    result: SignatureResult, held: Windows, times: Mapping[str, str] | None = None
+) -> SignatureResult:
+    """*result* resting on its first passing block with a good key window.
+
+    *times* maps a ``sig:sha256:`` binding to that block's verified signing time.
+    With no acceptable block the first passing one stays, its refusal attached.
+    """
+    if not result.ok:
+        return result
+    judged = []
+    for found in result.passing or (result,):
+        state = held.judge(found.key_fingerprint, verified=signed_at(found, times),
+                           claimed=found.signed_at)  # fmt: skip
+        judged.append(replace(found, lifecycle=state, passing=result.passing))
+    order = {"pass": 0, "unavailable-offline": 1, "fail": 2}
+    return min(judged, key=lambda r: order[r.lifecycle["outcome"]] if r.lifecycle else 0)
+
+
+def signed_at(result: SignatureResult, times: Mapping[str, str] | None) -> str | None:
+    """The verified signing time of the block *result* rests on, if *times* has one."""
+    from opentine._timestamp_sidecar import signature_bound
+
+    if not times or not result.ok or result.block is None:
+        return None
+    return times.get(signature_bound(result.block))
+
+
+def refused(state: dict[str, str] | None) -> str | None:
+    """``"lifecycle.<code>: <why>"`` when a window refuses its signature."""
+    if state is None or state["outcome"] != "fail":
+        return None
+    return f"{state['reason']}: {state['detail']}"
+
+
+def enforce(result: SignatureResult) -> SignatureResult:
+    """*result*, failed when its key's window refused it."""
+    why = refused(result.lifecycle)
+    if why is None or not result.ok:
+        return result
+    return replace(result, ok=False, state="mismatch", reason=why)
+
+
+def envelope(result: Any, receipt: Any, args: argparse.Namespace) -> Any:
+    """An attestation's ``EnvelopeResult``, failed when its key's window refuses it.
+
+    A DSSE envelope states no time of its own. A transparency-log receipt that
+    verified over this signature gives one: the log's integration time. A keyless
+    signature is judged by its certificate instead.
+    """
+    from datetime import UTC, datetime
+
+    from opentine._key_lifecycle import stamp
+
+    if not result.ok or result.status not in ("verified", "verified-tofu"):
+        return result
+    logged = getattr(receipt, "integrated_time", None)
+    good = getattr(receipt, "status", None) == "verified" and logged
+    when = stamp(datetime.fromtimestamp(logged, tz=UTC)) if good else None
+    state = windows(args).judge(result.key_fingerprint, verified=when)
+    why = refused(state)
+    if why:
+        return replace(result, ok=False, status="mismatch", reason=why, lifecycle=state)
+    return replace(result, lifecycle=state)
+
+
+def lifecycle_check(result: SignatureResult | None, verified: str | None) -> Check | None:
     """The ``key-lifecycle`` check, or ``None`` when no window names the signer."""
-    from opentine._key_lifecycle import evaluate, lifecycle_for
-
-    if signature.outcome != "pass":
+    if result is None or not result.ok or result.lifecycle is None:
         return None
-    try:
-        fpr, claimed = signer(args, path)
-        window = lifecycle_for(fpr, *sources(args))
-    except (OSError, ValueError) as exc:
-        return Check(NAME, "fail", "lifecycle.unreadable", str(exc), "none", required=True)
-    if window is None:
-        return None
-    outcome, reason, detail = evaluate(window, verified, claimed)
-    basis = f"lifecycle of {fpr} at the {'verified' if verified else 'unverified'} signing time"
-    return Check(NAME, outcome, reason, detail, basis, required=outcome == "fail")
+    state = result.lifecycle
+    basis = (f"lifecycle of {result.key_fingerprint} at the "
+             f"{'verified' if verified else 'unverified'} signing time")  # fmt: skip
+    return Check(NAME, state["outcome"], state["reason"], state["detail"], basis,
+                 required=state["outcome"] == "fail")  # fmt: skip
 
 
-def refuse_out_of_window(fpr: str | None, claimed: str | None, args: Any = None) -> str | None:
-    """Plain verify: exit 4 on a lifecycle failure; returns a note for the OK line."""
-    from opentine._key_lifecycle import evaluate, lifecycle_for
-    from opentine.commands.errors import VERIFICATION_FAILED, fail
-
-    try:
-        window = lifecycle_for(fpr, *sources(args or argparse.Namespace()))
-    except (OSError, ValueError) as exc:
-        fail(f"KEY LIFECYCLE unreadable: {exc}", VERIFICATION_FAILED)
-    if window is None:
-        return None
-    outcome, reason, detail = evaluate(window, None, claimed)
-    if outcome == "fail":
-        fail(f"KEY LIFECYCLE FAILED {reason}: {detail}", VERIFICATION_FAILED)
-    return "key window checked against an unverified time (use --offline with a timestamp)"
-
-
-__all__ = ["NAME", "lifecycle_check", "refuse_out_of_window", "signer", "sources"]
+__all__ = [
+    "NAME",
+    "Tables",
+    "Windows",
+    "enforce",
+    "envelope",
+    "lifecycle_check",
+    "refused",
+    "settle",
+    "signed_at",
+    "sources",
+    "windows",
+]

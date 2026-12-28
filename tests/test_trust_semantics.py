@@ -18,8 +18,8 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from opentine import _delegation_check, _keyless_root, _keyless_tsa
 from opentine._delegation import DelegationError
 from opentine._delegation_verify import verify_chain
+from opentine._signing_verify import SignatureResult
 from opentine._trusted_root import TrustedRoot, _Window
-from opentine._verify_report import Check
 from tests.conformance.cases_delegation import AT, CHAIN, LEAF_FPR, MID_FPR
 from tests.test_rekor_v2_scitt import _fixture
 from tests.test_timestamp_offline import NOW, _cert, pki, token
@@ -116,14 +116,14 @@ def test_the_offline_check_reads_the_lifecycle_registry(tmp_path, monkeypatch):
     registry.parent.mkdir(parents=True)
     keys = {MID_FPR: {"revoked_at": "2026-03-01T00:00:00Z"}}
     registry.write_text(json.dumps({"schema": "tine-key-lifecycle/1", "keys": keys}), "utf-8")
-    monkeypatch.setattr("opentine._key_lifecycle_verify.signer", lambda a, p: (LEAF_FPR, AT))
     monkeypatch.setattr(_delegation_check, "agent_names", lambda run: ["coder"])
     monkeypatch.setattr(_delegation_check, "tool_names", lambda run: ["Bash"])
     run = argparse.Namespace(metadata={"delegation": CHAIN})
-    signature = Check("signature", "pass", "signature.verified", "ok", "key")
+    verdict = SignatureResult(True, "verified", "ed25519", None, None, AT, "ok",
+                              key_fingerprint=LEAF_FPR)  # fmt: skip
     args = argparse.Namespace(pin=None, key_lifecycle=None)
-    check = _delegation_check.delegation_check(args, tmp_path, run, signature, AT)
+    check = _delegation_check.delegation_check(args, run, verdict, AT)
     assert check.outcome == "fail" and check.reason == "delegation.revoked", check.detail
     registry.write_text(json.dumps({"schema": "tine-key-lifecycle/1", "keys": {}}), "utf-8")
-    check = _delegation_check.delegation_check(args, tmp_path, run, signature, AT)
+    check = _delegation_check.delegation_check(args, run, verdict, AT)
     assert check.outcome == "pass" and check.reason == "delegation.verified"

@@ -33,7 +33,9 @@ nor block it. Either flag arms the check. Each row carries its ``claim``.
 **Name the key, and pin it.** Each Ed25519 row carries its key's fingerprint,
 and ``--pin FINGERPRINT`` (repeatable; alone it implies the embedded key)
 makes an attestation verify only under a pinned key -- ``verified`` -- and fail
-as ``mismatch`` under any other (``_signing_pins``).
+as ``mismatch`` under any other (``_signing_pins``). A key whose recorded window
+refuses the signature (``tine key revoke``) is a ``mismatch`` too, and the row's
+``lifecycle`` says which rule refused it.
 
 **The verdict vocabulary is artifact signing's**, unchanged: ``verified``,
 ``verified-tofu``, ``unsigned``, ``no-key``, ``mismatch``, ``error``. Only the
@@ -45,11 +47,12 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
+from opentine._key_lifecycle_verify import Windows, enforce, settle, windows
 from opentine._not_found import RefNotFound
 from opentine._repo_cli_claim import parse_claim
 from opentine._repo_cli_keys import verification_armed, verification_keys, verification_pins
 from opentine._repo_cli_render import _short_oid
-from opentine._signing_pins import apply_pins, used_key_fingerprint
+from opentine._signing_pins import apply_pins
 from opentine.attest_signing import verify_attestation
 from opentine.commands.common import _terminal
 from opentine.commands.errors import note
@@ -78,13 +81,13 @@ def _targets(repo: Repo, value: str) -> tuple[str, list[str]]:
     return oid, list(repo.attestations_for(oid))
 
 
-def _row(repo: Repo, oid: str, keys: dict[str, Any], pins: frozenset[str]) -> dict[str, Any]:
+def _row(
+    repo: Repo, oid: str, keys: dict[str, Any], pins: frozenset[str], held: Windows
+) -> dict[str, Any]:
     """Verify one attestation and flatten its verdict into the JSON row shape."""
     payload = repo.get(oid).payload()
     result = verify_attestation(payload if isinstance(payload, dict) else None, **keys)
-    block = payload.get("signature") if isinstance(payload, dict) else None
-    fingerprint = used_key_fingerprint(block, keys.get("public_key"))
-    result = apply_pins(result, fingerprint, pins)
+    result = enforce(settle(apply_pins(result, result.key_fingerprint, pins), held))
     claimed = payload.get("signer") if isinstance(payload, dict) else None
     return {
         "attestation_id": oid,
@@ -94,13 +97,14 @@ def _row(repo: Repo, oid: str, keys: dict[str, Any], pins: frozenset[str]) -> di
         "ok": result.ok,
         "algorithm": result.algorithm,
         "key_id": result.key_id,
-        "key_fingerprint": fingerprint,
+        "key_fingerprint": result.key_fingerprint,
         "signed_at": result.signed_at,
         "scheme": (payload.get("signature") or {}).get("scheme")
         if isinstance(payload.get("signature"), dict)
         else None,
         "reason": result.reason,
         "claim": payload.get("claim") if isinstance(payload, dict) else None,
+        **({"lifecycle": result.lifecycle} if result.lifecycle else {}),
     }
 
 
@@ -168,7 +172,8 @@ def cmd_repo_verify(args: argparse.Namespace, console) -> None:
     signers = list(getattr(args, "signer", None) or [])
     claim = parse_claim(args) if getattr(args, "claim", None) else None
     scoped = bool(signers) or claim is not None
-    rows = [_row(repo, oid, keys, pins) for oid in oids]
+    held = windows(args)
+    rows = [_row(repo, oid, keys, pins, held) for oid in oids]
     for row in rows:
         row["selected"] = _selects(row, signers, claim)
     require = bool(getattr(args, "require_signature", False))

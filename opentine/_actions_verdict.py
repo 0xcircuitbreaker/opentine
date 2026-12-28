@@ -10,7 +10,8 @@ index cannot make a run look verified.
   not the one the run's identity names.
 * ``unknown-key`` -- a valid signature by a key nobody pinned or supplied.
 * ``verified``    -- a valid signature by a supplied key, a key pinned for
-  the agent the run claims, or one of this user's own agent keys.
+  the agent the run claims, or one of this user's own agent keys. A key whose
+  window refuses the signature (revoked, expired) makes it a ``mismatch``.
 
 Manifests live beside the runs, named by a hash of the run id (never by the id
 itself, which is untrusted text): ``<base>/<sha256(run id)>.json``.
@@ -25,9 +26,10 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _actions_manifest as manifest_mod
+from opentine import _key_lifecycle_verify as lifecycle
 from opentine._agent_keys import scoped_allows
 from opentine._canon import atomic_write_text
-from opentine._signing_pins import used_key_fingerprint
+from opentine._key_lifecycle_verify import Windows
 from opentine._signing_verify import verify_block
 from opentine.kernel import KernelError, canonical_json, validate_json_shape
 
@@ -95,8 +97,12 @@ def verify(
     public_key: Any | None = None,
     pins: frozenset[str] = frozenset(),
     agent_pins: dict[str, frozenset[str]] | None = None,
+    windows: Windows | None = None,
 ) -> Trust:
-    """The trust state of *run* given its *stored* manifest (fail-closed)."""
+    """The trust state of *run* given its *stored* manifest (fail-closed).
+
+    *windows* are the key windows in force (default: the user's own registry).
+    """
     if stored is None:
         return Trust("unsigned", "no action manifest")
     if not isinstance(stored, dict) or not isinstance(stored.get("body"), dict):
@@ -124,7 +130,7 @@ def verify(
         public_key=public_key,
         trust_embedded=hmac_key is None and public_key is None,
     )
-    fpr = used_key_fingerprint(block, public_key)
+    fpr = result.key_fingerprint
     if not result.ok:
         state = "unknown-key" if result.state == "no-key" else "mismatch"
         return Trust(state, result.reason, fpr)
@@ -133,7 +139,9 @@ def verify(
         return Trust("mismatch", "signed by a key other than the agent identity's", fpr)
     scoped = scoped_allows(agent_pins or {}, record, fpr)
     if result.state == "verified" or fpr in pins or scoped:
-        return Trust("verified", "ok", fpr)
+        held = windows if windows is not None else lifecycle.windows()
+        why = lifecycle.refused(held.judge(fpr, claimed=result.signed_at))
+        return Trust("mismatch", why, fpr) if why else Trust("verified", "ok", fpr)
     return Trust("unknown-key", "valid signature by a key that is not pinned", fpr)
 
 

@@ -62,9 +62,12 @@ def scope_paths(
 
 
 def resolver(args: argparse.Namespace, index: Any = None, **keys: Any) -> TrustResolver:
+    from opentine._key_lifecycle_verify import windows
+
     load, base, agents = scope_paths(args, index)
     pins = normalize_pins(getattr(args, "pin", None)) | trusted_fingerprints(agents)
-    return TrustResolver(load, base, pins=pins, agent_pins=agent_pins(agents), **keys)
+    keys = {"agent_pins": agent_pins(agents), "windows": windows(args), **keys}
+    return TrustResolver(load, base, pins=pins, **keys)
 
 
 def apply_refs(

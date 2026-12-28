@@ -5,14 +5,15 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from opentine._artifact_held import held_bytes
 from opentine._assurance_cli import assurance_for, cmd_compare_capture, enforce_floor
 from opentine._key_hygiene import ed25519_private, hmac_key
-from opentine._key_lifecycle_verify import refuse_out_of_window
+from opentine._key_lifecycle_verify import enforce, refused, settle, windows
 from opentine._repo_cli_keys import verification_armed
-from opentine._signing_pins import apply_pins, normalize_pins, used_key_fingerprint
+from opentine._signing_pins import normalize_pins
 from opentine._trust_policy import apply as apply_trust_policy
 from opentine.commands.common import BRAND, _find_run, _terminal, console
-from opentine.commands.errors import USAGE, fail, note, run_not_found
+from opentine.commands.errors import USAGE, VERIFICATION_FAILED, fail, note, run_not_found
 from opentine.commands.flags import KEY_MATERIAL_FLAGS, refuse_conflict, refuse_unhonoured
 from opentine.commands.intoto import cmd_verify_attestation
 from opentine.commands.keygen import cmd_keygen
@@ -20,7 +21,6 @@ from opentine.commands.verify_offline import cmd_verify_offline, refuse_without_
 from opentine.commands.verify_report import (
     emit_verify,
     read_once,
-    signature_block,
     unchecked_signature,
 )
 from opentine.core import Run, short_id
@@ -63,20 +63,26 @@ def cmd_verify(args: argparse.Namespace) -> None:
             emit_verify(args.run_id, result, None, policy=getattr(args, "policy_used", None))
             raise SystemExit(1)
         fail(f"FAILED {args.run_id}: {result.reason}")
+    with held_bytes(path):  # integrity, signature and assurance judge the same bytes
+        _verify_file(args, path, as_json)
+
+
+def _verify_file(args: argparse.Namespace, path: Path, as_json: bool) -> None:
     result = Run.verify_integrity(path)
     if as_json:
         # One object covering both checks, so a script never has to parse prose.
         # Ordered exactly like the human path below: integrity is the gate, so a
         # failed digest is reported without any authenticity claim beside it.
         armed = result.ok and signature_requested(args)
-        signature, fingerprint = signature_result(args, path) if armed else (None, None)
+        signature = signature_result(args, path)[0] if armed else None
+        windowed = signature is not None and refused(signature.lifecycle) is not None
+        signature = enforce(signature) if signature is not None else None
         unchecked = unchecked_signature(path) if result.ok and not armed else None
         policy = getattr(args, "policy_used", None)
         tier = assurance_for(args, path) if result.ok else None
-        emit_verify(path, result, signature, fingerprint=fingerprint, unchecked=unchecked,
-                    policy=policy, assurance=tier)  # fmt: skip
+        emit_verify(path, result, signature, unchecked=unchecked, policy=policy, assurance=tier)
         if not result.ok or (signature is not None and not signature.ok):
-            raise SystemExit(1)
+            raise SystemExit(VERIFICATION_FAILED if windowed else 1)
         return enforce_floor(args, tier)
     if not result.ok:
         note(f"[red]FAILED[/] {_terminal(path)}: {_terminal(result.reason)}")
@@ -104,8 +110,17 @@ def cmd_verify(args: argparse.Namespace) -> None:
 signature_requested = verification_armed
 
 
-def signature_result(args: argparse.Namespace, path: Path, source: object = None):
+def signature_result(
+    args: argparse.Namespace,
+    path: Path,
+    source: object = None,
+    times: dict[str, str] | None = None,
+):
     """Run the armed check: ``(verdict, key fingerprint)``; exit 1 on unreadable keys.
+
+    The fingerprint is the verdict's own: the key of the block it rests on, which the
+    pins were checked against. The verdict also carries that key's window at the
+    block's verified signing time (*times*); ``enforce`` turns a refusal into a failure.
 
     ``--pin`` alone means "trust the embedded key if it is one of these"; it never
     combines with an HMAC key, which has no fingerprint to pin.
@@ -126,12 +141,12 @@ def signature_result(args: argparse.Namespace, path: Path, source: object = None
     except (OSError, SignatureError) as exc:
         fail(f"SIGNATURE FAILED cannot read the key: {exc}", cause=exc)
     trust_embedded = getattr(args, "trust_embedded_key", False) or bool(pins and not public)
-    source = read_once(path) if source is None else source  # one read: verdict + pinned key
+    source = read_once(path) if source is None else source
     result = Run.verify_signature(
-        source, hmac_key=secret, public_key=public, trust_embedded=trust_embedded
+        source, hmac_key=secret, public_key=public, trust_embedded=trust_embedded, pins=pins
     )
-    fingerprint = used_key_fingerprint(signature_block(source), public)
-    return apply_pins(result, fingerprint, pins), fingerprint
+    result = settle(result, windows(args), times)
+    return result, result.key_fingerprint
 
 
 def _verify_signature_if_requested(args: argparse.Namespace, path: Path) -> None:
@@ -140,7 +155,9 @@ def _verify_signature_if_requested(args: argparse.Namespace, path: Path) -> None
     signature, fingerprint = signature_result(args, path)
     if not signature.ok:
         fail(f"SIGNATURE FAILED state={signature.state}: {signature.reason}")
-    window = refuse_out_of_window(fingerprint, signature.signed_at, args)
+    if why := refused(signature.lifecycle):
+        fail(f"KEY LIFECYCLE FAILED {why}", VERIFICATION_FAILED)
+    window = "key window checked against an unverified time (use --offline with a timestamp)"
     tofu = (
         " [yellow](TOFU — self-asserted key, not verified)[/]" if "tofu" in signature.state else ""
     )
@@ -149,7 +166,7 @@ def _verify_signature_if_requested(args: argparse.Namespace, path: Path) -> None
         f"[green]SIGNATURE OK[/] alg={_terminal(signature.algorithm)} "
         f"key_id={_terminal(signature.key_id or '-')} "
         f"signer={_terminal(signature.signer or '-')}{key}{tofu}"
-        + (f" [yellow]({window})[/]" if window else "")
+        + (f" [yellow]({window})[/]" if signature.lifecycle else "")
     )
 
 

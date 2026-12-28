@@ -82,6 +82,7 @@ def verify_artifact(
     hmac_key: bytes | None = None,
     public_key: Any | None = None,
     trust_embedded: bool = False,
+    pins: frozenset[str] = frozenset(),
 ) -> SignatureResult:
     if not isinstance(data, dict):
         return SignatureResult(
@@ -91,7 +92,11 @@ def verify_artifact(
         from opentine._signing_v4 import verify_artifact_v4
 
         return verify_artifact_v4(
-            data, hmac_key=hmac_key, public_key=public_key, trust_embedded=trust_embedded
+            data,
+            hmac_key=hmac_key,
+            public_key=public_key,
+            trust_embedded=trust_embedded,
+            pins=pins,
         )
     metadata = data.get("metadata")
     if metadata is not None and not isinstance(metadata, dict):
@@ -111,6 +116,7 @@ def verify_artifact(
         hmac_key=hmac_key,
         public_key=public_key,
         trust_embedded=trust_embedded,
+        pins=pins,
     )
 
 

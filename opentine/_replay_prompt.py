@@ -5,7 +5,8 @@ A run's recorded ``user_prompt`` is text whoever wrote the artifact chose, so
 
 * ``--prompt`` replaces it;
 * the artifact carries a valid Ed25519 signature by the key its agent identity
-  claims (``key_fpr``), and that key is trusted for that agent -- one of this
+  claims (``key_fpr``), and that key is trusted for that agent, inside its
+  key window -- one of this
   user's own agent keys, or pinned for an agent name the identity claims in a
   trusted ``.tine/agents.toml``. Both ``tine-sig`` schemes cover ``user_prompt``;
 * ``--trust-recorded-prompt`` says the operator has read it.
@@ -20,6 +21,7 @@ from typing import Any
 from opentine._agent_identity import run_identity
 from opentine._agent_keys import agent_pins, local_fingerprints, scoped_allows
 from opentine._artifact_io import artifact_signature, read_artifact_json
+from opentine._key_lifecycle_verify import enforce, settle, windows
 from opentine._signing_pins import used_key_fingerprint
 from opentine.commands.errors import fail
 
@@ -54,7 +56,9 @@ def recorded_prompt_signed(path: Path, run: Any) -> bool:
         return False
     keys = [_embedded_key(block) for block in _signature_blocks(data)]
     key = next((k for k in keys if k and used_key_fingerprint(_ed(k)) == claimed), None)
-    return key is not None and Run.verify_signature(data, public_key=key).ok
+    if key is None:
+        return False
+    return enforce(settle(Run.verify_signature(data, public_key=key), windows())).ok
 
 
 def _ed(key: str) -> dict[str, str]:

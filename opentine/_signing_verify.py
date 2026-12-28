@@ -31,7 +31,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from opentine import _fips
@@ -79,6 +79,14 @@ class SignatureResult:
     signer: str | None
     signed_at: str | None
     reason: str
+    #: The stored block this verdict is about, and the Ed25519 key it was checked
+    #: under. A caller that names or pins the key reads it here, never from the file.
+    block: dict[str, Any] | None = field(default=None, compare=False, repr=False)
+    key_fingerprint: str | None = field(default=None, compare=False)
+    #: ``{outcome, reason, detail}`` of the key's window (``_key_lifecycle_verify``).
+    lifecycle: dict[str, str] | None = field(default=None, compare=False)
+    #: Every block of a v4 artifact that passed, this one included.
+    passing: tuple[SignatureResult, ...] = field(default=(), compare=False, repr=False)
 
 
 def sign_block(
@@ -136,13 +144,35 @@ def verify_block(
     block: Any,
     build_message: MessageBuilder,
     *,
+    pins: frozenset[str] = frozenset(),
+    public_key: Any | None = None,
+    **checks: Any,
+) -> SignatureResult:
+    """Check one signature block against the content ``build_message`` projects.
+
+    The verdict carries the block and the fingerprint of the key it was checked
+    under, and *pins* (``_signing_pins``) gate that same key.
+    """
+    from opentine._signing_pins import apply_pins, used_key_fingerprint
+
+    found = _block_verdict(block, build_message, public_key=public_key, **checks)
+    if not isinstance(block, dict):
+        return found
+    fingerprint = used_key_fingerprint(block, public_key)
+    found = replace(found, block=block, key_fingerprint=fingerprint)
+    return apply_pins(found, fingerprint, pins)
+
+
+def _block_verdict(
+    block: Any,
+    build_message: MessageBuilder,
+    *,
     schemes: tuple[str, ...],
     subject: str = "artifact",
     hmac_key: bytes | None = None,
     public_key: Any | None = None,
     trust_embedded: bool = False,
 ) -> SignatureResult:
-    """Check one signature block against the content ``build_message`` projects."""
     if block is None:
         return SignatureResult(False, "unsigned", None, None, None, None, "no signature present")
     if not isinstance(block, dict):

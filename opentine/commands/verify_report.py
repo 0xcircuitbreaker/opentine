@@ -17,7 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from opentine._artifact_io import artifact_signature, read_artifact_json
+from opentine._artifact_io import read_artifact_json
 from opentine.commands.json import emit
 from opentine.core import Run
 
@@ -25,28 +25,14 @@ from opentine.core import Run
 def read_once(path: str | Path) -> dict[str, Any] | str | Path:
     """The parsed artifact, or *path* itself when it cannot be read.
 
-    A verdict and the key fingerprint it is pinned against must come from the
-    same bytes: reading the file twice let a swap between the reads pair one
-    file's verdict with another's key. The unreadable case returns the path so
-    ``Run.verify_signature`` still reports why.
+    Everything said about a file must come from the same bytes, so it is read once.
+    The unreadable case returns the path so ``Run.verify_signature`` still reports why.
     """
     try:
         data = read_artifact_json(path)
     except (OSError, RecursionError, ValueError):
         return path
     return data if isinstance(data, dict) else path
-
-
-def signature_block(source: str | Path | dict[str, Any]) -> Any:
-    """The artifact's stored signature block, or ``None`` if it has none or is unreadable."""
-    if isinstance(source, dict):
-        data = source
-    else:
-        try:
-            data = read_artifact_json(source)
-        except (OSError, RecursionError, ValueError):
-            return None
-    return artifact_signature(data)
 
 
 def unchecked_signature(path: str | Path):
@@ -60,7 +46,6 @@ def emit_verify(
     integrity: Any,
     signature: Any,
     *,
-    fingerprint: str | None = None,
     unchecked: Any = None,
     policy: str | None = None,
     assurance: dict[str, Any] | None = None,
@@ -90,8 +75,10 @@ def emit_verify(
                 "key_id": signature.key_id,
                 "signer": signature.signer,
                 "signed_at": signature.signed_at,
-                "key_fingerprint": fingerprint,
+                "key_fingerprint": signature.key_fingerprint,
                 "reason": signature.reason,
+                # only when a window names the key
+                **({"lifecycle": signature.lifecycle} if signature.lifecycle else {}),
             },
             **({"policy": policy} if policy else {}),  # only when a trust policy was used
             **({"assurance": assurance} if assurance is not None else {}),
@@ -99,4 +86,4 @@ def emit_verify(
     )
 
 
-__all__ = ["emit_verify", "signature_block", "unchecked_signature"]
+__all__ = ["emit_verify", "read_once", "unchecked_signature"]

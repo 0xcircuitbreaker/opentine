@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 from opentine import _porcelain_config as porcelain
+from opentine._key_lifecycle_verify import windows
 from opentine._ref_delete import delete_ref
 from opentine._repo_cli_keys import verification_keys, verification_pins
 from opentine._repo_cli_render import _short_oid
@@ -165,13 +166,13 @@ def cmd_verify_tag(args: argparse.Namespace, console) -> None:
     target = repo.read_ref(normalize_ref(f"tags/{args.name}"))
     if target is None:
         raise KeyError(f"no such tag: {args.name}")
-    keys, pins = verification_keys(args), verification_pins(args)
+    keys, pins, held = verification_keys(args), verification_pins(args), windows(args)
     rows = []
     for oid in repo.attestations_for(target):
         claim = repo.get(oid).payload().get("claim")
         if isinstance(claim, dict) and claim.get("kind") == "tag" and claim.get("tag") == args.name:
             if claim.get("run") == target:
-                rows.append(_row(repo, oid, keys, pins))
+                rows.append(_row(repo, oid, keys, pins, held))
     ok = any(row["ok"] for row in rows)
     if _json(args):
         emit({"command": "verify-tag", "tag": args.name, "run_id": target, "ok": ok, "rows": rows})
