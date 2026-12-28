@@ -34,6 +34,17 @@ _DENIED: dict[str, tuple[str, ...]] = {
     ),
     "rsync": ("-e", "--rsh", "--rsync-path"),
     "zip": ("-TT", "--unzip-command"),
+    "sort": ("--compress-program",),
+    "split": ("--filter",),
+    "rg": ("--pre", "--hostname-bin"),
+    "cpio": ("--rsh-command",),
+}  # fmt: skip
+
+# Short options whose value is text (a delimiter, a pattern), not a path.
+_TEXT_OPTIONS = {
+    "cut": "dbcf", "sort": "tk", "awk": "Fv", "gawk": "Fv", "join": "t", "paste": "d",
+    "column": "s", "grep": "e", "egrep": "e", "fgrep": "e", "rg": "eg", "sed": "e", "tr": "",
+    "date": "d", "diff": "I", "ls": "I", "tail": "n", "head": "n",
 }  # fmt: skip
 
 # The ``e``/``w``/``W``/``r``/``R`` commands and the ``s///e`` / ``s///w`` flags.
@@ -53,7 +64,7 @@ def _matches(arg: str, option: str) -> bool:
     if option.startswith("--") and arg.startswith("--"):
         # getopt_long accepts any unambiguous prefix: ``--to-com=sh``.
         given = arg.split("=", 1)[0]
-        return len(given) > 3 and option.startswith(given)
+        return len(given) > 2 and option.startswith(given)
     if len(option) == 2 and arg.startswith("-") and not arg.startswith("--"):
         return option[1] in arg[1:]
     return False
@@ -71,6 +82,17 @@ def _escapes(value: str, root: Path, cwd: Path) -> bool:
     except (OSError, ValueError):
         return True
     return False
+
+
+def _attached(name: str, arg: str) -> str:
+    """The part of a short option cluster that may be a path (``-o../f``, ``-xCdir``)."""
+    text = _TEXT_OPTIONS.get(name, "")
+    for index, letter in enumerate(arg[1:], start=1):
+        if letter in text:
+            return ""
+        if arg[index + 1 :].startswith(("/", "~", "..", "./", "\\")):
+            return arg[index + 1 :]
+    return ""
 
 
 def _sed_script(arg: str) -> str | None:
@@ -100,9 +122,12 @@ def refusal(parts: list[str], *, root: Path, cwd: Path) -> str | None:
         if script and _SED_EXEC.search(script):
             return f"sed script {arg!r} executes or writes files and is refused"
         flagged = arg.startswith("-")
-        if flagged and "=" not in arg:
+        if flagged and not arg.startswith("--"):
+            value = _attached(name, arg) or arg.partition("=")[2]
+        else:
+            value = arg.partition("=")[2] if flagged else arg
+        if not value:
             continue
-        value = arg.split("=", 1)[1] if flagged else arg
         if _escapes(value, root, cwd):
             return f"argument {arg!r} escapes shell policy root {root}"
     return None
