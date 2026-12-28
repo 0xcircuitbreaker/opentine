@@ -71,6 +71,12 @@ def add_feed_parser(sub: Any) -> None:
     )
     for name in ("push", "subscribe"):
         verbs[name].add_argument("--token-env", metavar="ENV", help="Bearer token variable")
+    verbs["subscribe"].add_argument(
+        "--source-token",
+        action="append",
+        metavar="URL=ENV",
+        help="Bearer token variable for one server (repeatable)",
+    )
     verbs["status"] = actions.add_parser("status", help="What this node accepted per feed")
     verbs["hub"] = actions.add_parser("hub", help="The index of listed, federated verdicts")
     verbs["hub"].add_argument("--query", metavar="TEXT", help="Only verdicts mentioning TEXT")
@@ -133,7 +139,8 @@ def body(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
         return _feed_subscribe.subscribe(store, args.sources, log_vkeys=pins,
                                          witness_vkeys=args.witness_vkey or [],
                                          quorum=need,
-                                         token_env=args.token_env)  # fmt: skip
+                                         token_env=args.token_env,
+                                         source_tokens=args.source_token)  # fmt: skip
     if verb == "status":
         return _feed_subscribe.status(store)
     if verb == "hub":

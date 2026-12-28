@@ -2291,6 +2291,7 @@ Check feeds and record verdicts
 | `--witness-vkey VKEY` | A witness to count (if pinned) |
 | `--witnesses N` | Trusted witnesses a verdict needs (default 1; 0: none) |
 | `--token-env ENV` | Bearer token variable |
+| `--source-token URL=ENV` | Bearer token variable for one server (repeatable) |
 | `--repo PATH` | Repository |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |

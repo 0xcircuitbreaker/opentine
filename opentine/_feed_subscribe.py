@@ -24,11 +24,10 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import os
 from pathlib import Path
 from typing import Any
 
-from opentine import _feed_check, _feed_trust
+from opentine import _feed_check, _feed_origin, _feed_trust
 from opentine._feed import FeedError
 from opentine.repository._paths import atomic_bytes
 
@@ -62,21 +61,21 @@ def _save(store: Path, state: dict[str, Any], raw: bytes) -> None:
     atomic_bytes(_state_path(store, state["origin"]), text.encode("utf-8"))
 
 
-def fetch(source: str, token_env: str | None = None, opener: Any = None) -> bytes:
+def fetch(source: str, token: str = "", opener: Any = None) -> bytes:
     """A snapshot's bytes from a file or a ``tine serve`` tenant URL; FeedError if offline."""
     limit = _feed_check.MAX_SNAPSHOT_BYTES
     try:
-        if source.startswith(("http://", "https://")):
+        if _feed_origin.is_url(source):
             import urllib.request
 
             request = urllib.request.Request(source.rstrip("/") + "/feed")
-            token = os.environ.get(token_env or "", "") if token_env else ""
-            if token:
-                request.add_header("Authorization", f"Bearer {token}")
-            with (opener or urllib.request.urlopen)(request, timeout=30) as response:
+            _feed_origin.authorize(request, token)
+            with (opener or _feed_origin.open_direct)(request, timeout=30) as response:
                 return response.read(limit + 1)
         with open(source, "rb") as handle:
             return handle.read(limit + 1)
+    except FeedError:
+        raise
     except (OSError, ValueError) as exc:
         raise FeedError("feed.unreachable", f"{source}: {exc}") from exc
 
@@ -140,11 +139,14 @@ def _verdict(opened, oid, keys, why, counted, quorum, elsewhere) -> dict[str, An
 
 def subscribe(store: Path, sources: list[str], *, log_vkeys: dict[str, str] | None = None,
               witness_vkeys: list[str] | None = None, quorum: int = 1,
-              token_env: str | None = None, opener: Any = None) -> dict[str, Any]:  # fmt: skip
+              token_env: str | None = None, source_tokens: list[str] | None = None,
+              opener: Any = None) -> dict[str, Any]:  # fmt: skip
+    held = _feed_origin.tokens(sources, token_env, source_tokens or [])
     rows = []
     for source in sources:
         try:
-            raw = fetch(source, token_env, opener)
+            where = _feed_origin.origin(source) if _feed_origin.is_url(source) else None
+            raw = fetch(source, held.get(where, ""), opener)
             row = check_source(store, raw, log_vkeys=log_vkeys or {},
                                witness_vkeys=witness_vkeys or [], quorum=quorum)  # fmt: skip
         except FeedError as exc:
