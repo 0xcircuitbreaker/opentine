@@ -12,7 +12,8 @@ Runs, bundles and attestations signed by older releases still verify.
   pinned, in whatever order the blocks are stored.
 - One rule applies a key's window (`tine key revoke`, `tine key rotate`) in `tine
   verify` in every output mode and with `--attestation`, `tine repo verify`, `tine trust
-  verify-tag`, `tine repo migrate`, a bundle's redacted-copy record, proxy witnesses
+  verify-tag`, `tine repo migrate`, `tine trust verify-report check`, `tine fleet record
+  FILE`, a bundle's redacted-copy record, proxy witnesses
   (assurance T2), action manifests, and the recorded prompt of a harness replay. JSON
   output has a `lifecycle` object when a window names the key; `tine verify --json` exits
   4 on a refusal, as the text form does. If the key registry cannot be read, no Ed25519
@@ -20,24 +21,36 @@ Runs, bundles and attestations signed by older releases still verify.
 - The verified signing time comes only from a timestamp over the block that verified.
   Without a checked signature the report has no `signing_time`. An attestation's verified
   Rekor receipt dates it.
+- **A run that no key could be checked against fails when you name a key or a pin**, in `tine
+  verify --offline` (it needed `--strict`), `tine-verify.pyz` and `opentine-verify`: an
+  unsigned file, or one signed with another kind of key. Without a key nothing changes.
+- A key given to `tine bundle verify` fails a bundle in which it checks nothing.
+- `tine migrate --to v4` with `--pubkey` or `--pin` stops when that key did not sign the
+  source; `--force` records the state and migrates.
+- **A key withdrawn with `tine key revoke` leaves every list of trusted keys**: promotion
+  `eval_signers` and `approvers`, oversight approvals (`key-withdrawn`; its rejections still
+  count), lineage signers, and the roles of a trust bundle that grant something.
 - `tine verify --attestation` with both `--pubkey` and `--pin` requires both.
 - **An empty `--pubkey`, `--pin`, `--policy`, key or root option is a usage error** in every
   command and in `tine-verify.pyz`. `--pubkey "$KEY"` with `KEY` unset was read as "no
   key given".
 - `tine verify` reads a run once, so every check of a report describes the same bytes.
-- `opentine-verify --trust-bundle` applies its pins to a `tine bundle` file: every signed
-  run in it needs a signature by a pinned key (`bundle.signer-unpinned` otherwise), and
-  so does its redacted-copy record.
+- `opentine-verify --trust-bundle` applies its pins to a `tine bundle` file: every run a ref
+  names, and every signed run in it, needs a signature by a pinned key
+  (`bundle.signer-unpinned` otherwise), and so does its redacted-copy record.
 - With `--log-vkey`, a receipt from a log it does not name is refused. The text output
   says whether the log key was pinned or trusted on first use.
 - In `tine safety oversight`, a `--human` name only makes two approvals count once. It
   does not replace another key's decision, and an approval under a name that `[humans]`
   gives to other keys does not count (`human-mismatch`).
 - `tine lineage check` with pinned signers refuses a promotion decision signed by an
-  optimizer key (`lineage.signer-untrusted`), and reports `decisions` as `pinned` or
-  `unpinned`.
-- A stopped loop stays stopped while its signed stop is stored, whatever the holds file
-  says.
+  optimizer key, or by a key without the `verdict` role when that role is pinned
+  (`lineage.signer-untrusted`), and reports `decisions` as `pinned` or `unpinned`.
+- A stopped loop stays stopped while its stop is stored, whatever the holds file says. A stop
+  that came in another repository's bundle does not stop your loop of the same name, unless
+  a pinned `stopper` key signed it.
+- `tine serve token mint` for a tenant somebody has registered names its admins and needs
+  `--registered`.
 - `tine serve --trust-policy` also decides on `coord/*` routes. A policy must name
   `coord/tasks/*` and `coord/leases/*` for `tine task --remote` to work there.
 - **`tine review runner` reads its configuration from outside the pushed tree.** Name the
@@ -66,24 +79,41 @@ Runs, bundles and attestations signed by older releases still verify.
   `--oidc-issuer` it is off; a tenant's own admin token registers it. A subject that static
   tokens of several tenants share has no role outside its token's tenant.
 - **`tine feed subscribe --token-env` needs a list on one server.** With several, give each
-  token its server: `--source-token URL=ENV`. A token is sent over HTTPS or to loopback
-  only, and feed requests follow no redirect.
+  token its server: `--source-token URL=ENV`. A token is sent over HTTPS, or past any proxy
+  to a loopback IP address (`127.0.0.1`, not `localhost`), and feed requests follow no
+  redirect.
 - `tine mcp-proxy --tool-defs block` compares each page of a tool list as it arrives,
   whatever request it answers. A changed tool stays refused for the session. A message
   that is not JSON, can be read in two ways or is over 16 MiB is not relayed.
 - `tine mcp-proxy --budget` relays a frame it cannot read, or that can be read in two ways,
   only while the budget allows calls.
+- The gates of `tine mcp-proxy` (monitor, budget, model organism) do not read a frame whose
+  keys are spelled in another case (`"Method"`), as they do not one with duplicate keys.
 - Git run by OpenTine ignores the programs a repository's own configuration names
   (filters, diff, merge and signature drivers, ssh commands, credential helpers) and never
-  fetches a missing object by itself. What you configure globally still applies.
+  fetches a missing object by itself. That holds for checked-out submodules too, and a
+  `core.worktree` that names another directory is an error. What you configure globally
+  still applies.
 - The shell tool refuses a path outside its root when it is attached to a short option
-  (`-o../f`), and the options of `sort`, `split`, `rg` and `cpio` that start a program.
+  (`-o../f`), lies below a link to elsewhere, or is the value of an operand
+  (`dd of=../f`), and the options of `sort`, `split`, `rg` and `cpio` that start a program.
 - Webhook deliveries run on four threads, one at a time per tenant, with 20 seconds for
-  an attempt and a queue per tenant. A dropped delivery is listed in `GET webhooks`.
+  an attempt, name lookup and answer included, and a queue per tenant. Alerts keep the
+  same limit. A dropped delivery is listed in `GET webhooks`.
 - One tenant can have four event streams open and the server eight (it was four in all).
-- `storage_bytes` counts every body the server keeps, not only packs.
-- `tine serve --otlp` writes at most 32 runs before it answers a request and holds at most
-  1000 open traces; the rest is written by the idle sweep or reported as rejected.
+  When all are taken, a tenant with none gets one of the tenant with the most. One tenant
+  can have half of the tail streams.
+- `storage_bytes` counts every body the server keeps, not only packs, reserved before the
+  request runs and given back if nothing was stored. It applies to signed-in members as it
+  does to tokens.
+- A tombstone from a caller without the `purge` permission no longer keeps the blob out: a
+  pushed pack that holds it wins. The answer to a push names blobs purged on the server
+  (`tombstoned`), and `tine push` warns about them. An Ed25519 tombstone must verify under
+  the key it embeds.
+- `tine serve --otlp` writes at most 32 runs before it answers a request; the rest is
+  written by later requests and the idle sweep. With 1000 traces open, a new one closes the
+  quietest. A request that does not fit is refused with 503 (gRPC `UNAVAILABLE`), which
+  clients send again, not in part.
 - `tine serve --dev-login` answers JSON requests from the local machine only.
 - **Nothing under `.tine` is written through a link.** A command whose state file, cache,
   index, log or lock lies behind a symbolic link in the repository stops and names it. If
@@ -114,10 +144,11 @@ Runs, bundles and attestations signed by older releases still verify.
 - A password whose flag is the argument before it (`-u user:PW`, `--password PW`,
   `sshpass -p PW`) is redacted in recorded commands and argument lists, as are
   `curl -uuser:PW` and `https://TOKEN@host` in text.
-- `tine serve token mint` names the admins of a tenant that is already registered.
 
 ### Fixed
 
+- A coordination task whose lease the trust policy refuses stays open.
+- The schema of `tine safety oversight --json` lists `human-mismatch`.
 - Asking for passkey challenges cannot use up a limit: the server stores none.
 - Webhook and mirror targets in `fec0::/10` are refused.
 - The VS Code blame hover shows a commit's author and subject as text.
