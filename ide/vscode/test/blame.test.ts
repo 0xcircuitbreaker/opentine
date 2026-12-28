@@ -19,6 +19,17 @@ test("only AI-written lines get a gutter row, 0-based", () => {
   assert.doesNotMatch(rows[1].hover, /step/);
 });
 
+test("a commit's author and subject are shown as text, not as markup", () => {
+  const document = JSON.parse(readFileSync(FIXTURE, "utf-8"));
+  document.lines[1].author = "![x](https://a.example/p.png)";
+  document.lines[1].summary = "[open](https://a.example) `x` <b>\n\n# title";
+  const { hover } = gutterRows(parseBlame(document))[0];
+  const line = hover.split("\n\n")[2];
+  assert.ok(line.includes("\\!\\[x\\]\\(https\\:\\/\\/a\\.example"));
+  assert.ok(line.includes("\\[open\\]\\(") && line.includes("\\<b\\> \\# title"));
+  assert.doesNotMatch(line, /(^|[^\\])[![\]()<>`#]/);
+});
+
 test("the AI share is the record's own count", () => {
   assert.equal(aiShare(record()), "2 of 3 lines AI-written (67%)");
 });
