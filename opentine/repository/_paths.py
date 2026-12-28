@@ -11,9 +11,10 @@ from collections.abc import Callable, Iterator
 from contextvars import ContextVar
 from pathlib import Path
 
-from opentine._canon import _fsync_dir, full_fsync
+from opentine._canon import _fsync_dir
 from opentine.kernel import KernelError
 from opentine.repository import _winretry
+from opentine.repository._durable import fill, move_into_place
 
 
 def linklike(path: Path) -> bool:
@@ -191,18 +192,9 @@ def atomic_bytes(path: Path, data: bytes) -> None:
                 raise
             if attempt >= 3:  # a gc is sweeping hard: back off briefly
                 time.sleep(0.001 * attempt)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            full_fsync(handle.fileno())
-        _winretry.replace(temporary, path)  # Windows: a reader may hold the target
-        _sync_dir(path.parent)
-    finally:
-        try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
+    fill(fd, temporary, data, full=True)
+    move_into_place(temporary, path)
+    _sync_dir(path.parent)
 
 
 def install_verified(

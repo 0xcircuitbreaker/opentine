@@ -23,15 +23,16 @@ directory synced once per flush rather than once per file (0.74.1).
 from __future__ import annotations
 
 import os
-import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 from opentine import _codec
-from opentine._canon import _fsync_dir, full_fsync
+from opentine._canon import _fsync_dir
 from opentine.repository import _winretry
 from opentine.repository._config import STORAGE_VERSIONS, read_config, storage_version
+from opentine.repository._durable import discard
+from opentine.repository._durable import staged as staged_file
 from opentine.repository._pack_index import MAX_PACK_OBJECTS
 from opentine.repository._paths import DEFERRED_DIRS, durable_directory, internal_path
 from opentine.repository._types import Repo
@@ -126,19 +127,6 @@ def flush(repo: Repo) -> str | None:
     return digest
 
 
-def _staged_file(directory: Path, name: str, data: bytes) -> str:
-    fd, temporary = tempfile.mkstemp(dir=directory, prefix=f".{name}.")
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            full_fsync(handle.fileno())
-    except BaseException:
-        os.unlink(temporary)
-        raise
-    return temporary
-
-
 def publish_pack(root: Path, digest: str, body: bytes, index: bytes) -> None:
     """Install one pack: each file synced once, the directory synced once.
 
@@ -150,13 +138,10 @@ def publish_pack(root: Path, digest: str, body: bytes, index: bytes) -> None:
     temps: list[str] = []
     try:
         for suffix, data in ((".tpk", body), (".tidx", index)):
-            temps.append(_staged_file(directory, digest + suffix, data))
+            temps.append(staged_file(directory, digest + suffix, data, full=True))
         for temporary, suffix in zip(temps, (".tpk", ".tidx"), strict=True):
             _winretry.replace(temporary, directory / f"{digest}{suffix}")
         _fsync_dir(directory)
     finally:
         for temporary in temps:
-            try:
-                os.unlink(temporary)
-            except FileNotFoundError:
-                pass
+            discard(temporary)

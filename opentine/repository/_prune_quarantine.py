@@ -21,6 +21,7 @@ from pathlib import Path
 
 from opentine import _codec
 from opentine.kernel import parse_oid
+from opentine.repository._durable import put_back
 from opentine.repository._gc_tidy import remove_empty_dir
 from opentine.repository._pack_index import MAX_OBJECT_BYTES
 from opentine.repository._paths import atomic_bytes, durable_directory, internal_path
@@ -103,11 +104,7 @@ class Quarantine:
         if loose.exists():
             target = self.repo._object_path(oid)
             target.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                os.link(loose, target)  # never replaces a copy a writer just stored
-            except FileExistsError:
-                pass
-            loose.unlink()
+            put_back(loose, target)  # never replaces a copy a writer just stored
         raw = self.dir / "raw" / _name(oid)
         if raw.exists():
             write_object(self.repo, oid, raw.read_bytes())

@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 from opentine.repository import _winretry
+from opentine.repository._durable import put_back
 
 #: Staging files younger than this (seconds) may still belong to a live writer.
 REAP_AGE = 3600.0
@@ -51,11 +52,7 @@ def _reap_pack(path: str, seen: os.stat_result) -> bool:
     ):
         _winretry.unlink(Path(aside))
         return True
-    try:
-        os.link(aside, path)  # same digest, same bytes; a newer copy wins if present
-    except FileExistsError:
-        pass
-    os.unlink(aside)
+    put_back(Path(aside), Path(path))  # same digest, same bytes; a newer copy wins if present
     return False
 
 

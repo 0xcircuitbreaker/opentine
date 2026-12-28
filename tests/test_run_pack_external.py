@@ -12,7 +12,7 @@ import pytest
 
 from opentine import Run, StepKind
 from opentine.kernel import ObjectEnvelope
-from opentine.repository import Repo, _external, _paths, _write_batch
+from opentine.repository import Repo, _durable, _external, _paths, _write_batch
 from opentine.repository import store as store_module
 from opentine.repository._config import rewrite_config
 from opentine.repository._objects import iter_object_oids
@@ -45,7 +45,7 @@ def _packs(repo: Repo) -> list[str]:
 class _Counter:
     def __init__(self, monkeypatch):
         self.files = self.dirs = 0
-        real_file, real_dir = _paths.full_fsync, _write_batch._fsync_dir
+        real_file, real_dir = _durable.full_fsync, _write_batch._fsync_dir
 
         def count_file(fd):
             self.files += 1
@@ -55,8 +55,7 @@ class _Counter:
             self.dirs += 1
             real_dir(path)
 
-        for module in (_paths, _write_batch):
-            monkeypatch.setattr(module, "full_fsync", count_file)
+        monkeypatch.setattr(_durable, "full_fsync", count_file)
         monkeypatch.setattr(_paths, "_fsync_dir", count_dir)
         monkeypatch.setattr(_write_batch, "_fsync_dir", count_dir)
 

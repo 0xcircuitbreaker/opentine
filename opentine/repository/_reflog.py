@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
 from opentine._canon import _fsync_dir
 from opentine.kernel import canonical_json
-from opentine.repository import _winretry
+from opentine.repository._durable import move_into_place, staged, write_synced
 from opentine.repository._paths import durable_directory, internal_path
 
 #: Per-ref reflog bound. A reflog is history, never authority (SPEC §2.6), and
@@ -58,10 +57,7 @@ def append_reflog(base: Path, normalized: str, entry: bytes) -> None:
         _rotate(log_path, size, entry)
     else:
         flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0)
-        with os.fdopen(os.open(log_path, flags, 0o600), "ab") as handle:
-            handle.write(entry)
-            handle.flush()
-            os.fsync(handle.fileno())
+        write_synced(os.open(log_path, flags, 0o600), entry)  # O_APPEND: never a rewrite
     _fsync_dir(log_path.parent)
 
 
@@ -73,15 +69,8 @@ def _rotate(log_path: Path, size: int, entry: bytes) -> None:
         tail = handle.read(keep)
     if size > keep:  # the read began mid-row: drop the partial first row
         tail = tail[tail.find(b"\n") + 1 :] if b"\n" in tail else b""
-    fd, temporary = tempfile.mkstemp(dir=log_path.parent, prefix=f".{log_path.name}.")
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(tail + entry)
-            handle.flush()
-            os.fsync(handle.fileno())
-        _winretry.replace(temporary, log_path)  # prune's scan may hold it open
-    finally:
-        Path(temporary).unlink(missing_ok=True)
+    temporary = staged(log_path.parent, log_path.name, tail + entry)
+    move_into_place(temporary, log_path)  # prune's scan may hold it open
 
 
 #: The rows ``read_reflog`` returns at most, newest first.

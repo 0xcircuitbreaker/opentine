@@ -30,6 +30,7 @@ from opentine._canon import _fsync_dir
 from opentine.kernel import canonical_json
 from opentine.repository import _winretry
 from opentine.repository._auto_gc import note
+from opentine.repository._durable import open_new, write_synced
 from opentine.repository._lockfile import acquire, provably_dead
 from opentine.repository._paths import durable_directory, internal_path
 from opentine.repository._ref_journal import (
@@ -53,8 +54,7 @@ def _ref_path(base: Path, name: str) -> Path:
 def _lock(path: Path) -> Path:
     durable_directory(path.parent)
     try:
-        with os.fdopen(acquire(path), "wb"):
-            pass  # stamped by acquire; the file only has to exist
+        os.close(acquire(path))  # stamped by acquire; the file only has to exist
     except FileExistsError as exc:
         raise RefLockContended(f"ref is locked by a concurrent writer ({path})") from exc
     return path
@@ -64,12 +64,9 @@ def _write_ref(base: Path, name: str, new_oid: str) -> None:
     path = _ref_path(base, name)
     staging = path.with_name(path.name + "..lock")  # see commit_ref for the name
     _winretry.unlink(staging)  # the ref lock is held, so only a crashed writer left one
-    fd = os.open(staging, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    fd = open_new(staging)
     try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write((new_oid + "\n").encode("ascii"))
-            handle.flush()
-            os.fsync(handle.fileno())
+        write_synced(fd, (new_oid + "\n").encode("ascii"))
         # Retried: failing here, after the commit point, leaves a half-applied txn.
         _winretry.replace(staging, path)
     finally:
@@ -174,12 +171,9 @@ def update_refs(base: Path, updates: list[tuple[str, str, str | None]], actor: s
                 )
             rows.append({"new": new_oid, "old": old, "ref": name})
         record = {"actor": actor, "format": TXN_FORMAT, "id": txn_id, "updates": rows}
-        fd = os.open(journal, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        fd = open_new(journal)
         try:
-            with os.fdopen(fd, "wb") as handle:
-                handle.write(canonical_json(record))
-                handle.flush()
-                os.fsync(handle.fileno())
+            write_synced(fd, canonical_json(record))
             _fsync_dir(directory)
         except BaseException:
             _winretry.unlink(journal)  # never committed: nothing to roll forward
