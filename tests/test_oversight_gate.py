@@ -219,6 +219,20 @@ def test_a_name_the_policy_gives_to_other_keys_is_not_an_approval(repo):
     assert _codes(repo) == []  # alice and a3
 
 
+def test_an_approval_by_a_revoked_key_does_not_count_and_its_rejection_does(repo):
+    from opentine import cli
+
+    _approve(repo, "a2", at=_at(6))
+    _approve(repo, "a3", at=_at(7))
+    assert _codes(repo) == []
+    cli.main(["key", "revoke", _fpr("a3")])
+    assert _codes(repo) == ["promote.oversight-insufficient"]
+    row = _oversight_queue.queue(repo)["items"][0]
+    assert [u["why"] for u in row["uncounted"]] == ["key-withdrawn"]
+    _approve(repo, "a3", decision="reject", at=_at(8))
+    assert _codes(repo) == ["promote.oversight-rejected"]
+
+
 def test_a_rejection_counts_whatever_name_it_declares(repo):
     _approve(repo, "a1", at=_at(9))
     _approve(repo, "a3", at=_at(10))

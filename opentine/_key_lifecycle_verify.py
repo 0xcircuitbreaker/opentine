@@ -132,6 +132,20 @@ def refused(state: dict[str, str] | None) -> str | None:
     return f"{state['reason']}: {state['detail']}"
 
 
+def withdrawn(fingerprint: str | None, claimed: Any = None) -> str | None:
+    """Why a signature by *fingerprint* no longer counts here, for a reader that has a list of
+    trusted keys and no verified time: the key is revoked, or *claimed* is outside its window."""
+    return refused(windows().judge(fingerprint, claimed=claimed))
+
+
+def withdrawn_rows(rows: list[dict[str, Any]]) -> str | None:
+    """:func:`withdrawn` for signed rows (eval verdicts): the first reason one gives."""
+    held = windows()
+    signed = {(row["signer"], str(row["signature"].get("signed_at"))) for row in rows}
+    found = (refused(held.judge(who, claimed=at)) for who, at in sorted(signed))
+    return next(filter(None, found), None)
+
+
 def enforce(result: SignatureResult) -> SignatureResult:
     """*result*, failed when its key's window refused it."""
     why = refused(result.lifecycle)

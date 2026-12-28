@@ -149,7 +149,11 @@ def build_fixture(base: Path) -> dict:
         cases.append({"id": name, "variant": variant,
                       "expect": [[f["code"], f["variant"]] for f in found]})  # fmt: skip
     deciders = {**trust(), "decision_signers": [fingerprint(PROMOTER)]}
-    for name, held, tail in (("forged", trust(), "pinned"), ("good", trust(), "pinned"),
+    verdict = {**deciders, "verdict_signers": [fingerprint(PROMOTER)]}
+    other = {**trust(), "decision_signers": [UNKNOWN], "verdict_signers": [UNKNOWN]}
+    for name, held, tail in (("good", verdict, "verdict-pinned"),
+                             ("good", other, "verdict-elsewhere"),
+                             ("forged", trust(), "pinned"), ("good", trust(), "pinned"),
                              ("good", deciders, "decider-pinned"),
                              ("self-decided", trust(), "pinned")):  # fmt: skip
         found = check(files, named[name], held)  # the same variants with signers pinned

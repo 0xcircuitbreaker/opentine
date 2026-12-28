@@ -360,9 +360,12 @@ verify-tag`, `tine repo migrate`, a bundle's redacted-copy record, proxy
 witnesses (T2) and action manifests. If a lifecycle source cannot be read, no
 Ed25519 key passes. Rotation has the old key sign `opentine.key-rotation.v1:` + JCS
 of `{schema, old, new, new_public_key, at}`, so the chain from a pinned key to
-its successor can be checked; a revoked key cannot endorse a successor. Not
-covered: keys that hold a role (approver, policy, scorer) are withdrawn by
-re-signing the trust bundle, not by `tine key revoke`; the single-document
+its successor can be checked; a revoked key cannot endorse a successor. A list of
+trusted keys (`eval_signers`, `approvers`, a role pinned by the trust bundle that grants
+something) never outlives a local revocation: `tine promote`, `tine lineage check`,
+oversight approvals and the pinned monitor, auditor, curator, policy and similar roles
+drop a revoked key. A role that only restricts (`optimizer`) keeps it. Not
+covered: other machines, for which the owner re-signs the trust bundle; the single-document
 checks (`tine trust verify-report check`, `tine custody verify`, `tine fleet
 record FILE`) check a signature but no window; revocation is local state, not distributed (there is no CRL or
 transparency log of revocations), and a token's `accuracy` does not yet widen

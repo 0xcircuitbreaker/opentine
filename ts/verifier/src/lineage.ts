@@ -31,11 +31,17 @@ const LOOP = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 export interface LineageFinding { code: string; variant: string; detail: string }
 /** Who may sign justifying verdicts (the pinned scorer role -- 0.59: only from an owner-signed trust bundle, never an unsigned .tine/key-roles.toml -- and the promotion policy). */
-export interface LineageTrust { eval_signers: string[]; optimizer: string[]; decision_signers?: string[] }
+export interface LineageTrust { eval_signers: string[]; optimizer: string[]; decision_signers?: string[]; verdict_signers?: string[] }
 export interface LineageReport {
   ok: boolean; variant: string; signers: "pinned" | "unpinned"; ancestors: string[]; findings: LineageFinding[];
   /** Whether every cited decision's signer holds a pinned policy or verdict role; absent when none was read. */
   decisions?: "pinned" | "unpinned";
+}
+
+function untrustedDecision(signer: string, trust: LineageTrust): string | null {
+  if (trust.optimizer.includes(signer)) return "an optimizer key";
+  const pinned = (trust.verdict_signers ?? []).length > 0 && !(trust.decision_signers ?? []).includes(signer);
+  return pinned ? "not a pinned verdict key" : null;
 }
 
 /** Duplicate keys are refused: one reader, one meaning (no last-wins laundering). */
@@ -204,9 +210,8 @@ function node(files: Map<string, Uint8Array>, variant: string, out: LineageFindi
     const by: string[] = [];
     const found = decisionProblem(files, c, by);
     if (found) out.push(finding("decision-mismatch", variant, found));
-    if (by.length && trust !== null && trust.optimizer.includes(by[0])) {
-      out.push(finding("signer-untrusted", variant, `the promotion decision is signed by ${by[0]}: an optimizer key`));
-    }
+    const why = by.length && trust !== null ? untrustedDecision(by[0], trust) : null;
+    if (why) out.push(finding("signer-untrusted", variant, `the promotion decision is signed by ${by[0]}: ${why}`));
     by.forEach((signer) => deciders.add(signer));
   }
   return [...parents];

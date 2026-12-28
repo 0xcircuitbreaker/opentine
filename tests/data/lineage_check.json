@@ -137,6 +137,51 @@
       "variant": "sha256:70680e914749dadaa72eea83f07352f3c3a9f0388c4caf8b958d85e8b6ee75ed"
     },
     {
+      "decisions": "pinned",
+      "expect": [],
+      "id": "good-verdict-pinned",
+      "trust": {
+        "decision_signers": [
+          "sha256:cd8fa86afd6bf20d66d6c248647e5ecd5e778c2f78a30699d52506ce021baca8"
+        ],
+        "eval_signers": [
+          "sha256:790901b82a89fe505b5f98e2b7bf28e3a74f9a40f1a561c9d353f85f61cc36a2"
+        ],
+        "optimizer": [
+          "sha256:04723760c9f524d281bb47c6015c687fa05c0b120f1798e7fbc34c3011b3fb31"
+        ],
+        "verdict_signers": [
+          "sha256:cd8fa86afd6bf20d66d6c248647e5ecd5e778c2f78a30699d52506ce021baca8"
+        ]
+      },
+      "variant": "sha256:5306808e25c7b916b1d0499a7447d3addc61562ce485b359aa2c07f5712c1c00"
+    },
+    {
+      "decisions": "unpinned",
+      "expect": [
+        [
+          "lineage.signer-untrusted",
+          "sha256:5306808e25c7b916b1d0499a7447d3addc61562ce485b359aa2c07f5712c1c00"
+        ]
+      ],
+      "id": "good-verdict-elsewhere",
+      "trust": {
+        "decision_signers": [
+          "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        ],
+        "eval_signers": [
+          "sha256:790901b82a89fe505b5f98e2b7bf28e3a74f9a40f1a561c9d353f85f61cc36a2"
+        ],
+        "optimizer": [
+          "sha256:04723760c9f524d281bb47c6015c687fa05c0b120f1798e7fbc34c3011b3fb31"
+        ],
+        "verdict_signers": [
+          "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        ]
+      },
+      "variant": "sha256:5306808e25c7b916b1d0499a7447d3addc61562ce485b359aa2c07f5712c1c00"
+    },
+    {
       "expect": [
         [
           "lineage.signer-untrusted",

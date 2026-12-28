@@ -151,6 +151,7 @@ def signed_evals(
     repo: Any, run_id: str, signers: list[str], minimum: dict[str, float] | None = None
 ) -> list[str]:
     """Evaluations of *run_id* signed by a listed key, at or above *minimum* scores."""
+    from opentine._key_lifecycle_verify import withdrawn
     from opentine._key_roles import KeyRoleError, normalize_key
 
     found = []
@@ -165,6 +166,8 @@ def signed_evals(
         try:
             key = normalize_key(block.get("public_key") if isinstance(block, dict) else None)
         except KeyRoleError:
+            continue
+        if withdrawn(key, block.get("signed_at")):
             continue
         if key in signers and repo.verify_attestation(oid, trust_embedded=True).ok:
             found.append(oid)

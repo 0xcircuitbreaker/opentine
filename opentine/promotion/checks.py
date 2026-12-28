@@ -103,14 +103,16 @@ def load_policy(path: Path) -> dict[str, Any]:
 def _eval(folder: Path, policy: dict[str, Any], runs: str | None, side: str, out: list,
           avoid: str | None = None) -> dict:  # fmt: skip
     from opentine._eval_run import read_verdicts, verify_eval
+    from opentine._key_lifecycle_verify import withdrawn_rows
 
     checked = verify_eval(folder)
     rows = read_verdicts(folder) if checked["ok"] else []
     if not checked["ok"]:
         out.append(refusal("promote.eval-invalid", f"{side} eval {folder} does not verify"))
     signers = {row["signer"] for row in rows}
-    if signers - set(policy["eval_signers"]):
-        out.append(refusal("promote.untrusted-eval", f"{side} verdicts signed by an unlisted key"))
+    unlisted = bool(signers - set(policy["eval_signers"]))
+    if why := "signed by an unlisted key" if unlisted else withdrawn_rows(rows):
+        out.append(refusal("promote.untrusted-eval", f"{side} verdicts {why}"))
     if runs is not None and rows and {row["run"] for row in rows} != {runs}:
         code = "promote.evals-not-candidate" if side.endswith("candidate") else (
             "promote.evals-not-baseline")  # fmt: skip
@@ -192,9 +194,8 @@ def gate(policy: dict[str, Any], *, candidate: str, label: str, current: str | N
     sides = {"baseline": _eval(baseline, policy, current, "baseline", out, avoid=candidate),
              "candidate": _eval(evals, policy, candidate, "candidate", out)}  # fmt: skip
     if sides["baseline"]["dataset"] != sides["candidate"]["dataset"]:
-        out.append(
-            refusal("promote.dataset-mismatch", "baseline and candidate scored different datasets")
-        )
+        why = "baseline and candidate scored different datasets"
+        out.append(refusal("promote.dataset-mismatch", why))
     main = _beats("main", baseline, evals, policy, out) if not out else None
     held = None
     if holdout is None:
@@ -236,9 +237,8 @@ def gate(policy: dict[str, Any], *, candidate: str, label: str, current: str | N
             )
         )
     if cost > Decimal(policy["budget_usd"]):
-        out.append(
-            refusal("promote.over-budget", f"spent {spent} USD > cap {policy['budget_usd']}")
-        )
+        why = f"spent {spent} USD > cap {policy['budget_usd']}"
+        out.append(refusal("promote.over-budget", why))
     evidence = {"evals": sides, "main": main, "holdout": held,
                 "approvals": [{"approver": who, "sha256": digest} for who, digest in signed],
                 "spent_usd": spent, "budget_usd": policy["budget_usd"],

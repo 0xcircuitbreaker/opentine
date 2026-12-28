@@ -173,7 +173,8 @@ replaces its earlier ones, so an approver can change a rejection into an
 approval and back; so do decisions by keys `[humans]` lists for one person. A
 name a decision declares is only its signer's word: it never replaces another
 key's decision, and an approval declaring a name that `[humans]` gives to other
-keys does not count (`human-mismatch`). A rejection counts whatever it declares.
+keys does not count (`human-mismatch`). Nor does an approval by a key that `tine key
+revoke` withdrew (`key-withdrawn`). A rejection counts whatever it declares.
 
 ## Items and decisions
 

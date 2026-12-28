@@ -126,8 +126,10 @@ def granting(store: Path | None, role: str) -> tuple[set[str], str]:
     """The pinned keys of a guarded *role*, never an optimizer key, and why another is not one.
 
     The optimizer is the party a monitor, auditor or curator checks, so a key the
-    bundle also names as optimizer grants nothing, even when it is pinned.
+    bundle also names as optimizer grants nothing, even when it is pinned. Nor does one
+    that ``tine key revoke`` withdrew on this machine.
     """
+    from opentine._key_lifecycle_verify import withdrawn
     from opentine._key_roles import OPTIMIZER, KeyRoleError
 
     try:
@@ -137,7 +139,11 @@ def granting(store: Path | None, role: str) -> tuple[set[str], str]:
     if found["status"] != "pinned":
         return set(), f"the {role} role is unpinned (no owner-signed trust bundle)"
     held = found["roles"] or {}
-    keys = set(held.get(role, [])) - set(held.get(OPTIMIZER, []))
+    named = set(held.get(role, [])) - set(held.get(OPTIMIZER, []))
+    gone = {key: why for key in named if (why := withdrawn(key))}
+    keys = named - set(gone)
+    if named and not keys:
+        return keys, f"every pinned {role} key is withdrawn: {gone[min(gone)]}"
     return keys, f"the signer is not a pinned {role} key" if keys else f"no {role} key is pinned"
 
 

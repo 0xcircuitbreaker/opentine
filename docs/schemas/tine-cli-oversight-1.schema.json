@@ -425,7 +425,9 @@
                         "key-separation",
                         "stale",
                         "policy-unpinned",
-                        "not-an-approver"
+                        "not-an-approver",
+                        "human-mismatch",
+                        "key-withdrawn"
                       ]
                     }
                   }

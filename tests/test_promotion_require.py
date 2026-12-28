@@ -16,7 +16,7 @@ from opentine import Run, StepKind, cli
 from opentine import _promotion_require as floor
 from opentine.promotion.checks import load_policy
 from opentine.repository import Repo
-from tests.promote_helpers import EVALER, RUN_B, fingerprint, key, policy
+from tests.promote_helpers import APPROVER, EVALER, RUN_B, fingerprint, key, policy
 from tests.test_promote import Room, _codes, _good
 
 pytestmark = pytest.mark.filterwarnings("ignore::Warning")
@@ -168,3 +168,47 @@ def test_no_floor_leaves_the_signed_gate_as_it_was(room, capsys):
     code, row = room.promote(capsys, RUN_B, *_good(room, capsys))
     assert code == 0 and row["evidence"]["policy_sha256"] is None
     assert Path(room.base / ".tine" / floor.FILE_NAME).exists() is False
+
+
+def _signed_eval(store: Repo, run: str) -> None:
+    store.attest(run, {"kind": "evaluation", "scores": {"acc": 1.0}}, signer="ci",
+                 key=key(EVALER), algorithm="ed25519")  # fmt: skip
+
+
+def test_a_revoked_eval_signer_no_longer_counts(tmp_path, monkeypatch, capsys):
+    text = f'[require]\nsigned_evals = true\neval_signers = ["{fingerprint(EVALER)}"]\n'
+    store, run = _repo(tmp_path, monkeypatch, text)
+    _signed_eval(store, run)
+    assert _ref_promote(capsys, run)[0] == 0
+    cli.main(["key", "revoke", fingerprint(EVALER)])
+    capsys.readouterr()
+    code, _, said = _ref_promote(capsys, run)
+    assert code != 0 and "promote.untrusted-eval" in said
+
+
+@pytest.mark.parametrize("who, refused", [(EVALER, "promote.untrusted-eval"),
+                                          (APPROVER, "promote.missing-approver")])  # fmt: skip
+def test_the_gate_drops_a_revoked_signer(tmp_path, monkeypatch, capsys, who, refused):
+    monkeypatch.setenv("XDG_CONFIG_HOME", (tmp_path / "config").as_posix())
+    room = Room(tmp_path)
+    evidence = _good(room, capsys)
+    cli.main(["key", "revoke", fingerprint(who)])
+    capsys.readouterr()
+    code, row = room.promote(capsys, RUN_B, *evidence)
+    assert code != 0 and refused in _codes(row)
+
+
+def test_a_revoked_key_holds_no_pinned_role(tmp_path, monkeypatch, capsys):
+    from opentine._key_roles_pin import granting
+    from tests.key_roles_helpers import pin_roles
+
+    store, _ = _repo(tmp_path, monkeypatch, None)
+    roles = f'version = 1\n[roles]\npolicy = ["{fingerprint(EVALER)}", "{fingerprint(APPROVER)}"]\n'
+    (store.path / "key-roles.toml").write_text(roles, encoding="utf-8")
+    pin_roles(store.path)
+    assert granting(store.path, "policy")[0] == {fingerprint(EVALER), fingerprint(APPROVER)}
+    cli.main(["key", "revoke", fingerprint(EVALER)])
+    assert granting(store.path, "policy")[0] == {fingerprint(APPROVER)}
+    cli.main(["key", "revoke", fingerprint(APPROVER)])
+    keys, why = granting(store.path, "policy")
+    assert keys == set() and "withdrawn" in why
