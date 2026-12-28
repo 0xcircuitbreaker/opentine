@@ -35,6 +35,7 @@ from opentine._tail_start import late_start
 from opentine.kernel import KernelError, ObjectEnvelope, canonical_json, validate_links
 
 FORMAT = "tine-tail/1"
+#: What ``--all`` follows. Not ``runs/``: an imported run is finished and its ref never moves.
 RUN_SPACES = ("heads/", "experiments/", "promotions/", "tags/", "remotes/")
 MAX_REFS = 1024
 MAX_CURSOR = 16_384

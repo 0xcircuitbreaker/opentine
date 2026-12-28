@@ -89,12 +89,17 @@ the current one (an append), opt in to re-read-and-retry instead:
 repo.update_ref_rebase("tags/log", lambda current: make_entry_after(current))
 ```
 
-Six ref namespaces are accepted — `heads/`, `experiments/`, `promotions/`,
-`annotations/`, `tags/`, and `remotes/` — and any other name is refused.
-`heads/*`, `experiments/*`, and `promotions/*` move between `run` objects, and
+Runs are named under `heads/`, `runs/`, `experiments/`, `promotions/`, `tags/` and
+`remotes/`, annotations under `annotations/`, and a name outside the accepted
+namespaces (SPEC §2.4) is refused. `heads/*`, `experiments/*`, and `promotions/*`
+move between `run` objects, and
 `annotations/*` between `annotation` objects; `tags/*` and `remotes/*` carry no
 type constraint and may label any immutable object. `tine init` creates
 `refs/annotations`, `refs/heads`, and `refs/tags`.
+
+A `runs/<digest>` ref holds the run with that digest and never moves; `tine import`
+writes one per run ([CAPTURE.md](CAPTURE.md#where-an-import-is-stored)). `tine push
+--runs` pushes them, `tine fetch --ref runs/<digest>` fetches one.
 
 An `annotations/*` ref carries one further rule. Its target must be an
 annotation whose `target_id` is a `run`, and the ref name after `annotations/`

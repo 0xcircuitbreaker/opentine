@@ -6,6 +6,7 @@ An eval writes a folder::
                     from the verdicts by ``verify_eval``)
     verdicts.jsonl  one signed tine-eval-verdict/1 per dataset item, in item order
     coverage.json   0.86: the signed opentine.eval-coverage/1 (opentine._eval_coverage)
+    result.json     the signed result over the outputs and their runs (opentine._eval_result)
 
 The eval id is ``sha256:`` over ``opentine.eval.v1:`` + JCS of the dataset
 digest, scorer, scorer version, threshold, creation time and signer, so two
@@ -23,14 +24,14 @@ from typing import Any
 
 from opentine import _eval_verdict as verdicts
 from opentine._eval_dataset import dataset_digest, item_digest
-from opentine._eval_rows import by_item
+from opentine._eval_rows import JUDGE, by_item, call, judge_check
 from opentine._eval_scorers import Scorer
 from opentine._utc import rfc3339_utc
 from opentine.kernel import canonical_json
 
 SCHEMA = "tine-eval/1"
 EVAL_DOMAIN = b"opentine.eval.v1:"
-SUMMARY, VERDICTS, JUDGE = "eval.json", "verdicts.jsonl", "judge.json"
+SUMMARY, VERDICTS = "eval.json", "verdicts.jsonl"
 PINNED = ("dataset", "scorer", "scorer_version", "threshold", "created_at", "signer")
 
 
@@ -179,42 +180,18 @@ def verify_eval(folder: Path, *, public_key: bytes | None = None) -> dict[str, A
         claimed = {k: summary.get(k) for k in ("items", "passed", "failed", "mean_score")}
         if claimed != tally or (evals and summary.get("eval") not in evals):
             failures.append({"line": 0, "item": None, "reason": "eval.summary-mismatch"})
-    failures += _judge_check(folder, rows)
-    from opentine._scorer_closure import check_folder
+    failures += judge_check(folder, rows)
+    from opentine import _eval_result, _scorer_closure
 
-    failures += check_folder(folder, rows)  # 0.85: scorer.json is what the verdicts pin
+    failures += _scorer_closure.check_folder(folder, rows)  # 0.85: what the verdicts pin
+    failures += _eval_result.check_folder(folder, rows)
     ident = next(iter(evals)) if len(evals) == 1 else None
     return {"ok": not failures and bool(rows), "eval": ident, **tally, "failures": failures}
 
 
-def _judge_check(folder: Path, rows: list[Any]) -> list[dict[str, Any]]:
-    """0.65: ``judge.json`` must be what every verdict's signed ``scorer_version`` pins."""
-    from opentine._judge_provenance import PREFIX, matches
-
-    path = folder / JUDGE if folder.is_dir() else None
-    if path is None or not path.is_file():
-        # A verdict that signs a judge pin needs the document it pins.
-        pinned = [r for r in rows if isinstance(r, dict)
-                  and str(r.get("scorer_version", "")).startswith(PREFIX)]  # fmt: skip
-        if not pinned:
-            return []
-        return [{"line": 0, "item": None, "reason": "eval.summary-mismatch",
-                 "detail": "judge.json is missing for a judge-pinned verdict"}]  # fmt: skip
-    try:
-        doc = json.loads(path.read_bytes())
-    except ValueError:
-        doc = None
-    for number, row in enumerate(rows, 1):
-        version = row.get("scorer_version") if isinstance(row, dict) else None
-        if not isinstance(version, str) or not matches(doc, version):
-            return [{"line": number, "item": row.get("item") if isinstance(row, dict) else None,
-                     "reason": "eval.summary-mismatch",
-                     "detail": "judge.json is not the provenance the verdict signs"}]  # fmt: skip
-    return []
-
-
-def compare(left: Path, right: Path, *, public_key: bytes | None = None) -> dict[str, Any]:
-    """Both evals verified, then item by item: regressions, fixes and score changes."""
+def compare(left: Path, right: Path, *, public_key: bytes | None = None,
+            test: dict[str, Any] | None = None) -> dict[str, Any]:  # fmt: skip
+    """Both evals verified, then item by item: regressions, fixes, score changes, significance."""
     checks = [verify_eval(side, public_key=public_key) for side in (left, right)]
     a, b = by_item(left, read_verdicts(left)), by_item(right, read_verdicts(right))
     regressed, fixed, changed = [], [], []
@@ -243,6 +220,7 @@ def compare(left: Path, right: Path, *, public_key: bytes | None = None) -> dict
         "changed": changed,
         "only_a": sorted(set(a) - set(b)),
         "only_b": sorted(set(b) - set(a)),
+        "significance": call((left, right), (a, b), checks, test or {}),
     }
 
 

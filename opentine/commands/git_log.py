@@ -24,7 +24,7 @@ from opentine.commands.json import emit
 from opentine.repo import Repo
 
 MAX_RUNS = 5_000
-RUN_SPACES = ("heads/", "experiments/", "promotions/", "tags/", "remotes/")
+RUN_SPACES = ("heads/", "runs/", "experiments/", "promotions/", "tags/", "remotes/")
 
 
 def _cost(repo: Repo, events: list[str]) -> float:

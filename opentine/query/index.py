@@ -39,8 +39,9 @@ from opentine.query.rows import COLUMNS
 from opentine.repository._prune_roots import git_state, roots_stat
 
 #: /2: only runs that count, one row per step in ``unique_steps``,
-#: cache token columns. An index in another format is rebuilt by the next query.
-FORMAT = "opentine-query-index/2"
+#: cache token columns. /3: ``eval_results``.
+#: An index in another format is rebuilt by the next query.
+FORMAT = "opentine-query-index/3"
 AUTHORITY = "non-authoritative"
 _INDEXES = (
     "CREATE INDEX steps_oid ON steps (oid)", "CREATE INDEX steps_model ON steps (model)",
@@ -48,6 +49,7 @@ _INDEXES = (
     "CREATE INDEX verdicts_session ON monitor_verdicts (session)",
     "CREATE INDEX decisions_item ON oversight_decisions (item)",
     "CREATE INDEX evals_eval ON evals (eval)", "CREATE INDEX evals_oid ON evals (oid)",
+    "CREATE INDEX eval_results_target ON eval_results (target)",
     "CREATE INDEX edges_parent ON lineage_edges (parent)",
     "CREATE INDEX results_oid ON experiment_results (oid)",
     "CREATE INDEX reproductions_manifest ON reproductions (manifest)",
@@ -83,7 +85,7 @@ _KEYS = {"runs": "PRIMARY KEY (oid)", "superseded_runs": "PRIMARY KEY (oid)",
          "policy_admissions": "PRIMARY KEY (oid)", "ingest_policies": "PRIMARY KEY (oid)",
          "ingest_batches": "PRIMARY KEY (oid)", "interp_artifacts": "PRIMARY KEY (oid)",
          "probe_calibrations": "PRIMARY KEY (oid)", "ingest_segments": "PRIMARY KEY (oid)",
-         "ingest_audits": "PRIMARY KEY (oid)",
+         "ingest_audits": "PRIMARY KEY (oid)", "eval_results": "PRIMARY KEY (oid)",
          "artifact_provenance": "PRIMARY KEY (oid)"}  # fmt: skip
 VIEWS = (
     "CREATE VIEW costs AS SELECT oid, run, model, provider, cost, input_tokens, output_tokens"

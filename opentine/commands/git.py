@@ -95,7 +95,12 @@ def add_git_parsers(sub: argparse._SubParsersAction) -> None:
     branch.add_argument("name", nargs="?", help="The branch to create (omit to list)")
     branch.add_argument("start", nargs="?", help="Run or ref to point at (default heads/main)")
     branch.add_argument("-d", "--delete", metavar="NAME", help="Delete this branch")
-    branch.add_argument("-a", "--all", action="store_true", help="Include experiments/remotes")
+    branch.add_argument(
+        "-a",
+        "--all",
+        action="store_true",
+        help="Include runs, experiments, remotes",
+    )
     branch.add_argument("-f", "--force", action="store_true",
                         help="Move an existing branch, or delete a protected one")  # fmt: skip
     _common(branch)

@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from opentine.schemas.defs import BOOL, FPR, INT, STR, closed, doc, opt
+from opentine.schemas.defs_eval_result import SCHEMAS as _RESULTS
 
 _HEX = {"type": "string", "pattern": "^[0-9a-f]{64}$"}
 _DEC = {"type": "string", "pattern": "^(0|1|0\\.[0-9]*[1-9])$"}
@@ -64,6 +65,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "opentine.eval-plan-reveal/1",
         "The claim that opens a plan's seed commitment after the runs. A claim convention "
         "on an attestation, not an object kind.", REVEAL),
+    **_RESULTS,
     "opentine-eval-coverage-1": doc("opentine-eval-coverage-1", "opentine.eval-coverage/1",
         "The claim of an eval folder's coverage.json: items times epochs planned, scored, "
         "skipped and errored, the cluster of each item and the plan the run was bound to. "

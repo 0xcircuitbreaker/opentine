@@ -19,18 +19,18 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
 from opentine._json_shallow import unique_pairs
+from opentine._remote_entry import REMOTE_NAME, check_url
+from opentine._remote_entry import check_remote_name as check_remote_name
 from opentine.kernel import validate_json_shape
 from opentine.repository._paths import internal_path
 
 FILE_NAME = "porcelain.json"
 MAX_BYTES = 64 * 1024
 MAX_VALUE = 4096
-REMOTE_NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 CONFIG_KEY = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}(\.[a-z0-9][a-z0-9_.-]{0,127})+")
 TRUSTED_KEYS = ("alias.", "hooks.")  # only from a trusted file: they act on their own
 RESERVED_KEYS = ("trust.", "policy.")  # verify trust roots: never from a repository
@@ -73,7 +73,8 @@ def _validated(value: Any) -> dict[str, Any]:
     if not isinstance(remotes, dict) or not isinstance(config, dict):
         raise ValueError(f"{FILE_NAME} has an unexpected shape")
     for name, remote in remotes.items():
-        check_remote_name(name)
+        if not REMOTE_NAME.fullmatch(name):  # not check_remote_name: `remote remove` must load it
+            raise ValueError(f"invalid remote name {name!r}")
         if not isinstance(remote, dict) or set(remote) - {"url", "tenant", "token_file", "project"}:
             raise ValueError(f"remote {name!r} has an unexpected shape")
         check_url(remote.get("url"))
@@ -91,12 +92,6 @@ def _short_text(value: Any) -> bool:
     return isinstance(value, str) and 0 < len(value) <= MAX_VALUE and "\0" not in value
 
 
-def check_remote_name(name: Any) -> str:
-    if not isinstance(name, str) or not REMOTE_NAME.fullmatch(name):
-        raise ValueError(f"invalid remote name {name!r}: use [a-z0-9][a-z0-9._-]*")
-    return name
-
-
 def check_key(key: Any) -> str:
     if not isinstance(key, str) or not CONFIG_KEY.fullmatch(key):
         raise ValueError(f"invalid config key {key!r}: use section.name in lower case")
@@ -107,17 +102,6 @@ def check_value(key: str, value: str) -> str:
     from opentine.repository._auto_gc import check_setting
 
     return check_setting(key, value)
-
-
-def check_url(url: Any) -> str:
-    parts = urlsplit(url) if isinstance(url, str) else None
-    if parts is None or parts.scheme not in ("http", "https") or not parts.hostname:
-        raise ValueError(f"remote URL must be http(s)://host[/path], got {url!r}")
-    if parts.username or parts.password or parts.query or parts.fragment:
-        # The same refusal the transport makes: a credential in a URL leaks into
-        # error text, logs and this file. Use --token-file instead.
-        raise ValueError("remote URL must not carry credentials, a query or a fragment")
-    return url
 
 
 def save(repo_path: Path, settings: dict[str, Any]) -> None:

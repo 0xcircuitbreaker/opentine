@@ -241,14 +241,18 @@ tine repo diff heads/main experiments/terse --repo .
 tine repo diff heads/main experiments/terse --repo . --exit-code
 ```
 
-Attach immutable judgements, then move a release gate:
+Attach immutable judgements, then move a release gate. An experiment is not promoted
+as it stands: when the variant is better, run the task that way again as a normal run
+and judge that one. Here the run on `heads/main` is the one to release:
 
 ```bash
-tine eval score experiments/terse --evaluator judge --score quality=0.9 --repo .
-tine trust attest experiments/terse --signer release-manager \
+tine eval score heads/main --evaluator judge --score quality=0.9 --repo .
+tine trust attest heads/main --signer release-manager \
     --claim '{"kind":"approval"}' --repo .
-tine trust promote experiments/terse --name production --repo .
+tine trust promote heads/main --name production --repo .
 ```
+
+[EVALS-PROMOTION.md](EVALS-PROMOTION.md#experiments-are-not-promoted) has the rule.
 
 `promote` defaults to *expect no existing ref*. Moving a promotion that already
 exists requires `--expected-old` naming the value being replaced, and there is
@@ -318,8 +322,11 @@ not the name `localhost` — or `--allow-insecure` says otherwise.
 Going the other way is one command as well:
 
 ```bash
-tine import spans.json --format otel-json --repo agent-history --ref heads/main
+tine import spans.json --format otel-json --repo agent-history
 ```
+
+The run is stored under a ref of its own, `runs/<id>`, which the command prints.
+`heads/main` stays on your run.
 
 [CAPTURE.md](CAPTURE.md) covers every ingestion on-ramp, including the ones that
 do not involve OpenTine at runtime at all.

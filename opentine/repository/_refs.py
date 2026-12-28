@@ -13,12 +13,13 @@ TYPED_REF_NAMESPACES = {
     "heads": "run",
     "project": "blob",  # 0.46: the one ref project/manifest (opentine.project, SPEC 4.16)
     "promotions": "run",
+    "runs": "run",  # imported runs, each under its own digest (tine import)
     "prompts": "blob",  # 0.47: opentine.prompt versions (SPEC 4.21)
     "memory": "blob",  # 0.47: opentine.memory notes (SPEC 4.22)
 }
 PROJECT_REF = "project/manifest"
 _REF = re.compile(
-    r"^(?:annotations|coord|heads|tags|experiments|promotions|project|prompts|memory|remotes)/[a-z0-9._/-]+$"
+    r"^(?:annotations|coord|heads|tags|experiments|promotions|project|prompts|memory|remotes|runs)/[a-z0-9._/-]+$"
 )
 _WINDOWS_NAMES = {"con", "prn", "aux", "nul"} | {
     f"{prefix}{number}" for prefix in ("com", "lpt") for number in range(1, 10)
@@ -84,6 +85,21 @@ def validate_ref_oid(name: str, oid: str) -> None:
     expected = TYPED_REF_NAMESPACES.get(namespace)
     if expected and object_type != expected:
         raise ValueError(f"{namespace} refs require {expected} objects, got {object_type}")
+    if namespace == "runs" and name.removeprefix("refs/") != own_run_ref(oid):
+        raise ValueError(
+            f"{name}: a runs/ ref is named by the digest of the run it holds and never moves; "
+            "use heads/NAME for a name of your own"
+        )
+
+
+def own_run_ref(run_id: str) -> str:
+    """``runs/<digest>``: the ref that holds *run_id* and nothing else."""
+    return "runs/" + parse_oid(run_id)[1]
+
+
+def is_own(name: str) -> bool:
+    """Whether *name* is a ``runs/*`` ref, which holds one run for good."""
+    return name.removeprefix("refs/").startswith("runs/")
 
 
 def validate_ref_target(name: str, object_type: str, payload: object | None = None) -> None:

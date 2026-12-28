@@ -19,6 +19,8 @@ def add_push_parser(subparsers, remote_args: Callable[[argparse.ArgumentParser],
     push.add_argument("--ref", default="heads/main",
                       help="The local ref to push (default heads/main)")  # fmt: skip
     push.add_argument("--all", action="store_true", help="Push every heads/* ref")
+    push.add_argument("--runs", action="store_true",
+                      help="Push every runs/* ref (imported runs), also with --all")  # fmt: skip
     push.add_argument("--remote-ref",
                       help="The ref to update on the remote (default: the same name)")  # fmt: skip
     push.add_argument("--force", action="store_true", help="Non-fast-forward (admin)")
@@ -44,9 +46,24 @@ def add_push_parser(subparsers, remote_args: Callable[[argparse.ArgumentParser],
     push.add_argument("--key-id", help="Key id recorded in the manifest signature")
 
 
+def several(args: argparse.Namespace) -> bool:
+    """Whether the push names a namespace: a list of results, each ref under its own name."""
+    return bool(getattr(args, "all", False) or getattr(args, "runs", False))
+
+
+def selected_refs(repo: Any, args: argparse.Namespace) -> list[str]:
+    """The refs one push sends: ``--all`` every heads/*, ``--runs`` every runs/*, else ``--ref``."""
+    spaces = tuple(
+        space for flag, space in (("all", "heads/"), ("runs", "runs/")) if getattr(args, flag, None)
+    )
+    if not spaces:
+        return [args.ref]
+    return sorted(name for name in repo.list_refs() if name.startswith(spaces))
+
+
 def manifest(repo: Any, args: argparse.Namespace, tracking: str, refs: list[str]) -> dict:
     """The (signed, with a key flag) manifest; written to ``--manifest`` when given."""
-    remote_ref = None if getattr(args, "all", False) else args.remote_ref
+    remote_ref = None if several(args) else args.remote_ref
     body = _push_preview.outgoing(repo, args.remote, tracking, refs, remote_ref)
     if getattr(args, "key_file", None):
         body = _push_preview.sign(

@@ -175,6 +175,7 @@ DRIVEN = (
         "tine-cli-purge-1",
     ),
     (("repo", "storage", "purge", "--list", "--repo", "repo", "--json"), "tine-cli-purge-list-1"),
+    (("repo", "storage", "purge", "verify", "--repo", "repo", "--json"), "tine-cli-purge-verify-1"),
     (
         ("hook", "resume", "--agent", "codex", "--session", "s1", "--message", "go", "--dry-run"),
         "tine-cli-hook-resume-1",

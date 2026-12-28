@@ -28,7 +28,7 @@ _LABEL = {"verified": "verified", "unverified": "UNVERIFIED", "invalid": "INVALI
 
 def ref_name(value: str | None) -> str:
     name = value or "heads/main"
-    return name if name.startswith(RUN_SPACES) else f"heads/{name}"
+    return name if name.startswith((*RUN_SPACES, "runs/")) else f"heads/{name}"
 
 
 def text_line(item: dict[str, Any]) -> str:

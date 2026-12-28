@@ -70,6 +70,7 @@ _RULES: tuple[tuple[str, str, str], ...] = (
     ("", r"^repository ref is not canonically encoded", "ref.file-not-canonical"),
     ("", r"^\w+ refs require \w+ objects", "ref.target-type"),
     ("", r"^annotation ref name must match", "ref.annotation-name-mismatch"),
+    ("", r"^\S+: a runs/ ref is named by the digest", "ref.run-name-mismatch"),
     ("", r"^reflog actor exceeds", "reflog.actor-too-long"),
     ("", r"^reflog time_ns must be", "reflog.time-not-string"),
     ("", r"^repository config exceeds maximum size", "config.oversized"),

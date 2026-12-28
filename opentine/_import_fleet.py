@@ -28,8 +28,8 @@ from decimal import Decimal
 from typing import Any
 
 from opentine import _agent_identity as identity
+from opentine._import_target import ImportTarget, as_target
 from opentine._import_write import annotate, import_identity, record
-from opentine.trace._run_state import publish_run
 from opentine.trace._span_state import span_key
 from opentine.trace.recorder import Recorder
 from opentine.trace.schema import TraceEvent
@@ -85,7 +85,7 @@ def _type_from_spawn(events: list[TraceEvent], spawner: str | None) -> str:
 def record_fleet(
     repo: Any,
     events: list[TraceEvent],
-    ref: str,
+    ref: str | None | ImportTarget,
     capture: dict | None,
     source_format: str,
     journal: dict[str, str] | None = None,
@@ -94,12 +94,14 @@ def record_fleet(
     main, groups = split(events)
     if not main:
         raise ValueError("the session has no events of its own to root a fleet")
+    target = as_target(ref)
+    target.check()
     # Built off-ref and published whole in one rebasing CAS, as record() does:
     # parallel fleet imports onto one ref all land, with no partial tips (SEC-1).
     recorder = Recorder.start(repo, ref=None, capture=False)
     recorder.import_events(main, trusted_billing=True)
     root = recorder.finalize()
-    publish_run(repo, ref, root)
+    target.publish(repo, root)
     root_identity = import_identity(source_format, main)
     runs: dict[str, tuple[str, dict, dict[str, Any] | None]] = {
         "": (root, dict(recorder.span_map), root_identity)

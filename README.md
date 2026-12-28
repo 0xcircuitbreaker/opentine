@@ -422,16 +422,16 @@ tine init .
 tine repo migrate --to-v3 result.tine --repo . --ref heads/main
 tine repo storage fsck --repo .
 tine repo log heads/main --repo .
-tine repo fork heads/main --from-event event:sha256:... --ref experiments/alt --repo .
+tine repo fork heads/main --from-event event:sha256:... --ref heads/alt --repo .
 tine repo resume heads/main --ref experiments/live --repo .
-tine trust promote experiments/alt --name released --repo .
+tine trust promote heads/alt --name released --repo .
 tine repo object run:sha256:... --repo . --resolve-blobs
 tine repo pack --repo . --output run.pack
 ```
 
 `tine repo migrate --to-v3` takes a `.tine` file in any format OpenTine writes
 (v2, v4 or the default v5). `tine record --repo . -- CMD` stores the recorded
-run in the repository directly, under `--ref` (default `heads/main`).
+run in the repository as well when you add `--ref REF`, and moves REF to it.
 
 Every v3 MCP tool has a CLI verb and vice versa, and the map is a CI gate. The
 two surfaces differ in exactly four documented places, all of them trust
@@ -1033,7 +1033,7 @@ Interoperability:
 
 ```text
 tine import <trace> --format otel-json --save run.tine
-tine import - --format jsonl --repo . --ref heads/main
+tine import - --format jsonl --repo .                        # stored under runs/<id>
 tine import agent.log --format langchain --save run.tine
 tine import --from-default-location                             # newest agent-CLI sessions on this machine
 tine import latest --from-default-location --save run.tine      # import the newest one
@@ -1061,8 +1061,8 @@ and query strings are never read), `jsonl` (OpenTine `TraceEvent` records), or o
 `autogen`, `crewai`, `openai-agents` — from a file or `-` for stdin, and records
 it as an ordinary run. At least one destination is required: `--save PATH`
 writes a portable v2 `.tine` artifact (refusing an existing file without
-`--force`), `--repo PATH` records it into a v3 repository and advances `--ref`
-(default `heads/main`). Both may be given. It prints the resulting run id.
+`--force`), `--repo PATH` records it into a v3 repository under a ref of
+its own, `runs/<id>`, and leaves `heads/main` alone (`--ref` names another ref). Both may be given. It prints the resulting run id.
 Importing introduces no format change, and `--ref` is refused without `--repo`.
 
 `tine export` is the other direction: it renders a run as an OTLP/JSON GenAI

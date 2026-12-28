@@ -5,8 +5,9 @@ so restoring it does not depend on what the run's tool calls said: changes made
 through a shell are undone as well. The plan compares the snapshot with what
 is on disk (never following a link), then writes through the 0.35 ``O_NOFOLLOW``
 directory-descriptor writer. Paths the snapshot did not track (ignored,
-omitted, version-control directories) are left alone; control files are
-refused unless the caller opts in; a file stored redacted is not written.
+omitted, version-control directories) are left alone; control files and agent
+configuration (:mod:`opentine._rewind_paths`) are refused unless the caller opts
+in; a file stored redacted is not written.
 """
 
 from __future__ import annotations
@@ -18,12 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from opentine._rewind import RewindError
-from opentine._rewind_write import (
-    control_reason,
-    remove_confined,
-    symlink_confined,
-    write_confined,
-)
+from opentine._rewind_paths import PathGuard
+from opentine._rewind_write import remove_confined, symlink_confined, write_confined
 from opentine._snapshot_ignore import ignored, read_rules, root_rules
 from opentine._tree import DIR, EXEC, LINK, walk
 
@@ -70,35 +67,49 @@ def _same(root: Path, path: str, info: os.stat_result, mode: str, data: bytes) -
     return info.st_size == len(data) and full.read_bytes() == data
 
 
-def plan_tree(repo: Any, tree_oid: str, root: Path, *, allow_control: bool = False) -> TreePlan:
+def plan_tree(
+    repo: Any,
+    tree_oid: str,
+    root: Path,
+    *,
+    allow_control: bool = False,
+    allow_agent: bool = False,
+) -> TreePlan:
     plan = TreePlan()
     wanted: dict[str, tuple[str, str, bool]] = {}
     for path, mode, oid, redacted in walk(repo, tree_oid):
         wanted[path] = (mode, oid, redacted)
     disk = _on_disk(root, root_rules(root))
     omitted = [path for path, (mode, _, _) in wanted.items() if mode == "omitted"]
+    files = [path for path, (mode, _, _) in wanted.items() if mode != DIR]
+    guard = PathGuard(root, files, control=allow_control, agent=allow_agent)
     for path in sorted(set(wanted) | set(disk)):
         mode, oid, redacted = wanted.get(path, ("", "", False))
         if mode == "omitted" or any(path.startswith(item + "/") for item in omitted):
             plan.kept.append(path)
             continue
-        why = control_reason(root, root / path)
+        why = guard.reason(path, link=mode == LINK)
         info = disk.get(path)
         on_disk_dir = info is not None and stat.S_ISDIR(info.st_mode)
         if mode == DIR:
-            if info is not None and not on_disk_dir:
+            if info is not None and not on_disk_dir and why:
+                plan.refused.append((path, why))
+            elif info is not None and not on_disk_dir:
                 plan.removes.append(path)  # a file or link where the snapshot had a directory
             continue
         if not mode and on_disk_dir:
-            plan.prune.append(path)  # removed only if nothing untracked is left in it
-        elif why and not allow_control:
-            plan.refused.append((path, f"{why} (use --allow-control-dirs)"))
+            if not why:
+                plan.prune.append(path)  # removed only if nothing untracked is left in it
+        elif mode and not redacted and info is not None and _same(
+            root, path, info, mode, repo.get(oid).body
+        ):  # fmt: skip
+            plan.unchanged.append(path)
+        elif why:
+            plan.refused.append((path, why))
         elif not mode:
             plan.removes.append(path)
         elif redacted:
             plan.refused.append((path, "stored redacted; cannot restore byte for byte"))
-        elif info is not None and _same(root, path, info, mode, repo.get(oid).body):
-            plan.unchanged.append(path)
         else:
             plan.writes.append((path, mode, oid))
     return plan

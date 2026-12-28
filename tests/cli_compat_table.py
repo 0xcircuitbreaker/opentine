@@ -10800,4 +10800,12 @@ ROWS: tuple[tuple, ...] = (
         False,
         {"command": "mcp", "mcp_command": "serve", "repo": "r", "allow_writes": True},
     ),
+    (
+        "plain:repo storage purge verify --pubkey k.pub --json",
+        "plain",
+        ["repo", "storage", "purge", "verify", "--pubkey", "k.pub", "--json"],
+        "opentine.commands.purge:cmd_purge",
+        False,
+        {"command": "purge", "oid": "verify", "only": None, "pubkey": "k.pub", "json": True},
+    ),
 )

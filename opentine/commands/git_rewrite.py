@@ -118,7 +118,7 @@ def cmd_cherry_pick(args: argparse.Namespace, console) -> None:
     _hooks.require(repo.path, "pre-record", {"OPENTINE_SOURCE": source})
     picked = repo.get(event).payload()
     copy = {name: picked[name] for name in EVENT_COPY_FIELDS if name in picked}
-    copy.update(parent_ids=[tips[-1]], causal_ids=[])
+    copy.update(parent_ids=[tips[-1]], causal_ids=[], picked_from=event)  # as SPEC 4.19 picks
     copy.setdefault("legacy_step_id", picked.get("legacy_step_id", ""))
     new_event = repo.put("event", copy)
     run = fork_payload(repo, onto, onto_payload, tips[-1], None)

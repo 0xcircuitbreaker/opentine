@@ -466,7 +466,7 @@ CycloneDX 1.7 ML-BOM or SPDX 3.0.1 AI document
 | `name?` | The branch to create (omit to list) |
 | `start?` | Run or ref to point at (default heads/main) |
 | `-d, --delete NAME` | Delete this branch |
-| `-a, --all` | Include experiments/remotes |
+| `-a, --all` | Include runs, experiments, remotes |
 | `-f, --force` | Move an existing branch, or delete a protected one |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
@@ -1899,7 +1899,7 @@ Score every dataset item and sign one verdict each
 | `--judge-rubric FILE` | llm-judge rubric (0.65) |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--holdout DIR` | Sealed holdout DATASET came from: refuse runs that touched it |
-| `--repo REPO` | Repository holding the scored runs |
+| `--repo REPO` | Repository holding the scored runs; it checks each output against its run and keeps the result |
 | `--lineage NODE` | Lineage node a holdout query counts for |
 | `--isolate` | Run a python: scorer in an isolated child and pin its closure |
 | `--expect-closure DIGEST` | Refuse unless the isolated scorer's closure is this sha256: |
@@ -2739,8 +2739,8 @@ The index of listed feeds' federated verdicts
 | `--from-default-location` | Find SOURCE among the agent CLIs' own session logs; without SOURCE, list them |
 | `--save PATH` | Write the imported run as a portable .tine artifact |
 | `--repo PATH` | Record the imported run into this v3 repository |
-| `--ref REF` | Ref the --repo import advances (default heads/main) |
-| `--force` | Replace an existing --save destination |
+| `--ref REF` | Ref the --repo import moves (default: runs/ID, a ref of the run's own; heads/main is not moved) |
+| `--force` | Replace an existing --save destination, or a --ref whose run the import does not continue |
 | `--fleet` | Claude Code: one child run per subagent, forked at its spawning step (needs --repo) |
 | `--all` | Entire: import every checkpoint session, one run each (needs --repo) |
 | `--adapter NAME` | Read SOURCE with this adapter (a built-in, or an allowlisted entry point) |
@@ -3533,7 +3533,7 @@ Answer MCP requests on stdin and stdout (read-only)
 | `--save PATH` | Write the run here (updated as it grows) |
 | `--force` | Replace an existing --save file |
 | `--repo PATH` | Also install the run into this repository |
-| `--ref REF` | Ref the --repo install advances |
+| `--ref REF` | Ref to install it at (default: runs/ID) |
 | `--monitor CONFIG` | Monitor config (docs/MONITORS.md) |
 | `--monitor-repo PATH` | Repository the signed verdicts go to (default: --repo) |
 | `--monitor-key KEY` | Ed25519 key that signs verdicts |
@@ -4444,6 +4444,7 @@ Check a prompt's whole signed history
 | `--allow-insecure` | Permit a cleartext http:// remote |
 | `--ref REF` | The local ref to push (default heads/main) |
 | `--all` | Push every heads/* ref |
+| `--runs` | Push every runs/* ref (imported runs), also with --all |
 | `--remote-ref REMOTE_REF` | The ref to update on the remote (default: the same name) |
 | `--force` | Non-fast-forward (admin) |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |
@@ -4716,7 +4717,7 @@ List, create or delete heads/* branches
 | `name?` | The branch to create (omit to list) |
 | `start?` | Run or ref to point at (default heads/main) |
 | `-d, --delete NAME` | Delete this branch |
-| `-a, --all` | Include experiments/remotes |
+| `-a, --all` | Include runs, experiments, remotes |
 | `-f, --force` | Move an existing branch, or delete a protected one |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Emit a JSON object instead |
@@ -5445,13 +5446,14 @@ Remove a blob's bytes, keep its oid, leave a signed tombstone
 
 | Argument | Description |
 | --- | --- |
-| `OID?` | The blob to purge (blob:sha256:…) |
+| `OID?` | The blob to purge (blob:sha256:…); `verify` checks tombstones received from elsewhere |
+| `OID?` | With `verify`: this blob only |
 | `--reason REASON` | Why the bytes are removed (redacted, then signed) |
 | `--actor ACTOR` | Who purges (default: --key-id, else 'local') |
 | `--list` | List and check every tombstone |
-| `--key-file PATH` | HMAC key: sign, or check with --list |
+| `--key-file PATH` | HMAC key: sign, or check (--list, verify) |
 | `--ed25519-key-file PATH` | Sign with this Ed25519 key |
-| `--pubkey PATH` | --list: trusted Ed25519 public key |
+| `--pubkey PATH` | --list, verify: trusted Ed25519 public key |
 | `--key-id KEY_ID` | Key id recorded in the tombstone signature |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Print one JSON object instead of text |
@@ -5823,6 +5825,7 @@ Check a review bundle file (exit 4 on failure)
 | `--apply` | Write the files (default: dry run) |
 | `--force` | Also overwrite files changed since the run |
 | `--allow-control-dirs` | Also restore into .git/, .tine/, .github/workflows/ and other VCS/CI files |
+| `--allow-agent-config` | Also restore .claude/, .mcp.json, .vscode/, .cursor/, .envrc and other agent, editor, shell and tool configuration, which can run commands or grant permissions |
 | `--tree` | Restore the step's workspace snapshot exactly (also shell changes); TARGET may be a tree id |
 | `--repo DIR` | Repository holding the snapshot |
 | `--json` | Print one JSON object instead of text |
@@ -7366,6 +7369,7 @@ Push a pack and CAS-update a remote ref
 | `--allow-insecure` | Permit a cleartext http:// remote |
 | `--ref REF` | The local ref to push (default heads/main) |
 | `--all` | Push every heads/* ref |
+| `--runs` | Push every runs/* ref (imported runs), also with --all |
 | `--remote-ref REMOTE_REF` | The ref to update on the remote (default: the same name) |
 | `--force` | Non-fast-forward (admin) |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |

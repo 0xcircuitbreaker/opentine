@@ -13,7 +13,7 @@ from opentine._unicode_text import assert_unicode_text
 from opentine.repository._autopack import after_write, settle
 from opentine.repository._write_batch import batched
 from opentine.trace._record_event import SpanMap, json_blob, put_trace_event, span_key
-from opentine.trace._run_state import advance_run, place_ref
+from opentine.trace._run_state import advance_run, live_ref, place_ref
 from opentine.trace._span_state import resumed_span_map, validated_span_map
 from opentine.trace.capture import code_manifest, environment_manifest
 from opentine.trace.schema import TraceEvent
@@ -92,7 +92,7 @@ class Recorder:
         payload = envelope.payload()
         if envelope.object_type != "run" or not isinstance(payload, dict):
             raise ValueError("recorder resume target is not a run")
-        selected_ref = ref or (run_or_ref if resolved_ref else "heads/main")
+        selected_ref = ref or (live_ref(repo, run_or_ref, run_id) if resolved_ref else "heads/main")
         span_map = resumed_span_map(repo, run_id, list(payload.get("events") or []))
         return cls(repo, run_id, selected_ref, span_map)
 

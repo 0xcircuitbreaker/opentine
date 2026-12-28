@@ -169,7 +169,7 @@ Two messages, both exiting 1 before any work is done:
   `--compare`, `tine replay --json`/`--ignore-cost-drift` without `--verify`,
   `tine repo migrate --dry-run` with `--save`, `tine trust sign --overwrite`
   without `--save`, `tine key generate --force` without `--output` or `--pub`, and
-  `tine import --force` without `--save` all produce it. `tine import --ref`
+  `tine import --force` without `--save` or `--ref` all produce it. `tine import --ref`
   without `--repo` is refused for the same reason in its own words: a `--save`
   artifact is a file, not a ref.
 - `FLAG_A and FLAG_B cannot be combined: only one takes effect` — two flags

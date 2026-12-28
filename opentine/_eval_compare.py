@@ -19,6 +19,8 @@ any attestation.
 from __future__ import annotations
 
 import hashlib
+import math
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +33,12 @@ def statistical(left: Path, right: Path, *, method: str, alpha: str, seed: int,
                 resamples: int, public_key: bytes | None = None) -> dict[str, Any]:  # fmt: skip
     """The item diff plus ``stats``; the export rides along under ``export``."""
     stats.check(method, alpha, seed, resamples)
-    row = compare(left, right, public_key=public_key)
+    if method == "paired-bootstrap" and Decimal(alpha) / 2 * resamples < 1:
+        # Fewer than one resample lies beyond each bound: that is not an interval at alpha.
+        raise ValueError(f"--resamples {resamples} cannot resolve --alpha {alpha}: "
+                         f"use at least {math.ceil(2 / Decimal(alpha))}")  # fmt: skip
+    row = compare(left, right, public_key=public_key,
+                  test={"alpha": alpha, "seed": seed, "resamples": resamples})  # fmt: skip
     if not row["ok"]:
         return {**row, "stats": None, "export": None}
     data = stats.export(read_verdicts(left), read_verdicts(right), method=method,

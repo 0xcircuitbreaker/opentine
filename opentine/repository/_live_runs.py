@@ -11,7 +11,8 @@ Counting every stored run counts those steps again. The runs that count are
   starting with the same steps is left out. ``tine prune`` keeps it, because a
   reflog, an annotation, an attestation or a commit trailer names it. One that a
   ref or a hold names itself stays: somebody asked for that run. (A
-  ``remotes/`` ref only says where another repository was, so it does not count.)
+  ``remotes/`` ref only says where another repository was, and a ``runs/`` ref is
+  written by every import, so neither counts as asking.)
 
 A corpus asks for more before it leaves a run out: see :func:`distinct_runs`.
 
@@ -46,7 +47,8 @@ def _asked_for(repo: Any, problems: list[str]) -> set[str]:
     """What a ref of this repository or a hold names itself."""
     named: set[str] = set()
     try:
-        named.update(o for ref, o in repo.list_refs().items() if not ref.startswith("remotes/"))
+        written = ("remotes/", "runs/")
+        named.update(o for ref, o in repo.list_refs().items() if not ref.startswith(written))
         named.update(held_oids(holds_path(repo)))
     except (OSError, ValueError) as exc:
         problems.append(str(exc))
@@ -129,7 +131,9 @@ def distinct_runs(repo: Any) -> list[str]:
     an evaluation or a flag is about that run id.
     """
     cache, runs = _stored(repo)
-    named = reachable(repo, all_roots(repo, history=False, problems=[]), cache.of)
+    imported = {oid for ref, oid in repo.list_refs().items() if ref.startswith("runs/")}
+    roots = all_roots(repo, history=False, problems=[]) - (imported - _asked_for(repo, []))
+    named = reachable(repo, roots, cache.of)
     dropped = _superseded(cache, runs, named, same_content=True)
     return [run for run in runs if run not in dropped]
 

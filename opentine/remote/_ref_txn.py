@@ -22,7 +22,7 @@ from opentine.kernel import parse_oid
 from opentine.remote._ref_policy import FORCE, fast_forward_violation, ref_permission
 from opentine.remote._tenant_repo import TenantRepo, admit_annotation_ref
 from opentine.remote._token_scope import check_ref
-from opentine.repository._refs import normalize_ref, validate_ref_target
+from opentine.repository._refs import normalize_ref, validate_ref_oid, validate_ref_target
 
 #: At most this many refs move in one transaction.
 MAX_TXN_UPDATES = 64
@@ -57,6 +57,7 @@ def check_move(
     repo = TenantRepo(tenant, service.objects, service.index)
     target = repo.get(new_oid)
     validate_ref_target(name, target.object_type, target.payload())
+    validate_ref_oid(name, new_oid)
     if target.object_type == "annotation":
         admit_annotation_ref(tenant, service.objects, service.index, name, target)
     rewrite = fast_forward_violation(

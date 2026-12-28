@@ -9,6 +9,7 @@ from typing import Any
 
 from opentine.commands.common import BRAND, _terminal, console
 from opentine.commands.errors import fail
+from opentine.commands.import_place import print_refs
 
 FLEET_HELP = "Claude Code: one child run per subagent, forked at its spawning step (needs --repo)"
 
@@ -36,24 +37,26 @@ def check_fleet(args: argparse.Namespace) -> None:
         fail("--fleet records into a repository: pass --repo PATH and no --save.")
 
 
-def import_fleet(args, repo, events, ref: str, capture, source_format: str) -> None:
+def import_fleet(args, repo, events, target, capture, source_format: str) -> None:
     from opentine._hook_journal import agent_types
     from opentine._import_fleet import fleet_cost, record_fleet
 
     if source_format != "claude-code-transcript":
         raise ValueError(f"--fleet imports Claude Code sessions, not {source_format}")
     manifest = record_fleet(
-        repo, events, ref, capture, source_format, journal=agent_types(repo.path)
+        repo, events, target, capture, source_format, journal=agent_types(repo.path)
     )
     cost = fleet_cost(repo, manifest)
     if getattr(args, "json", False):
-        out: dict[str, Any] = {"command": "import", "fleet": manifest, "cost_usd": str(cost)}
+        out: dict[str, Any] = {"command": "import", "fleet": manifest, "cost_usd": str(cost),
+                               "ref": target.ref, "refs": target.refs}  # fmt: skip
         sys.stdout.write(json.dumps(out, sort_keys=True) + "\n")
         return
     console.print(
         f"[{BRAND}]# Imported fleet[/] root {_terminal(manifest['root'])} "
         f"with {len(manifest['members'])} subagent run(s); cost ${cost}"
     )
+    print_refs(repo.path, target)
     for member in manifest["members"]:
         kind = f" ({_terminal(member['agent_type'])})" if member["agent_type"] else ""
         console.print(f"  {_terminal(member['ref'])}{kind} -> {_terminal(member['run_id'])}")

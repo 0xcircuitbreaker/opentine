@@ -40,7 +40,7 @@ Two formats read that world:
 tine import trace.json --format otel-json --save run.tine
 
 # A JSON array of GenAI span objects, or one span per line.
-tine import spans.jsonl --format otel-spans --repo . --ref heads/main
+tine import spans.jsonl --format otel-spans --repo .
 ```
 
 Message content is not spelled the same way by any two producers, so the
@@ -83,13 +83,56 @@ half of its cost and can be priced afterwards — `--price` on the import, or
 in:
 
 ```bash
-cat otel-dump.json | tine import - --format otel-json --repo . --ref heads/main
+cat otel-dump.json | tine import - --format otel-json --repo .
 ```
 
 At least one destination is required. `--save PATH` writes a portable v2 `.tine`
 artifact and refuses an existing file without `--force`; `--repo PATH` records
-into a v3 repository and advances `--ref` (default `heads/main`). Both may be
-given. `--ref` without `--repo` is refused rather than ignored.
+into a v3 repository, under a ref of the run's own ([below](#where-an-import-is-stored)).
+Both may be given. `--ref` without `--repo` is refused rather than ignored.
+
+### Where an import is stored
+
+Each imported run gets the ref `runs/<id>`, `<id>` being the 64 hex digits of its
+run id, and the command prints it. `heads/main` is not moved: an imported trace is
+somebody else's run, not the next version of yours. Pass the ref anywhere a ref is
+taken (`tine repo show`, `tine log`, `tine repo diff`, `tine push --ref`).
+
+- **The first import.** If the repository has no `heads/main`, it starts at the
+  imported run and the output says so. Commands default to `heads/main`, so a new
+  repository would otherwise look empty after an import. Later imports leave it.
+- **Another ref.** `--ref heads/NAME` stores the run there instead. A ref that
+  already holds a run moves only when the import continues that run, for example
+  the same session after it grew. Anything else needs `--force`.
+- **The same session again.** The run already stored, under whatever ref, is kept,
+  nothing new is written, and the output says `this session was already imported`
+  (`already_imported` in `--json`). A session first imported onto `experiments/NAME`
+  therefore stays an experiment. If the stored run is lost or damaged, the import
+  stores it again. A session
+  that grew is a new run under its own ref and the earlier one stays; a sum over
+  both should use `unique_steps` ([QUERY.md](QUERY.md)). To follow one growing
+  session on one ref, for example from cron, import it with `--ref heads/NAME`.
+- **`--fleet`** stores the session's root run this way and each subagent under
+  `heads/fleet/<root>/<agent>`, a new set each time. **Entire** checkpoints
+  (`--all`) and **Inspect** logs keep the refs they always had, one per session or
+  sample, and importing one again moves only that ref.
+- **`tine mcp-proxy --repo`** stores its session under `runs/<id>` too.
+- **Recorders** are different: `tine record --repo R --ref REF`, `mcp-proxy --ref`
+  and the framework callbacks (`ref="heads/main"`) record your own program's next
+  run, so they move the ref they name each time. The reflog keeps the previous run.
+- **Continuing an imported run** from Python: `Recorder.resume(repo, "runs/<id>",
+  ref="heads/NAME")`. A `runs/` ref never moves, so `ref` is required unless
+  `heads/main` holds that run.
+- **Hooks** (`tine enable`) keep `heads/capture/<harness>/<session>`.
+
+`tine log --all --oneline` lists imported runs with the rest, `tine repo branch -a`
+lists their refs, and `tine repo branch -d runs/<id>` drops one. A `runs/` ref
+keeps its run from `gc` and `prune` and is indexed by `tine query` and `tine
+repo search`. `tine push --all` sends `heads/*` only; `tine push --runs` sends the
+imported runs, so a transcript is not published by a push of your branches.
+
+To advance `heads/main` with every import, as before: `tine import ... --repo .
+--ref heads/main --force`.
 
 Provider spellings from the semantic-convention registry are mapped onto the
 catalog's ids at import — `gcp.gemini` / `gcp.vertex_ai` / `gcp.gen_ai` →
@@ -144,7 +187,7 @@ collector writing OTLP/JSON to a file, then import:
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 python agent.py
-tine import traces.json --format otel-json --repo . --ref heads/main
+tine import traces.json --format otel-json --repo .
 ```
 
 OpenInference attributes are mapped onto their GenAI equivalents **beside**
@@ -247,7 +290,7 @@ If you already emit structured events, write them as one JSON object per line
 and import them as OpenTine `TraceEvent` records:
 
 ```bash
-tine import events.jsonl --format jsonl --repo . --ref heads/main
+tine import events.jsonl --format jsonl --repo .
 ```
 
 Recognized keys are `kind`, `timestamp` (or `time`/`ts`), `trace_id` (or
@@ -567,7 +610,7 @@ tine mcp-proxy --http-upstream https://mcp.example.com/mcp --listen 127.0.0.1:88
 - **Incremental.** The run is re-saved (atomically) at most every 0.2 s while it
   grows, so a killed proxy leaves a partial run. Without `--save` it is written
   to `.tine_runs/mcp-proxy-<UTC time>-<pid>.tine`. `--repo PATH [--ref REF]`
-  also installs the finished run into a repository.
+  also installs the finished run into a repository, under `runs/<id>` or REF.
 - **Loopback by default.** `--listen` must be a loopback address unless
   `--allow-non-loopback`; on a loopback bind the `Host` header must name the
   loopback address and an `Origin`, when sent, must be a loopback origin (the

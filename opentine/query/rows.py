@@ -18,6 +18,7 @@ from opentine import _collusion_verdicts, _json_shallow
 from opentine.query.containment import COLUMNS as _CONTAINMENT_COLUMNS
 from opentine.query.custody import COLUMNS as _CUSTODY_COLUMNS
 from opentine.query.datasets import COLUMNS as _DATASET_COLUMNS
+from opentine.query.evals import COLUMNS as _EVAL_COLUMNS
 from opentine.query.experiments import COLUMNS as _EXPERIMENT_COLUMNS
 from opentine.query.ingest import COLUMNS as _INGEST_COLUMNS
 from opentine.query.merges import COLUMNS as _MERGE_COLUMNS
@@ -48,6 +49,7 @@ COLUMNS: dict[str, tuple[str, ...]] = {
     "evals": ("oid", "source", "line", "eval", "dataset", "item", "run", "scorer", "score",
               "threshold", "passed", "signer", "signed", "created_at"),
 }  # fmt: skip
+COLUMNS.update(_EVAL_COLUMNS)  # eval results held on their runs
 COLUMNS.update(_EXPERIMENT_COLUMNS)  # 0.67: experiment manifests and reproduce reports
 COLUMNS.update(_RESEARCH_COLUMNS)  # 0.68: sabotage task records and elicitation links
 COLUMNS.update(_MERGE_COLUMNS)  # 0.69: history merge records
@@ -170,6 +172,7 @@ def object_rows(repo: Any, oid: str, read: Any = None,
         from opentine.query.containment import attestation_rows
         from opentine.query.custody import attestation_rows as custody_rows
         from opentine.query.datasets import attestation_rows as dataset_rows
+        from opentine.query.evals import attestation_rows as result_rows
         from opentine.query.policy import attestation_rows as policy_rows
         from opentine.query.rl import attestation_rows as provenance_rows
         from opentine.query.transcripts import attestation_rows as flag_rows
@@ -177,6 +180,7 @@ def object_rows(repo: Any, oid: str, read: Any = None,
 
         found = attestation_rows(oid, payload) or custody_rows(oid, payload)
         found = found or flag_rows(oid, payload) or uplift_rows(oid, payload)
+        found = found or result_rows(oid, payload)
         found = found or dataset_rows(oid, payload) or policy_rows(oid, payload)
         return found or provenance_rows(oid, payload)  # 0.84
     value = payload.get("value")

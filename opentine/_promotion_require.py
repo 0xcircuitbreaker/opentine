@@ -171,13 +171,28 @@ def signed_evals(
     return found
 
 
-def ref_check(repo: Any, run_id: str) -> dict[str, Any]:
-    """Refuse a ``promotions/*`` move below the floor; else the evidence it used."""
+def _raise(refused: list[dict[str, str]]) -> None:
+    if refused:
+        raise ValueError("; ".join(f"{row['code']}: {row['detail']}" for row in refused))
+
+
+def ref_check(repo: Any, run_id: str, *, promoting: bool = False) -> dict[str, Any]:
+    """Refuse a ``promotions/*`` move below the floor; else the evidence it used.
+
+    An experimental run (:mod:`opentine._experimental`) is refused under a floor and, floor
+    or not, when *promoting*: a clone, a bundle or an archive copies a ref as it is.
+    """
+    from opentine import _experimental
+
     require = load(repo.path)
     evidence: dict[str, Any] = {"policy_sha256": None, "admission": [], "signed_evals": []}
-    if require is None:
+    if require is None and not promoting:
         return evidence
-    out = []
+    trusted = set(require["eval_signers"]) if require and require["signed_evals"] else None
+    out = _experimental.refusals(repo, run_id, trusted)
+    if require is None:
+        _raise(out)
+        return evidence
     if "min_n" in require:
         why = f"a ref move has no paired evals; min_n={require['min_n']} (use --baseline)"
         out.append(_refusal("promote.n-below-minimum", why))
@@ -193,8 +208,7 @@ def ref_check(repo: Any, run_id: str) -> dict[str, Any]:
         why = f"no evaluation of {run_id} is signed by a listed eval signer"
         why += f" at min_scores {low}" if low else ""
         out.append(_refusal("promote.untrusted-eval", why))
-    if out:
-        raise ValueError("; ".join(f"{row['code']}: {row['detail']}" for row in out))
+    _raise(out)
     return {"policy_sha256": require["sha256"], "admission": require["admission"],
             "signed_evals": signed}  # fmt: skip
 

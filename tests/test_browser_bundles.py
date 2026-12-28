@@ -57,6 +57,7 @@ def _node(script: str, *args: str) -> dict:
 def test_the_corpus_reaches_every_refusal_and_every_bundle_shape(corpus):
     _files, verdicts = corpus
     assert sum(v["ok"] for v in verdicts.values()) >= 6
+    assert verdicts["ref-runs"]["ok"] and not verdicts["ref-runs-other-name"]["ok"]
     reasons = {v["reason"].split(":")[0] for v in verdicts.values() if v["reason"]}
     for expected in ("bundle checksum mismatch (truncated or tampered)", "bundle pack is invalid",
                      "unsafe bundle ref", "invalid bundle signatures", "invalid bundle tombstones",

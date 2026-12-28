@@ -1,9 +1,9 @@
 """The v3 `.tine/` repository, end to end, with no network and no API keys.
 
 Records a run into a repository, forks an experiment from the middle of it,
-diffs the two semantically, scores and attests the winner, and promotes it
-behind a release gate — the same object store `tine init` creates and the same
-verbs the CLI exposes.
+diffs the two semantically, records the better variant again as a normal run,
+scores and attests that, and promotes it behind a release gate — the same object
+store `tine init` creates and the same verbs the CLI exposes.
 
 Every model/tool step here is a hand-written `TraceEvent`, which is exactly what
 a live capture (`opentine.integrations.langchain`) or an import
@@ -82,13 +82,13 @@ def record_baseline(repo: Repo) -> tuple[str, str]:
     return recording.finalize(), tool_event
 
 
-def retry_the_answer(repo: Repo, ref: str) -> str:
+def retry_the_answer(repo: Repo, ref: str, timestamp: float) -> str:
     """Continue the forked run with a different final answer."""
     recording = Recorder.resume(repo, ref)
     recording.append(
         TraceEvent(
             kind="model",
-            timestamp=4.0,
+            timestamp=timestamp,
             trace_id="trace-1",
             span_id="answer-terse",
             model=MODEL,
@@ -117,31 +117,23 @@ def main(argv: list[str]) -> int:
     cli.main(["repo", "context", tool_event, *repo_arg])
 
     banner("4. tine repo fork — branch from the tool call and retry")
-    cli.main(
-        [
-            "repo",
-            "fork",
-            "heads/main",
-            "--from-event",
-            tool_event,
-            "--ref",
-            "experiments/terse",
-            "--prompt",
-            "Summarize the changelog in one line",
-            *repo_arg,
-        ]
-    )
-    print(f"continued {retry_the_answer(repo, 'experiments/terse')}")
+    fork = ["repo", "fork", "heads/main", "--from-event", tool_event]
+    prompt = ["--prompt", "Summarize the changelog in one line"]
+    cli.main([*fork, "--ref", "experiments/terse", *prompt, *repo_arg])
+    print(f"continued {retry_the_answer(repo, 'experiments/terse', 4.0)}")
 
     banner("5. tine repo diff — what actually diverged")
     cli.main(["repo", "diff", "heads/main", "experiments/terse", *repo_arg])
 
-    banner("6. evaluate, attest, promote")
+    banner("6. run the winner as a normal run, evaluate, attest, promote")
+    # An experiment is never promoted as it stands: the variant is run again on heads/*.
+    cli.main([*fork, "--ref", "heads/terse", *prompt, *repo_arg])
+    print(f"recorded {retry_the_answer(repo, 'heads/terse', 5.0)}")
     cli.main(
         [
             "eval",
             "score",
-            "experiments/terse",
+            "heads/terse",
             "--evaluator",
             "brevity-judge",
             "--score",
@@ -153,7 +145,7 @@ def main(argv: list[str]) -> int:
         [
             "trust",
             "attest",
-            "experiments/terse",
+            "heads/terse",
             "--signer",
             "release-manager",
             "--claim",
@@ -161,7 +153,7 @@ def main(argv: list[str]) -> int:
             *repo_arg,
         ]
     )
-    cli.main(["promote", "experiments/terse", "--name", "production", *repo_arg])
+    cli.main(["promote", "heads/terse", "--name", "production", *repo_arg])
 
     banner("7. tine repo search and tine fsck")
     cli.main(["repo", "search", "changelog", *repo_arg])

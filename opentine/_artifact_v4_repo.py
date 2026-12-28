@@ -12,6 +12,7 @@ whose annotation head still matches, so import then export is byte-identical.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from opentine._artifact_io import MAX_TINE_ARTIFACT_BYTES, parse_artifact_json
@@ -145,14 +146,26 @@ def _adopt_chain(repo: Any, root: str, chain: list[ObjectEnvelope]) -> str:
     return "installed"
 
 
-def install_v4(repo: Any, data: dict[str, Any], *, ref: str | None = None) -> dict[str, Any]:
-    """Install a parsed v4 artifact into *repo* unchanged; returns a summary."""
+def install_v4(
+    repo: Any,
+    data: dict[str, Any],
+    *,
+    ref: str | None = None,
+    place: Callable[[Any, str], None] | None = None,
+) -> dict[str, Any]:
+    """Install a parsed v4 artifact into *repo* unchanged; returns a summary.
+
+    *place* publishes the root instead of *ref* (:class:`opentine._import_target.ImportTarget`).
+    It runs before the annotations and signatures are stored, so it can refuse.
+    """
     from opentine._artifact_v4_read import read_v4_data
 
     refuse_protected(ref)
     origin = read_v4_data(data)._v4_origin  # every oid re-derived, every rule checked
     root = origin["root"]
     written = sum(_install(repo, e) for e in _post_order(origin["objects"], root))
+    if place is not None:
+        place(repo, root)
     annotations = _adopt_chain(repo, root, origin["annotations"])
     head = origin["annotations"][-1].oid if origin["annotations"] else None
     signatures = add_signatures(repo, root, head, data["signatures"])

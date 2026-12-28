@@ -149,6 +149,8 @@ def build(root: Path) -> dict[str, bytes]:
         pack, {**manifest["refs"], "heads/ghost": "run:sha256:" + "1" * 64}, {}
     )
     out["ref-unsafe"] = _bundle.assemble(pack, {"heads/../x": main}, {})
+    out["ref-runs"] = _bundle.assemble(pack, {f"runs/{main.rpartition(':')[2]}": main}, {})
+    out["ref-runs-other-name"] = _bundle.assemble(pack, {"runs/x": main}, {})
     out["ref-remotes"] = _bundle.assemble(pack, {"remotes/o/main": main}, {})
     out["ref-collision"] = _bundle.assemble(pack, {"heads/tags/x": main, "tags/x": main}, {})
     out["transparency-not-list"] = _raw(_canonical({**manifest, "transparency": {}}), pack)

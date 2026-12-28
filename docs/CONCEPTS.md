@@ -106,7 +106,7 @@ Six namespaces are accepted and any other name is refused:
 | Namespace | Points at | Meaning |
 |---|---|---|
 | `heads/*` | a `run` | mainline work |
-| `experiments/*` | a `run` | branches; the only refs MCP writes |
+| `experiments/*` | a `run` | branches; the only refs MCP writes; not promoted until evaluated as a normal run |
 | `promotions/*` | a `run` | release gates |
 | `annotations/*` | an `annotation` | versioned metadata for one run |
 | `tags/*` | any object | labels |

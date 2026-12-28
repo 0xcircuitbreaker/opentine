@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/opentine-eval-result-1.schema.json",
+  "title": "opentine.eval-result/1",
+  "description": "The claim of an eval folder's result.json: the result id over the eval, the verdicts and every scored output with the run it came from, and how each run's outputs were checked. A claim convention on an attestation, not an object kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "result",
+    "eval",
+    "dataset",
+    "scorer",
+    "scorer_version",
+    "threshold",
+    "verdicts_sha256",
+    "created_at",
+    "coverage_sha256",
+    "outputs",
+    "runs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "opentine.eval-result/1"
+    },
+    "result": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "eval": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "dataset": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "scorer": {
+      "type": "string"
+    },
+    "scorer_version": {
+      "type": "string"
+    },
+    "threshold": {
+      "type": "string",
+      "pattern": "^(0|1|0\\.[0-9]*[1-9])$"
+    },
+    "verdicts_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "coverage_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "run",
+          "output"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "run": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "run",
+          "exact",
+          "contained",
+          "tool_input",
+          "unchecked"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "run": {
+            "type": "string"
+          },
+          "exact": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "contained": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tool_input": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unchecked": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

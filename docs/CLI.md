@@ -225,9 +225,40 @@ by default; `--apply` writes every file, link and executable bit back byte for
 byte and removes tracked paths the snapshot did not have, so changes made
 through a shell are undone too. Writes go through the 0.35 `O_NOFOLLOW`
 directory-descriptor writer; control files are refused without
-`--allow-control-dirs`; ignored, version-control and omitted paths (too large
+`--allow-control-dirs` and agent configuration without `--allow-agent-config`
+(below); ignored, version-control and omitted paths (too large
 or unreadable at capture) are left alone; a file stored redacted is refused.
 `--json` reports `restore`, `remove`, `unchanged`, `refused` and `kept`.
+
+What `tine rewind` refuses, with or without `--tree` (each refusal is listed
+with its path and reason, and the other files are still restored):
+
+- Version-control and CI files, without `--allow-control-dirs`: hook folders, the
+  configuration of the common CI services, `.gitattributes`, and everything in a
+  folder that would be a bare git repository (`HEAD` with `objects` and `refs`).
+  Git obeys the `config` of such a folder, which can name a command to run.
+- Agent, editor, shell and tool configuration at any depth, without
+  `--allow-agent-config`: `.claude`, `.mcp.json`, `.cursor`, `.codex`, `.gemini`,
+  `.vscode`, `*.code-workspace`, `.idea`, `.devcontainer`, `.envrc`, `mise.toml`,
+  `.bashrc`, `.ssh` and similar. Such a file can start a command or grant an
+  agent permissions when the folder is next opened. The full list is
+  `opentine/_rewind_names.py`. `--tree` does not remove these files either.
+- A symbolic link named like the first folder of a protected path, such as
+  `.github`: its target would be read as that folder.
+- Both rules hold for every spelling a file system would open as that file, on
+  every platform: another case, a trailing dot or space (`.git.`), an NTFS stream
+  (`.git::$INDEX_ALLOCATION`), an 8.3 short name (`GIT~1`), or characters HFS+
+  ignores.
+- On Windows, any name it would change or open as a device: `a.txt.`, `a.txt:x`,
+  `NUL`, `aux.c`, `LONGNA~1`. These are ordinary names elsewhere.
+- Where the file system folds case, two paths that differ only in case
+  (`src/a.py` and `SRC/b.py`), since one would overwrite the other.
+
+A protected file that already matches the snapshot is `unchanged`, not refused.
+Instructions an agent reads as prose (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`,
+`.windsurfrules`, `.github/copilot-instructions.md`) are restored: they run nothing
+themselves, but an agent follows them, so read what a rewind of somebody else's run
+brings back. A name such as `git~1` is refused on every platform.
 
 CLI layout batch 3 (0.99.10) moved the repo, share, trust, key and agent verbs
 (the 0.99.10 rows above). The group
@@ -1569,7 +1600,7 @@ the push would send, and opens no connection: each ref as `old -> new` (the old
 side is the local `remotes/<name>/...` tracking ref from the last fetch, so the
 list is an upper bound if the remote has moved), the objects by kind with their
 stored bytes, and every run with the redaction ruleset it recorded (`null` for
-a run that recorded none). It honours `--ref`, `--all` and `--remote-ref`.
+a run that recorded none). It honours `--ref`, `--all`, `--runs` and `--remote-ref`.
 
 `--manifest PATH` writes the same document as canonical JSON (JCS) -- on a dry
 run, or beside a real push before it starts. `--key-file` (HMAC) or
@@ -1697,6 +1728,7 @@ it if any credential shape survives.
 tine repo storage purge OID --reason TEXT (--key-file K | --ed25519-key-file K) [--key-id ID]
            [--actor NAME] [--json] [--repo R]
 tine repo storage purge --list [--key-file K | --pubkey K.pub] [--json] [--repo R]
+tine repo storage purge verify [OID] (--key-file K | --pubkey K.pub) [--json] [--repo R]
 tine bundle create FILE REF --redacted-public (--key-file K | --ed25519-key-file K)
                   [--key-id ID] [--pack-format TINEPACK3|TINEPACK5] [--repo R]
 tine bundle verify FILE [--key-file K | --pubkey K.pub]
@@ -1725,6 +1757,21 @@ record names the pack's bytes, and `--pack-format TINEPACK6` is refused.
 record with neither, `unchecked` for an HMAC record without its key, or
 `failed` with its `tombstone.*` reason, which exits 4. `--json` follows
 `tine-cli-purge-list-1`.
+
+A tombstone that came from a bundle, a fetch or a pack is a claim its sender
+made: it turns a missing blob into a purged one. It is stored marked unverified;
+`tine fsck` lists it under `tombstones_unverified` (still `ok`) and `--list` says
+`received, not verified`. `tine repo storage purge verify [OID]` checks the marked
+records under a key you trust and removes the mark of each that verifies. An
+embedded Ed25519 key alone (`verified-tofu`) does not. It exits 4 while any record
+it checked is not verified; when the records have several signers, run it once per
+key. `--json` follows `tine-cli-purge-verify-1`. A purge here replaces an
+unverified record of the same blob. A push or a bundle leaves an unverified
+tombstone out, because a remote that gets one drops the blob from every later push.
+A remote that has neither the blob nor the tombstone then refuses the push, and the
+error says to run `purge verify`. Only `tine share tenant export` and `import`, which
+copy a whole tenant, pass unverified records on. Tombstones received before this release carry
+no mark: check them with `--list` or name the OID.
 
 Tombstones travel with the packs that leave the purged blob out: a bundle
 manifest carries them under `tombstones`, and `tine push` sends them (`PUT
@@ -2026,7 +2073,9 @@ a bootstrap interval or a permutation p-value, and the regressions. It is
 deterministic given the seed. `--export FILE` writes the paired items, and
 `scripts/eval_compare_reproduce.py FILE` reproduces the numbers exactly.
 `--attest KEY --output FILE` signs the result as an attestation. `--json`
-follows `tine-cli-eval-compare-1`.
+follows `tine-cli-eval-compare-1`. With or without `--ci`, `significance` gives n,
+an exact McNemar or permutation test and an interval per metric, and makes no call
+below 10 items or between evals that are not alike.
 
 `tine promote RUN --baseline LABEL --policy promote.toml --key-file KEY --output DIR
 --baseline-evals DIR --evals DIR --holdout BASE CAND --approval FILE` moves a
@@ -2917,7 +2966,7 @@ tine dataset show DATASET.jsonl
 tine eval run DATASET.jsonl --scorer SPEC --key-file KEY --output DIR [--threshold T]
               [--outputs FILE.jsonl] [--run RUN] [--judge-prompt FILE] [--judge-rubric FILE]
               [--created-at TIME]
-              [--holdout DIR [--repo PATH]]
+              [--repo PATH] [--holdout DIR]
               [--isolate [--expect-closure DIGEST] [--scorer-input FILE]... [--lockfile FILE]
                [--cpu-seconds N] [--memory-mb N] [--timeout S]] [--contract FILE]
               [--epochs N] [--cluster-key FIELD] [--plan FILE] [--continue-on-error]
@@ -2975,9 +3024,12 @@ number in 0..1 or `{"score": n}`; and `llm-judge:PROVIDER[:MODEL]`, whose
 prompt and reply are saved as their own run (tagged `eval-judge`) that the
 verdict names as `judge_run`. The judge must end its reply with
 `SCORE: <0..1>`. An item passes when its score is at least `--threshold`
-(default 1). Every item must name the run it scores (`run`, or `--run`).
+(default 1). Every item must name the run it scores (`run`, or `--run`). An output
+that a run stored in `--repo` did not produce is refused (`eval.run-mismatch`).
 
-The eval folder holds `verdicts.jsonl` and an unsigned `eval.json` summary
+The eval folder holds `verdicts.jsonl`, the signed `result.json` (the result id over
+the outputs and their runs, also held on each stored run:
+[EVALS-PROMOTION.md](EVALS-PROMOTION.md#an-eval-result-is-bound-to-its-run)) and an unsigned `eval.json` summary
 (`tine-eval/1`: eval id, dataset digest, scorer and version, counts, mean
 score). `eval verify` checks every verdict and that the summary matches them;
 every verdict's eval id must be recomputed from its own dataset, scorer,
@@ -2986,7 +3038,8 @@ and no item may repeat (`eval.duplicate-item`). Without `--pubkey` that signer
 is trusted on first use. `eval compare`
 verifies both evals, then lists `regressed` (pass to fail), `fixed`,
 `changed` scores, `only_a`/`only_b` items and the mean-score delta;
-`--exit-code` exits 1 on any regression. A failed verification exits 4.
+`significance` says whether the difference may be called one. `--exit-code` exits 1
+on any regression. A failed verification exits 4.
 `tine-verify.pyz DIR|verdicts.jsonl` and `opentine-verify verdicts.jsonl`
 check the same verdicts without opentine installed.
 

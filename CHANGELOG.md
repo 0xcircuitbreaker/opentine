@@ -1,5 +1,106 @@
 # Changelog
 
+## 0.99.19 — Safer imports and eval results (2026-12-27)
+
+**`tine import --repo` no longer moves `heads/main`.** Each imported run is stored
+under a ref of its own, `runs/<id>`, and the output names it. To move `heads/main`
+with every import, as before:
+
+```bash
+tine import trace.json --repo . --ref heads/main --force
+```
+
+**`tine promote` refuses an experiment.** A run that lived under `experiments/*` must
+be kept under `heads/*` and evaluated there first; a marked run, or one with an edited
+step, must be recorded again. See
+[EVALS-PROMOTION.md](docs/EVALS-PROMOTION.md#experiments-are-not-promoted).
+
+### Added
+
+- `tine eval run` and `eval ci` write a signed `result.json`: a result id over the
+  outputs, their runs and the verdicts. Each scored run the repository holds gets an
+  attestation with it, listed in the new `eval_results` table of `tine query`.
+  `eval verify` checks the file, and says when a folder has none. The result counts how
+  each output was found in its run (`exact`, `contained`, `tool_input`, `unchecked`).
+- `tine eval compare` always reports `significance`, in `--json` and text: n, an exact
+  McNemar test with Newcombe's interval for the pass rate, a permutation test with a
+  bootstrap interval for the score. Fewer than 10 items, evals that are not alike or
+  scored different items, and a missing `coverage.json` get no call; epochs and
+  clusters do not count as extra items.
+- `runs/<digest>` refs. `tine log --all`, `tine repo branch -a`, `tine query`,
+  `tine repo search`, `tine redact check`, `gc` and `prune` include them, and `tine
+  push --runs` pushes them (`--all` stays `heads/*`). OpenTine 0.99.18 and older skip
+  these refs, report them in `fsck`, keep their runs on `prune`, and refuse a
+  bundle that names one: for such a reader, import with `--ref heads/NAME`.
+- `tine import --json` lists the refs it wrote in `refs`, and says when the
+  session was stored before (`already_imported`).
+- A tombstone received by a bundle, a fetch or a pack is marked unverified.
+  `tine fsck` lists it under `tombstones_unverified`, and `tine repo storage purge
+  verify [OID] --pubkey KEY` (or `--key-file`) checks it and removes the mark. A
+  key embedded in the record is not enough. A push or a bundle does not pass an
+  unverified one on: a server that got a forged tombstone would drop the blob from
+  everybody's later pushes.
+
+### Changed
+
+- `tine eval run` and `eval ci` refuse an output that the stored run it names did not
+  produce (`eval.run-mismatch`), and a shortened run id or ref name. An output of a run
+  the repository does not hold is scored with `advisory:eval.run-unchecked`.
+- `tine promote` refuses a candidate that the repository holds when an eval of it says
+  its outputs were not checked against the run (`promote.eval-unbound`). An eval with
+  no `result.json` gets an advisory; `require_result = true` in the promotion policy
+  refuses it.
+- `tine promote`, `Repo.promote` and MCP `promote_run` refuse an experimental run
+  (`promote.experimental-run`). `opentine.experimental` or `opentine.counterfactual`
+  in a run's metadata marks one, for good. A fork, a merge or a cherry-pick of an
+  experiment is one too.
+- `tine repo cherry-pick` records the source event in `picked_from`, as `tine
+  pick` does.
+- `tine eval compare --attest` needs at least 10 paired items.
+- The query index has a new format and is rebuilt on the next query.
+- `tine import --repo` stores a run under `runs/<id>`. Only a repository with no
+  `heads/main` gets one, at the first imported run. `--fleet` roots, format v4
+  and v5 files and `tine mcp-proxy --repo` follow the same rule; Entire
+  checkpoints, Inspect logs, hooks and `tine record --ref` keep their refs.
+  See [CAPTURE.md](docs/CAPTURE.md#where-an-import-is-stored).
+- `tine import --ref` refuses to replace a run the import does not continue,
+  unless `--force` is given. A session that only grew still moves the ref.
+- Importing a session that is stored already, under any ref, keeps the stored run and
+  writes nothing. It added a second copy, which totals and corpora counted again. A
+  session that grew is still a new run beside the earlier one: a sum over both counts
+  the shared steps twice unless it uses `unique_steps`.
+- `Recorder.resume` of a `runs/<id>` ref needs `ref=` for the ref that continues it,
+  unless `heads/main` holds that run.
+- `tine rewind` refuses agent, editor, shell and tool configuration (`.claude`,
+  `.mcp.json`, `.vscode`, `.cursor`, `.envrc`, `*.code-workspace`, `.bashrc`,
+  `.npmrc` and similar) at any depth: such a file can run a command or grant an
+  agent permissions. The refusal names the file; `--allow-agent-config` restores it.
+  `CLAUDE.md` and `AGENTS.md` are restored.
+- Without `--allow-control-dirs`, `tine rewind` also refuses the files of more CI
+  services, hook folders and `.gitattributes` at any depth, and a folder that would
+  be a bare git repository, whose `config` git obeys.
+
+### Fixed
+
+- `tine eval compare --ci paired-bootstrap` and the promotion gate gave an interval
+  for an `alpha` that `resamples` cannot resolve, such as 0.001 with 1000: it was the
+  range of the resamples, too narrow for that level. It is refused with the number
+  needed.
+- Purging a blob whose tombstone had come from elsewhere kept the foreign record
+  and dropped the one signed here.
+- `tine rewind` and `rewind --tree` wrote version-control and CI files whose name
+  was spelled the way a file system resolves it to one: `.git./hooks`, `.git `,
+  `.git::$INDEX_ALLOCATION`, `GIT~1`, `.github./workflows`. Every spelling is
+  refused now, on every platform.
+- `tine rewind --tree` said the tree matched the snapshot when it had refused files,
+  and removed empty `.claude` and `.github/workflows` folders.
+- On Windows, `tine rewind` refuses names Windows would change or open as a
+  device (`a.txt.`, `a.txt:x`, `NUL`, `LONGNA~1`). Where the file system folds
+  case it refuses two paths that differ only in case; one overwrote the other.
+- `tine remote add` and `remote rename` accepted names no ref can hold (`con`,
+  `nul.txt`, `a.lock`, `a..b`), and every fetch then failed after the download.
+  They are refused; a remote already saved under one can still be removed.
+
 ## 0.99.18 — Consistent flags and an MCP server (2026-12-27)
 
 ### Added

@@ -173,7 +173,7 @@ def test_a_repository_import_reports_the_repo_and_the_ref_it_advanced(workspace,
     assert repo.read_ref("heads/imported") == payload["run"]["id"]
 
 
-def test_a_repository_import_without_a_ref_reports_the_default_ref(workspace, capsys):
+def test_a_repository_import_without_a_ref_reports_the_refs_it_wrote(workspace, capsys):
     _otel_source(workspace / "spans.json")
     _invoke(capsys, "init", "repo")
 
@@ -181,8 +181,11 @@ def test_a_repository_import_without_a_ref_reports_the_default_ref(workspace, ca
         capsys, *("import", "spans.json", "--format", "otel-json", "--repo", "repo", "--json")
     )
 
-    assert payload["ref"] == "heads/main"
-    assert Repo.open(workspace / "repo").read_ref("heads/main") == payload["run"]["id"]
+    own = "runs/" + payload["run"]["id"].rpartition(":")[2]
+    assert payload["ref"] == own and payload["refs"] == [own, "heads/main"]
+    assert payload["already_imported"] is False
+    repo = Repo.open(workspace / "repo")
+    assert {repo.read_ref(ref) for ref in payload["refs"]} == {payload["run"]["id"]}
 
 
 def test_both_targets_are_reported_from_one_invocation(workspace, capsys):

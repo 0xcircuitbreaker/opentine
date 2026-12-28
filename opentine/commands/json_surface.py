@@ -26,9 +26,14 @@ that finished.
     ``saved_to``         str or null — the ``--save`` artifact, null without it
     ``repo``             str or null — the repository that recorded the run, as
                          it resolved the ``--repo`` path; null without it
-    ``ref``              str or null — the ref the repository import advanced;
-                         null without ``--repo``, because ``--ref`` names
-                         nothing a ``--save`` artifact has
+    ``ref``              str or null — the ref that holds the imported run:
+                         ``runs/ID``, or ``--ref``; null without ``--repo``,
+                         because ``--ref`` names nothing a ``--save`` artifact has
+    ``refs``             list of str — every ref this import wrote: ``ref`` unless
+                         it held the run already, and ``heads/main`` when the
+                         repository had none
+    ``already_imported`` bool — the same session was stored before and that run
+                         was kept
     ``events_imported``  int — trace events the importer produced, which is what
                          the human rendering counts and **may exceed**
                          ``run.step_count``: an importer may fold several events
@@ -66,6 +71,8 @@ def emit_import(
     saved_to: Path | str | None,
     repo: Path | str | None,
     ref: str | None,
+    refs: list[str],
+    already_imported: bool,
 ) -> None:
     """Write the one object describing a completed import."""
     payload: dict[str, Any] = {
@@ -80,6 +87,8 @@ def emit_import(
         "saved_to": None if saved_to is None else str(saved_to),
         "repo": None if repo is None else str(repo),
         "ref": ref,
+        "refs": refs,
+        "already_imported": already_imported,
         "events_imported": int(events_imported),
     }
     emit(payload)

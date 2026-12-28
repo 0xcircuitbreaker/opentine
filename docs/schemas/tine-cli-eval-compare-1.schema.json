@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://opentine.com/schemas/tine-cli-eval-compare-1.schema.json",
   "title": "tine eval compare --json",
-  "description": "Two evals, both verified, compared item by item (`regressed`, `fixed`, `changed`, `only_a`, `only_b`, `mean_delta`). With `--ci` (0.58) `stats` follows the `opentine.eval-compare/1` convention: per metric (`score`, `pass_rate`) both means, the delta, a paired-bootstrap interval `ci` or a permutation `p_value`, and whether it is significant, a regression or an improvement; `export` and `attestation` name the files `--export` and `--attest --out` wrote.",
+  "description": "Two evals, both verified, compared item by item (`regressed`, `fixed`, `changed`, `only_a`, `only_b`, `mean_delta`). With `--ci` (0.58) `stats` follows the `opentine.eval-compare/1` convention: per metric (`score`, `pass_rate`) both means, the delta, a paired-bootstrap interval `ci` or a permutation `p_value`, and whether it is significant, a regression or an improvement; `export` and `attestation` name the files `--export` and `--attest --out` wrote. `significance` is always there: `n` paired items (or clusters) and per metric the change, its interval, the p-value, the test and interval used and whether the change may be called significant, or the `reason` it may not (fewer than `min_n` items is one).",
   "type": "object",
   "required": [
     "command",
@@ -324,6 +324,294 @@
     },
     "attestation": {
       "type": "string"
+    },
+    "significance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "convention",
+        "n",
+        "min_n",
+        "unit",
+        "alpha",
+        "seed",
+        "resamples",
+        "metrics",
+        "significant",
+        "reason"
+      ],
+      "properties": {
+        "convention": {
+          "const": "opentine.eval-significance/1"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unit": {
+          "enum": [
+            "item",
+            "cluster"
+          ]
+        },
+        "alpha": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resamples": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "score": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "delta",
+                "test",
+                "interval",
+                "ci",
+                "p_value",
+                "significant",
+                "reason"
+              ],
+              "properties": {
+                "delta": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                },
+                "test": {
+                  "enum": [
+                    "mcnemar-exact",
+                    "permutation",
+                    "paired-z"
+                  ]
+                },
+                "interval": {
+                  "enum": [
+                    "newcombe",
+                    "paired-bootstrap",
+                    "normal"
+                  ]
+                },
+                "ci": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "p_value": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                },
+                "significant": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "eval-not-verified",
+                        "no-shared-items",
+                        "not-comparable",
+                        "coverage-missing",
+                        "clusters-differ",
+                        "items-differ",
+                        "sample-too-small",
+                        "interval-unresolved",
+                        "not-significant"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "discordant": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "lost",
+                    "gained"
+                  ],
+                  "properties": {
+                    "lost": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "gained": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "pass_rate": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "delta",
+                "test",
+                "interval",
+                "ci",
+                "p_value",
+                "significant",
+                "reason"
+              ],
+              "properties": {
+                "delta": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                },
+                "test": {
+                  "enum": [
+                    "mcnemar-exact",
+                    "permutation",
+                    "paired-z"
+                  ]
+                },
+                "interval": {
+                  "enum": [
+                    "newcombe",
+                    "paired-bootstrap",
+                    "normal"
+                  ]
+                },
+                "ci": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "p_value": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+\\.[0-9]{6}$"
+                },
+                "significant": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "eval-not-verified",
+                        "no-shared-items",
+                        "not-comparable",
+                        "coverage-missing",
+                        "clusters-differ",
+                        "items-differ",
+                        "sample-too-small",
+                        "interval-unresolved",
+                        "not-significant"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "discordant": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "lost",
+                    "gained"
+                  ],
+                  "properties": {
+                    "lost": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "gained": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "significant": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "score",
+              "pass_rate"
+            ]
+          }
+        },
+        "unpaired": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "a",
+            "b"
+          ],
+          "properties": {
+            "a": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "b": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "eval-not-verified",
+                "no-shared-items",
+                "not-comparable",
+                "coverage-missing",
+                "clusters-differ",
+                "items-differ",
+                "sample-too-small",
+                "interval-unresolved",
+                "not-significant"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
     }
   }
 }

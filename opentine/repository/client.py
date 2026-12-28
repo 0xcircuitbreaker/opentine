@@ -21,6 +21,7 @@ from opentine.repository._http import require_secure_remote as _require_secure_r
 from opentine.repository._http import split_remote as _remote
 from opentine.repository._pack_fit import fitted_pack
 from opentine.repository._push_refs import move_refs
+from opentine.repository._refs import normalize_ref
 from opentine.repository._tips import negotiation_fields
 from opentine.repository._unadopted import adopt_advertised_annotations, runs_held
 from opentine.repository._upload_client import upload as _upload
@@ -114,6 +115,7 @@ def fetch(
     timeout: float = 120,
     adopt_annotations: bool = False,
 ) -> TransferResult:
+    normalize_ref(f"remotes/{remote_name}/x")  # a bad name is refused before the download
     base, namespace = _remote(remote, tenant)
     with _client(base, token, allow_insecure=allow_insecure, timeout=timeout) as client:
         _, caps = _request_json(client, "GET", "/v1/capabilities", max_seconds=timeout)
@@ -195,15 +197,13 @@ def push(
         if gate is not None:
             gate(missing)
         prefix = _prefix(namespace)
-        _tombstone_sync.send(repo, client, _request_json, prefix, caps, pack, timeout)  # 0.46
-        pack = _pack_peer.for_peer(pack, caps)  # v4/v5 only to a server listing it
-        uploaded = _upload(
-            client,
-            _prefix(namespace) + "/packs",
-            pack,
-            chunk_size=chunk_size,
-            timeout=timeout,
-        )
+        with _tombstone_sync.sending(  # 0.46
+            repo, client, _request_json, prefix, caps, pack, timeout
+        ):
+            pack = _pack_peer.for_peer(pack, caps)  # v4/v5 only to a server listing it
+            uploaded = _upload(
+                client, prefix + "/packs", pack, chunk_size=chunk_size, timeout=timeout
+            )
         expected_pack = _pack4.pack_digest(pack)
         objects, pack_id = _upload_result(
             uploaded, expected_objects=len(missing), expected_pack=expected_pack

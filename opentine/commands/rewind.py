@@ -23,7 +23,8 @@ from opentine._rewind import (
     histories,
     plan_file,
 )
-from opentine._rewind_write import control_reason, write_confined
+from opentine._rewind_paths import PathGuard
+from opentine._rewind_write import write_confined
 from opentine.commands.common import _find_run, _resolve_step_ref, _terminal, console
 from opentine.commands.errors import fail, note
 from opentine.commands.who_render import emit_or_print
@@ -45,6 +46,12 @@ def add_rewind_parser(sub: Any) -> None:
         "--allow-control-dirs",
         action="store_true",
         help="Also restore into .git/, .tine/, .github/workflows/ and other VCS/CI files",
+    )
+    rewind.add_argument(
+        "--allow-agent-config",
+        action="store_true",
+        help="Also restore .claude/, .mcp.json, .vscode/, .cursor/, .envrc and other agent, "
+        "editor, shell and tool configuration, which can run commands or grant permissions",
     )
     rewind.add_argument(
         "--tree",
@@ -138,14 +145,19 @@ def cmd_rewind(args: argparse.Namespace) -> None:
     }
     writes: list[tuple[Path, str]] = []
     store = run.metadata.get(KEY) if isinstance(run.metadata, dict) else None
-    for key, events in sorted(histories(run, root).items()):
-        shown = key[len(root.as_posix()) + 1 :] if key.startswith(root.as_posix() + "/") else key
+    found, base = histories(run, root), root.as_posix().rstrip("/") + "/"
+    guard = PathGuard(
+        root,
+        [key[len(base) :] for key in found if key.startswith(base)],
+        control=getattr(args, "allow_control_dirs", False),
+        agent=getattr(args, "allow_agent_config", False),
+    )
+    for key, events in sorted(found.items()):
+        shown = key[len(base) :] if key.startswith(base) else key
         try:
             path = confined(root, key)
-            if (why := control_reason(root, path)) and not getattr(
-                args, "allow_control_dirs", False
-            ):
-                raise RewindError(f"{why} (use --allow-control-dirs)")
+            if why := guard.reason(path.relative_to(root).as_posix()):
+                raise RewindError(why)
         except RewindError as exc:
             rows["refused"].append({"path": shown, "reason": str(exc), "mode": "skipped"})
             continue

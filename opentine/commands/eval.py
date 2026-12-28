@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +34,9 @@ def add_eval_parsers(sub: Any) -> None:
         metavar="DIR",
         help="Sealed holdout DATASET came from: refuse runs that touched it",
     )
-    run.add_argument("--repo", default=".", help="Repository holding the scored runs")
+    run.add_argument("--repo", default=".",
+                     help="Repository holding the scored runs; it checks each output against "
+                     "its run and keeps the result")  # fmt: skip
     run.add_argument("--lineage", metavar="NODE", help="Lineage node a holdout query counts for")
     from opentine.commands.eval_scorer import add_run_args, add_verbs
 
@@ -83,55 +84,6 @@ def _pubkey(args: argparse.Namespace) -> bytes | None:
     return ed25519_public_from_file(args.pubkey).public_bytes_raw() if args.pubkey else None
 
 
-def _outputs(path: str | None) -> dict[str, dict[str, Any]] | None:
-    if not path:
-        return None
-    from opentine._eval_coverage import keyed_outputs
-
-    rows = [json.loads(line) for line in Path(path).read_text("utf-8").splitlines() if line.strip()]
-    return keyed_outputs(rows)  # 0.86: an "epoch" names ID@eK
-
-
-def _run(args: argparse.Namespace) -> dict[str, Any]:
-    from opentine._eval_dataset import read_jsonl
-    from opentine._eval_run import run_eval
-    from opentine._eval_scorers import parse
-    from opentine._holdout_query import LINEAGE_RE
-    from opentine._signing_keys import ed25519_private_from_file
-
-    if args.lineage is not None and not LINEAGE_RE.fullmatch(args.lineage):
-        raise ValueError(f"--lineage must match {LINEAGE_RE.pattern}")  # before anything is signed
-    prompt = Path(args.judge_prompt).read_text("utf-8") if args.judge_prompt else None
-    rubric = Path(args.judge_rubric).read_bytes().decode("utf-8") if args.judge_rubric else None
-    from opentine.commands.eval_scorer import build
-
-    scorer, advisories = build(args, lambda: (
-        parse(args.scorer, prompt=prompt, rubric=rubric)
-        if args.scorer.startswith("llm-judge:") else parse(args.scorer)))  # fmt: skip
-    key = ed25519_private_from_file(args.key, signer=False)
-    if args.holdout:
-        from opentine._eval_holdout import refuse_touched
-
-        refuse_touched(args, read_jsonl(Path(args.dataset)), _outputs(args.outputs))
-    from opentine.commands.eval_plan import run_options
-
-    items = read_jsonl(Path(args.dataset))
-    summary = run_eval(items, scorer, key, Path(args.out),
-                       threshold=args.threshold, outputs=_outputs(args.outputs),
-                       default_run=args.default_run, created_at=args.created_at,
-                       **run_options(args, items))  # fmt: skip
-    found = scorer.config.get("closure")
-    if found is not None:
-        from opentine._scorer_closure import closure_digest
-
-        summary["closure"] = closure_digest(found)
-        summary["isolation"] = found["isolation"]["level"]
-    from opentine._eval_holdout import record_queries
-
-    summary["holdout_queries"] = record_queries(args, key, summary)  # 0.86
-    return {**summary, "advisories": advisories}
-
-
 def _ci(args: argparse.Namespace) -> dict[str, Any]:
     from opentine._eval_ci import CONFIG, run_ci
     from opentine._signing_keys import ed25519_private_from_file
@@ -176,10 +128,11 @@ def _human(verb: str, row: dict[str, Any]) -> None:
         )  # fmt: skip
         for item in row["regressed"]:
             console.print(f"  regressed  {item}", highlight=False, markup=False)
-        if row.get("stats"):
-            from opentine.commands.eval_compare import table
+        from opentine.commands.eval_compare import called, table
 
+        if row.get("stats"):
             table(row)
+        called(row["significance"])
         return
     head = "VERIFIED" if row.get("ok", True) else "FAILED"
     console.print(
@@ -204,11 +157,14 @@ def cmd_eval(args: argparse.Namespace) -> None:
     errors = (DatasetError, ScorerError, EvalVerdictError, PassphraseUnavailable, SignatureError,
               OSError, ValueError, KeyError, ImportError)  # fmt: skip
     from opentine._eval_holdout import HoldoutTouched
+    from opentine._eval_origin import RunMismatch
     from opentine._scorer_isolated import ScorerRefused
 
     try:
         if verb == "run":
-            row = {"ok": True, **_run(args)}
+            from opentine.commands.eval_run import run_scored
+
+            row = {"ok": True, **run_scored(args)}
         elif verb in ("rescore", "lint", "plan", "reveal"):
             from opentine.commands import eval_plan as _cli_eval_plan
             from opentine.commands import eval_scorer as _cli_eval_scorer
@@ -218,14 +174,18 @@ def cmd_eval(args: argparse.Namespace) -> None:
         elif verb == "ci":
             row = _ci(args)
         elif verb == "verify":
+            from opentine._eval_result import missing
+
             row = verify_eval(Path(args.eval_dir), public_key=_pubkey(args))
+            row["advisories"] = missing(Path(args.eval_dir))
         elif args.ci:
             from opentine.commands.eval_compare import compare_ci
 
             row = compare_ci(args, _pubkey(args))
         else:
-            row = compare(Path(args.left), Path(args.right), public_key=_pubkey(args))
-    except HoldoutTouched as exc:
+            test = {"alpha": args.alpha, "seed": args.seed, "resamples": args.resamples}
+            row = compare(Path(args.left), Path(args.right), public_key=_pubkey(args), test=test)
+    except (HoldoutTouched, RunMismatch) as exc:
         row = {"ok": False, "refusals": exc.refusals}
     except ScorerRefused as exc:  # 0.85: isolation breach, closure mismatch, contract
         row = {"ok": False, "refusals": exc.refusals()}
@@ -235,7 +195,7 @@ def cmd_eval(args: argparse.Namespace) -> None:
         emit({"command": f"eval {verb}", **row})
     else:
         _human(verb, row)
-    if "refusals" in row:  # 0.60 eval.holdout-touched: refused, nothing signed
+    if "refusals" in row:  # eval.holdout-touched, eval.run-mismatch: nothing signed
         raise SystemExit(1)
     if verb == "ci" and not row["ok"]:
         raise SystemExit(1)

@@ -133,7 +133,7 @@ def export(
         for name, oid in refs.items():
             (carried.__setitem__(name, oid) if repo.has(oid) else skipped.append(name))
         if carried:
-            data = _bundle.create_refs(repo, carried)
+            data = _bundle.create_refs(repo, carried, received=True)
             (out / BUNDLE).write_bytes(data)
     return {
         "command": "tenant-export",
