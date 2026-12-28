@@ -1,7 +1,7 @@
 """Run the CI gate from environment variables (0.46: ``actions/gate`` and GitLab).
 
-``python -m opentine._ci_run`` is the one entry point both CI integrations
-call. Inputs arrive as environment variables -- never as script text a CI
+``python -I -m opentine._ci_run`` is the one entry point both CI integrations
+call; ``-I`` keeps modules in the checkout from being imported. Inputs arrive as environment variables -- never as script text a CI
 template interpolated, so an input cannot inject a command:
 
 * ``RUNS``, ``EVAL_DIRS``: newline-separated paths;
@@ -29,7 +29,7 @@ from pathlib import Path
 
 from opentine import _ci_gate
 
-_TINE = (sys.executable, "-c", "import sys; from opentine.cli import main; sys.exit(main())")
+_TINE = (sys.executable, "-I", "-c", "import sys; from opentine.cli import main; sys.exit(main())")
 
 
 def _lines(value: str) -> list[str]:

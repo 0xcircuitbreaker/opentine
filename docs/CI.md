@@ -1,7 +1,7 @@
 # CI integrations (0.46)
 
 Three pieces, all in [`actions/`](../actions) and all running opentine's own
-code from a pinned PyPI release (`opentine-version`, default `0.46.0`):
+code from a pinned PyPI release (`opentine-version`, default: the release the action ships with):
 
 | Piece | Where | What it does |
 |---|---|---|
@@ -61,9 +61,11 @@ Every input reaches the shell through `env:`, never through `${{ }}` inside a
 script, so a crafted input cannot run a command. No third-party action is used,
 so there is nothing else to pin.
 
-The same logic is `python -m opentine._ci_run` (inputs as environment
+The same logic is `python -I -m opentine._ci_run` (inputs as environment
 variables: `RUNS`, `EVAL_DIRS`, `PUBKEY`, `EVAL_PUBKEY`, `VSA`, `VSA_KEY`,
-`SUBJECT`, `VSA_RESOURCE`, `VSA_POLICY`, `VSA_LEVELS`, `OUT`), so any other CI can call it.
+`SUBJECT`, `VSA_RESOURCE`, `VSA_POLICY`, `VSA_LEVELS`, `OUT`), so any other CI can call it. Keep the
+`-I`: without it Python looks for modules in the current directory first, which here is
+the checkout under review.
 
 ## GitLab
 
@@ -119,5 +121,5 @@ left alone. Notes are copied byte for byte, so signed notes stay verifiable.
 If another job moved `refs/notes/tine` meanwhile, the action refetches and
 retries (three attempts). A PR from a fork gets a read-only `GITHUB_TOKEN` on
 `pull_request`, so the push fails there; run the job on `push` to the default
-branch, or with a token that may write `refs/notes/tine`, for fork PRs. The logic is `python -m opentine._ci_notes --base B
+branch, or with a token that may write `refs/notes/tine`, for fork PRs. The logic is `python -I -m opentine._ci_notes --base B
 --head H --merged M`.

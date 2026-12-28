@@ -3,7 +3,8 @@
 #
 # Environment: BASE, HEAD, MERGED (commit ids), PR (number, optional),
 # NOTES_REF (default refs/notes/tine), PUSH ("true" to push), REMOTE (origin),
-# PYTHON (python). Runs in the checkout. Exit 0 also when there is nothing to carry.
+# PYTHON (python, a path or name). Runs in the checkout; python runs isolated (-I), so
+# only the installed opentine is imported. Exit 0 also when there is nothing to carry.
 set -euf
 
 PYTHON=${PYTHON:-python}
@@ -25,7 +26,7 @@ fi
 
 attempt=1
 while :; do
-  result=$($PYTHON -m opentine._ci_notes --base "$BASE" --head "$HEAD" --merged "$MERGED" --ref "$NOTES_REF")
+  result=$("$PYTHON" -I -m opentine._ci_notes --base "$BASE" --head "$HEAD" --merged "$MERGED" --ref "$NOTES_REF")
   if [ "${PUSH:-true}" != "true" ] || git push --quiet "$REMOTE" "$NOTES_REF:$NOTES_REF"; then
     break
   fi
