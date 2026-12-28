@@ -102,6 +102,7 @@ and Windows across Python 3.11–3.14.
 uv run ruff check .
 uv run ruff format --check .
 uv run python scripts/check_architecture.py
+uv run python scripts/check_types.py
 uv run pytest tests -m "not live and not live_harness" -q
 uv build --no-build-isolation --sdist --wheel --out-dir dist
 uv run python scripts/check_release_inventory.py dist
@@ -110,7 +111,7 @@ uv run python scripts/wheel_smoke.py
 ```
 
 With Docker available, `uv run python scripts/ci_docker.py` rehearses the Ubuntu
-lane — the locked install, lint, the architecture and copy checks, format check,
+lane — the locked install, lint, the architecture, type and copy checks, format check,
 the parallel and serial `pytest` passes, `uv build`, the release inventory,
 `twine check` and the wheel smoke test — in one container per Python version,
 defaulting to 3.11, 3.12, 3.13 and 3.14. `--python VERSION` is repeatable and
@@ -139,6 +140,16 @@ physical lines. The same script enforces two more architecture gates:
 Splitting a module is the expected response to the line gate. `docs/`, `tests/`,
 and `examples/` are exempt from the line count, but keep example scripts tidy —
 they are the first code a newcomer reads.
+
+### Types
+
+`scripts/check_types.py` runs mypy for Linux, macOS and Windows targets and fails on
+any error that `scripts/mypy-baseline.txt` does not list. The baseline only shrinks:
+when you fix a listed error, run it with `--update` to drop the entry. It never adds
+one, so fix a new error instead of listing it. `opentine/repository`,
+`opentine/schemas` and `opentine/promotion` are checked with strict flags and have no
+entry. A `type: ignore` names its error code and says why. Guard OS-specific code with
+`sys.platform` (mypy does not follow `os.name`).
 
 ### 2. A newer OpenTine must read older stored data
 

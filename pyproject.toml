@@ -79,6 +79,7 @@ dev = [
     "build>=1.2",
     "hatchling==1.31.0",
     "moto[s3]>=5.0",
+    "mypy==2.5.0",
     "pytest>=9.0.3",
     "pytest-asyncio>=1.0",
     "pytest-split>=0.10",
@@ -152,6 +153,33 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W", "UP"]
+
+[tool.mypy]
+# Checked by scripts/check_types.py on Linux, macOS and Windows targets. The errors the
+# rest of the package already had are listed in scripts/mypy-baseline.txt, which may
+# only shrink.
+packages = ["opentine"]
+python_version = "3.11"
+check_untyped_defs = true
+show_error_codes = true
+warn_redundant_casts = true
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+# The flags of `mypy --strict`, which mypy does not accept under that name per module.
+module = ["opentine.repository.*", "opentine.schemas.*", "opentine.promotion.*"]
+disallow_any_generics = true
+disallow_incomplete_defs = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_decorators = true
+disallow_untyped_defs = true
+extra_checks = true
+no_implicit_reexport = true
+strict_equality = true
+warn_return_any = true
+warn_unused_ignores = true
+enable_error_code = ["ignore-without-code"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
