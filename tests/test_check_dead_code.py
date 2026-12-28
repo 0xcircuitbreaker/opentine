@@ -51,10 +51,16 @@ def test_a_file_vulture_cannot_parse_is_a_failure(script):
 
 
 def test_unlisted_names_and_stale_allowances_are_errors(script):
-    found = {"opentine/_a.py:1 do_GET": "method", "opentine/_a.py:9 lost": "function"}
-    assert script.check(found, {"do_*": "why", "gone": "why"}) == [
+    found = {
+        "opentine/_a.py:1 do_GET": "method",
+        "opentine/_a.py:9 lost": "function",
+        "opentine/_b.py:3 do_nothing": "function",  # the allowance is for the other file
+    }
+    allowed = {"opentine/_a.py:do_*": "why", "opentine/_a.py:gone": "why"}
+    assert script.check(found, allowed) == [
         "opentine/_a.py:9 lost: unused function",
-        "ALLOWED['gone'] matches nothing unused: drop it",
+        "opentine/_b.py:3 do_nothing: unused function",
+        "ALLOWED['opentine/_a.py:gone'] matches nothing unused: drop it",
     ]
 
 

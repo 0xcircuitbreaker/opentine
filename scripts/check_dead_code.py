@@ -20,32 +20,37 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIDENCE = 60
 #: Registered by a decorator, so called by whoever holds the registry.
 DECORATORS = ["@mcp.tool", "@mcp.resource", "@register", "@_hook_turns.register"]
-#: Name (or pattern) -> what reaches it.
+#: ``FILE:NAME`` (either may be a pattern) -> what reaches it.
 ALLOWED = {
-    "__getattr__": "Python calls it for a name a module does not define (PEP 562)",
-    "__dir__": "dir() calls it",
-    "do_*": "http.server calls the handler method named after the request",
-    "server_version": "http.server reads it",
-    "sys_version": "http.server reads it",
-    "request_queue_size": "socketserver reads it",
-    "handle_*": "html.parser calls it",
-    "redirect_request": "urllib.request calls it",
-    "https_open": "urllib.request calls it",
-    "on_*": "LangChain and Inspect AI call their callbacks by name",
-    "ignore_*": "LangChain reads it from a callback handler",
-    "run_inline": "LangChain reads it from a callback handler",
-    "pytest_configure": "pytest calls it (scripts/win_fs_sim.py is a plugin)",
-    "add_spans": "_otlp_http and _otlp_grpc look the route up by name",
-    "add_logs": "_otlp_http and _otlp_grpc look the route up by name",
-    "cmd_pricing": "opentine.cli looks the handler up by name",
-    "forgejo": "_forge_status looks the forge up by name",
-    "honour": "documented in docs/DATASET_CONTRIBUTORS.md",
-    "filesystem": "a field of the public PolicySet",
-    "bytes_written": "a field of the result Repo.import_pack returns",
-    "ordering": "a TSTInfo field, set by name from the decoded token",
-    "truncated_runs": "a field of the index report",
-    "unreachable_bytes": "a field of tine prune --json",
-    "PackBlobs": "the interface a pack blob backend implements (remote/_packed_store.py)",
+    "opentine/*:__getattr__": "Python calls it for a name a module does not define (PEP 562)",
+    "opentine/__init__.py:__dir__": "dir() calls it",
+    "opentine/_record_proxy.py:do_*": "http.server calls the method named after the request",
+    "opentine/_ui_server.py:do_*": "http.server calls it, as above",
+    "opentine/mcp/proxy_http.py:do_*": "http.server calls it, as above",
+    "opentine/_otlp_http.py:server_version": "http.server reads it",
+    "opentine/_ui_server.py:server_version": "http.server reads it",
+    "opentine/_ui_server.py:sys_version": "http.server reads it",
+    "opentine/remote/_http_server.py:request_queue_size": "socketserver reads it",
+    "opentine/tools/_html.py:handle_*": "html.parser calls it",
+    "opentine/_tuf_fetch.py:redirect_request": "urllib.request calls it",
+    "opentine/_tuf_fetch.py:https_open": "urllib.request calls it",
+    "opentine/_inspect_hook.py:on_*": "Inspect AI calls its hooks by name",
+    "opentine/integrations/langchain.py:on_*": "LangChain calls its callbacks by name",
+    "opentine/integrations/_lc_base.py:ignore_*": "LangChain reads it from a callback handler",
+    "opentine/integrations/_lc_base.py:run_inline": "LangChain reads it from a callback handler",
+    "scripts/win_fs_sim.py:pytest_configure": "pytest calls it (the script is a plugin)",
+    "opentine/_otlp_collect.py:add_spans": "_otlp_http and _otlp_grpc look the route up by name",
+    "opentine/_otlp_collect.py:add_logs": "_otlp_http and _otlp_grpc look the route up by name",
+    "opentine/_cli_app.py:cmd_pricing": "opentine.cli looks the handler up by name",
+    "opentine/pricing_cli.py:cmd_pricing": "opentine.cli looks the handler up by name",
+    "opentine/_forge_status.py:forgejo": "looked up by the forge's name",
+    "opentine/_dataset_withdraw.py:honour": "documented in docs/DATASET_CONTRIBUTORS.md",
+    "opentine/policies.py:filesystem": "a field of the public PolicySet",
+    "opentine/repository/pack.py:bytes_written": "a field of the result Repo.import_pack returns",
+    "opentine/_tsp.py:ordering": "a TSTInfo field, set by name from the decoded token",
+    "opentine/_actions_db.py:truncated_runs": "a field of the index report",
+    "opentine/repository/_gc_prune.py:unreachable_bytes": "a field of tine prune --json",
+    "opentine/remote/_pack_blobs.py:PackBlobs": "what a pack blob backend implements",
 }
 
 
@@ -87,7 +92,10 @@ def unused(paths: list[Path]) -> dict[str, str]:
 
 def check(found: dict[str, str], allowed: dict[str, str]) -> list[str]:
     """What to report: a name no pattern allows, and a pattern no name needs."""
-    names = {where: where.rpartition(" ")[2] for where in found}
+    names = {}  # "FILE:LINE NAME" -> "FILE:NAME"
+    for where in found:
+        place, _, name = where.rpartition(" ")
+        names[where] = f"{place.rpartition(':')[0]}:{name}"
     errors = [
         f"{where}: unused {found[where]}"
         for where, name in names.items()
@@ -106,7 +114,7 @@ def main() -> int:
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print(f"no dead code ({len(ALLOWED)} names allowed)")
+    print(f"no dead code ({len(ALLOWED)} allowances)")
     return 0
 
 
