@@ -8,9 +8,12 @@ its CPU, memory, file-size and open-file limits (POSIX); on Linux it moves into
 fresh user and network namespaces (``network: namespace``), elsewhere sockets are
 refused by the audit hook only (``network: audit``); it empties and watches
 ``os.environ`` (a read from non-stdlib code is a breach); and its audit hook
-refuses sockets, processes, ``ctypes``, writes, and reads outside the interpreter,
-the import paths and the inputs. It prints ``nonce`` + JSON: ``scores`` (``null``
-for an item whose scorer raised, when tolerated), ``breaches``, ``modules`` and
+refuses sockets, processes, ``ctypes``, writes, frame lookups by the scorer, and
+reads outside the interpreter, the import paths and the inputs. On Linux with
+Landlock the kernel refuses those file accesses too (``files``). A breach is sent to
+the parent when it happens. It prints ``nonce`` + JSON lines: each
+``breach``, then ``scores`` (``null``
+for an item whose scorer raised, when tolerated), ``modules`` and
 ``data``: the scorer's word; the parent pins the scorer's whole directory itself.
 """
 
@@ -21,6 +24,7 @@ import sysconfig
 
 _STD = [sysconfig.get_paths()[k] for k in ("stdlib", "platstdlib")]
 _SITE = [sysconfig.get_paths()[k] for k in ("purelib", "platlib")]
+_SITES = [os.path.normcase(os.path.realpath(p)) for p in _SITE]
 _BLOCK = ("socket.", "subprocess.", "os.system", "os.exec", "os.posix_spawn", "os.spawn",
           "os.fork", "os.forkpty", "ctypes.", "os.putenv", "os.unsetenv", "os.remove",
           "os.rename", "os.rmdir", "os.mkdir", "os.chmod", "os.truncate", "shutil.",
@@ -71,32 +75,15 @@ def _importer(frame):
     return False
 
 
-def _limits(limits):
-    try:
-        import resource
-    except ImportError:
-        return False
-    table = {"RLIMIT_CPU": limits["cpu_seconds"], "RLIMIT_AS": limits["memory_mb"] << 20,
-             "RLIMIT_FSIZE": 0, "RLIMIT_NOFILE": 256, "RLIMIT_CORE": 0}  # fmt: skip
-    done = True
-    for name, value in table.items():
-        try:
-            resource.setrlimit(getattr(resource, name), (value, value))
-        except (AttributeError, ValueError, OSError):
-            done = name not in ("RLIMIT_CPU", "RLIMIT_AS") and done
-    return done
+def _confine():
+    """:mod:`opentine._scorer_confine`, loaded by path: the package is never imported."""
+    import importlib.util
 
-
-def _unshare():
-    if not sys.platform.startswith("linux"):
-        return False
-    try:
-        import ctypes
-
-        libc = ctypes.CDLL(None, use_errno=True)
-        return libc.unshare(0x10000000 | 0x40000000) == 0  # CLONE_NEWUSER | CLONE_NEWNET
-    except (OSError, AttributeError):
-        return False
+    where = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_scorer_confine.py")
+    spec = importlib.util.spec_from_file_location("_scorer_confine", where)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class _Env(dict):
@@ -133,22 +120,35 @@ def main():
     with open(sys.argv[1], "rb") as handle:
         request = json.loads(handle.read().decode("utf-8"))
     os.remove(sys.argv[1])  # the nonce is gone before the scorer runs
-    breaches, data = [], set()
-    contained = _limits(request["limits"])
-    network = "namespace" if _unshare() else "audit"
+    data, confine, nonce = set(), _confine(), request.pop("nonce")
+    contained = confine.limits(request["limits"])
+    network = "namespace" if confine.unshare() else "audit"
     # Bytecode is read only from an empty prefix, so a planted .pyc never runs.
     sys.pycache_prefix = os.path.join(os.getcwd(), "pycache")
-    allowed = [_norm(p) for p in [*_STD, *_SITE, *request["paths"], *request["inputs"]]]
-    allowed.append(_norm(sys.pycache_prefix))
+    allowed = tuple(_norm(p) for p in [*_STD, *_SITE, *request["paths"], *request["inputs"],
+                                       sys.pycache_prefix])  # fmt: skip
+    own = tuple(_norm(p) for p in request["paths"])
+    sys.stdout.flush()
+    out = os.fdopen(os.dup(1), "w", encoding="utf-8")
+    sys.stdout = sys.stderr
+    kernel = confine.files([*allowed, os.getcwd()])
 
     def record(kind, detail):
-        breaches.append({"kind": kind, "detail": detail[:200]})
+        breach = {"kind": kind, "detail": detail[:200]}
+        out.write(nonce + json.dumps({"breach": breach}) + "\n")
+        out.flush()
 
     def hook(event, args):
         if event == "import" and args and str(args[0]).partition(".")[0] in _DENY:
             if _importer(sys._getframe(1)):  # the child's own imports are not breaches
                 record("process", f"import {args[0]}")
             raise ImportError(f"isolated scorer: importing {args[0]} is refused")
+        if event == "sys._getframe" and args:
+            caller = _norm(args[0].f_code.co_filename)
+            if _under(caller, own) and not _under(caller, _SITES) and not _stdlib(caller):
+                record("process", event)
+                raise PermissionError(f"isolated scorer: {event} is refused")
+            return
         if event.startswith(_BLOCK):
             record("network" if event.startswith("socket.") else "process", event)
             raise PermissionError(f"isolated scorer: {event} is refused")
@@ -171,9 +171,6 @@ def main():
         if event == "open" and not cached and not _stdlib(real) and os.path.isfile(real):
             data.add(os.path.realpath(path))
 
-    sys.stdout.flush()
-    out = os.fdopen(os.dup(1), "w", encoding="utf-8")
-    sys.stdout = sys.stderr
     os.environ.clear()
     os.environ = _Env(record)
     _disarm()
@@ -198,10 +195,10 @@ def main():
         if name in before or not isinstance(where, str) or _stdlib(where):
             continue
         modules[name] = os.path.realpath(where)
-    result = {"scores": scores, "error": error, "breaches": breaches, "modules": modules,
+    result = {"scores": scores, "error": error, "modules": modules,
               "data": sorted(data - set(modules.values())), "network": network,
-              "limits": contained}  # fmt: skip
-    out.write(request["nonce"] + json.dumps(result, sort_keys=True) + "\n")
+              "limits": contained, "files": kernel}  # fmt: skip
+    out.write(nonce + json.dumps(result, sort_keys=True) + "\n")
     out.flush()
 
 
