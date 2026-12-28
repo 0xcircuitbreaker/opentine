@@ -26,11 +26,11 @@ so dropping a hold row hides nothing) and reports command-level findings:
 
 from __future__ import annotations
 
-import time
 from typing import Any
 
 from opentine import _containment_records as records
 from opentine import _sandbox_violations as sv
+from opentine._utc import now
 
 CONVENTION = "opentine.sandbox-violation/1"
 IMPORT = "opentine.sandbox-violation-import/1"
@@ -111,7 +111,7 @@ def import_file(repo: Any, run: str, fmt: str, raw: bytes, key: Any,
         if name not in (run_id, run):
             raise ValueError(f"{violation['event']} names run {name!r}, not {run_id}: refusing "
                              "the whole export")  # fmt: skip
-    at = at or records.rfc3339(time.time())
+    at = at or now()
     have = {r["claim"]["mark"] for r in _rows(repo, run)[0] if _problem(repo, run, r) is None}
     recorded, duplicates, marks = [], [], []
     for violation in found:

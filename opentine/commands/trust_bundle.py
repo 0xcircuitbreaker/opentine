@@ -19,12 +19,12 @@ of band and exits 4 when it does not hold. Both take ``--json`` (``tine-cli-trus
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from opentine import _safe_write
 from opentine._json_shallow import loads_file
+from opentine._utc import now
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 
@@ -110,11 +110,10 @@ def _policy(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _payload(args: argparse.Namespace) -> dict[str, Any]:
-    stamp = datetime.now(UTC).replace(microsecond=0)
     payload: dict[str, Any] = {
         "trust_bundle": 1,
         "serial": args.serial,
-        "issued_at": stamp.isoformat().replace("+00:00", "Z"),
+        "issued_at": now(),
         "trust_policy": _policy(args),
     }
     if args.expires:

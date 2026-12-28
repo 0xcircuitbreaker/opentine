@@ -13,11 +13,11 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 from typing import Any
 
 from opentine._http_guard import GuardedHandler, GuardedHTTPServer
 from opentine._ingest_policy import IngestError
+from opentine._utc import now_ms
 
 LOOPBACK = frozenset({"127.0.0.1", "localhost"})
 ROUTE = "/v1/ingest"
@@ -118,7 +118,7 @@ class IngestServer(GuardedHTTPServer):
 def start(repo: Any, stream: str, key: Any, *, host: str = "127.0.0.1", port: int = 0,
           clock_ms: Any = None, max_bytes: int = 64 * 1024 * 1024) -> IngestServer:  # fmt: skip
     """A running endpoint on its own thread; ``server.stop()`` closes it."""
-    clock = clock_ms or (lambda: int(time.time() * 1000))
+    clock = clock_ms or now_ms
     server = IngestServer((host, port), repo, stream, key, clock, max_bytes)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server

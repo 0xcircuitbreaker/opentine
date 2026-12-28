@@ -32,15 +32,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._utc import rfc3339_utc
+from opentine._utc import rfc3339_ms as rfc3339
 from opentine.kernel import canonical_json
 
 CONVENTION = "opentine.budget-ledger/1"
 ENTRIES = ("spend", "policy", "flag", "deny")
-
-
-def rfc3339(ms: int) -> str:
-    return rfc3339_utc(ms / 1000)
 
 
 def anchor(repo: Any, subject: str) -> str:

@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _signed_doc
-from opentine._utc import rfc3339_utc
+from opentine._utc import now
 from opentine.kernel import canonical_json
 
 CONVENTION = "opentine.experiment-manifest/1"
@@ -43,10 +43,6 @@ NAME_RE = re.compile(r"[A-Za-z0-9_.:/@+-]{1,128}")
 SCORE_RE = re.compile(r"0|1|0\.[0-9]{0,5}[1-9]")
 TIME_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 MAX_ROWS = 100_000
-
-
-def now() -> str:
-    return rfc3339_utc()
 
 
 def _num(value: Any) -> bool:

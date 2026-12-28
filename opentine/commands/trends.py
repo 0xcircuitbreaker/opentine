@@ -80,12 +80,12 @@ def _tracks_path(args: argparse.Namespace) -> Path:
 def _sign_tracks(args: argparse.Namespace) -> dict:
     from opentine._signing_keys import ed25519_private_from_file
     from opentine._track_registry import sign
-    from opentine.promotion import _now
+    from opentine._utc import now
 
     if not args.key:
         raise error("trends --sign-tracks needs --key-file", USAGE, prefix="trends: ")
     spec = _json_shallow.loads(Path(args.sign_tracks).read_bytes())
-    record = sign(spec, ed25519_private_from_file(args.key, signer=False), at=args.at or _now())
+    record = sign(spec, ed25519_private_from_file(args.key, signer=False), at=args.at or now())
     path = _tracks_path(args)
     _safe_write.make_dir(path.parent)
     _safe_write.write_bytes(
@@ -98,13 +98,13 @@ def _sign_tracks(args: argparse.Namespace) -> dict:
 def _sign(args: argparse.Namespace) -> dict:
     from opentine._signing_keys import ed25519_private_from_file
     from opentine._trends_lengths import sign
-    from opentine.promotion import _now
+    from opentine._utc import now
 
     if not (args.key and args.dataset):
         raise error("--sign-lengths needs --key-file and --dataset", USAGE, prefix="trends: ")
     lengths = _json_shallow.loads_file(Path(args.sign_lengths).read_bytes().decode("utf-8"))
     record = sign(lengths, ed25519_private_from_file(args.key, signer=False), suite=args.suite,
-                  dataset=args.dataset, at=args.at or _now())  # fmt: skip
+                  dataset=args.dataset, at=args.at or now())  # fmt: skip
     path = _lengths_path(args)
     _safe_write.make_dir(path.parent)
     _safe_write.write_bytes(

@@ -6,13 +6,14 @@ import base64
 import hashlib
 import hmac
 import json
-import time
+
+from opentine._utc import now_ms
 
 
 def glm_jwt(api_key: str) -> str:
     """Convert a legacy Zhipu ``id.secret`` key into its short-lived JWT."""
     key_id, secret = api_key.split(".", 1)
-    now = int(time.time() * 1000)
+    now = now_ms()
 
     def encode(value: dict[str, object]) -> str:
         raw = json.dumps(value, separators=(",", ":")).encode()

@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _safe_write
+from opentine._utc import now
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import error
 
@@ -117,7 +118,7 @@ def _decide(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[s
                          "scorer role and may not approve or reject")  # fmt: skip
     viewed = None
     if getattr(args, "viewed", None):
-        seen = args.viewed_at or args.at or _oversight.now()
+        seen = args.viewed_at or args.at or now()
         viewed = {"evidence": sorted(set(args.viewed)), "at": seen}
     oid = _oversight.decide(repo, args.item, verb, key, bind=_bind(args, repo, args.item),
                             human=args.human, note=args.note, at=args.at,
@@ -127,7 +128,7 @@ def _decide(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[s
 
 
 def _body(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
-    from opentine import _oversight, _oversight_policy, _oversight_queue
+    from opentine import _oversight_policy, _oversight_queue
 
     verb = args.oversight_command
     if verb == "policy":
@@ -137,7 +138,7 @@ def _body(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str
 
         data = (repo.path / _oversight_policy.FILE_NAME).read_bytes()
         _oversight_policy.parse(data)
-        doc = _oversight_policy.sign(ed25519_private(args.key), data, args.at or _oversight.now())
+        doc = _oversight_policy.sign(ed25519_private(args.key), data, args.at or now())
         path = repo.path / _oversight_policy.PIN_NAME
         _safe_write.write_bytes(
             path, (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode("utf-8")

@@ -17,6 +17,7 @@ from typing import Any
 
 from opentine import _experiment as exp
 from opentine import _scorer_closure as closure
+from opentine._utc import now
 
 CONVENTION = "opentine.rescore-report/1"
 DOMAIN = b"opentine.rescore-report.v1:"
@@ -80,7 +81,7 @@ def rescore(folder: Path, items: list[dict[str, Any]], outputs: dict[str, dict] 
         "disagreed": len(rows) - agreed,
         "verdict": "agree" if same and agreed == len(rows) else "disagree",
         "isolation": scorer.config["closure"]["isolation"]["level"],
-        "created_at": at or exp.now(),
+        "created_at": at or now(),
     }  # fmt: skip
     from opentine import _signed_doc
 

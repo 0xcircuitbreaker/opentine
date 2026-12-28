@@ -21,7 +21,7 @@ from typing import Any
 
 from opentine import _safe_write
 from opentine._json_object import load_object
-from opentine._utc import rfc3339_utc as _now
+from opentine._utc import now
 from opentine.promotion.checks import APPROVAL, DECISION, LABEL_RE, RUN_RE, gate, refusal
 from opentine.promotion.plan import planned
 
@@ -107,7 +107,7 @@ def approve(key: Any, candidate: str, label: str, *, state: Path | None = None,
     payload = {"claim": claim,
                "evidence_ids": [], "signer": _who(key), "target_id": candidate}  # fmt: skip
     return {**payload, "signature": sign_attestation(payload, key, algorithm="ed25519",
-                                                      signed_at=at or _now())}  # fmt: skip
+                                                      signed_at=at or now())}  # fmt: skip
 
 
 def promote(key: Any, policy: dict[str, Any], candidate: str, label: str, *, state: Path,
@@ -123,7 +123,7 @@ def promote(key: Any, policy: dict[str, Any], candidate: str, label: str, *, sta
 
     if not RUN_RE.fullmatch(candidate):
         raise ValueError("CANDIDATE must be a run:sha256: oid")
-    at, record = at or _now(), read_state(state, label)
+    at, record = at or now(), read_state(state, label)
     _check_label(policy, label, key)
     evidence, refusals = gate(policy, candidate=candidate, label=label, current=record["current"],
                               baseline=baseline, evals=evals, holdout=holdout,
@@ -197,7 +197,7 @@ def revert(key: Any, policy: dict[str, Any], candidate: str, label: str, *, stat
            out: Path, reason: str, stats: dict[str, Any] | None = None,
            at: str | None = None) -> dict[str, Any]:  # fmt: skip
     """The label goes back to the holder before *candidate*; a signed decision says why."""
-    at = at or _now()
+    at = at or now()
     record = read_state(state, label)
     _check_label(policy, label, key)
     if record["current"] != candidate:

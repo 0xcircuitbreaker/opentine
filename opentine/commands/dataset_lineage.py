@@ -132,15 +132,15 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
     from opentine._data_fingerprint import describe_file, read_items
     from opentine._key_hygiene import ed25519_private
     from opentine._probe_report import evaluate
+    from opentine._utc import now
     from opentine.commands.common import resolve_run
-    from opentine.promotion import _now
 
     verb = args.dataset_command
     if verb == "status":
         return _status(args, repo)
     if not args.key and verb != "probe-report":
         raise ValueError(f"{verb} needs a key file")
-    key, at = (ed25519_private(args.key) if args.key else None), args.at or _now()
+    key, at = (ed25519_private(args.key) if args.key else None), args.at or now()
     if verb == "taint":
         source = ({"kind": "run", "id": resolve_run(repo, args.run)} if args.run else
                   {"kind": "dataset", "digest": _digest(args.dataset)} if args.dataset else

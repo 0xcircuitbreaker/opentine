@@ -182,7 +182,7 @@ def _sign(args: argparse.Namespace, repo: Any, build: Callable) -> dict[str, Any
 def _upstream(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
     from opentine._export_dsse import ExportError
     from opentine._upstream_pin import pin, pins
-    from opentine.promotion import _now
+    from opentine._utc import now
 
     if repo is None:
         raise ExportError("upstream.no-repo", f"no repository at {args.repo}")
@@ -194,7 +194,7 @@ def _upstream(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
     return pin(repo, role=args.role, subject=Path(args.subject),
                provenance=Path(args.provenance) if args.provenance else None,
                policy=Path(args.policy) if args.policy else None, key=_key(args),
-               at=args.at or _now(), profile=args.profile)  # fmt: skip
+               at=args.at or now(), profile=args.profile)  # fmt: skip
 
 
 def cmd_exports(args: argparse.Namespace) -> None:

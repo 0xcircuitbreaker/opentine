@@ -15,11 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._utc import rfc3339_utc
-
-
-def rfc3339(seconds: float) -> str:
-    return rfc3339_utc(seconds)
+from opentine._utc import rfc3339_utc as rfc3339
 
 
 def fingerprint(key: Any) -> str:

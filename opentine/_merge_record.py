@@ -40,7 +40,7 @@ from opentine._signed_record import (
     is_count,
 )
 from opentine._signed_record import sign as _sign
-from opentine._utc import rfc3339_utc
+from opentine._utc import now
 
 KIND = "opentine.merge"
 DOMAIN = b"opentine.merge.v1:"
@@ -52,10 +52,6 @@ APPROVAL_FIELDS = ("kind", "approval_version", "run", "target", "decision", "app
                    "approved_at")  # fmt: skip
 GATES = ("vsa", "eval", "approval")
 MAX_GATES = 256
-
-
-def now() -> str:
-    return rfc3339_utc()
 
 
 def _bad(code: str, message: str) -> RecordError:

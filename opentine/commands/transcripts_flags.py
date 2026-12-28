@@ -86,8 +86,8 @@ def _label(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[st
     from opentine import _transcript_flags as tf
     from opentine._key_hygiene import ed25519_private
     from opentine._transcript_cluster import kmeans, similar
+    from opentine._utc import now
     from opentine.commands.common import resolve_run
-    from opentine.promotion import _now
 
     evidence = [resolve_run(repo, r) for r in args.run]
     backend = None
@@ -109,7 +109,7 @@ def _label(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[st
     if not evidence:
         raise ValueError("label needs evidence: --run, --cluster or --like")
     claim = {"label": args.label, "evidence": evidence, "cluster": args.cluster,
-             "backend": backend, "note": args.note, "labelled_at": args.at or _now()}  # fmt: skip
+             "backend": backend, "note": args.note, "labelled_at": args.at or now()}  # fmt: skip
     oid = tf.record(repo, claim, ed25519_private(args.key))
     count = len(set(evidence))
     return {"record": oid, "label": args.label, "evidence": sorted(set(evidence))}, [

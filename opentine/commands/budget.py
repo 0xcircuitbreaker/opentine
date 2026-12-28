@@ -115,18 +115,15 @@ def cmd_budget(args: argparse.Namespace) -> None:
 
 
 def _now(args: argparse.Namespace) -> int:
-    from datetime import datetime
-
-    from opentine._budget_gate import clock_ms
+    from opentine._utc import now_ms, parse_ms
 
     if not args.at:
-        return clock_ms()
+        return now_ms()
     try:
-        moment = datetime.strptime(args.at, "%Y-%m-%dT%H:%M:%S%z")
+        return parse_ms(args.at)
     except ValueError:
         raise error(ValueError(f"--at {args.at!r} is not YYYY-MM-DDTHH:MM:SSZ"),
                     prefix="budget: ") from None  # fmt: skip
-    return int(moment.timestamp() * 1000)
 
 
 COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {"budget": cmd_budget}

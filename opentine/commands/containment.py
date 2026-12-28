@@ -128,15 +128,13 @@ def _check(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[st
 
 def _scan(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
     from opentine import _containment, _containment_detect
-    from opentine._containment_records import rfc3339
+    from opentine._utc import now
 
     run = resolve_run(repo, args.run)
     found = _containment_detect.scan_run(repo.load_run(run), _containment.allowlist(repo, run))
     recorded: list[str] = []
     if args.key:
-        import time
-
-        key, at = _key(args.key), rfc3339(time.time())
+        key, at = _key(args.key), now()
         have = {r["digest"] for r in _containment_detect.recorded(repo, run)}
         for f in found:
             mark = _containment_detect.mark(_containment_detect.claim_for(f, run, at))

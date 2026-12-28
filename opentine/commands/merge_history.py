@@ -93,8 +93,8 @@ def _run(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
         found = hmr.plan(repo, base, theirs, **_dirs(args))
         body = {"ok": not found["conflicts"], **found}
         return body, [*_lines(body), f"merged {found['digests']['merged']}"]
-    from opentine._audit_game import now
     from opentine._key_hygiene import ed25519_private
+    from opentine._utc import now
 
     found = hmr.apply(repo, ed25519_private(args.key), base, theirs, **_dirs(args),
                       subject=args.subject, target=args.target, at=args.at or now(),

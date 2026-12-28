@@ -13,7 +13,6 @@ keep verifying.
 from __future__ import annotations
 
 import os
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +20,7 @@ from opentine import _safe_write
 from opentine._canon import atomic_write_text
 from opentine._key_lifecycle import load_registry, parse_time, stamp, update_registry
 from opentine._signing_pins import key_fingerprint, normalize_pin
+from opentine._utc import now as _utc_now
 from opentine.kernel import canonical_json
 
 DOMAIN = b"opentine.key-rotation.v1:"
@@ -80,7 +80,7 @@ def rotate(
         raise ValueError(f"{old_fpr} is revoked; a revoked key cannot endorse a successor")
     seed, new_hex = generate_ed25519()
     new_fpr = key_fingerprint(bytes.fromhex(new_hex))
-    now = stamp(datetime.now(UTC))
+    now = _utc_now()
     statement = {"schema": SCHEMA, "old": old_fpr, "new": new_fpr, "new_public_key": new_hex}
     statement["at"] = now
     signed = endorsement(old, statement)
@@ -135,7 +135,7 @@ def key_fpr(spec: str) -> str:
 def revoke(spec: str, at: str | None = None) -> dict[str, Any]:
     """Record ``revoked_at`` (default now); an earlier existing revocation stands."""
     fpr = key_fpr(spec)
-    when = stamp(parse_time(at, "--at")) if at else stamp(datetime.now(UTC))
+    when = stamp(parse_time(at, "--at")) if at else _utc_now()
     existing = load_registry().get(fpr, {}).get("revoked_at")
     if existing and parse_time(existing) <= parse_time(when):
         when = existing

@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import hashlib
 import re
-import time
 from typing import Any
 
 from opentine import _containment_records as records
@@ -95,7 +94,7 @@ def record(repo: Any, run: str, policy: Any, key: Any, *, now: float | None = No
     """Sign and hold the sandbox policy of *run*; the attestation id."""
     body = canonical(policy)
     claim = {"convention": CONVENTION, "policy": body, "policy_digest": digest(body),
-             "recorded_at": records.rfc3339(time.time() if now is None else now)}  # fmt: skip
+             "recorded_at": records.rfc3339(now)}  # fmt: skip
     return records.record(repo, run, claim, key, HOLD + run)
 
 

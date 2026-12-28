@@ -48,8 +48,9 @@ def sign(key: Any, db: dict[str, Any], *, run: str, folder: Path, repo_path: Pat
     """Sign and file the snapshot of *db*; only a pinned non-optimizer runner key may."""
     from opentine._key_roles import OPTIMIZER, KeyRoleError
     from opentine._key_roles_pin import granting, resolve
+    from opentine._utc import now
     from opentine.attest_signing import sign_attestation
-    from opentine.promotion import _now, _who
+    from opentine.promotion import _who
 
     if not RUN_RE.fullmatch(run):
         raise SnapshotError("--run must be a run:sha256: oid (the optimizer run)")
@@ -67,7 +68,7 @@ def sign(key: Any, db: dict[str, Any], *, run: str, folder: Path, repo_path: Pat
     claim = {"convention": CONVENTION, "run": run, "db_sha256": digest, "db": db}
     payload = {"claim": claim, "evidence_ids": [], "signer": who, "target_id": run}
     doc = {**payload, "signature": sign_attestation(payload, key, algorithm="ed25519",
-                                                     signed_at=at or _now())}  # fmt: skip
+                                                     signed_at=at or now())}  # fmt: skip
     path = Path(folder) / FOLDER / record_name(digest, run)
     _safe_write.make_dir(path.parent)
     # Keep a trusted record already there; replace anything else (a planted or

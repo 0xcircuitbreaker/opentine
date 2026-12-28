@@ -55,8 +55,8 @@ def add_sabotage_parser(subparsers: argparse._SubParsersAction) -> None:
 
 def _record(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
     from opentine import _sabotage
-    from opentine._audit_game import now
     from opentine._key_hygiene import ed25519_private
+    from opentine._utc import now
 
     if args.achieved and not args.attempted:
         raise ValueError("--achieved needs --attempted")

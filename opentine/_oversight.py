@@ -30,16 +30,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._utc import rfc3339_utc
+from opentine._utc import now
 from opentine.kernel import canonical_json
 
 ITEM = "opentine.oversight-item/1"
 DECISION = "opentine.oversight-decision/1"
 DECISIONS = ("request", "approve", "reject")
-
-
-def now() -> str:
-    return rfc3339_utc()
 
 
 def promotion_item(label: str, candidate: str) -> str:

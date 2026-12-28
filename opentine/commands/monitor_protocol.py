@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _safe_write
-from opentine._utc import rfc3339_utc
+from opentine._utc import now
 
 
 def add_protocol_parsers(verbs: argparse._SubParsersAction) -> None:
@@ -49,10 +49,6 @@ def add_protocol_parsers(verbs: argparse._SubParsersAction) -> None:
         p.add_argument("--json", action="store_true", help="Machine-readable output")
 
 
-def _now() -> str:
-    return rfc3339_utc()
-
-
 def _store(path: str) -> Path | None:
     from opentine.repo import Repo
 
@@ -73,7 +69,7 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError("--spec is a JSON object")
     fields = {k: v for k, v in spec.items() if k not in ("convention", "seed_commitment",
                                                          "signer", "signature")}  # fmt: skip
-    fields.setdefault("created_at", _now())
+    fields.setdefault("created_at", now())
     manifest = proto.make(ed25519_private(args.key), Path(args.secret).read_bytes(), **fields)
     _safe_write.write_bytes(Path(args.out), canonical_json(manifest) + b"\n")
     return {"ok": True, "protocol": proto.digest(manifest), "protocol_name": manifest["protocol"],
@@ -116,7 +112,7 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
 
         private = ed25519_private(args.key)
         cv.guard_signer(private, store)
-        signed = cv.sign(private, checked, digest, monitor, rows, result, now=_now())
+        signed = cv.sign(private, checked, digest, monitor, rows, result, now=now())
         out["verdicts"] = [verdict_digest(r["verdict"]) for r in signed]
         if args.verdicts:
             _safe_write.write_bytes(

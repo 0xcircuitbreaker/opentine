@@ -21,10 +21,10 @@ Imports nothing from ``graph`` or ``repository``.
 
 from __future__ import annotations
 
-import os
 import re
-from datetime import UTC, datetime
 from typing import Any
+
+from opentine._utc import build_time
 
 FORMATS = ("tine/1", "tine/2", "tine-repo/3")
 REPO_FORMAT = "tine-repo/3"
@@ -84,13 +84,6 @@ def require_upgraded_from(value: Any) -> dict[str, Any]:
     return value
 
 
-def upgraded_at() -> str:
-    """Now in UTC, or ``SOURCE_DATE_EPOCH`` when set, so upgrades can be reproducible."""
-    epoch = os.environ.get("SOURCE_DATE_EPOCH", "").strip()
-    moment = datetime.fromtimestamp(int(epoch), UTC) if epoch.isdigit() else datetime.now(UTC)
-    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 def build(
     fmt: str,
     digest: str,
@@ -120,7 +113,7 @@ def build(
                 "trust_basis": trust_basis,
             },
             "tool": f"opentine/{__version__}",
-            "upgraded_at": upgraded_at(),
+            "upgraded_at": build_time(),
         }
     )
 
@@ -137,6 +130,5 @@ __all__ = [
     "build",
     "recorded",
     "require_upgraded_from",
-    "upgraded_at",
     "valid_upgraded_from",
 ]

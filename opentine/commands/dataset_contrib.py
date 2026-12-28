@@ -102,7 +102,7 @@ def _signing_key(args: argparse.Namespace, repo: Any) -> Any:
 
 def _redact(args: argparse.Namespace) -> dict[str, Any]:
     from opentine import _contrib_bundle, _contrib_denylist, _dataset_licence
-    from opentine.promotion import _now
+    from opentine._utc import now
     from opentine.repo import Repo
 
     deny = _contrib_denylist.load(args.deny_list)
@@ -117,7 +117,7 @@ def _redact(args: argparse.Namespace) -> dict[str, Any]:
         deny,
         spdx=args.licence,
         grant=args.relicensing_grant,
-        at=args.at or _now(),
+        at=args.at or now(),
         allow=allow,
         pack_format=args.pack_format,
     )
@@ -153,12 +153,12 @@ def _check(args: argparse.Namespace) -> dict[str, Any]:
 
 def _withdraw(args: argparse.Namespace) -> dict[str, Any]:
     from opentine import _dataset_withdraw as wd
-    from opentine.promotion import _now
+    from opentine._utc import now
     from opentine.repo import Repo
 
     repo = Repo.open(Path(args.repo))
     _, run = _resolve(repo, args.run)
-    record = wd.withdraw(repo, run, _signing_key(args, repo), args.reason, args.at or _now())
+    record = wd.withdraw(repo, run, _signing_key(args, repo), args.reason, args.at or now())
     row = next(r for r in wd.withdrawals(repo) if r["record"] == record)
     stone = wd.tombstone(row)
     count = None

@@ -81,7 +81,7 @@ def _run_id(repo: Any, value: str) -> str:
 
 def _check(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
     from opentine import _policy, _policy_record
-    from opentine._audit_game import now
+    from opentine._utc import now
 
     doc, _raw = _policy.load(args.policy)
     digest = _policy.policy_digest(doc)

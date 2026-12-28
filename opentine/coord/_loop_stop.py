@@ -32,10 +32,9 @@ even when it was added without ``loop=``.
 from __future__ import annotations
 
 import re
-import time
 from typing import Any
 
-from opentine._utc import rfc3339_utc
+from opentine._utc import now_ms, rfc3339_ms
 from opentine.coord import _loop_hold
 from opentine.coord._store import history, read, swap
 
@@ -54,10 +53,6 @@ def ref_name(loop: str) -> str:
     if not isinstance(loop, str) or not LOOP_ID.fullmatch(loop):
         raise ValueError(f"invalid loop id: {loop!r} (lowercase [a-z0-9._-], at most 64)")
     return PREFIX + loop
-
-
-def _rfc3339(ms: int) -> str:
-    return rfc3339_utc(ms / 1000)
 
 
 def _control_run(repo: Any, loop: str, reason: str) -> str:
@@ -102,12 +97,12 @@ def stop(
         if value.get("source") != "hold" and isinstance(value.get("stop"), str):
             _loop_hold.record(repo, loop, value["stop"])  # a stop from before the hold
         return value
-    moment = int(time.time() * 1000) if now is None else now
+    moment = now_ms() if now is None else now
     raw = key.public_key().public_bytes_raw()
     signer = key_fingerprint(raw)
     target = run or _control_run(repo, loop, reason)
     claim = {"convention": CONVENTION, "loop": loop, "reason": reason,
-             "stopped_at": _rfc3339(moment)}  # fmt: skip
+             "stopped_at": rfc3339_ms(moment)}  # fmt: skip
     attestation = attest(repo, target, claim, signer=signer, key=key, algorithm="ed25519")
     new = {"loop": loop, "status": "stopped", "stop": attestation, "signer": signer,
            "updated_ms": moment}  # fmt: skip

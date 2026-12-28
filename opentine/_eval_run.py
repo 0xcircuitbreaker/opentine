@@ -27,17 +27,13 @@ from opentine import _json_shallow, _safe_write
 from opentine._eval_dataset import dataset_digest, item_digest
 from opentine._eval_rows import JUDGE, by_item, call, judge_check
 from opentine._eval_scorers import Scorer
-from opentine._utc import rfc3339_utc
+from opentine._utc import now
 from opentine.kernel import canonical_json
 
 SCHEMA = "tine-eval/1"
 EVAL_DOMAIN = b"opentine.eval.v1:"
 SUMMARY, VERDICTS = "eval.json", "verdicts.jsonl"
 PINNED = ("dataset", "scorer", "scorer_version", "threshold", "created_at", "signer")
-
-
-def now() -> str:
-    return rfc3339_utc()
 
 
 def eval_id(fields: dict[str, Any]) -> str:

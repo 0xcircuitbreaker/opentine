@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine._compliance import NOTICE
+from opentine._utc import rfc3339_ms as rfc3339
 
 FORMAT = "opentine-incident-rules/1"
 CATEGORIES = (
@@ -55,12 +56,6 @@ def utc_ms(text: Any) -> int | None:
                    * 1000)  # fmt: skip
     except ValueError:
         return None
-
-
-def rfc3339(ms: int) -> str:
-    from opentine._utc import rfc3339_utc
-
-    return rfc3339_utc(ms / 1000)
 
 
 def available() -> list[str]:

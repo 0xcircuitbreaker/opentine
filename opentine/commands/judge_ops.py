@@ -65,7 +65,7 @@ def _fraction(text: str, name: str) -> Fraction:
 
 
 def _now(args: argparse.Namespace) -> str:
-    from opentine._audit_game import now
+    from opentine._utc import now
 
     return args.at or now()
 

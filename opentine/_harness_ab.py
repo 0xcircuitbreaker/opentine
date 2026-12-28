@@ -30,6 +30,7 @@ from typing import Any
 
 from opentine import _experiment as exp
 from opentine import _signed_doc
+from opentine._utc import now
 
 CONVENTION = "opentine.harness-ab/1"
 DOMAIN = b"opentine.harness-ab.v1:"
@@ -120,7 +121,7 @@ def sign(doc: dict[str, Any], private_key: Any, *, at: str | None = None) -> dic
 
     private = load_ed25519_private(private_key)
     out = {k: v for k, v in doc.items() if k != "signature"}
-    out["created_at"] = at or exp.now()
+    out["created_at"] = at or now()
     if not exp.TIME_RE.fullmatch(out["created_at"]):
         raise ValueError("--at is YYYY-MM-DDTHH:MM:SSZ")
     out["signer"] = key_fingerprint(private.public_key().public_bytes_raw())

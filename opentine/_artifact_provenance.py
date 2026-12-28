@@ -94,9 +94,9 @@ def body(doc: Any) -> dict[str, Any]:
 def make(private_key: Any, **fields: Any) -> dict[str, Any]:
     """A signed sidecar; the signer is the signing key's fingerprint."""
     from opentine._containment_records import fingerprint
-    from opentine._provenance_v4 import upgraded_at
+    from opentine._utc import build_time
 
-    doc = {"convention": CONVENTION, "created_at": upgraded_at(), **fields,
+    doc = {"convention": CONVENTION, "created_at": build_time(), **fields,
            "signer": fingerprint(private_key), "signature": None}  # fmt: skip
     checked = body(doc)
     doc["signature"] = _signed_doc.sign(DOMAIN, checked, private_key, signer=checked["signer"],

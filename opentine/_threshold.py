@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import re
 import secrets
-import time
 from decimal import Decimal
 from typing import Any
 
@@ -96,7 +95,7 @@ def add(repo: Any, key: Any, *, threshold: str, revision: int, framework: str, v
              "framework": _text(framework, "framework"), "version": _text(version, "version"),
              "tier": _text(tier, "tier"), "limit": check_limit(limit),
              "signer": _signer(repo, key),
-             "at": records.rfc3339(time.time() if now is None else now)}  # fmt: skip
+             "at": records.rfc3339(now)}  # fmt: skip
     anchor = records.anchor(repo, "threshold", f"{threshold} r{revision}")
     hold = f"{GOVERNANCE}threshold:{threshold}:r{revision}:{secrets.token_hex(8)}"
     return records.record(repo, anchor, claim, key, hold)
@@ -157,7 +156,7 @@ def determine(repo: Any, key: Any, *, threshold: str, lineage: str, generation: 
              "variant": variant, "observed": observed,
              "crossed": crosses(observed, entry["claim"]["limit"]),
              "evidence": sorted(set(evidence)), "signer": signer,
-             "at": records.rfc3339(time.time() if now is None else now)}  # fmt: skip
+             "at": records.rfc3339(now)}  # fmt: skip
     anchor = records.anchor(repo, "threshold-determination", f"{threshold} {variant}")
     hold = f"{GOVERNANCE}determination:{threshold}:{variant[7:]}:{secrets.token_hex(8)}"
     return records.record(repo, anchor, claim, key, hold)

@@ -105,11 +105,11 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
     from opentine import _awareness_set as aw
     from opentine._data_fingerprint import describe_file, read_items
     from opentine._key_hygiene import ed25519_private
-    from opentine.promotion import _now
+    from opentine._utc import now
 
     verb = args.dataset_command
     key = ed25519_private(args.key) if getattr(args, "key", None) else None
-    at = getattr(args, "at", None) or _now()
+    at = getattr(args, "at", None) or now()
     if verb == "awareness-add":
         from opentine._private_file import refuse_existing, write_new
 

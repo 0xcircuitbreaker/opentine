@@ -79,10 +79,10 @@ def _key(path: str) -> Any:
 
 def _at(args: argparse.Namespace) -> str:
     from opentine._issue_sweep import parse_time
-    from opentine.promotion import _now
+    from opentine._utc import now
 
     if args.at is None:
-        return _now()
+        return now()
     parse_time(args.at)  # a record time is a real UTC instant, never free text
     return args.at
 

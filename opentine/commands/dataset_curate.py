@@ -58,8 +58,8 @@ def add_curate_verbs(verbs: Any) -> None:
 def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
     from opentine import _dataset_version as dv
     from opentine._key_hygiene import ed25519_private
+    from opentine._utc import now
     from opentine.commands.common import resolve_run
-    from opentine.promotion import _now
 
     verb = args.dataset_command
     if verb == "versions":
@@ -75,7 +75,7 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
         row = materialize(repo, args.record, args.out)
         return row, [f"wrote {row['items']} item(s) of {row['name']} v{row['version']} to "
                      f"{row['out']} ({row['digest']})"]  # fmt: skip
-    key, at = ed25519_private(args.key), args.at or _now()
+    key, at = ed25519_private(args.key), args.at or now()
     if verb == "justify":
         runs = [resolve_run(repo, r) for r in args.run]
         oid = dv.justify(repo, args.name, runs, args.reason, key, at)

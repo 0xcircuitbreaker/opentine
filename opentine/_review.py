@@ -31,17 +31,13 @@ from typing import Any
 from opentine._review_rules import BUNDLE_KIND, FIELDS, GATE_KIND, KIND, gate_body, review_body
 from opentine._signed_record import RecordError, check_signature
 from opentine._signed_record import sign as _sign
-from opentine._utc import rfc3339_utc
+from opentine._utc import now
 from opentine.kernel import ObjectEnvelope, canonical_json
 
 DOMAIN = b"opentine.review.v1:"
 GATE_DOMAIN = b"opentine.review-gate.v1:"
 MAX_VERSIONS = 10_000
 MAX_DECISIONS = 10_000
-
-
-def now() -> str:
-    return rfc3339_utc()
 
 
 def digest(record: dict[str, Any]) -> str:

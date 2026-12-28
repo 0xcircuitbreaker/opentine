@@ -48,9 +48,9 @@ def add_holdout_parsers(verbs: Any) -> list[Any]:
 
 
 def _now(at: str | None) -> str:
-    from opentine.promotion import _now
+    from opentine._utc import now
 
-    return at or _now()
+    return at or now()
 
 
 def _key(path: str) -> Any:

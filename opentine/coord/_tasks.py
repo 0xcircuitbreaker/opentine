@@ -29,9 +29,9 @@ is treated the same with or without ``loop=``.
 from __future__ import annotations
 
 import re
-import time
 from typing import Any
 
+from opentine._utc import now_ms
 from opentine.coord import _loop_stop
 from opentine.coord._store import history, read, swap
 
@@ -50,10 +50,6 @@ class LeaseError(ValueError):
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
-
-
-def now_ms() -> int:
-    return int(time.time() * 1000)
 
 
 def ref_name(task: str) -> str:
