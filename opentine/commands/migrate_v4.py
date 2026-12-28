@@ -53,9 +53,12 @@ def add_migrate_parser(sub: Any) -> None:
     migrate.add_argument(
         "--repo", dest="source_repo", metavar="PATH", help="--to v4: upgrade RUN from a v3 repo"
     )
-    migrate.add_argument("--pubkey", help="--to v4: trusted Ed25519 key for the source signature")
+    migrate.add_argument("--pubkey", help="--to v4: Ed25519 key that must have signed the source")
     migrate.add_argument(
-        "--pin", action="append", metavar="FINGERPRINT", help="--to v4: pin the source's key"
+        "--pin",
+        action="append",
+        metavar="FINGERPRINT",
+        help="--to v4: a key that must have signed the source",
     )
     add_json(migrate, "the versions, digest and file written (tine-cli-migrate-1)")
 
@@ -143,6 +146,10 @@ def _from_file(args: argparse.Namespace, path: Path) -> tuple[Any, dict[str, Any
     except _READ_ERRORS as exc:
         _fail(f"Migration failed: {_terminal(exc)}", exc)
     record = upgrade_record(args, path, digest, data)
+    state = record["signature"]["state"]
+    if (args.pubkey or args.pin) and state != "verified" and not args.force:
+        _fail(f"Refusing to migrate: the source signature is {state} under the key given. "
+              "Pass --force to record that and migrate.")  # fmt: skip
     name = path.name.removesuffix(".tine")
     return run, record, path.with_name(f"{name}.v4.tine")
 

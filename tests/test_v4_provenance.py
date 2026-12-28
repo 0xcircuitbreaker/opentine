@@ -162,6 +162,15 @@ def test_a_signed_source_records_a_verified_state(room, capsys):
     assert _payload(room / "n4.tine")["upgraded_from"]["signature"]["state"] == "no-key"
 
 
+@pytest.mark.parametrize("source, state", [("signed.tine", "mismatch"), ("src.tine", "unsigned")])
+def test_a_key_the_source_is_not_signed_by_stops_the_upgrade(room, capsys, source, state):
+    argv = ("migrate", source, "--to", "v4", "--pin", "sha256:" + "0" * 64, "-o", "p4.tine")
+    code, out = _tine(capsys, *argv)
+    assert code == 1 and state in out and not (room / "p4.tine").exists()
+    assert _tine(capsys, *argv, "--force")[0] == 0  # recorded, not vouched for
+    assert _payload(room / "p4.tine")["upgraded_from"]["signature"]["state"] == state
+
+
 def test_verify_provenance_codes(room, capsys):
     assert _tine(capsys, "migrate", "src.tine", "--to", "v4", "-o", "out.tine")[0] == 0
     assert _provenance(_offline(capsys, "src.tine")[1]) == ("not-applicable", "provenance.none")
