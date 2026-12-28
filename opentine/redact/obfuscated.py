@@ -79,6 +79,24 @@ def _entropy(text: bytes) -> float:
     return -sum(n / len(text) * math.log2(n / len(text)) for n in counts.values())
 
 
+# A name that says credential outright: hex under it is one too. A bare ``key`` may be a
+# public key or a digest, and a page or cache token is an identifier.
+_CREDENTIAL = re.compile(
+    r"(?i)(?:^|[_.-])(?:token|secret|password|passwd)$|(?:api|access|service|secret|private|auth)"
+    r"[_-]?key$"
+)
+_NOT_ONE = re.compile(r"(?i)page|next|continu|cursor|sync|trace|csrf|cancel")
+_HEX = re.compile(rb"(?=[0-9]*[a-f])(?=[a-f]*[0-9])[0-9a-f]{32,128}")
+
+
+def _hex_secret(name: str, raw: bytes) -> bool:
+    """Lowercase hex, whole or after a short vendor prefix (``acme_3f2a…``)."""
+    if not _CREDENTIAL.search(name) or _NOT_ONE.search(name):
+        return False
+    head, _, tail = raw.rpartition(b"_") if b"_" in raw else raw.rpartition(b"-")
+    return bool(_HEX.fullmatch(tail)) and len(head) <= 16
+
+
 def _secretish(raw: bytes) -> bool:
     if not (re.search(rb"[a-z]", raw) and re.search(rb"[A-Z]", raw) and re.search(rb"[0-9]", raw)):
         return False  # hex digests, words and paths are single- or two-class
@@ -91,7 +109,9 @@ def entropy_edits(value: bytes) -> list[Edit]:
     edits: list[Edit] = []
     for match in _KEYED.finditer(value):
         name = match.group(1).decode("ascii")
-        if _KEYISH.search(name) and not _BENIGN.search(name) and _secretish(match.group(3)):
+        if not _KEYISH.search(name) or _BENIGN.search(name):
+            continue
+        if _secretish(match.group(3)) or _hex_secret(name, match.group(3)):
             edits.append((match.start(3), match.end(3), b"[REDACTED]"))
     return edits
 

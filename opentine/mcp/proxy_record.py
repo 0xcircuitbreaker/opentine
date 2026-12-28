@@ -48,7 +48,7 @@ class McpRecorder:
         report: Callable[[str], Any] = lambda message: None,
     ) -> None:
         self.output, self.transport, self._report = output, transport, report
-        shown = [redact_text(part) for part in command]
+        shown = redact_value(list(command))
         self.run = Run(user_prompt=" ".join(shown))
         self.run.metadata["mcp_proxy"] = {"command": shown, "transport": transport}
         self.run.metadata["capture"] = proxy_marker("mcp-proxy")  # checked at verify time

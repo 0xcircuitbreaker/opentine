@@ -15,8 +15,10 @@ import base64
 import binascii
 import re
 
-from opentine.redact.edits import Step, run, sub_step
+from opentine.redact.edits import Step, keep_ends, run, sub_step
+from opentine.redact.shapes import URL_TOKEN
 from opentine.redact.tails import cli_tail, header_tail, netrc_tail, pwd_tail
+from opentine.redact.vendors import SHORT_SHAPES
 
 _R = b"[REDACTED]"
 # A header name mid-line ("12:00:01 DEBUG send: Authorization: Basic ...", "> Cookie:
@@ -92,7 +94,7 @@ _QVAL = (
     rb"|(?P<bare>(?:[^\s'\"\\]|\\[^\s\"']){1,512}))"
 )
 _CURL_USER = re.compile(
-    rb"(?<![A-Za-z0-9_-])(?P<head>-u[ \t]+|--user[ \t=]+)"
+    rb"(?<![A-Za-z0-9_-])(?P<head>-u[ \t]*|--(?:proxy-)?user[ \t=]+)"
     rb"(?:(?P<q>['\"])(?P<user>[^:'\"\r\n]{1,256}:)[^'\"\r\n]{1,512}(?P=q)"
     rb"|(?P<buser>[^\s:'\"]{1,256}:)(?:[^\s'\"\\]|\\[^\s\"']){1,512})"
 )
@@ -109,6 +111,9 @@ _DOCKER_LOGIN = re.compile(
     + rb"(?i:docker)[ \t]+(?i:login)\b[^\r\n]{0,512}?[ \t](?:-p|--password)[ \t=]+)"
     + _QVAL
 )
+
+
+_SSHPASS = re.compile(rb"(?P<head>" + _START + rb"(?i:sshpass)[ \t]+-p[ \t]*)(?!-)" + _QVAL)
 
 
 def _cli(match: re.Match[bytes]) -> bytes:
@@ -213,12 +218,15 @@ B64_KEY_STEP: Step = sub_step(_B64_PEM, _b64_private_key)
 
 #: ``redact_forms`` as ordered steps (after ``B64_KEY_STEP``), shared with ``redaction``.
 FORM_STEPS: list[Step] = [
+    sub_step(SHORT_SHAPES, _R),  # vendor shapes with no literal to prefilter on
+    sub_step(URL_TOKEN, keep_ends, needles=(b"://",)),
     sub_step(_INLINE_HEADER, lambda m: m.group(1) + m.group(2) + _R, header_tail),
     sub_step(_PREFIXED_PWD, _prefixed_pwd, pwd_tail),
     sub_step(_FLAG_PWD, _prefixed_pwd, pwd_tail),
     sub_step(_CURL_USER, _curl, cli_tail),
     sub_step(_MYSQL, _cli, cli_tail),
     sub_step(_REDIS, _cli, cli_tail),
+    sub_step(_SSHPASS, _cli, cli_tail),
     sub_step(_DOCKER_LOGIN, _cli, cli_tail),
     sub_step(_NETRC, _netrc, netrc_tail),
     sub_step(_NETRC_LINE, _netrc),

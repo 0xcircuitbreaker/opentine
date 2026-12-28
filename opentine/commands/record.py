@@ -84,7 +84,7 @@ def build_run(
 ) -> Run:
     from opentine._record_parse import step_args
 
-    shown = [redact_text(part) for part in command]
+    shown = redact_value(command)
     run = Run(user_prompt=" ".join(shown))
     run.metadata["record"] = {"command": shown, "exit_code": code}
     if budget is not None:  # 0.87: the ledger keys this run's spend by budget["run"]

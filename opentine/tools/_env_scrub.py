@@ -6,7 +6,8 @@ import os
 import re
 from collections.abc import Iterable
 
-from opentine.redact.shapes import QUERY_SECRET, TOKEN_SHAPES, URL_USERINFO
+from opentine.redact.shapes import QUERY_SECRET, TOKEN_SHAPES, URL_TOKEN, URL_USERINFO
+from opentine.redact.vendors import SHORT_SHAPES
 
 #: Environment names a tool subprocess never needs and must never be handed.
 _SENSITIVE_PAT = re.compile(
@@ -25,9 +26,11 @@ _HEADER_VALUE = re.compile(
 #: themselves are directories, and ``PATH`` is not ``PAT``. Round 3 added the
 #: unlock tokens that live only in the environment: ``BORG_PASSPHRASE``,
 #: ``LDAP_BIND_PW``, Bitwarden's ``BW_SESSION``, 1Password's ``OP_SESSION_<acct>``.
-_SENSITIVE_SUFFIX = re.compile(r"(?:PASS|PASSWD|_PWD|_PW|_PAT|_DSN|_SESSION)$", re.IGNORECASE)
+_SENSITIVE_SUFFIX = re.compile(
+    r"(?:PASS|PASSWD|PWORD|_PWD|_PW|_PAT|_DSN|_SESSION|_JWT|_SK|_SAS)$", re.IGNORECASE
+)
 _SENSITIVE_PART = re.compile(
-    r"(?:^|_)(?:PRIVATE|WEBHOOK|COOKIE|CREDS|CONNECTION_STRING|CONN_STR|OP_SESSION)(?:_|$)"
+    r"(?:^|_)(?:PRIVATE|WEBHOOK|COOKIE|CREDS|CONNECTION_STRING|CONN_STR|OP_SESSION|PASSCODE)(?:_|$)"
     # ASP.NET Core's ``ConnectionStrings__<Name>`` and any ``*CONNECTIONSTRING*``.
     r"|CONNECTION_?STRINGS?",
     re.IGNORECASE,
@@ -60,7 +63,9 @@ def _sensitive(name: str, value: str) -> bool:
     raw = value.encode("utf-8", "replace")
     return bool(
         TOKEN_SHAPES.search(raw)
+        or SHORT_SHAPES.search(raw)
         or URL_USERINFO.search(raw)
+        or URL_TOKEN.search(raw)
         or _HEADER_VALUE.search(raw)
         or _KEYED_SECRET.search(raw)
         or QUERY_SECRET.search(raw)

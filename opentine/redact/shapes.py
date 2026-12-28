@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 
+from opentine.redact.vendors import VENDOR_NEEDLES, VENDOR_SHAPES
+
 # High-confidence secret token shapes, scrubbed regardless of the surrounding field name.
 TOKEN_SHAPES = re.compile(
     rb"(?i)\b(?:"
@@ -30,7 +32,8 @@ TOKEN_SHAPES = re.compile(
     rb"|whsec_[A-Za-z0-9+/=_]{20,}"  # Stripe / Svix webhook signing secret
     rb"|(?-i:AIza)[0-9A-Za-z_-]{30,}"  # Google API key
     rb"|[rs]k_(?:live|test)_[0-9A-Za-z]{16,}"  # Stripe
-    rb"|gl(?:pat|rt|dt|ptt|oas|ft|cbt|soat|imt|agent|ffct)-[0-9A-Za-z_-]{20,}"  # GitLab
+    rb"|gl(?:pat|rt|dt|ptt|oas|ft|cbt|soat|imt|agent|ffct)-[0-9A-Za-z_-]{20,}"
+    rb"(?:\.[0-9a-z]{2}\.[0-9a-z]{6,12}\b)?"  # GitLab, with the routable form's tail
     rb"|hf_[A-Za-z0-9]{30,}"  # Hugging Face
     rb"|npm_[A-Za-z0-9]{36,}"  # npm
     rb"|pypi-[A-Za-z0-9_-]{40,}"  # PyPI upload token
@@ -65,17 +68,20 @@ TOKEN_SHAPES = re.compile(
     rb"|[0-9]{8,10}:AA[A-Za-z0-9_-]{33}"  # Telegram bot
     rb"|[A-Za-z0-9_~.]{3}8Q~[A-Za-z0-9_~.-]{31,34}"  # Entra ID (Azure AD) client secret
     rb"|[0-9a-f]{32}-us[0-9]{1,2}"  # Mailchimp
-    rb")"
+    rb"|" + VENDOR_SHAPES + rb")"
 )
 #: Literal prefilter for TOKEN_SHAPES (``sub_step`` needles): each alternative
 #: above contains at least one of these, ASCII-lowercased. A value holding none of
 #: them cannot match, so the 50-way alternation never runs on ordinary prose.
 #: ``tests/test_redaction_differential.py`` checks every alternative.
-TOKEN_NEEDLES = tuple(
-    b"sk akia asia gh github_pat_ xox xapp- xai- r8_ pplx- ya29. gocspx- whsec_ aiza k_live_ "
-    b"k_test_ gl hf_ npm_ pypi- sg. hvs. eyj hooks.slack.com/ discord lsv2_ tskey- _v1_ dapi "
-    b"lin_ dp. shp vc age-secret-key-1 api_org_ sntry nrak- atatt3 dckr_pat ccipat bkua "
-    b"sb_secret hrku ntn_ nfp_ sbp_ pmak- sq0csp- eaaa .atlasv1. :aa 8q~ -us".split()
+TOKEN_NEEDLES = (
+    tuple(
+        b"sk akia asia gh github_pat_ xox xapp- xai- r8_ pplx- ya29. gocspx- whsec_ aiza k_live_ "
+        b"k_test_ gl hf_ npm_ pypi- sg. hvs. eyj hooks.slack.com/ discord lsv2_ tskey- _v1_ dapi "
+        b"lin_ dp. shp vc age-secret-key-1 api_org_ sntry nrak- atatt3 dckr_pat ccipat bkua "
+        b"sb_secret hrku ntn_ nfp_ sbp_ pmak- sq0csp- eaaa .atlasv1. :aa 8q~ -us".split()
+    )
+    + VENDOR_NEEDLES
 )
 #: Prefilters for ``redaction``'s name patterns: every credential compound its
 #: ``_NAME`` accepts holds one of NAME_NEEDLES, every header name one of these.
@@ -87,6 +93,11 @@ HEADER_NEEDLES = (b"authorization", b"cookie")
 URL_USERINFO = re.compile(
     rb"(?i)\b([a-z][a-z0-9+.-]{1,20}://[^\s/:@'\"<>]{0,256}:)(?!\d{1,5}/@)"
     rb"([^\s@'\"<>]{1,256})(@)"
+)
+# A token alone in a URL's userinfo ("https://TOKEN@github.com/…"): a long run with both
+# letters and digits, so a user name ("https://alice@host") is kept.
+URL_TOKEN = re.compile(
+    rb"(?i)\b(https?://)(?=[a-z_-]{0,64}[0-9])(?=[0-9_-]{0,64}[a-z])([a-z0-9_-]{20,256})(@)"
 )
 # Credential-bearing query parameters: signed-URL signatures and tokens in URLs.
 QUERY_SECRET = re.compile(

@@ -134,15 +134,26 @@ writer of that run (`Run.save`, autosave, `Repo.put_run`) redacts those names
 with the built-in ones (`repo migrate --to-v3` included). A name the run format itself uses — or its singular, which the walk would also match — is refused, and
 redaction cannot be turned off (`redact_secrets` must be `True`). In a
 recorded command, the element after a credential flag (`--password`,
-`--token`, `--api-key`, …) is redacted as `--password=…` always was.
+`--token`, `--api-key`, …) is redacted as `--password=…` always was, and so are the
+password after `-u user:`, `--user` and `--proxy-user`, and the value of `sshpass -p`,
+`redis-cli -a`, `docker login -p` and `mysql -pPW`. The same holds for any argument list
+in a recorded step.
+Lowercase hex of 32 characters or more is redacted under a name that says credential
+(`token:`, `SERVICE_KEY=`), and kept under a bare `key`, a public key, a digest or a page
+token. A key with no fixed prefix in free text (an AWS secret access key, a hex key) has
+nothing to recognise it by and is kept.
 Credential-shaped UTF-8 assignments, bearer values, PEM private keys, PuTTY
 (`.ppk`) and RFC 4716 SSH2 private keys, and common
 header captures are also scrubbed from raw v3 blobs. The free-text scrubber knows
 vendor token shapes (OpenAI, Anthropic, xAI `xai-`, Groq `gsk_`, Replicate
 `r8_`, Perplexity `pplx-`, Google `AIza` / `ya29.` / `GOCSPX-`, GitHub, every
 GitLab prefix, Slack including `xapp-` / `xoxe`, Stripe including `whsec_`,
-Hugging Face, npm, PyPI, AWS, JWTs), the CLI and file forms secrets travel in
-(`curl -u user:PW`, `mysql -pPW`, `redis-cli -a PW`, `docker login -p PW`, a
+Hugging Face, npm, PyPI, AWS, JWTs and, since the hardening release after 0.99.19, Tavily,
+Fireworks, Cerebras, NVIDIA, ElevenLabs, Amazon Bedrock, Figma, Airtable, PlanetScale,
+Neon, Fly.io, Sourcegraph, PostHog, Resend, Mapbox secret tokens, Firecrawl, Bitbucket,
+RubyGems, crates.io, Artifactory, Pulumi, Prefect, Vault batch tokens and others; `tine
+redact rules --json` lists every prefix), the CLI and file forms secrets travel in
+(`curl -u user:PW`, `sshpass -p PW`, `https://TOKEN@host`, `mysql -pPW`, `redis-cli -a PW`, `docker login -p PW`, a
 `.netrc` `password`, a docker `"auth"` blob, `<password>` in XML, a URL password
 containing `/`, a base64-wrapped PEM private key (every wrapped line of the
 block, on real lines or as `\n` escapes inside a JSON string; an undecodable
