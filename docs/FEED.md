@@ -85,7 +85,7 @@ fail the command. For a reachable source:
 A bearer token goes to one server only. `--token-env ENV` works when every URL in the
 list is on one server; with several, name each token's server with `--source-token
 URL=ENV` (`feed.token-origin` otherwise, before anything is fetched). A token is sent
-over `https://` or to a loopback address (`feed.token-insecure`), and `feed push` and
+over `https://` or, past any proxy, to a loopback IP address such as `127.0.0.1` (`feed.token-insecure`), and `feed push` and
 `feed subscribe` do not follow redirects: name the final URL.
 
 The command exits 4 when any source is refused or any verdict is rejected.

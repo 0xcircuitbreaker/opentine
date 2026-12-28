@@ -3,7 +3,7 @@
 A feed list names servers of different owners, so a token belongs to one origin
 (scheme, host and port): ``--source-token URL=ENV``, or ``--token-env ENV`` when every
 URL in the list has the same origin. It is sent over ``https://`` or to a loopback
-address, and a redirect is an error, so it never travels on to another host.
+IP address, and a redirect is an error, so it never travels on to another host.
 """
 
 from __future__ import annotations
@@ -69,8 +69,15 @@ def authorize(request: urllib.request.Request, token: str) -> None:
 
 
 def open_direct(request: urllib.request.Request, timeout: float) -> Any:
-    """``urlopen`` that follows no redirect."""
-    return urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout)
+    """``urlopen`` that follows no redirect, and hands no plain ``http://`` token to a proxy.
+
+    A token goes over ``http://`` to this machine only, so such a request leaves out the
+    proxy the environment names; over ``https://`` a proxy sees the host and no more.
+    """
+    handlers: list[Any] = [_NoRedirect()]
+    if request.has_header("Authorization") and origin(request.full_url)[0] == "http":
+        handlers.append(urllib.request.ProxyHandler({}))
+    return urllib.request.build_opener(*handlers).open(request, timeout=timeout)
 
 
 __all__ = ["authorize", "is_url", "open_direct", "origin", "tokens"]

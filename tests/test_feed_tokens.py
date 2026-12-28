@@ -107,6 +107,36 @@ def test_a_redirect_is_not_followed(tmp_path):
     assert hits == ["/feed", "/feed"]
 
 
+@pytest.mark.parametrize("token, through", [("TOK", []), (None, ["proxy"])])
+def test_a_token_for_this_machine_does_not_pass_a_proxy(tmp_path, monkeypatch, token, through):
+    hits: list[str] = []
+
+    def serve(name: str) -> HTTPServer:
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:  # noqa: N802
+                hits.append(name)
+                self.send_error(404)
+
+            def log_message(self, *_args: object) -> None:
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server
+
+    hub, proxy = serve("hub"), serve("proxy")
+    for name in ("no_proxy", "NO_PROXY", "HTTP_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("http_proxy", f"http://127.0.0.1:{proxy.server_address[1]}")
+    try:
+        subscribe(tmp_path, [f"http://127.0.0.1:{hub.server_address[1]}"], token_env=token)
+    finally:
+        for server in (hub, proxy):
+            server.shutdown()
+            server.server_close()
+    assert hits == (through or ["hub"])
+
+
 def test_origins_compare_by_scheme_host_and_port():
     assert _feed_origin.origin("https://A.example.") == _feed_origin.origin(
         "https://a.example:443/x"
