@@ -20,7 +20,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import USAGE, error
 
@@ -98,7 +98,7 @@ def _detected(path: str) -> list[dict[str, str]]:
     """The advisory detectors over a run record, as ``advisory:`` findings (D12)."""
     from opentine._integrity_advisory_evidence import advise
 
-    record = json.loads(Path(path).read_bytes())
+    record = _json_shallow.loads_file(Path(path).read_bytes())
     if not isinstance(record, dict):
         raise ValueError(f"{path}: a run record is a JSON object")
     found = advise(record)["findings"]

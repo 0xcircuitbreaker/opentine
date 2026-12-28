@@ -29,7 +29,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._key_roles import FILE_NAME, KeyRoleError, load, parse_doc
 
 BUNDLE_NAME = "trust-bundle.note"
@@ -58,7 +58,7 @@ def owner_vkey() -> str | None:
 
 def _serials() -> dict[str, int]:
     try:
-        data = json.loads((_config_dir() / "trust-bundle-serials.json").read_bytes())
+        data = _json_shallow.loads_file((_config_dir() / "trust-bundle-serials.json").read_bytes())
     except (OSError, ValueError):
         return {}
     return {k: v for k, v in data.items() if type(v) is int} if isinstance(data, dict) else {}

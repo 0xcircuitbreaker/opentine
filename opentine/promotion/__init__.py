@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._utc import rfc3339_utc as _now
 from opentine.promotion.checks import APPROVAL, DECISION, LABEL_RE, RUN_RE, gate, refusal
 from opentine.promotion.plan import planned
@@ -56,7 +56,7 @@ def read_state(state: Path, label: str) -> dict[str, Any]:
         raise ValueError(f"label {label!r} must match [a-z0-9][a-z0-9._-]*")
     path = Path(state) / f"{label}.json"
     if path.is_file():
-        return json.loads(path.read_text("utf-8"))
+        return _json_shallow.loads_file(path.read_text("utf-8"))
     return {"label": label, "current": None, "history": []}
 
 

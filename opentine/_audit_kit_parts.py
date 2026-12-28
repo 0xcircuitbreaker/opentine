@@ -25,7 +25,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._canon_json import compact_sorted_ascii_line
 from opentine._hashio import sha256_file as sha256_file  # re-exported for _audit_kit
 
@@ -107,7 +107,7 @@ def verify_replay(kit: Path, run_file: Path) -> dict[str, str]:
     if not key.is_file():
         return check("replay", False, f"{REPLAY_KEY} is missing: the envelope cannot be checked")
     try:
-        envelope = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+        envelope = _json_shallow.loads_file(path.read_text(encoding="utf-8").splitlines()[0])
         statement = verify_envelope(envelope, bytes.fromhex(key.read_text().strip()))
     except (OSError, IndexError, ValueError) as exc:
         return check("replay", False, f"replay/v1 envelope does not verify: {exc}")
@@ -152,7 +152,7 @@ def check_witnesses(kit: Path) -> dict[str, str]:
     from opentine.repository._tlog_cosign import LogError, parse_quorum, parse_witness_vkey
 
     try:
-        doc = json.loads((kit / WITNESSES).read_text(encoding="utf-8"))
+        doc = _json_shallow.loads_file((kit / WITNESSES).read_text(encoding="utf-8"))
         for row in doc["witnesses"]:
             if parse_witness_vkey(row["vkey"])[0] != row["name"]:
                 raise ValueError(f"witness {row['name']!r} does not match its key")

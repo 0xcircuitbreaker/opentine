@@ -139,6 +139,8 @@ def issue(
 
 def summary(cert: dict[str, Any]) -> dict[str, Any]:
     """The fields a human or ``--json`` reader sees, plus the certificate digest."""
+    if not isinstance(cert, dict):
+        raise _malformed("a certificate is an object")
     out = {name: cert.get(name) for name in FIELDS if name != "scheme"}
     return {"digest": digest(cert), **out}
 

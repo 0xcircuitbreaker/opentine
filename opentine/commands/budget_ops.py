@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _budget_ledger, _budget_policy, _budget_status, _safe_write
+from opentine import _budget_ledger, _budget_policy, _budget_status, _json_shallow, _safe_write
 
 MAX_POLICY_BYTES = 64 * 1024
 
@@ -82,7 +82,7 @@ def _apply(args: argparse.Namespace, repo: Any, key: Any, now_ms: int):
     raw = Path(args.policy).read_bytes()
     if len(raw) > MAX_POLICY_BYTES:
         raise ValueError(f"{args.policy} exceeds {MAX_POLICY_BYTES} bytes")
-    doc = json.loads(raw)
+    doc = _json_shallow.loads_file(raw)
     subject = _budget_policy.body(doc)["subject"]
     oid = _budget_ledger.append(repo, subject, "policy", {"policy": doc}, key, at_ms=now_ms)
     status = _budget_status.check(repo, subject, now_ms=now_ms, key=key)

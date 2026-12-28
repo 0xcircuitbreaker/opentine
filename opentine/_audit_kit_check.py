@@ -31,6 +31,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._audit_kit import SUMMARY, SUMS, sums_text
 from opentine._audit_kit_guard import safe_run_file, tree_problems, unpack
 from opentine._audit_kit_parts import check, check_witnesses, verify_replay
@@ -56,7 +57,7 @@ def _sums(kit: Path) -> dict[str, str]:
 
 def _summary(kit: Path) -> tuple[dict[str, Any] | None, dict[str, str]]:
     try:
-        doc = json.loads((kit / SUMMARY).read_text(encoding="utf-8"))
+        doc = _json_shallow.loads_file((kit / SUMMARY).read_text(encoding="utf-8"))
         if doc.get("command") != "audit-kit-build" or doc.get("kit_version") != 1:
             raise ValueError("not a tine-cli-audit-kit-build-1 document")
         for row in doc["runs"]:
@@ -108,7 +109,7 @@ def _crate(path: Path, row: dict[str, Any]) -> dict[str, str]:
 
     name = f"crate:{Path(row['file']).name}"
     try:
-        crate = json.loads(path.read_text(encoding="utf-8"))
+        crate = _json_shallow.loads_file(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return check(name, False, f"unreadable: {exc}")
     errors = validate(crate)

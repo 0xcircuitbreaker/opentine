@@ -18,10 +18,10 @@ is what turns that into a detection.
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.repository import _tlog, _tlog_cosign, _tlog_note, _tlog_proof
 from opentine.repository._paths import atomic_bytes, durable_directory
 
@@ -31,7 +31,7 @@ def _state(state: Path, origin: str) -> Path:
 
 
 def load_proof(path: Path) -> list[bytes]:
-    data = json.loads(path.read_text("utf-8"))
+    data = _json_shallow.loads_file(path.read_text("utf-8"))
     return _tlog_proof.decode(data.get("proof") if isinstance(data, dict) else data)
 
 

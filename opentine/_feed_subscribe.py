@@ -27,7 +27,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _feed_check, _feed_origin, _feed_trust
+from opentine import _feed_check, _feed_origin, _feed_trust, _json_shallow
 from opentine._feed import FeedError
 from opentine.repository._paths import atomic_bytes
 
@@ -45,7 +45,7 @@ def states(store: Path) -> list[dict[str, Any]]:
     rows = []
     for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
         try:
-            rows.append(json.loads(path.read_bytes()))
+            rows.append(_json_shallow.loads_file(path.read_bytes()))
         except (OSError, ValueError):
             continue
     return sorted(rows, key=lambda r: r.get("origin", ""))
@@ -91,7 +91,7 @@ def check_source(store: Path, raw: bytes, *, log_vkeys: dict[str, str], witness_
     data = _feed_check.parse(raw)
     origin = data["origin"]
     path = _state_path(store, origin)
-    seen = json.loads(path.read_bytes()) if path.exists() else None
+    seen = _json_shallow.loads_file(path.read_bytes()) if path.exists() else None
     vkey = log_vkeys.get(origin) or (seen or {}).get("vkey") or data["vkey"]
     if seen is not None and vkey != seen["vkey"]:
         raise FeedError("feed.key-changed", f"{origin}: the log key is not the one seen before")

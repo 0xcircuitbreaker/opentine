@@ -15,6 +15,7 @@ import argparse
 import json
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 from opentine.commands.json import emit
 from opentine.commands.remote_target import add_remote_args
@@ -62,7 +63,7 @@ def team(repo: Any) -> list[str]:
     from opentine.repository._paths import internal_path
 
     try:
-        value = json.loads(internal_path(repo.path, TEAM_FILE).read_bytes())
+        value = _json_shallow.loads_file(internal_path(repo.path, TEAM_FILE).read_bytes())
     except FileNotFoundError:
         return []
     keys = value.get("keys") if isinstance(value, dict) else None

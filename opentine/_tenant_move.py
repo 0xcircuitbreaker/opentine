@@ -25,13 +25,12 @@ on the new one by hand.
 
 from __future__ import annotations
 
-import json
 import tempfile
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._review_rules import ID
 from opentine.kernel import canonical_json
 
@@ -153,7 +152,7 @@ def export(
 def _files(source: Path, folder_name: str = "reviews") -> list[dict[str, Any]]:
     folder = source / folder_name
     files = sorted(folder.glob("*.json")) if folder.is_dir() else []
-    return [json.loads(path.read_text("utf-8")) for path in files]
+    return [_json_shallow.loads_file(path.read_text("utf-8")) for path in files]
 
 
 def import_local(source: Path, repo: Any) -> dict[str, Any]:

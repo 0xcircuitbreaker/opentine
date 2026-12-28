@@ -39,7 +39,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 
 COMMITMENT = "opentine.holdout.commitment/1"
 PURPOSE = "holdout-item"
@@ -142,7 +142,10 @@ def load(folder: Path) -> dict[str, Any]:
     try:
         raw = (folder / "commitment.json").read_bytes()
         doc = json.loads(raw.decode("utf-8"))
-        leaves = [bytes.fromhex(h) for h in json.loads((folder / "leaves.json").read_bytes())]
+        leaves = [
+            bytes.fromhex(h)
+            for h in _json_shallow.loads_file((folder / "leaves.json").read_bytes())
+        ]
     except (OSError, ValueError, TypeError) as exc:
         raise HoldoutError("holdout.unreadable", f"{folder}: {exc}") from exc
     claim = doc.get("claim") if isinstance(doc, dict) else None

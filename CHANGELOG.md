@@ -137,7 +137,10 @@ Runs, bundles and attestations signed by older releases still verify.
 - The TypeScript verifier checks objects with more than about 100,000 links.
 - An op log that cannot be written is a warning after the command, not a traceback.
 - Malformed dataset, eval, review, monitor, scaffold and merge-history files are refused
-  with a message about the file, and deeply nested JSON before it is parsed.
+  with a message about the file, and deeply nested JSON before it is parsed. So are the
+  alert, canary, delegation, integrity, uplift, redaction-report and `fork --edit-file`
+  files, and outputs lines without an `id`.
+- A contributor's deny-list is at most 4 MiB, and a term 1,024 letters and digits.
 
 ## 0.99.19 — Safer imports and eval results (2026-12-27)
 

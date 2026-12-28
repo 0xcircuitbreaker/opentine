@@ -35,7 +35,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._agent_identity import REF_RE
 from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
@@ -168,7 +168,7 @@ def _trust_file() -> Path:
 
 def _table() -> dict[str, str]:
     try:
-        table = json.loads(_trust_file().read_bytes()[: 1 << 20])
+        table = _json_shallow.loads_file(_trust_file().read_bytes()[: 1 << 20])
     except (OSError, ValueError, RecursionError):
         return {}
     return {str(k): str(v) for k, v in table.items()} if isinstance(table, dict) else {}

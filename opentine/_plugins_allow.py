@@ -25,7 +25,7 @@ import stat
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
 
@@ -84,7 +84,7 @@ def load() -> list[dict[str, str]]:
         if _writable_by_others(item):
             raise AllowListError(f"{item.as_posix()} is writable by other users; refusing it")
     try:
-        document = json.loads(target.read_text("utf-8"))
+        document = _json_shallow.loads_file(target.read_text("utf-8"))
     except (OSError, ValueError) as exc:
         raise AllowListError(f"cannot read {target.as_posix()}: {exc}") from exc
     if not isinstance(document, dict) or document.get("schema") != SCHEMA:

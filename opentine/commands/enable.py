@@ -25,7 +25,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._canon import atomic_write_text
 from opentine._codec_io import atomic_write_bytes
 from opentine._config_home import config_dir
@@ -111,7 +111,7 @@ def _enable_one(name: str, repo: Path, dry_run: bool, *, quiet: bool = False) ->
     if dry_run:
         return _preview(name, path, original, new, quiet)
     state = _state(name)
-    record = json.loads(state.read_text(encoding="utf-8")) if state.exists() else None
+    record = _json_shallow.loads_file(state.read_text(encoding="utf-8")) if state.exists() else None
     current = hashlib.sha256(original).hexdigest() if original is not None else None
     if record is None or record.get("written_sha256") != current:
         # First enable, or the file changed since ours: what is there now (minus any
@@ -144,7 +144,7 @@ def _disable_one(name: str, dry_run: bool, *, quiet: bool = False) -> dict[str, 
     state = _state(name)
     record: dict[str, Any] | None = None
     if state.exists():
-        record = json.loads(state.read_text(encoding="utf-8"))
+        record = _json_shallow.loads_file(state.read_text(encoding="utf-8"))
     path = Path(record["path"]) if record else _config(name)
     current = _bytes(path)
     note = "restored"
@@ -158,7 +158,7 @@ def _disable_one(name: str, dry_run: bool, *, quiet: bool = False) -> dict[str, 
         target, note = None, "absent"
     else:
         target, note = render(_removed(read_config(path), name)), "shims removed (edited since)"
-        if json.loads(target) == json.loads(current):
+        if _json_shallow.loads_file(target) == _json_shallow.loads_file(current):
             target, note = current, "unchanged"
     if dry_run:
         return _preview(name, path, current, target, quiet)

@@ -19,7 +19,7 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 
 SCHEMA = "tine-cli-canary/1"
 VERBS = ("canary-add", "canary-list", "canary-check", "canary-sign", "contamination")
@@ -123,7 +123,7 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
 
     source = Path(args.lengths)
     try:
-        lengths, model = read_lengths(json.loads(source.read_bytes()))
+        lengths, model = read_lengths(_json_shallow.loads_file(source.read_bytes()))
     except ValueError as exc:
         raise ValueError(f"the lengths file does not parse: {exc}") from exc
     if not args.run:

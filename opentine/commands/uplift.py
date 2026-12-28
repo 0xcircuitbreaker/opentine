@@ -11,12 +11,11 @@ from the repository or from ``--from FILE``, and exit 1 on a ``fail:`` finding
 from __future__ import annotations
 
 import argparse
-import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import error
 
@@ -93,7 +92,7 @@ def _suite(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[st
     from opentine._audit_game import now
     from opentine._key_hygiene import ed25519_private
 
-    body = json.loads(Path(args.file).read_bytes())
+    body = _json_shallow.loads_file(Path(args.file).read_bytes())
     problems = _uplift.check_suite(body)
     if problems:
         raise ValueError(f"not a valid suite: {problems[0]}")

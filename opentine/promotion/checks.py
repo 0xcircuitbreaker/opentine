@@ -31,12 +31,13 @@ Advisory findings never block (owner decision D12); only these facts do.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import tomllib
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+
+from opentine import _json_shallow
 
 APPROVAL = "opentine.promotion-approval/1"
 DECISION = "opentine.promotion-decision/1"
@@ -122,9 +123,8 @@ def _eval(folder: Path, policy: dict[str, Any], runs: str | None, side: str, out
                            f"{side} verdicts must score one run other than {avoid}"))  # fmt: skip
     datasets = {row["dataset"] for row in rows}
     summary = Path(folder) / "eval.json"
-    sha = (
-        json.loads(summary.read_text("utf-8")).get("verdicts_sha256") if summary.is_file() else None
-    )
+    raw = summary.read_text("utf-8") if summary.is_file() else "{}"
+    sha = _json_shallow.loads_file(raw).get("verdicts_sha256")
     return {"eval": checked["eval"], "dataset": next(iter(datasets), None), "ok": checked["ok"],
             "verdicts_sha256": sha, "items": checked["items"]}  # fmt: skip
 

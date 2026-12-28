@@ -18,11 +18,11 @@ Codes are ``tine study experiment check`` codes, not ``tine verify`` codes (D12)
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
 from opentine import _experiment as exp
+from opentine import _json_shallow
 
 VERDICT_ROLES = ("scorer", "eval", "verdict")
 
@@ -54,7 +54,7 @@ def _row(base: Path, row: dict[str, Any], pinned: dict[str, Any]) -> list[dict[s
 
     rid = row["id"]
     try:
-        verdict = json.loads((base / row["path"]).read_bytes())
+        verdict = _json_shallow.loads_file((base / row["path"]).read_bytes())
         ev.body(verdict)
     except (OSError, ValueError, ev.EvalVerdictError) as exc:
         return [_finding("fail", "reference-missing", rid, f"{row['path']}: {exc}")]

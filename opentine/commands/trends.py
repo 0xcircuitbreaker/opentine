@@ -21,7 +21,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._lineage import MAX_BYTES, MAX_FILES
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import USAGE, error
@@ -78,7 +78,6 @@ def _tracks_path(args: argparse.Namespace) -> Path:
 
 
 def _sign_tracks(args: argparse.Namespace) -> dict:
-    from opentine import _json_shallow
     from opentine._signing_keys import ed25519_private_from_file
     from opentine._track_registry import sign
     from opentine.promotion import _now
@@ -103,7 +102,7 @@ def _sign(args: argparse.Namespace) -> dict:
 
     if not (args.key and args.dataset):
         raise error("--sign-lengths needs --key-file and --dataset", USAGE, prefix="trends: ")
-    lengths = json.loads(Path(args.sign_lengths).read_bytes().decode("utf-8"))
+    lengths = _json_shallow.loads_file(Path(args.sign_lengths).read_bytes().decode("utf-8"))
     record = sign(lengths, ed25519_private_from_file(args.key, signer=False), suite=args.suite,
                   dataset=args.dataset, at=args.at or _now())  # fmt: skip
     path = _lengths_path(args)

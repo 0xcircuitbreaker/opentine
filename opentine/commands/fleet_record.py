@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.commands.deprecated import SignKeyAction
 from opentine.commands.errors import ERROR, USAGE, VERIFICATION_FAILED, fail
 
@@ -77,7 +78,7 @@ def record(args: argparse.Namespace) -> int:
     if not args.target:
         fail("record needs a RUN artifact or a signed fleet record", USAGE)
     try:
-        data = json.loads(Path(args.target).read_text(encoding="utf-8"))
+        data = _json_shallow.loads_file(Path(args.target).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValueError):
         data = None
     if isinstance(data, dict) and data.get("scheme") == _fleet_record.SIGNED_SCHEME:

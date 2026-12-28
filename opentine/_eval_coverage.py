@@ -72,9 +72,15 @@ def expand(items: list[dict[str, Any]], outputs: dict[str, Any] | None, epochs: 
 
 def keyed_outputs(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Outputs lines keyed by verdict item id (``ID`` or ``ID@eK`` from ``epoch``)."""
+    from opentine._eval_dataset import DatasetError
+
     out = {}
     for row in rows:
+        if not isinstance(row, dict) or "id" not in row:
+            raise DatasetError("each outputs line is an object with an id")
         epoch = row.get("epoch")
+        if not isinstance(epoch, int | str | None):
+            raise DatasetError(f"the epoch of outputs line {row['id']!r} is not a number")
         key = str(row["id"]) if epoch is None else f"{row['id']}@e{int(epoch)}"
         out[key] = row
     return out

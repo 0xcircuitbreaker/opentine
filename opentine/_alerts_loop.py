@@ -36,6 +36,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
+
 TRIGGERS = ("score.regression", "taint.recorded", "monitor.verdict", "promote.decision",
             "protected-surface.failed")  # fmt: skip
 LEDGER = "delivered.json"
@@ -144,7 +146,7 @@ def decisions(repo: Any) -> list[dict[str, Any]]:
     out = []
     for path in sorted((repo.path.parent / STATE).glob("*.json")):
         try:
-            record = json.loads(path.read_bytes())
+            record = _json_shallow.loads_file(path.read_bytes())
             history = record["history"]
         except (OSError, ValueError, KeyError, TypeError):
             out.append(_finding("promote.decision", path.stem, "label state unreadable",
@@ -177,7 +179,7 @@ def _mac(key: bytes, name: str) -> str:
 
 def _ledger(state: Path) -> dict[str, str]:
     try:
-        doc = json.loads((state / LEDGER).read_bytes())
+        doc = _json_shallow.loads_file((state / LEDGER).read_bytes())
     except (OSError, ValueError):
         return {}
     rows = doc.get("delivered") if isinstance(doc, dict) and doc.get("format") == FORMAT else None

@@ -17,8 +17,8 @@ from opentine.signing import generate_ed25519
 pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")
 
 
-def tine(capsys, *argv: str, code: int = 0) -> str:
-    """Standard output of one command that ends with *code*."""
+def tine(capsys, *argv: str, code: int | None = 0) -> str:
+    """Standard output of one command that ends with *code* (None: any failure)."""
     capsys.readouterr()
     got = 0
     try:
@@ -26,11 +26,11 @@ def tine(capsys, *argv: str, code: int = 0) -> str:
     except SystemExit as exc:
         got = exc.code or 0
     captured = capsys.readouterr()
-    assert got == code, captured.out + captured.err
+    assert got == code or (code is None and got), captured.out + captured.err
     return captured.out
 
 
-def tine_json(capsys, *argv: str, code: int = 0) -> dict:
+def tine_json(capsys, *argv: str, code: int | None = 0) -> dict:
     document = json.loads(tine(capsys, *argv, "--json", code=code))
     if "command" in document or "error" in document:
         assert _schemas.validate_output(document) == [], document
