@@ -37,6 +37,68 @@ Runs, bundles and attestations signed by older releases still verify.
   says.
 - `tine serve --trust-policy` also decides on `coord/*` routes. A policy must name
   `coord/tasks/*` and `coord/leases/*` for `tine task --remote` to work there.
+- **`tine review runner` reads its configuration from outside the pushed tree.** Name the
+  config with `--config` (`RUNNER_CONFIG` in the container); the evals config, datasets,
+  schemas and scorers it names are read beside it, and `outputs` from the tree. A
+  `.tine/runner.toml` in the tree without `--config`, or `--trust` with a fleet manifest
+  in the tree, is an error. `--trust-tree` (`RUNNER_TRUST_TREE=1`) reads them from a tree
+  that is your own, as before. The VSA records `OPENTINE_EVALS_PASSED` only when evals ran.
+  How to move: [REVIEW-RUNNERS.md](docs/REVIEW-RUNNERS.md#where-its-configuration-comes-from).
+- **The gate action reads `evals-config` from the reviewed base commit**, with its
+  datasets, schemas and scorers: the new input `evals-config-ref` names the commit. For
+  the checkout's own evals, as before, set it to `${{ github.sha }}`. See
+  [CI.md](docs/CI.md#evals).
+- **`tine eval ci` runs a `python:` scorer from the checkout only with `--trust-tree`**,
+  and always in the isolated child process. `--config-from REV` reads the config, datasets
+  and scorers from a git commit. A signing key in a directory the scorer may read is
+  refused. `json-schema:` and `python:` files are relative to `--repo`, like `dataset`.
+- The gate and notes actions and the GitLab template run the installed opentine with
+  `python -I`, by path, and install the release they ship with (they installed 0.46.0
+  unless `opentine-version` said otherwise).
+- An isolated scorer is held to its own files by the kernel on Linux with Landlock, and
+  `isolation.level` is `full` only then; elsewhere it is `partial`. A scorer that calls
+  `sys._getframe` is refused.
+- **`tine serve --open-signup` gives out only names nothing on the server knows**: no data
+  or audited use, no static or scoped token, no CI trust rule, no quota. With
+  `--oidc-issuer` it is off; a tenant's own admin token registers it. A subject that static
+  tokens of several tenants share has no role outside its token's tenant.
+- **`tine feed subscribe --token-env` needs a list on one server.** With several, give each
+  token its server: `--source-token URL=ENV`. A token is sent over HTTPS or to loopback
+  only, and feed requests follow no redirect.
+- `tine mcp-proxy --tool-defs block` compares each page of a tool list as it arrives,
+  whatever request it answers. A changed tool stays refused for the session. A message
+  that is not JSON, can be read in two ways or is over 16 MiB is not relayed.
+- Git run by OpenTine ignores the programs a repository's own configuration names
+  (filters, diff, merge and signature drivers, ssh commands, credential helpers) and never
+  fetches a missing object by itself. What you configure globally still applies.
+- The shell tool refuses a path outside its root when it is attached to a short option
+  (`-o../f`), and the options of `sort`, `split`, `rg` and `cpio` that start a program.
+- Webhook deliveries run on four threads, one at a time per tenant, with 20 seconds for
+  an attempt and a queue per tenant. A dropped delivery is listed in `GET webhooks`.
+- One tenant can have four event streams open and the server eight (it was four in all).
+- `storage_bytes` counts every body the server keeps, not only packs.
+- `tine serve --otlp` writes at most 32 runs before it answers a request and holds at most
+  1000 open traces; the rest is written by the idle sweep or reported as rejected.
+- `tine serve --dev-login` answers JSON requests from the local machine only.
+
+### Added
+
+- Redaction and the tools' environment scrub know the keys of Tavily, Fireworks, Cerebras,
+  NVIDIA, ElevenLabs, Amazon Bedrock, Figma, Airtable, PlanetScale, Neon, Fly.io,
+  Sourcegraph, PostHog, Resend, Mapbox, Firecrawl, Bitbucket, RubyGems, crates.io,
+  Artifactory, Pulumi, Prefect, ReadMe, ClickHouse, Discord bots, Docker organizations,
+  Vault batch tokens, OpenAI sessions, and the newer Google, GitLab, Cloudflare and
+  Weights & Biases forms. Long lowercase hex is redacted under a name that says credential.
+- A password whose flag is the argument before it (`-u user:PW`, `--password PW`,
+  `sshpass -p PW`) is redacted in recorded commands and argument lists, as are
+  `curl -uuser:PW` and `https://TOKEN@host` in text.
+- `tine serve token mint` names the admins of a tenant that is already registered.
+
+### Fixed
+
+- Asking for passkey challenges cannot use up a limit: the server stores none.
+- Webhook and mirror targets in `fec0::/10` are refused.
+- The VS Code blame hover shows a commit's author and subject as text.
 
 ## 0.99.19 — Safer imports and eval results (2026-12-27)
 
