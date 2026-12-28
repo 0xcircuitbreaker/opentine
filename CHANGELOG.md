@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Security hardening
+## 0.99.20 — Security hardening (2026-12-28)
 
 Runs, bundles and attestations signed by older releases still verify.
 
