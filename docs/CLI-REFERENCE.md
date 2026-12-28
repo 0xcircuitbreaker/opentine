@@ -1523,6 +1523,8 @@ Run every eval .tine/evals.toml declares; gate on them
 | `--key-file KEY (required)` | Ed25519 private key that signs |
 | `-o, --output DIR` | Where eval folders go (default .tine/evals) |
 | `--repo REPO` | The directory holding .tine/ |
+| `--config-from REV` | Read the config, datasets and scorers from this git commit |
+| `--trust-tree` | The checkout is your own: run its python: scorers, isolated |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -5771,7 +5773,8 @@ Review, evaluate and attest one push
 | `--fleet TOML (required)` | The reviewers' fleet.toml |
 | `--trust` | Trust this manifest's exact bytes |
 | `--event JSON (required)` | The push: {source, ref, before?, after?, at, run?} |
-| `--config TOML` | Runner config (.tine/runner.toml) |
+| `--config TOML` | The runner config, from outside the pushed tree |
+| `--trust-tree` | The tree is your own: allow its .tine/runner.toml, evals and fleet |
 | `--hosting {hosted,self-hosted}` | Who operates the runner, as recorded (default self-hosted) |
 | `-o, --output DIR (required)` | Where decisions are written |
 | `--key-file PATH (required)` | The runner's own Ed25519 key, never a user's |

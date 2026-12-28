@@ -189,7 +189,8 @@ role in the owner trust bundle and are not optimizer keys
 
 ## Not covered
 
-- `tine eval ci` runs scorers in-process; it does not take `--isolate` yet.
+- `tine eval ci` and `tine review runner` always isolate a `python:` scorer; they do not
+  take `--expect-closure` or `--contract` yet.
 - `plugin:` scorers are not isolated; they are flagged as in-process.
 - The lint reads whole files, not diff hunks.
 - `tine verify` does not judge closure pins offline; `tine eval verify` does.

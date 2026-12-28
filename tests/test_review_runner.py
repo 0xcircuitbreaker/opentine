@@ -1,6 +1,6 @@
 """0.55: the review runner (``tine review runner``), hosted and self-hosted.
 
-A deterministic reviewer fleet and ``.tine/evals.toml`` run on one push in
+A deterministic reviewer fleet and the operator's evals run on one push in
 ``hosted`` and in ``self-hosted`` mode; the signed findings are byte-identical,
 the exported decisions verify with ``tine-verify.pyz`` (always offline), the
 runner key gates a merge only while the user's gate policy names it, the
@@ -81,14 +81,15 @@ def _checkout(base: Path, name: str, monkeypatch) -> tuple[Path, dict]:
     (root / "app.py").write_text("def main():\n    # TODO\n    return 2\n", encoding="utf-8")
     _git(root, "commit", "-q", "-am", "change")
     Repo.init(root)
-    (root / "evals").mkdir()
+    operator = base / f"{name}-operator"  # the operator's configs, outside the pushed tree
+    (operator / "evals").mkdir(parents=True)
     item = {"id": "q", "input": "1", "expected": "1", "output": "1", "run": RUN}
-    (root / "evals" / "smoke.jsonl").write_text(json.dumps(item) + "\n", encoding="utf-8")
-    (root / ".tine" / "evals.toml").write_text(
+    (operator / "evals" / "smoke.jsonl").write_text(json.dumps(item) + "\n", encoding="utf-8")
+    (operator / "evals.toml").write_text(
         '[[eval]]\nname = "smoke"\ndataset = "evals/smoke.jsonl"\nscorer = "exact"\n', "utf-8"
     )
-    (root / ".tine" / "runner.toml").write_text(
-        '[runner]\nevals = ".tine/evals.toml"\n\n[[model]]\nname = "m"\n'
+    (operator / "runner.toml").write_text(
+        '[runner]\nevals = "evals.toml"\n\n[[model]]\nname = "m"\n'
         'endpoint = "https://models.example.invalid/v1"\ncredential_env = "RUNNER_MODEL_KEY"\n',
         "utf-8")  # fmt: skip
     reviewers = base / f"{name}-fleet"
@@ -125,6 +126,7 @@ def _run(capsys, base: Path, name: str, mode: str, monkeypatch) -> tuple[Path, d
     assert code == 0, out
     code, out = _tine(capsys, "review", "runner", "push", "--fleet",
                       (base / f"{name}-fleet" / "fleet.toml").as_posix(), "--trust",
+                      "--config", (base / f"{name}-operator" / "runner.toml").as_posix(),
                       "--event", (base / f"{name}.event.json").as_posix(), "--hosting", mode,
                       "--out", (base / f"{name}-out").as_posix(), "--ed25519-key-file",
                       (base / "runner.key").as_posix(), "--repo", root.as_posix(),

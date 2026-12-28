@@ -1,8 +1,9 @@
 """Run the CI gate from environment variables (0.46: ``actions/gate`` and GitLab).
 
 ``python -I -m opentine._ci_run`` is the one entry point both CI integrations
-call; ``-I`` keeps modules in the checkout from being imported. Inputs arrive as environment variables -- never as script text a CI
-template interpolated, so an input cannot inject a command:
+call; ``-I`` keeps modules in the checkout from being imported. Inputs arrive as
+environment variables -- never as script text a CI template interpolated, so an
+input cannot inject a command:
 
 * ``RUNS``, ``EVAL_DIRS``: newline-separated paths;
 * ``PUBKEY``, ``EVAL_PUBKEY``, ``VSA``, ``VSA_KEY``, ``SUBJECT``, ``VSA_POLICY``, ``VSA_RESOURCE``;

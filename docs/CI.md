@@ -49,6 +49,21 @@ repository variable -- never from the PR's own checkout. Set `vsa-resource`
 so a VSA another tenant earned for the same content-addressed object is
 refused (`wrong-resource`).
 
+### Evals
+
+`evals-config: .tine/evals.toml` with `eval-key-file` runs `tine eval ci` before the gate.
+The verdicts are signed with your key, so the files that decide them are read from a
+reviewed commit, not from the change: the config, its datasets, its JSON Schemas and its
+`python:` scorers come from `evals-config-ref`, and only the `outputs` files come from the
+checkout. The default is the base of the pull request or merge group, else the commit before
+the push; an event with neither fails and asks for `evals-config-ref`. A change to the evals
+therefore takes effect once it is merged. The action fetches that commit when the checkout
+does not hold it.
+
+To judge with the checkout's own evals, as before, set `evals-config-ref: ${{ github.sha }}`.
+Do that only where everyone who can open a pull request may also choose what your key signs.
+The input needs an `opentine-version` that has `tine eval ci --config-from`.
+
 The comment is posted once and edited in place on re-runs (it carries
 `<!-- opentine-ci-gate -->`). It is built from verdict classes and sanitized,
 bounded names only: never raw tool output, environment variables or the token.

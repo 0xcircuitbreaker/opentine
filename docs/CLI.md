@@ -2995,7 +2995,7 @@ tine eval rescore DIR --dataset DATASET.jsonl --key-file KEY [--outputs FILE.jso
                   [--scorer-input FILE]... [--created-at TIME]
 tine eval lint FILE.py... [--grader PATH]... [--strict]
 tine eval compare A B [--pubkey PUB] [--exit-code]
-tine eval ci --key-file KEY [--config TOML] [--output DIR] [--repo PATH] [--created-at TIME]
+tine eval ci --key-file KEY [--config TOML] [--config-from REV | --trust-tree] [--output DIR] [--repo PATH] [--created-at TIME]
 ```
 
 A dataset is JSON Lines, one item per line: `id` and `input` are required,
@@ -3102,6 +3102,14 @@ registered prompt (`NAME@LABEL`) whose `{{input}}`, `{{expected}}` and
 is refused before anything runs. The same command runs locally, in CI (the
 gate action's `evals-config` input) or on a self-hosted runner. `--json`
 follows `tine-cli-eval-ci-1`.
+
+`--config-from REV` reads the config, each `dataset`, each `json-schema:` file and each
+`python:FILE.py` scorer (with the files beside it) from that git commit; only `outputs`
+come from the checkout. A change under review is then judged by files it did not write.
+A `python:` scorer in the checkout is refused unless `--trust-tree` says the checkout is
+your own. It runs isolated in both cases ([SCORER-ISOLATION.md](SCORER-ISOLATION.md)), and
+a key in a directory the scorer may read is refused. `json-schema:` and `python:` files are
+relative to `--repo`, like `dataset`.
 
 ## JSON Schemas and `tine help --json` (0.45)
 

@@ -7,11 +7,16 @@ self-hosted. A mirror sync or a forge webhook hands it a push (``ref``,
 1. reviews the change with the reviewer fleet (:mod:`opentine._review_fleet`),
    every finding an existing ``opentine.review-finding`` whose time is the
    push time, so a deterministic fleet signs the same bytes in either mode;
-2. runs ``.tine/evals.toml`` (:mod:`opentine._eval_ci`), existing
+2. runs the evals the runner config names (:mod:`opentine._eval_ci`), existing
    ``tine-eval-verdict/1`` verdicts;
 3. signs the existing admission VSA (``verification_summary/v1``) over the
    pushed run, ``PASSED`` only when no critical finding is open and every eval
-   passed.
+   passed; ``OPENTINE_EVALS_PASSED`` is recorded only when evals ran.
+
+The config decides what the runner's key signs for, so it is the operator's and
+is read from outside the pushed tree, and so are the evals config, the datasets
+and the scorers it names (:func:`find_config`); ``--trust-tree`` is for a tree
+that is the operator's own.
 
 All three are signed by the runner's own key, a published, rotatable service
 identity labelled ``review runner`` (:func:`identity`). It is a third-party
@@ -19,7 +24,7 @@ opinion and **never trusted by default**: a finding counts only when the
 Review lists the key as a reviewer, and a gate only when the user's gate
 policy names it (:func:`gate_policy` with no trusted runner trusts nothing).
 
-Model credentials are the user's own: ``.tine/runner.toml`` names the
+Model credentials are the user's own: the config names the
 environment variables holding them, which reach the reviewers and the eval
 judges (a ``[[model]]`` named after an ``llm-judge`` provider) and never the
 report. The model endpoints listed there are the only egress the sandbox
@@ -40,6 +45,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _runner_sandbox as sandbox
+from opentine._eval_ci_source import Source, inside
 
 CONFIG = Path(".tine") / "runner.toml"
 MODES = ("hosted", "self-hosted")
@@ -72,6 +78,32 @@ def load_config(path: Path) -> dict[str, Any]:
     if not isinstance(runner, dict) or set(runner) - {"evals"}:
         raise ValueError("[runner] takes only evals")
     return {"models": models, "evals": runner.get("evals")}
+
+
+def find_config(tree: Path, given: str | None, *, trust_tree: bool = False) -> dict[str, Any]:
+    """:func:`load_config`, plus ``base``: the directory its paths are relative to."""
+    path = Path(given) if given else tree / CONFIG
+    if inside(path, tree) and not trust_tree:
+        if given is None and not path.is_file():
+            return {**load_config(path), "base": None}  # nothing to run beyond the fleet
+        raise ValueError(
+            f"{path} is in the pushed tree, which may not configure its own review: keep the "
+            "runner and evals configs outside it and pass --config, or pass --trust-tree when "
+            "the tree is your own"
+        )
+    return {**load_config(path), "base": tree if inside(path, tree) else path.resolve().parent}
+
+
+def _evals_source(tree: Path, config: dict[str, Any], private: tuple[Path, ...]) -> Any:
+    """``(evals config, where its datasets and scorers are)``."""
+    base = Path(config.get("base") or tree)
+    target = (base / config["evals"]).resolve()
+    own = inside(base, tree)
+    if own and not inside(target, tree):
+        raise ValueError("[runner] evals must be a path inside the repository")
+    if not own and inside(target, tree):
+        raise ValueError("[runner] evals must not be in the pushed tree")
+    return target, Source(tree if own else target.parent, python=True, private=private)
 
 
 def check_trigger(event: Any) -> dict[str, Any]:
@@ -119,11 +151,13 @@ def gate_policy(trusted: list[bytes], *, evals: int = 1, levels: tuple[str, ...]
             "approvals": None}  # fmt: skip
 
 
-def _vsa(key: Any, event: dict[str, Any], subject: str, passed: bool, policy: str) -> dict:
+def _vsa(
+    key: Any, event: dict[str, Any], subject: str, passed: bool, evals: bool, policy: str
+) -> dict:
     from opentine.intoto import sign_statement
     from opentine.remote._vsa import build_vsa
 
-    levels = ["OPENTINE_REVIEWED"] + (["OPENTINE_EVALS_PASSED"] if passed else [])
+    levels = ["OPENTINE_REVIEWED"] + (["OPENTINE_EVALS_PASSED"] if passed and evals else [])
     statement = build_vsa("runner", event["ref"], subject, levels,
                           verifier="opentine:review-runner",
                           policy={"uri": "opentine:review-runner/sandbox", "digest": policy},
@@ -143,7 +177,8 @@ def _cost(review: dict[str, Any], evals: dict[str, Any] | None) -> dict[str, Any
 
 def run_push(repo: Any, review_id: str, fleet: Any, key: Any, event: dict[str, Any], *,
              config: dict[str, Any], mode: str, out: Path,
-             key_id: str | None = None) -> dict[str, Any]:  # fmt: skip
+             key_id: str | None = None,
+             private: tuple[Path, ...] = ()) -> dict[str, Any]:  # fmt: skip
     """Review, evaluate and attest one push; the report every step's evidence."""
     import hashlib
 
@@ -168,18 +203,17 @@ def run_push(repo: Any, review_id: str, fleet: Any, key: Any, event: dict[str, A
                            extra_env=credentials, created_at=event["at"])  # fmt: skip
         evals = None
         if config["evals"]:
-            target = (root / config["evals"]).resolve()
-            if not target.is_relative_to(root.resolve()):
-                raise ValueError("[runner] evals must be a path inside the repository")
+            target, source = _evals_source(root, config, private)
             judges = {m["name"]: credentials[m["credential_env"]] for m in models
                       if m["credential_env"] in credentials}  # fmt: skip
             evals = run_ci(target, key, out / "evals", repo_path=root,
-                           created_at=event["at"], credentials=judges)  # fmt: skip
+                           created_at=event["at"], credentials=judges,
+                           source=source)  # fmt: skip
     signed = review.pop("signed")
     critical = any(r["severity"] == "critical" for r in signed)
     passed = not critical and (evals is None or evals["ok"])
     subject = event.get("run") or "diff:sha256:" + hashlib.sha256(text.encode()).hexdigest()
-    vsa = _vsa(key, event, subject, passed, digest)
+    vsa = _vsa(key, event, subject, passed, evals is not None, digest)
     out.mkdir(parents=True, exist_ok=True)
     result = "PASSED" if passed else "FAILED"
     found = {"findings": [r["finding_id"] for r in signed]}
@@ -194,5 +228,5 @@ def run_push(repo: Any, review_id: str, fleet: Any, key: Any, event: dict[str, A
             "steps": steps}  # fmt: skip
 
 
-__all__ = ["CONFIG", "MODES", "TRIGGERS", "check_trigger", "gate_policy", "identity",
-           "load_config", "run_push"]  # fmt: skip
+__all__ = ["CONFIG", "MODES", "TRIGGERS", "check_trigger", "find_config", "gate_policy",
+           "identity", "load_config", "run_push"]  # fmt: skip

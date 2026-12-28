@@ -41,10 +41,19 @@ inputs:
     default: ""
   evals-config:
     description: >-
-      A .tine/evals.toml to run with `tine eval ci` (0.47) before the gate; its
-      eval folders join `eval-dirs` and a missed `min_pass_rate` fails the job.
+      An evals.toml to run with `tine eval ci` before the gate; its eval folders
+      join `eval-dirs` and a missed `min_pass_rate` fails the job. The config, its
+      datasets and its scorers are read from the commit in `evals-config-ref`; the
+      `outputs` files it names are read from the checkout.
     required: false
     default: ""
+  evals-config-ref:
+    description: >-
+      The reviewed commit `evals-config` is read from. Defaults to the base of the
+      pull request or merge group, else to the commit before the push. Name the
+      checked-out commit only when everyone who can push may change the evals.
+    required: false
+    default: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
   eval-key-file:
     description: Ed25519 private key file that signs the `evals-config` verdicts.
     required: false
@@ -118,6 +127,7 @@ runs:
         PUBKEY: ${{ inputs.pubkey }}
         EVAL_DIRS: ${{ inputs.eval-dirs }}
         EVALS_CONFIG: ${{ inputs.evals-config }}
+        EVALS_REF: ${{ inputs.evals-config-ref }}
         EVAL_KEY_FILE: ${{ inputs.eval-key-file }}
         EVAL_PUBKEY: ${{ inputs.eval-pubkey }}
         VSA: ${{ inputs.vsa }}
@@ -131,7 +141,14 @@ runs:
         set -uo pipefail
         if [ -n "$EVALS_CONFIG" ]; then
           mkdir -p "$OUT"
-          if "$RUNNER_TEMP/opentine-venv/bin/tine" eval ci --config "$EVALS_CONFIG" --key "$EVAL_KEY_FILE" --out "$OUT/evals" --json > "$OUT/evals.json"; then
+          case "$EVALS_REF" in
+            ""|0000000000000000000000000000000000000000)
+              echo "evals-config needs evals-config-ref: this event names no reviewed commit" >&2
+              exit 2 ;;
+          esac
+          git cat-file -e "$EVALS_REF^{commit}" 2>/dev/null \
+            || git fetch --quiet --no-tags --depth=1 origin "$EVALS_REF" || true
+          if "$RUNNER_TEMP/opentine-venv/bin/tine" eval ci --config "$EVALS_CONFIG" --config-from "$EVALS_REF" --key "$EVAL_KEY_FILE" --out "$OUT/evals" --json > "$OUT/evals.json"; then
             echo "evals_ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "evals_ok=false" >> "$GITHUB_OUTPUT"

@@ -1,8 +1,10 @@
-# .tine/runner.toml: what the review runner may reach and which credentials it passes on.
+# runner.toml: what the review runner may reach and which credentials it passes on.
 # Credentials are never written here: name the environment variable that holds each one.
+# Keep this file outside the tree the runner reviews and name it with --config (or
+# RUNNER_CONFIG). The evals config, and the datasets and scorers it names, are read beside it.
 
 [runner]
-evals = ".tine/evals.toml"   # push-triggered evals on the same runner (optional)
+evals = "evals.toml"         # push-triggered evals on the same runner (optional)
 
 [[model]]
 name = "default"
