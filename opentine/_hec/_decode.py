@@ -14,8 +14,11 @@ from opentine._hec._core import (
     C_UNIT_REF,
     DEFAULT_LIMITS,
     HASH_WORK_FACTOR,
+    HOLE_BASE,
     N_LIT,
+    TOKEN_BASE,
     UNIT_OVERHEAD,
+    WORK_PER_INPUT_BYTE,
     Closure,
     Decoded,
     HecError,
@@ -73,7 +76,9 @@ def decode(pack: bytes, grammar, want, limits: Limits = DEFAULT_LIMITS) -> Decod
     r_code, r_arg, r_rel, r_abs = R["code"], R["arg"], R["rel"], R["abs"]
     r_unit, r_opq = R["unit"], R["opaque"]
     r_lit = [R[f"lit{k}"] for k in range(N_LIT)]
-    ctx = Ctx(limits, HASH_WORK_FACTOR * total_out + limits.work_slack)
+    allowance = WORK_PER_INPUT_BYTE * len(pack)
+    ctx = Ctx(limits, HASH_WORK_FACTOR * total_out + limits.work_slack, TOKEN_BASE + allowance)
+    holes_left = HOLE_BASE + allowance
     by_id = ctx.by_id
     objs: list[Obj] = []
     units: list[bytes] = []
@@ -91,6 +96,9 @@ def decode(pack: bytes, grammar, want, limits: Limits = DEFAULT_LIMITS) -> Decod
         nh = r_nh.uv()
         if nh > limits.max_holes_per_object:
             raise HecError("limit", "holes per object")
+        holes_left -= nh
+        if holes_left < 0:
+            raise HecError("limit", "holes")
         lit_left = r_ll.uv()
         lit = r_lit[typ.lit]
         parts: list[bytes] = []

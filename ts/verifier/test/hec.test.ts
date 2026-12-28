@@ -102,13 +102,13 @@ test("a zstd stream whose Huffman streams do not end exactly is backend", () => 
 test("the v2 hash is taken in pieces, charged as it goes, and equals the whole form's", () => {
   const big = "\u{1F600}".repeat(400_000) + "x\u2028";
   const value: JValue = new Map<string, JValue>([["b", [big, 1.5, 10n ** 30n, null]], ["a", big]]);
-  const meter = { work: 0, mem: 0, budget: Infinity };
+  const meter = { work: 0, mem: 0, budget: Infinity, tokens: 0, tokenCap: Infinity, forms: 0 };
   const whole = canonicalBytesV2(value);
   assert.equal(hashV2(value, meter), createHash("sha256").update(whole).digest("hex"));
   assert.equal(meter.work, whole.length);
   let longest = 0;
   canonicalPiecesV2(value, (piece) => (longest = Math.max(longest, piece.length)));
   assert.ok(longest <= 6 * PIECE_UNITS && longest < whole.length / 10, String(longest));
-  assert.throws(() => hashV2(value, { work: 0, mem: 0, budget: whole.length - 1 }), (exc) => exc instanceof HecError && exc.code === "limit");
+  assert.throws(() => hashV2(value, { ...meter, work: 0, budget: whole.length - 1 }), (exc) => exc instanceof HecError && exc.code === "limit");
 });
 

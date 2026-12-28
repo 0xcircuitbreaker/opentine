@@ -6,22 +6,36 @@ from opentine._hec._core import (
     C_UNIT_NEW,
     C_UNIT_PREFIX,
     C_UNIT_REF,
+    TOKEN_BASE,
     HecError,
     Limits,
     Obj,
     Reader,
 )
+from opentine._hec._strict_json import PARSE_MAX, TOKEN_COST
 
 
 class Ctx:
-    """What a derived field may use: the object being rebuilt, earlier objects, a work meter."""
+    """What a derived field may use: the object being rebuilt, earlier objects, work meters.
 
-    __slots__ = ("body", "budget", "by_id", "limits", "mem", "type", "work")
+    ``work`` counts bytes read or hashed, ``tokens`` the JSON tokens parsed; ``forms`` is
+    the size of the kept v2 forms and ``fresh`` what was kept since ``mark``.
+    """
 
-    def __init__(self, limits: Limits, budget: int | None = None) -> None:
+    __slots__ = (
+        "body", "budget", "by_id", "forms", "fresh", "limits", "mem", "spent",
+        "token_cap", "tokens", "type", "work",
+    )  # fmt: skip
+
+    def __init__(
+        self, limits: Limits, budget: int | None = None, token_cap: int = TOKEN_BASE
+    ) -> None:
         self.by_id: dict[bytes, Obj] = {}
         self.limits = limits
-        self.work = self.mem = 0
+        self.work = self.mem = self.tokens = self.forms = 0
+        self.spent = 0  # tokens parsed, those of undone derivations included
+        self.token_cap = token_cap
+        self.fresh: list[tuple[Obj, str]] = []
         self.body: bytes | None = None
         self.type = None
         cap = limits.max_hashed_bytes
@@ -34,6 +48,37 @@ class Ctx:
         self.work += nbytes
         if self.work > self.budget:
             raise HecError("limit", "hashed bytes")
+
+    def hold(self, ntokens: int) -> None:
+        """Meter the parsed trees one derivation reads (``PARSE_MAX``), before any is built."""
+        self.mem += ntokens * TOKEN_COST
+        if self.mem > PARSE_MAX:
+            raise HecError("limit", "parsed JSON of one derivation exceeds PARSE_MAX")
+
+    def parse(self, ntokens: int) -> None:
+        """Charge the tokens of one body before it is parsed."""
+        self.tokens += ntokens
+        self.spent += ntokens
+        if self.tokens > self.token_cap:
+            raise HecError("limit", "parsed JSON tokens")
+
+    def remember(self, o: Obj, key: str, value) -> None:
+        """Keep something about an earlier object for the rest of the decode."""
+        if o.memo is None:
+            o.memo = {}
+        o.memo[key] = value
+        self.fresh.append((o, key))
+
+    def mark(self) -> tuple[int, int, int]:
+        self.fresh = []
+        return self.work, self.tokens, self.forms
+
+    def undo(self, mark: tuple[int, int, int]) -> None:
+        """Forget a derivation the decoder never runs, so both meters stay equal."""
+        self.work, self.tokens, self.forms = mark
+        for o, key in self.fresh:
+            del o.memo[key]
+        self.fresh = []
 
 
 def unit_hole(code: int, r_arg: Reader, r_unit: Reader, units: list, room: int) -> bytes:

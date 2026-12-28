@@ -9,6 +9,7 @@ import pytest
 from opentine import _hec
 from opentine._hec import _backend
 from opentine._hec import _strict_json as sj
+from opentine._hec._decode_util import Ctx
 from opentine.kernel import canonical_json
 
 BLOB = b'{"encoding":"raw","schema":1,"type":"blob"}'
@@ -50,13 +51,7 @@ def test_a_list_bomb_blob_is_refused_before_json_loads_runs(monkeypatch):
 
 
 def test_parsed_bytes_are_charged_per_structural_token():
-    class Ctx:
-        mem = work = 0
-
-        def charge(self, n):
-            self.work += n
-
-    ctx = Ctx()
+    ctx = Ctx(_hec.Limits())
     sj.load(b'{"a":[1,2]}', ctx, blob=True)
     assert ctx.mem == (sj.tokens(b'{"a":[1,2]}', 99) + 1) * sj.TOKEN_COST
     ctx.mem = sj.PARSE_MAX - 4 * sj.TOKEN_COST

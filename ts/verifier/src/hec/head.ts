@@ -55,7 +55,7 @@ export function checkWant(want: Want, byId: Map<string, Obj>, edges: number[][] 
     const j = stack.pop() as number;
     if (!seen[j]) {
       seen[j] = 1;
-      stack.push(...(edges as number[][])[j]);
+      for (const k of (edges as number[][])[j]) stack.push(k);
     }
   }
   if (!seen.every(Boolean)) throw new HecError("want-mismatch", "object not reachable from the wanted roots");

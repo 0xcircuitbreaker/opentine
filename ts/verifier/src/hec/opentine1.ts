@@ -8,7 +8,8 @@
 import { createHash } from "node:crypto";
 import { codePointCompare, isObject, truthy, type JObject, type JValue } from "../json.js";
 import { HecError } from "./core.js";
-import { hashV2, load, type Meter } from "./strictjson.js";
+import { feedForm, readForm, SPLIT_KEYS, type Form } from "./forms.js";
+import { load, V2Hash, type Meter } from "./strictjson.js";
 
 export const NAME = "opentine-1";
 export const F_OID = 0;
@@ -18,7 +19,6 @@ export const N_FIELDS = 3;
 const SCHEMA_MAX = 9_007_199_254_740_991n;
 const HEADER = /^\{"encoding":"(json|raw)","schema":(0|[1-9][0-9]{0,15}),"type":"([a-z_]{1,32})"\}$/;
 const OBJECT_TYPES = new Set(["blob", "event", "run", "attestation", "annotation"]);
-const SPLIT_KEYS = new Set(["instructions", "system", "tools"]);
 const latin1 = (b: Uint8Array) => Buffer.from(b).toString("latin1");
 
 export interface Type {
@@ -34,6 +34,7 @@ export interface Obj {
   id: string;
   body: Uint8Array;
   legacy?: string;
+  form?: Form;
 }
 
 /** What a derivation may use: earlier objects by id, the work meter. */
@@ -76,13 +77,11 @@ function legacyOf(o: Obj, ctx: Ctx): string {
   return o.legacy;
 }
 
-function blob(ev: JObject, key: string, ctx: Ctx, seen?: Map<Obj, JObject>): JObject {
+function blob(ev: JObject, key: string, ctx: Ctx, seen: Map<Obj, Form>): Form {
   const o = lookup(ctx, ev.get(key), key);
-  const cached = seen?.get(o);
-  if (cached) return cached;
-  const v = load(o.body, ctx, true);
-  seen?.set(o, v);
-  return v;
+  const form = seen.get(o) ?? readForm(o, ctx); // input and output name one blob: read it once
+  seen.set(o, form);
+  return form;
 }
 
 /** Python iteration of `ev["parent_ids"]`: a list, a dict's keys or a string's characters. */
@@ -94,19 +93,18 @@ function iterate(value: JValue | undefined): JValue[] {
   return fail("parent_ids is not iterable");
 }
 
-function inputs(ev: JObject, ctx: Ctx, seen: Map<Obj, JObject>): JObject {
-  const base = blob(ev, "input_blob", ctx, seen);
+function inputParts(ev: JObject, inputs: Form, ctx: Ctx): Map<string, Form> {
+  const out = new Map<string, Form>();
   const parts = ev.get("input_parts");
-  if (parts === undefined || parts === null) return base;
+  if (parts === undefined || parts === null) return out;
   if (!isObject(parts) || !parts.size) fail("bad input_parts"); // 0.38+ prompt parts (SPEC 1.5.2)
-  const out = new Map(base);
   for (const k of [...(parts as JObject).keys()].sort(codePointCompare)) {
     const value = (parts as JObject).get(k);
-    if (!SPLIT_KEYS.has(k) || typeof value !== "string" || !value) fail("unknown input part");
+    if (!SPLIT_KEYS.includes(k) || typeof value !== "string" || !value) fail("unknown input part");
     const o = ctx.byId.get(value as string) ?? fail("input part is not an earlier object");
-    const part = load(o.body, ctx, true);
-    if (part.size !== 1 || !part.has(k) || out.has(k)) fail("bad input part");
-    out.set(k, part.get(k) as JValue);
+    const part = readForm(o, ctx);
+    if (part.only !== k || inputs.has.has(k)) fail("bad input part");
+    out.set(k, part);
   }
   return out;
 }
@@ -117,23 +115,30 @@ export function legacyStepId(body: Uint8Array, ctx: Ctx): string {
   const ev = load(body, ctx);
   try {
     const parents = iterate(ev.get("parent_ids")).map((p) => legacyOf(lookup(ctx, p, "parent"), ctx));
-    const seen = new Map<Obj, JObject>();
-    const ins = inputs(ev, ctx, seen);
-    const error = ev.get("error");
+    const seen = new Map<Obj, Form>();
+    const inputs = blob(ev, "input_blob", ctx, seen);
+    const parts = inputParts(ev, inputs, ctx);
     if (!ev.has("kind")) fail("kind missing");
-    const model = ev.has("model") ? (ev.get("model") as JValue) : "";
     const outputs = blob(ev, "output_blob", ctx, seen);
+    const error = ev.get("error");
     const tool = ev.get("tool");
-    const payload: JObject = new Map<string, JValue>([
-      ["error", truthy(error) ? (error as JValue) : new Map()],
-      ["inputs", ins],
-      ["kind", ev.get("kind") as JValue],
-      ["model_info", model],
-      ["outputs", outputs],
-      ["parent_ids", parents],
-      ["tool_info", truthy(tool) ? (tool as JValue) : new Map()],
-    ]);
-    return hashV2(payload, ctx);
+    const h = new V2Hash(ctx);
+    h.text('{"error":');
+    h.value(truthy(error) ? (error as JValue) : new Map());
+    h.text(',"inputs":');
+    feedForm(inputs, parts, h);
+    h.text(',"kind":');
+    h.value(ev.get("kind") as JValue);
+    h.text(',"model_info":');
+    h.value(ev.has("model") ? (ev.get("model") as JValue) : "");
+    h.text(',"outputs":');
+    feedForm(outputs, new Map(), h);
+    h.text(',"parent_ids":');
+    h.value(parents);
+    h.text(',"tool_info":');
+    h.value(truthy(tool) ? (tool as JValue) : new Map());
+    h.text("}");
+    return h.digest();
   } catch (exc) {
     if (exc instanceof HecError) throw exc;
     throw new HecError("derive", `legacy_step_id: ${(exc as Error).message}`);

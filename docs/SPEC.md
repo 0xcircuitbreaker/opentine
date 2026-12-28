@@ -1217,7 +1217,8 @@ the event, its earlier input/output blobs and its parents' ids. One
 derivation may parse at most 1 048 576 structural JSON tokens (`[ { , : ] }`,
 counted over every body it reads, each costed at 64 bytes against a 64 MiB
 cap); past that it is refused (`limit`) before any body is parsed, and a writer
-leaves such a `legacy_step_id` literal. Field
+leaves such a `legacy_step_id` literal. One decode is bounded too, by the size of
+the pack (see "Work of one decode"). Field
 2: 32 raw bytes from `opaque`, rendered as 64 lowercase hex.
 
 The derivation, exactly (two decoders agree on every `derive` and `limit` only
@@ -1229,7 +1230,8 @@ if they follow it step by step):
   skipped) under a cap of 200 000 for events and
   `min(16 000 000, max(200 000, len))` for blobs, and depth 512; over either
   is `derive`. Then `(tokens + 1) x 64` is added to the derivation's parse
-  meter (`limit` past 64 MiB), and only then is the body parsed. It must be
+  meter (`limit` past 64 MiB) and `tokens + 1` to the decode's token meter
+  (below), and only then is the body parsed. It must be
   UTF-8 JSON whose v3 canonical form (SPEC 0.2) is the body byte for byte, and
   an object; an integer literal beyond 2^53 - 1 is read as a double first (so
   `100000000000000000000` is canonical, as the double 1e20). Anything else
@@ -1251,6 +1253,29 @@ if they follow it step by step):
   (SPEC 0.3: keys in code point order, non-ASCII escaped, doubles as CPython's
   `repr`) are charged to the work meter, and the field renders as the 64
   lowercase hex of their sha256.
+
+**Work of one decode.** Let `P` be the byte length of the HEC1 pack (`hec_bytes`
+in a TINEPACK6). Neither bound depends on what the pack declares:
+
+- **Tokens.** The sum of `tokens + 1` over the bodies a decode parses is at most
+  `4 194 304 + 32 x P` (`limit`), checked before each body is parsed, after the
+  derivation's own 64 MiB check.
+- **Holes.** The sum of `nholes` over the objects is at most
+  `4 194 304 + 32 x P` (`limit`), checked as each `nholes` is read, after the
+  per-object cap.
+- **Read once.** A blob read as an input, an input part or an output is parsed the
+  first time and its v2 form kept for the rest of the decode, so its tokens are
+  charged once. Every later read still charges its length to the derive/hash work
+  meter and its tokens to the derivation's parse meter. A form that is the body
+  byte for byte is always kept. Any other is kept when it is at most 1 MiB and
+  fits in 32 MiB together with those kept before it; a blob whose form is not kept
+  is parsed, and its tokens charged, each time it is read. A parent's
+  `legacy_step_id` is read once per decode, as an event.
+- **Writers** know no `P` yet: they self-derive while the token meter stays within
+  4 194 304 and fill at most 4 194 304 holes, and leave the rest literal. (A
+  0.81-0.99.19 writer has no such meter. Its holes cover at least 24 bytes each and
+  its HEC1 sections hold at most 64 MiB, so the hole bound refuses none of its
+  packs; the token bound is above what recorded runs reach.)
 
 Varints are below 2^63. A decoder may hold them as IEEE doubles where a
 varint is compared with a budget, a count or a length (a value past 2^53 is
@@ -1281,8 +1306,8 @@ Check order: the first failing step decides the reason code.
    (`grammar`, duplicate or unused `header`); every reference points strictly
    backwards and every hole emits at least one byte (`bad-ref`); unknown or
    disallowed field codes (`bad-code`); derivation failures (`derive`);
-   derive/hash work over `8 x total_out + 1 MiB` or unit bytes over cap
-   (`limit`); output beyond `total_out` the moment it happens, or short at the
+   derive/hash work over `8 x total_out + 1 MiB`, tokens or holes over
+   `4 194 304 + 32 x P`, or unit bytes over cap (`limit`); output beyond `total_out` the moment it happens, or short at the
    end (`size-mismatch`); a repeated id (`duplicate`); every stream consumed
    exactly (`trailing`); the decoded id set equal to the caller's want-set when
    one is given (`want-mismatch`). A decoder that takes a root closure instead

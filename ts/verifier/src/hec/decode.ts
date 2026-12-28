@@ -8,8 +8,8 @@
 
 import { read } from "./container.js";
 import {
-  C_FIELD0, C_UNIT_NEW, C_UNIT_PREFIX, C_UNIT_REF, HASH_WORK_FACTOR, HecError, Reader,
-  STREAMS, UNIT_OVERHEAD, type Limits, type StreamName,
+  C_FIELD0, C_UNIT_NEW, C_UNIT_PREFIX, C_UNIT_REF, HASH_WORK_FACTOR, HecError, HOLE_BASE, Reader,
+  STREAMS, TOKEN_BASE, UNIT_OVERHEAD, WORK_PER_INPUT_BYTE, type Limits, type StreamName,
 } from "./core.js"; // prettier-ignore
 import { checkWant, readHead, type Want } from "./head.js";
 import { F_HEX, F_LEGACY, legacyStepId, N_FIELDS, NAME, objectId, type Ctx, type Obj } from "./opentine1.js";
@@ -63,7 +63,10 @@ export function decode(pack: Uint8Array, want: Want, l: Limits): Decoded {
   const rUnit = R("unit");
   const rOpq = R("opaque");
   const lit = R("lit0"); // every opentine-1 type writes its literals to lit0
-  const ctx: Ctx = { byId: new Map(), work: 0, mem: 0, budget: Math.min(HASH_WORK_FACTOR * totalOut + l.workSlack, l.maxHashedBytes) };
+  const allowance = WORK_PER_INPUT_BYTE * pack.length;
+  const budget = Math.min(HASH_WORK_FACTOR * totalOut + l.workSlack, l.maxHashedBytes);
+  const ctx: Ctx = { byId: new Map(), work: 0, mem: 0, budget, tokens: 0, tokenCap: TOKEN_BASE + allowance, forms: 0 };
+  let holesLeft = HOLE_BASE + allowance;
   const objs: Obj[] = [];
   const units: Uint8Array[] = [];
   let unitBytes = 0;
@@ -82,6 +85,8 @@ export function decode(pack: Uint8Array, want: Want, l: Limits): Decoded {
     const typ = types[ti];
     const nh = rNh.uv();
     if (nh > l.maxHolesPerObject) throw new HecError("limit", "holes per object");
+    holesLeft -= nh;
+    if (holesLeft < 0) throw new HecError("limit", "holes");
     let litLeft = rLl.uvx(); // compared with gaps exactly, as Python compares them
     const parts: Uint8Array[] = [];
     let size = 0;
