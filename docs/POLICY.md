@@ -140,7 +140,7 @@ document instead; that result is never signed.
 
 ## Admission records
 
-With `--key`, the decision is signed as an attestation on the run (a
+With `--key-file`, the decision is signed as an attestation on the run (a
 verification summary), with the claim (schema `opentine-policy-admission-1`):
 
 ```json

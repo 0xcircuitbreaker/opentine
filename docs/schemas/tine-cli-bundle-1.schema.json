@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-bundle-1.schema.json",
+  "title": "tine bundle ... --json",
+  "description": "The report of a `tine bundle` action, which prints the same members without `command` and `action` when `--json` is not given. `bundle` is the file's digest; a failed redacted-copy record is `redacted_public.state` `failed` (exit 4).",
+  "type": "object",
+  "required": [
+    "command",
+    "action"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "bundle"
+      ]
+    },
+    "action": {
+      "enum": [
+        "create",
+        "verify",
+        "unbundle",
+        "import",
+        "push",
+        "fetch"
+      ]
+    },
+    "bundle": {
+      "type": "string"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "objects": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pack": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object"
+        }
+      ]
+    },
+    "refs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "transparency": true,
+    "redacted_public": {
+      "type": "object"
+    },
+    "content_unavailable": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "redaction": {
+      "type": "object"
+    },
+    "updated": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "unchanged": true,
+    "remote": {
+      "type": "string"
+    },
+    "ref": {
+      "type": "string"
+    },
+    "commit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pushed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -28,7 +28,7 @@ ACTIONS = ("add", "claim", "heartbeat", "done", "list")
 
 def add_task_parser(subparsers: argparse._SubParsersAction) -> None:
     parser = subparsers.add_parser("task", help="Coordination tasks and leases (opentine-coord/1)")
-    parser.add_argument("action", choices=ACTIONS)
+    parser.add_argument("action", choices=ACTIONS, help="What to do with the task")
     parser.add_argument("task", nargs="?", help="Task id (lowercase [a-z0-9._-])")
     parser.add_argument("--repo", default=".", metavar="PATH", help="v3 repository")
     parser.add_argument("--title", default="", help="add: a description")
@@ -81,7 +81,8 @@ def cmd_task(args: argparse.Namespace) -> None:
         result = _run(args)
     except LeaseError as exc:
         if args.json:
-            body = {"error": {"code": exc.code, "message": str(exc)}, "command": "task"}
+            body = {"error": {"code": exc.code, "exit_code": 1, "message": str(exc)}}
+            body["command"] = "task"
             sys.stdout.write(json.dumps(body) + "\n")
             raise SystemExit(1) from exc
         raise error(exc, prefix="task: ") from exc

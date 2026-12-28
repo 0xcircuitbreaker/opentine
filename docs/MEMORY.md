@@ -53,7 +53,7 @@ or whose subject run is not stored, is `T0`. Each row then carries
 ## Quarantine
 
 ```text
-tine memory quarantine blob:sha256:... --key me.key --why 'planted instruction'
+tine memory quarantine blob:sha256:... --key-file me.key --why 'planted instruction'
 tine memory served blob:sha256:...       # the same listing, without quarantining
 ```
 

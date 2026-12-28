@@ -112,25 +112,34 @@ def add_harnesses_parser(sub: argparse._SubParsersAction) -> None:
 
 
 def _add_harness_args(parser: argparse.ArgumentParser, *, replay: bool = False) -> None:
-    parser.add_argument("--harness", choices=sorted(HARNESS_FACTORIES))
-    parser.add_argument("--prompt")
+    parser.add_argument("--harness", choices=sorted(HARNESS_FACTORIES),
+                        help="The agent CLI to run (`tine harnesses` lists them)")  # fmt: skip
+    parser.add_argument("--prompt", help="The prompt to give the agent")
     if replay:  # the recorded prompt is untrusted text unless signed or vouched for
-        parser.add_argument("--trust-recorded-prompt", action="store_true")
+        parser.add_argument("--trust-recorded-prompt", action="store_true",
+            help="Send the recorded prompt although no signature vouches for it")  # fmt: skip
         from opentine._intoto_replay import add_replay_attest_args
 
         add_replay_attest_args(parser)
         from opentine.commands.replay_mixed import add_mixed_args
 
         add_mixed_args(parser)
-    parser.add_argument("--cwd")
-    parser.add_argument("--harness-command")
-    parser.add_argument("--harness-arg", action="append", default=[])
-    parser.add_argument("--harness-login-env", action="store_true")
-    parser.add_argument("--harness-env", action="append", default=[])
-    parser.add_argument("--harness-timeout", type=float, default=3_600.0, metavar="SECONDS")
-    parser.add_argument("--harness-max-output", type=int, default=4_000_000, metavar="CHARS")
-    parser.add_argument("--harness-max-events", type=int, default=10_000, metavar="N")
-    parser.add_argument("--harness-max-line-bytes", type=int, default=1_000_000, metavar="BYTES")
+    parser.add_argument("--cwd", help="Working directory for the agent (default: the current one)")
+    parser.add_argument("--harness-command", help="The command to run instead of the harness's own")
+    parser.add_argument("--harness-arg", action="append", default=[],
+                        help="An extra argument for the agent CLI (repeatable)")  # fmt: skip
+    parser.add_argument("--harness-login-env", action="store_true",
+        help="Pass the login variables the agent CLI needs (HOME, ...)")  # fmt: skip
+    parser.add_argument("--harness-env", action="append", default=[],
+        help="With --harness-login-env: also pass variable NAME (repeatable)")  # fmt: skip
+    parser.add_argument("--harness-timeout", type=float, default=3_600.0, metavar="SECONDS",
+                        help="Stop the agent after this many seconds (default 3600)")  # fmt: skip
+    parser.add_argument("--harness-max-output", type=int, default=4_000_000, metavar="CHARS",
+                        help="Fail past this many output characters (default 4000000)")  # fmt: skip
+    parser.add_argument("--harness-max-events", type=int, default=10_000, metavar="N",
+                        help="Fail past this many events (default 10000)")  # fmt: skip
+    parser.add_argument("--harness-max-line-bytes", type=int, default=1_000_000, metavar="BYTES",
+                        help="Fail on a longer output line (default 1000000)")  # fmt: skip
 
 
 __all__ = ["_add_harness_args", "add_harnesses_parser", "cmd_harnesses", "harness_rows"]

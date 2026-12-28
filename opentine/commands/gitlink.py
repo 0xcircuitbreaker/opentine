@@ -224,15 +224,17 @@ def add_gitlink_parsers(sub: Any) -> None:
     install.add_argument("--json", action="store_true")
     add_git_extras(git_sub)  # push-runs, attribute, attribution
     note = git_sub.add_parser("note", help="Record runs on a commit under refs/notes/tine")
-    note.add_argument("commit")
+    note.add_argument("commit", help="The git commit whose note to read")
     note.add_argument("runs", nargs="*", help="Run ids (default: the commit's Tine-Run trailers)")
     log = git_sub.add_parser("log", help="The runs behind a commit or a GitHub PR")
-    log.add_argument("--commit")
-    log.add_argument("--pr", type=int)
+    log.add_argument("--commit", help="Runs behind this commit")
+    log.add_argument("--pr", type=int, help="Runs behind this GitHub pull request")
     trailers = git_sub.add_parser("trailers", help=argparse.SUPPRESS)
-    trailers.add_argument("message_file")
-    trailers.add_argument("source", nargs="?", default="")
-    trailers.add_argument("sha", nargs="?", default="")
+    trailers.add_argument("message_file", help="The commit message file (git passes it)")
+    trailers.add_argument("source", nargs="?", default="",
+                          help="Where the message came from (git passes it)")  # fmt: skip
+    trailers.add_argument("sha", nargs="?", default="",
+                          help="The commit being amended (git passes it)")  # fmt: skip
     for parser in (note, log, trailers):
         parser.add_argument("--repo", metavar="PATH", help="Read a v3 repository instead")
         parser.add_argument("--json", action="store_true")

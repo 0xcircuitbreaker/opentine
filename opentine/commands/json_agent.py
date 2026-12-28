@@ -35,6 +35,16 @@ def wants_json(args: argparse.Namespace) -> bool:
     return bool(getattr(args, "json", False)) and not getattr(args, FALLBACK_DEST, False)
 
 
+def add_document_json(parser: argparse.ArgumentParser, what: str) -> None:
+    """``--json`` on a leaf whose stdout is a document other tools read byte for byte.
+
+    ``output.format = json`` does not turn it on: ``tine trust timestamp data RUN >
+    bound.txt`` must write the same bytes whatever the user's default is.
+    """
+    add_json(parser, what)
+    parser.set_defaults(json_typed_only=True)
+
+
 def child_stdio(args: argparse.Namespace) -> dict[str, Any]:
     """``Popen`` keywords for a child: its stdout goes to fd 2 under ``--json``."""
     return {"stdout": 2} if wants_json(args) else {}
@@ -87,6 +97,23 @@ def emit_resume(run: Any, path: Any, *, signature_removed: bool) -> None:
           "signature_removed": signature_removed})  # fmt: skip
 
 
+def export_receipt(args: argparse.Namespace, *, run_id: str, **body: Any) -> dict[str, Any]:
+    """``tine export --json``: the run, and its ``document`` or the ``output`` it went to."""
+    return {"command": "export", "format": args.format, "run_id": run_id, **body}
+
+
+def migrated(
+    source: Any, before: str, after: str, *, dry_run: bool = False, changed: bool = True,
+    output: Any = None, **body: Any,
+) -> dict[str, Any]:  # fmt: skip
+    """``tine migrate --json``: ``path`` only when a file was written."""
+    # One spelling per version: the v4 writer says "tine/2", the legacy one "0 (legacy 0.1.0)".
+    before = before.removeprefix("tine/").partition(" ")[0]
+    out = {"command": "migrate", "source": str(source), "from": before, "to": after,
+           "dry_run": dry_run, "changed": changed, **body}  # fmt: skip
+    return out if output is None else {**out, "path": str(output)}
+
+
 def reset_payload(repo: Any, ref: str, old: str | None, new: str) -> dict[str, Any]:
     return {"command": "reset", "repo": str(repo.path), "ref": ref, "old": old, "new": new}
 
@@ -97,6 +124,7 @@ def remote_payload(repo: Any, action: str, name: str, remotes: dict[str, Any]) -
 
 
 __all__ = [
+    "add_document_json",
     "add_json",
     "child_stdio",
     "clone_payload",
@@ -104,7 +132,9 @@ __all__ = [
     "emit_init_auto",
     "emit_record",
     "emit_resume",
+    "export_receipt",
     "init_payload",
+    "migrated",
     "remote_payload",
     "reset_payload",
     "say",

@@ -4,7 +4,7 @@ A Review is kept in ``.tine/reviews/<id>.json`` as its bundle
 (:mod:`opentine.repository._review_store`). ``create`` writes version 0 and
 ``add`` the next version (subjects, findings, monitors, gates, reviewers or code
 repositories added); both sign with a reviewer's Ed25519 key
-(``--ed25519-key-file``). ``gate`` signs one decision on the head version.
+(``--key-file``). ``gate`` signs one decision on the head version.
 ``show`` verifies the Review and prints its gate status; ``export`` writes the
 bundle that ``tine-verify.pyz --offline`` checks air-gapped; ``verify`` checks
 such a file and exits 4 when it fails; ``import`` adopts one; ``push`` sends
@@ -24,6 +24,7 @@ from opentine._review_rules import SEVERITIES
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 from opentine.commands.json import emit
 from opentine.commands.remote_target import add_remote_args
+from opentine.commands.review_args import add_version_parser, change_args
 
 ACTIONS = ("create", "add", "gate", "show", "export", "verify", "import", "push", "run",
            "findings", "runner", "runner-identity")  # fmt: skip
@@ -35,56 +36,35 @@ def _key_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--key-id", help="Key id recorded in the signature")
 
 
-def _change_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--code-repo", action="append", default=[], metavar="NAME[=PROJECT]",
-                        help="A repository the Review spans (repeatable)")  # fmt: skip
-    parser.add_argument("--reviewer", action="append", default=[], metavar="HEX",
-                        help="A further reviewer's Ed25519 public key (repeatable)")  # fmt: skip
-    parser.add_argument("--gate", action="append", default=[], metavar="NAME")
-
-
 def add_review_parser(sub: Any) -> None:
     review = sub.add_parser("review", help="Reviews: findings, monitors and signed gates")
     actions = review.add_subparsers(dest="review_action", required=True)
     create = actions.add_parser("create", help="Write version 0 of a Review")
     create.add_argument("review_id", help="[a-z0-9][a-z0-9._-]{0,63}")
-    create.add_argument("--title", required=True)
-    _change_args(create)
-    add = actions.add_parser("add", help="Sign the next version with what is added")
-    add.add_argument("review_id")
-    _change_args(add)
-    add.add_argument("--run", action="append", default=[], metavar="OID")
-    add.add_argument("--commit", action="append", default=[], metavar="SHA")
-    add.add_argument(
-        "--at", metavar="NAME", help="The code repo of --run/--commit (default: first)"
-    )
-    add.add_argument("--finding", action="append", default=[], metavar="SEVERITY:MESSAGE")
-    add.add_argument("--resolve", action="append", default=[], metavar="FINDING_ID")
-    add.add_argument("--monitor", choices=("risk", "intent-drift", "coverage"))
-    add.add_argument("--scorer", default="manual")
-    add.add_argument("--score")
-    add.add_argument("--threshold")
-    add.add_argument("--verdict", metavar="FILE", help="A tine-eval-verdict/1 to take it from")
+    create.add_argument("--title", required=True, help="The Review's title")
+    change_args(create)
+    add = add_version_parser(actions)
     gate = actions.add_parser("gate", help="Sign a decision on a gate of the head version")
-    gate.add_argument("review_id")
-    gate.add_argument("gate")
+    gate.add_argument("review_id", help="The Review to decide on")
+    gate.add_argument("gate", help="The gate to decide")
     choice = gate.add_mutually_exclusive_group(required=True)
-    choice.add_argument("--approve", action="store_true")
-    choice.add_argument("--reject", action="store_true")
-    gate.add_argument("--reason", default="")
+    choice.add_argument("--approve", action="store_true", help="Sign an approval")
+    choice.add_argument("--reject", action="store_true", help="Sign a rejection")
+    gate.add_argument("--reason", default="", help="Why, as recorded in the decision")
     for parser in (create, add, gate):
         _key_args(parser)
     show = actions.add_parser("show", help="Verify a Review and print its gate status")
-    show.add_argument("review_id")
+    show.add_argument("review_id", help="The Review to show")
     export = actions.add_parser("export", help="Write the Review's bundle (verifies offline)")
-    export.add_argument("review_id")
-    export.add_argument("-o", "--output", required=True, metavar="FILE")
+    export.add_argument("review_id", help="The Review to export")
+    export.add_argument("-o", "--output", required=True, metavar="FILE",
+                        help="The bundle file to write")  # fmt: skip
     verify = actions.add_parser("verify", help="Check a review bundle file (exit 4 on failure)")
-    verify.add_argument("file")
+    verify.add_argument("file", help="The Review bundle to verify")
     imported = actions.add_parser("import", help="Adopt a verified review bundle")
-    imported.add_argument("file")
+    imported.add_argument("file", help="The Review bundle to import")
     push = actions.add_parser("push", help="Send what a remote lacks (caps.reviews)")
-    push.add_argument("review_id")
+    push.add_argument("review_id", help="The Review to push")
     add_remote_args(push)
     from opentine.commands.review_run import add_run_parsers
     from opentine.commands.review_runner import add_runner_parsers

@@ -100,7 +100,7 @@ def _arguments(parser: argparse.ArgumentParser) -> list[str]:
 
 
 def _section(root, path: tuple[str, ...], parser, depth: int, summary: str) -> list[str]:
-    from opentine.commands.surface import target, typable
+    from opentine.commands.surface import kinds, target, typable
 
     parser = target(root, path, parser)  # a group word documents the parser it reaches
     heading = " ".join(("tine", *path)) if path else parser.prog
@@ -119,6 +119,8 @@ def _section(root, path: tuple[str, ...], parser, depth: int, summary: str) -> l
                 continue
             seen.add(id(child))
             lines += _section(root, (*path, name), child, depth + 1, helps.get(name, ""))
+    for word, child, text in kinds(root, path):  # `tine export slsa`: an argv rewrite
+        lines += _section(root, (*path, word), child, depth + 1, text)
     return lines
 
 

@@ -1,12 +1,12 @@
 """``tine dataset contrib-redact|check|withdraw``: contributor tooling for open run datasets (0.75).
 
-``contrib-redact RUN --deny-list FILE --licence SPDX --key K --out BUNDLE``
+``contrib-redact RUN --deny-list FILE --licence SPDX --key-file K --output BUNDLE``
 packages the redaction pass, the contributor's deny-list, a signed licence
 annotation and a signed ``--redacted-public`` bundle, then unbundles that copy
 and scans it for the deny-list: any hit removes the bundle and exits 1.
 ``check BUNDLE`` refuses (exit 1) a bundle without a valid licence annotation
 by its contributor key, with an SPDX id outside the allow-list, or with a dirty
-file-level licence scan. ``withdraw RUN --key K --reason CATEGORY`` signs and
+file-level licence scan. ``withdraw RUN --key-file K --reason CATEGORY`` signs and
 holds an ``opentine-dataset/withdraw/1`` claim, and with ``--tombstones FILE``
 adds its tombstone to that manifest. See docs/DATASET_CONTRIBUTORS.md.
 """
@@ -39,16 +39,18 @@ def add_contrib_verbs(verbs: Any) -> None:
         help="Opt in: curators may relicense the contribution",
     )
     red.add_argument("--key", required=True, metavar="KEY", help="The contributor Ed25519 key")
-    red.add_argument("--out", required=True, metavar="BUNDLE")
-    red.add_argument("--pack-format", choices=("TINEPACK3", "TINEPACK5"), default="TINEPACK3")
+    red.add_argument("--out", required=True, metavar="BUNDLE",
+                     help="The redacted public bundle to write")  # fmt: skip
+    red.add_argument("--pack-format", choices=("TINEPACK3", "TINEPACK5"), default="TINEPACK3",
+                     help="Object pack format inside the bundle (default TINEPACK3)")  # fmt: skip
     check = verbs.add_parser("check", help="Refuse a contributed bundle without a valid licence")
-    check.add_argument("bundle", metavar="BUNDLE")
+    check.add_argument("bundle", metavar="BUNDLE", help="The contributed bundle to check")
     check.add_argument("--pubkey", metavar="PATH", help="Require this contributor Ed25519 key")
     check.add_argument("--tombstones", metavar="FILE", help="Refuse a tombstoned run")
     wd = verbs.add_parser("withdraw", help="Sign and hold the withdrawal of a contributed run")
     wd.add_argument("run", metavar="RUN", help="A run ref or run id")
     wd.add_argument("--key", required=True, metavar="KEY", help="The contributor Ed25519 key")
-    wd.add_argument("--reason", required=True, choices=REASONS)
+    wd.add_argument("--reason", required=True, choices=REASONS, help="Why the run is withdrawn")
     wd.add_argument("--tombstones", metavar="FILE", help="Add the tombstone to this manifest")
     for verb in (red, check):
         verb.add_argument(

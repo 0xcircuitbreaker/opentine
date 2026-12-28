@@ -59,7 +59,8 @@ def repo_sources(repo: Any) -> Iterator[Source]:
 
 def open_runs_dir(runs_dir: Path, *, fresh: bool = False) -> tuple[ActionIndex, SyncReport]:
     """The runs directory's action index; *fresh* builds it in memory from the runs."""
-    runs_dir.mkdir(parents=True, exist_ok=True)
+    if not fresh:
+        runs_dir.mkdir(parents=True, exist_ok=True)
     index = ActionIndex(":memory:" if fresh else runs_dir / INDEX_NAME)
     return index, index.sync(runs_dir_sources(runs_dir))
 

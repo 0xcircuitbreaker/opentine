@@ -14,6 +14,8 @@ from opentine._inspect_log import read_log
 from opentine._metr_task import MetrTaskError, read_family
 from opentine.cli import main
 from opentine.commands.inspect import rewrite
+from opentine.commands.parser import _build_parser
+from opentine.commands.rewrites import expand
 from opentine.repository import Repo
 
 pytestmark = pytest.mark.filterwarnings("ignore::Warning")
@@ -35,7 +37,8 @@ def test_the_import_and_export_spellings_route_to_tine_inspect(tmp_path, monkeyp
     monkeypatch.chdir(tmp_path)
     assert rewrite(["import", "inspect", "a.eval"]) == ["inspect", "import", "a.eval"]
     assert rewrite(["import", "metr", "fam"]) == ["inspect", "metr", "fam"]
-    assert rewrite(["export", "inspect", "--repo", "r"]) == ["inspect", "export", "--repo", "r"]
+    head = expand(_build_parser(), ["export", "inspect", "--repo", "r"])[1]
+    assert head == ["inspect", "export", "--repo", "r"]
     assert rewrite(["import", "inspect"]) == ["import", "inspect"]  # a bare SOURCE stays one
     (tmp_path / "inspect").write_bytes(b"{}")
     assert rewrite(["import", "inspect", "x"]) == ["import", "inspect", "x"]

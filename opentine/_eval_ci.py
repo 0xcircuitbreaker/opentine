@@ -3,7 +3,7 @@
 One config, three places to run it: locally, in CI (the gate action's
 ``evals-config`` input runs this command on every push) or on a self-hosted
 runner. Each ``[[eval]]`` table names a dataset and a scorer and is run with
-``tine eval run`` into ``<out>/<name>/``, signed with the one ``--key``::
+``tine eval run`` into ``<out>/<name>/``, signed with the one ``--key-file``::
 
     [defaults]
     threshold = 1.0          # an item passes at this score

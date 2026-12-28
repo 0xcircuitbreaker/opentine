@@ -6,7 +6,7 @@ sign the baseline once with a `policy`-role key, and every later check reports
 an edit outside the marked regions.
 
 ```bash
-tine safety integrity region-pin --glob "evolve/**" --key policy.key --repo .
+tine safety integrity region-pin --glob "evolve/**" --key-file policy.key --repo .
 tine safety integrity region-check --repo . --json
 ```
 

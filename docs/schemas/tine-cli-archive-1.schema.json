@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-archive-1.schema.json",
+  "title": "tine repo archive create|restore --json",
+  "description": "The archive written (`raw_bytes`, `archive_bytes`), or the repository restored from one (`refs`).",
+  "type": "object",
+  "required": [
+    "command",
+    "action",
+    "path",
+    "objects"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "archive"
+      ]
+    },
+    "action": {
+      "enum": [
+        "create",
+        "restore"
+      ]
+    },
+    "path": {
+      "type": "string"
+    },
+    "objects": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "raw_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "archive_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "refs": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

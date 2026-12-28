@@ -1,6 +1,6 @@
 """``tine lineage record|check|graph|why|archive|index|diff|select|bisect|import``: lineage (0.58).
 
-``lineage record --run RUN --key KEY --code-tree D ...`` signs an attestation
+``lineage record --run RUN --key-file KEY --code-tree D ...`` signs an attestation
 whose claim follows ``opentine.lineage.variant`` and files it, with the evals
 and promotion decision it cites, in the lineage folder (:mod:`opentine._lineage`).
 ``lineage check VARIANT`` walks the variant's ancestry over that folder alone
@@ -123,7 +123,7 @@ def _record(args: argparse.Namespace) -> dict:
     from opentine._signing_keys import ed25519_private_from_file
 
     if not args.key:
-        raise error("lineage record needs --key: a record is signed with an Ed25519 key",
+        raise error("lineage record needs --key-file: a record is signed with an Ed25519 key",
                     USAGE, prefix="lineage: ")  # fmt: skip
     key = ed25519_private_from_file(args.key, signer=False)
     repo = None

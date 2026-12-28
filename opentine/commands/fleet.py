@@ -62,7 +62,7 @@ def add_fleet_parser(subparsers: argparse._SubParsersAction) -> None:
     from opentine.commands.fleet_record import add_record_args
 
     actions = ("up", "status", "stop", "cost", "record", "resume", "logs", "send")
-    parser.add_argument("action", choices=actions)
+    parser.add_argument("action", choices=actions, help="What to do with the fleet")
     parser.add_argument("target", nargs="?", help="fleet.toml (up), a fleet ID, or a RUN")
     parser.add_argument("--trust", action="store_true", help="Trust this manifest's exact bytes")
     parser.add_argument("--dry-run", action="store_true", help="up: list members, run nothing")

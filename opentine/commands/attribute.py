@@ -1,6 +1,6 @@
 """``tine git attribute`` / ``tine git attribution`` and ``tine stats --ai-share``.
 
-``attribute COMMIT [RUNS...] [--sign-key KEY]`` writes the line attribution
+``attribute COMMIT [RUNS...] [--key-file KEY]`` writes the line attribution
 note (:mod:`opentine._line_attrib`) and, unless ``--no-configure``, adds
 ``notes.rewriteRef=refs/notes/tine`` to the repository's git config so the
 note follows the commit through ``rebase`` and ``commit --amend``.
@@ -143,7 +143,7 @@ HANDLERS = {
 def add_git_extras(git_sub: Any) -> None:
     add_push_runs_parser(git_sub)
     write = git_sub.add_parser("attribute", help="Sign which run and step wrote each added line")
-    write.add_argument("commit")
+    write.add_argument("commit", help="The git commit to attribute")
     write.add_argument("runs", nargs="*", help="Run ids (default: the runs the commit links)")
     write.add_argument(
         "--key",
@@ -159,13 +159,15 @@ def add_git_extras(git_sub: Any) -> None:
     write.add_argument("--repo", metavar="PATH", help="Read a v3 repository instead")
     write.add_argument("--json", action="store_true")
     read = git_sub.add_parser("attribution", help="Show, verify or export a commit's attribution")
-    read.add_argument("commit")
+    read.add_argument("commit", help="The git commit to read the note of")
     read.add_argument("--verify", action="store_true", help="Check signature and line hashes")
     read.add_argument("--pubkey", metavar="KEY", help="Verify against this Ed25519 public key")
-    read.add_argument("--format", choices=("opentine", "agent-trace"), default="opentine")
+    read.add_argument("--format", choices=("opentine", "agent-trace"), default="opentine",
+                      help="opentine (default) or an Agent Trace record")  # fmt: skip
     read.add_argument("--json", action="store_true")
     share = git_sub.add_parser("share-line", help=argparse.SUPPRESS)  # the post-commit hook
-    share.add_argument("commit", nargs="?", default="HEAD")
+    share.add_argument("commit", nargs="?", default="HEAD",
+                       help="The git commit to count (default HEAD)")  # fmt: skip
     share.add_argument("--json", action="store_true")
 
 

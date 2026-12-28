@@ -1,10 +1,10 @@
 """``tine dataset curate|justify|versions|verify-version|materialize`` (0.75).
 
-``curate --select EXPR --out NAME --key KEY`` signs a dataset version from the
+``curate --select EXPR --out NAME --key-file KEY`` signs a dataset version from the
 repository's runs (:mod:`opentine._dataset_version`): withdrawn runs and runs
 the taint filter names are left out; ``--include-tainted --justification ID``
 lets in the tainted runs a pinned curator or policy key justified.
-``justify NAME --run RUN... --reason TEXT --key KEY`` signs that justification.
+``justify NAME --run RUN... --reason TEXT --key-file KEY`` signs that justification.
 A contributor's ``tine dataset withdraw`` (:mod:`opentine.commands.dataset_contrib`)
 leaves the run out of later versions.
 ``versions [NAME]`` lists versions with their verification;
@@ -34,20 +34,22 @@ def add_curate_verbs(verbs: Any) -> None:
                         help="Let in the tainted runs a justification names")  # fmt: skip
     curate.add_argument("--justification", metavar="ID", help="A dataset justification id")
     justify = verbs.add_parser("justify", help="Justify letting tainted runs into a dataset")
-    justify.add_argument("name", metavar="NAME")
-    justify.add_argument("--run", action="append", required=True, metavar="RUN")
-    justify.add_argument("--reason", required=True, metavar="TEXT")
+    justify.add_argument("name", metavar="NAME", help="The dataset the justification is for")
+    justify.add_argument("--run", action="append", required=True, metavar="RUN",
+                         help="A tainted run to let in (repeatable)")  # fmt: skip
+    justify.add_argument("--reason", required=True, metavar="TEXT", help="Why it may be used")
     for verb in (curate, justify):
         verb.add_argument("--key", required=True, metavar="KEY", help="Ed25519 key")
         verb.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
     listing = verbs.add_parser("versions", help="Dataset versions and their verification")
-    listing.add_argument("name", nargs="?", metavar="NAME")
+    listing.add_argument("name", nargs="?", metavar="NAME", help="Only this dataset's versions")
     check = verbs.add_parser("verify-version", help="Check one dataset version offline")
     check.add_argument("record", nargs="?", metavar="ID", help="The version attestation id")
     check.add_argument("--file", metavar="PAYLOAD.json", help="An exported attestation payload")
     mat = verbs.add_parser("materialize", help="Write a verified dataset version as eval items")
     mat.add_argument("record", metavar="ID", help="The version attestation id")
-    mat.add_argument("--out", required=True, metavar="DATASET.jsonl")
+    mat.add_argument("--out", required=True, metavar="DATASET.jsonl",
+                     help="The eval items file to write (JSONL)")  # fmt: skip
     for verb in (curate, justify, listing, check, mat):
         verb.add_argument("--repo", default=".", metavar="PATH", help="Repository")
         verb.add_argument("--json", action="store_true", help="Print a JSON object")

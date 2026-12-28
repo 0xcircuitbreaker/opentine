@@ -70,7 +70,7 @@ FLAG_DEFAULTS: dict[str, tuple[str, object]] = {
     "no_policy": ("--no-policy", False),
     "model": ("--model", None),
     "offline": ("--offline", False),
-    "out": ("--out", None),
+    "out": ("--output", None),
     "output": ("--output", None),
     "overwrite": ("--overwrite", False),
     "pin": ("--pin", None),
@@ -134,23 +134,33 @@ HARNESS_CONFIG_FLAGS = (
 KEY_MATERIAL_FLAGS = ("key_env", "key_file", "pubkey", "trust_embedded_key")
 
 
-def given(args: argparse.Namespace, dests: Iterable[str]) -> list[str]:
-    """Option strings among *dests* the user supplied (value differs from default)."""
+def given(
+    args: argparse.Namespace, dests: Iterable[str], names: dict[str, str] | None = None
+) -> list[str]:
+    """Option strings among *dests* the user supplied (value differs from default).
+
+    *names* spells a dest the way this command does, where that differs from the table.
+    """
     supplied, from_policy = [], getattr(args, "policy_fields", ())
     for dest in dests:
         if dest in from_policy:  # a trust policy's field is not a flag the user typed
             continue
         flag, default = FLAG_DEFAULTS[dest]
         if getattr(args, dest, default) != default:
-            supplied.append(flag)
+            supplied.append((names or {}).get(dest, flag))
     return sorted(supplied)
 
 
 def refuse_unhonoured(
-    args: argparse.Namespace, dests: Iterable[str], *, mode: str, hint: str
+    args: argparse.Namespace,
+    dests: Iterable[str],
+    *,
+    mode: str,
+    hint: str,
+    names: dict[str, str] | None = None,
 ) -> None:
     """Exit 2 (usage) naming the flags *mode* would otherwise ignore in silence."""
-    flags = given(args, dests)
+    flags = given(args, dests, names)
     if not flags:
         return
 

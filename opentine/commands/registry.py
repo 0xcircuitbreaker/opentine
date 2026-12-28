@@ -23,7 +23,7 @@ HELP_GROUPS: tuple[str, ...] = (
 )  # fmt: skip
 OTHER_TOP: tuple[str, ...] = (
     "ls", "hook", "code-graph", "stats", "promote", "fleet", "budget", "custody",
-    "dataset", "policy", "stop", "fan-out",
+    "dataset", "policy", "stop", "fan-out", "mcp",
 )  # fmt: skip
 
 VISIBLE_COMMANDS: frozenset[str] = frozenset((*PORCELAIN, *HELP_GROUPS, *OTHER_TOP))
@@ -117,6 +117,22 @@ EXPORT_WORDS: dict[tuple[str, ...], tuple[str, ...]] = {
     ("bom",): ("bom", "export"), ("evidence",): ("evidence", "export"), ("html",): ("view",),
 }  # fmt: skip
 
+# Every kind of export with a parser of its own: ``tine export KIND ...`` -> argv prefix,
+# with the summary ``tine export --help`` lists. Any other export is a ``--format``.
+EXPORT_KINDS: dict[str, tuple[tuple[str, ...], str]] = {
+    "bom": (EXPORT_WORDS[("bom",)], "CycloneDX or SPDX AI bill of materials"),
+    "eee": (("exports", "eee"), "Every Eval Ever results, each linked to its eval"),
+    "evidence": (EXPORT_WORDS[("evidence",)], "A portable evidence folder of verified runs"),
+    "hf-eval-results": (("exports", "hf-eval-results"), "Eval results for a model hub"),
+    "html": (EXPORT_WORDS[("html",)], "A run as one self-contained HTML page"),
+    "inspect": (("inspect", "export"), "Imported runs back as an Inspect AI log"),
+    "oms": (("oms",), "OpenSSF Model Signing bundles: sign, verify"),
+    "slsa": (("exports", "slsa"), "SLSA provenance v1 for a run or a lineage variant"),
+    "svr": (("exports", "svr"), "in-toto SVR from a signed promotion decision"),
+    "test-result": (("exports", "test-result"), "in-toto test-result from an eval folder"),
+    "upstream": (("exports", "upstream"), "Pin a grader, harness or scorer with its provenance"),
+}
+
 # Groups that are also a pre-0.16 verb: the words are added to that verb's parser.
 EXTENDED: frozenset[str] = frozenset({"agent", "key", "plugins", "pricing", "hub", "eval"})
 
@@ -151,6 +167,7 @@ def advanced(all_commands) -> list[str]:
 
 
 __all__ = [
+    "EXPORT_KINDS",
     "EXPORT_WORDS",
     "EXTENDED",
     "FLAG_VERBS",

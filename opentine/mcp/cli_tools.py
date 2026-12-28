@@ -18,27 +18,38 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine._usage_error import UsageError
+from opentine.commands.errors import error_payload
+from opentine.mcp.confine import folder_argument, own_database, run_argument
+from opentine.mcp.errors import Refused, ToolFailure
 from opentine.mcp.registry import CLI_TOOLS, Param, ToolSpec
+from opentine.mcp.stopping import acquire, stopped
+from opentine.query.sql import Bounds, bounded
 
-MAX_MCP_ARG_CHARS = 1024
 MAX_MCP_LIMIT = 1_000
+#: The largest payload a generated tool returns, as JSON: a model has to read it.
+MAX_MCP_RESULT_BYTES = 4 * 1024 * 1024
 #: One CLI invocation at a time: it swaps ``sys.stdout`` and the runs directory.
 _LOCK = threading.Lock()
+#: What one ``query`` may take besides its steps: the lock is held meanwhile.
+QUERY_BOUNDS = Bounds(seconds=5.0, max_length=100_000, stopped=stopped)
 
 
 def _value(param: Param, value: Any) -> str | None:
     if value is None:
         if param.required:
-            raise ValueError(f"{param.name} is required")
+            raise UsageError(f"{param.name} is required")
         return None
     if param.kind is int:
         if type(value) is not int or not 1 <= value <= MAX_MCP_LIMIT:
-            raise ValueError(f"{param.name} must be an integer from 1 to {MAX_MCP_LIMIT}")
+            raise UsageError(f"{param.name} must be an integer from 1 to {MAX_MCP_LIMIT}")
         return str(value)
-    if not isinstance(value, str) or not 0 < len(value) <= MAX_MCP_ARG_CHARS:
-        raise ValueError(f"{param.name} must be 1 to {MAX_MCP_ARG_CHARS} characters")
+    if not isinstance(value, str) or not 0 < len(value) <= param.max_chars:
+        raise UsageError(f"{param.name} must be 1 to {param.max_chars} characters")
     if value.startswith("-") or "\0" in value:
-        raise ValueError(f"{param.name} may not start with '-' or hold a NUL")
+        raise UsageError(f"{param.name} may not start with '-' or hold a NUL")
+    if param.verb and value.strip() == param.verb:
+        raise UsageError(f"{param.name} may not be the word {param.verb!r}")
     return value
 
 
@@ -58,18 +69,26 @@ def cli_argv(spec: ToolSpec, repo_path: str | Path, **arguments: Any) -> list[st
 def run_cli_json(argv: list[str], runs_dir: str | Path) -> Any:
     """Run ``tine ARGV`` in process; its JSON payload (a list for NDJSON output)."""
     from opentine import cli
+    from opentine.commands import common
 
     out, err, code = io.StringIO(), io.StringIO(), 0
-    with _LOCK:
+    acquire(_LOCK)
+    try:
+        shared = common.RUNS_DIR  # ``cli.main`` copies its own there
         saved, cli.RUNS_DIR = cli.RUNS_DIR, Path(runs_dir)
         try:
-            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            with (contextlib.redirect_stdout(out), contextlib.redirect_stderr(err),
+                  bounded(QUERY_BOUNDS)):  # fmt: skip
                 cli.main(argv)
         except SystemExit as exc:
             code = exc.code if isinstance(exc.code, int) else 1
         finally:
-            cli.RUNS_DIR = saved
+            cli.RUNS_DIR, common.RUNS_DIR = saved, shared
+    finally:
+        _LOCK.release()
     text = out.getvalue()
+    if len(text) > MAX_MCP_RESULT_BYTES:
+        raise Refused(f"the result is over {MAX_MCP_RESULT_BYTES} bytes; ask for less", "too-large")
     try:
         payload = json.loads(text)
     except ValueError:
@@ -78,16 +97,48 @@ def run_cli_json(argv: list[str], runs_dir: str | Path) -> Any:
             payload = [json.loads(line) for line in lines]
         except ValueError:
             payload = None
-    if code and not isinstance(payload, dict):  # a --json failure keeps its payload
+    if isinstance(payload, dict) and isinstance(payload.get("error"), dict):
+        raise ToolFailure(payload)  # the command failed: its own error object
+    if code and not isinstance(payload, dict):  # a verdict (exit 1 or 4) is still a result
         message = (err.getvalue() or text).strip().splitlines()
-        raise ValueError(message[-1] if message else f"tine {argv[0]} exited {code}")
+        why = message[-1] if message else f"tine {argv[0]} exited {code}"
+        raise ToolFailure(error_payload(why, code))
     if payload is None or payload == []:
         raise ValueError(f"tine {argv[0]} printed no JSON")
     return payload
 
 
+def _confined(param: Param, value: str, repo_path: str | Path, runs_dir: str | Path) -> str:
+    if param.confine == "folder":
+        return folder_argument(value, repo_path)
+    return run_argument(value, repo_path, runs_dir)
+
+
+def _check_index(repo_path: str | Path, built: bool) -> None:
+    from opentine.query.index import index_path
+    from opentine.repo import Repo
+
+    store = Path(Repo.open(repo_path).path)
+    if not own_database(store, index_path(store)).is_file() and built:
+        raise Refused("no query index: run `tine query index --rebuild`", "no-query-index")
+
+
+def _check_saved(value: str, runs_dir: str | Path) -> None:
+    from opentine.mcp_server import find_run
+
+    if not Path(value).is_file():
+        find_run(value, runs_dir)  # "Run not found", as the other tools say it
+
+
 def _tool(spec: ToolSpec, runs_dir: str | Path, repo_path: str | Path) -> Callable[..., Any]:
     def tool(**arguments: Any) -> Any:
+        for param in spec.params:
+            if param.confine and _value(param, arguments.get(param.name)) is not None:
+                arguments[param.name] = _confined(param, arguments[param.name], repo_path, runs_dir)
+        if spec.indexed:
+            _check_index(repo_path, spec.built)
+        if spec.saved:
+            _check_saved(_value(spec.params[0], arguments.get("run_id")) or "", runs_dir)
         return run_cli_json(cli_argv(spec, repo_path, **arguments), runs_dir)
 
     parameters = [

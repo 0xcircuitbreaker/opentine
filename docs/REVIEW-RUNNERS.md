@@ -10,12 +10,12 @@ your CI, in a container you host, or on a host that offers it.
 
 ```sh
 # 1. a key for the runner (its own key, never yours)
-tine keygen --out runner.key
-tine review runner-identity --ed25519-key-file runner.key --json > runner-identity.json
+tine keygen --output runner.key
+tine review runner-identity --key-file runner.key --json > runner-identity.json
 
 # 2. a Review that lists the runner as a reviewer
 tine review create push --title "Every push" --reviewer RUNNER_PUBLIC_KEY_HEX \
-    --ed25519-key-file me.key
+    --key-file me.key
 
 # 3. one push: what a mirror sync or a forge webhook hands the runner
 cat > push.json <<'JSON'
@@ -25,7 +25,7 @@ JSON
 
 # 4. review, evaluate and attest it
 tine review runner push --fleet reviewers/fleet.toml --trust --event push.json \
-    --out runner-out --ed25519-key-file runner.key --json
+    --output runner-out --key-file runner.key --json
 ```
 
 `runner-out/` then holds `findings.json` (signed `opentine.review-finding`

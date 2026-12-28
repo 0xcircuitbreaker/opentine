@@ -2,8 +2,8 @@
 
 ``--from``/``--to`` name the variants by id; each must be a signed record in the
 lineage folder, and ``bound`` reports whether its recorded artifacts include the
-tree's digest. ``--key`` signs the diff (:mod:`opentine._sdiff`) into
-``--out`` (default ``LINEAGE_FOLDER/diffs/HEX.json``). ``--check FILE`` verifies
+tree's digest. ``--key-file`` signs the diff (:mod:`opentine._sdiff`) into
+``--output`` (default ``LINEAGE_FOLDER/diffs/HEX.json``). ``--check FILE`` verifies
 a signed diff and, given OLD and NEW, recomputes it (exit 1 when it does not
 hold); without them ``bound`` is reported ``unverified``, and ``--policy FILE``
 under ``profile = "rsi"`` refuses that. ``--tree`` prints the tree digest of
@@ -124,7 +124,7 @@ def _row(args: argparse.Namespace) -> dict:
         out.write_bytes(raw)
         signed_path = out.as_posix()
     elif args.out:
-        raise error("lineage diff --out needs --key: only a signed diff is filed", USAGE,
+        raise error("lineage diff --output needs --key-file: only a signed diff is filed", USAGE,
                     prefix="lineage: ")  # fmt: skip
     return {"mode": "diff", "ok": True, "signed": signed_path, "claim": claim}
 

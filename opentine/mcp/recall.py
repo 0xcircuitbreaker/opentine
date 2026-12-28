@@ -19,6 +19,9 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from opentine._usage_error import UsageError
+from opentine.mcp.confine import own_database
+from opentine.repository._search_index import index_path
 from opentine.repository._search_query import ranked_rows
 
 MAX_RECALL_RESULTS = 50
@@ -38,11 +41,12 @@ def _memories(repo: Any, query: str, limit: int) -> list[dict[str, Any]]:
 
 def recall_index(repo: Any, query: str, limit: int = 10) -> dict[str, Any]:
     if not isinstance(query, str) or not query.strip():
-        raise ValueError("recall needs a non-empty query")
+        raise UsageError("recall needs a non-empty query")
     if len(query) > MAX_RECALL_QUERY_CHARS:
-        raise ValueError(f"recall query exceeds {MAX_RECALL_QUERY_CHARS} characters")
+        raise UsageError(f"recall query exceeds {MAX_RECALL_QUERY_CHARS} characters")
     if type(limit) is not int or not 1 <= limit <= MAX_RECALL_RESULTS:
-        raise ValueError(f"recall limit must be between 1 and {MAX_RECALL_RESULTS}")
+        raise UsageError(f"recall limit must be between 1 and {MAX_RECALL_RESULTS}")
+    own_database(repo.path, index_path(repo))
     rows = ranked_rows(repo, query, successful_only=False, limit=limit)
     if rows is None:
         return {

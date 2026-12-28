@@ -1,8 +1,8 @@
 """``tine trust bundle create|verify`` (0.51): owner-signed browser trust bundles.
 
-``create --key KEY --name NAME --serial N [--policy NAME | --pin FP...]
+``create --key-file KEY --name NAME --serial N [--policy NAME | --pin FP...]
 [--witnesses FILE] [--log-vkey V]... [--admission NAME=FILE]... [--key-roles FILE]
-[--expires T] [--out FILE]`` signs a bundle (``_trust_bundle``) from existing documents: a
+[--expires T] [--output FILE]`` signs a bundle (``_trust_bundle``) from existing documents: a
 named trust policy's portable fields or ``--pin`` fingerprints, an
 ``opentine-witness-network/1`` registry, signed-note log keys and
 ``opentine.admission-policy`` files, and (0.59) the key roles of a

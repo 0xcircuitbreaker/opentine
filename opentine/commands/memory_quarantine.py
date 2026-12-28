@@ -2,7 +2,7 @@
 
 ``recall --record-to RUN`` records the served notes as a step of RUN while it
 is being captured (:mod:`opentine._memory_served`); ``recall --min-assurance
-TIER`` keeps notes whose subject run reaches TIER. ``quarantine NOTE --key K
+TIER`` keeps notes whose subject run reaches TIER. ``quarantine NOTE --key-file K
 --why TEXT`` signs and holds a quarantine (:mod:`opentine._memory_quarantine`)
 and lists every run that was served the note and every lineage variant whose
 mutation or eval runs consumed it; ``served NOTE`` lists the same without

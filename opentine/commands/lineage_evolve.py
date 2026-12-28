@@ -28,7 +28,7 @@ def _key(args: argparse.Namespace):
     from opentine.commands.errors import USAGE, error
 
     if not args.key:
-        raise error(f"lineage {args.lineage_command} needs --key: it signs with an Ed25519 key",
+        raise error(f"lineage {args.lineage_command} needs --key-file: it signs with Ed25519",
                     USAGE, prefix="lineage: ")  # fmt: skip
     return ed25519_private_from_file(args.key, signer=False)
 

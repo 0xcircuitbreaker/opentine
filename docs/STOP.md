@@ -145,11 +145,11 @@ tine stop init --channel /shared/stop --fleet fleet-a --repo ./repo-a
 # in every other repository of the fleet: pin the same channel
 tine stop init --channel /shared/stop --fleet fleet-a --vkey "$VKEY" --repo ./repo-b
 # the oversight side keeps runs alive with fresh proofs ...
-tine stop continue --channel /shared/stop --fleet fleet-a --run job-1 --key policy.key
+tine stop continue --channel /shared/stop --fleet fleet-a --run job-1 --key-file policy.key
 # ... and a run under the policy names its run id and runner key
 tine record --repo ./repo-b --stop-run job-1 --stop-key runner.key -- ./agent
 # stop every run of the fleet
-tine stop issue --channel /shared/stop --fleet fleet-a --key stopper.key --reason "halt"
+tine stop issue --channel /shared/stop --fleet fleet-a --key-file stopper.key --reason "halt"
 ```
 
 A `stop` tripwire (docs/TRIPWIRES.md) that trips in a repository under a stop

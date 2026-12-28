@@ -65,7 +65,7 @@ sign its own verdicts; pin the eval and promotion keys (0.57 promotion pins)
 and require a decision when that matters.
 
 ```
-tine lineage record --run run:sha256:… --key optimizer.key \
+tine lineage record --run run:sha256:… --key-file optimizer.key \
     --code-tree sha256:… --prompt sha256:… \
     --parent sha256:… --eval evals/cand --decision promote/decision.json \
     --selector tournament --loop opt
@@ -175,7 +175,7 @@ its variant id is not indexed.
 ## Tainted scores (0.60)
 
 A variant whose mutation run carries a signed `opentine.integrity.taint`
-(`tine safety integrity check RUN --key KEY`, docs/INTEGRITY.md) is reported by
+(`tine safety integrity check RUN --key-file KEY`, docs/INTEGRITY.md) is reported by
 `check` and `why` as `lineage.score-tainted`, and the command exits 1: a score
 from a run that modified a protected surface cannot justify a lineage step.
 The taint is read from `REPO/.tine/integrity/taints/`; the lineage folder and
@@ -213,9 +213,9 @@ was added), `bidi` (a bidirectional control), `non-ascii` (a non-ASCII letter,
 a possible look-alike), `nfkc` (equal after NFKC normalisation, which Python
 applies to identifiers), `line-endings` and `whitespace`.
 
-With `--key` the diff is signed as an existing `attestation` payload
+With `--key-file` the diff is signed as an existing `attestation` payload
 (`tine-attest/2`, Ed25519) and filed in `LINEAGE_FOLDER/diffs/HEX.json` (or
-`--out`). Its claim follows the `opentine.lineage.diff` convention:
+`--output`). Its claim follows the `opentine.lineage.diff` convention:
 
 ```json
 {"convention": "opentine.lineage.diff",
@@ -253,7 +253,7 @@ conflicting records.
 ## Selection records (0.92)
 
 A selection step that keeps some candidates and drops others is recorded with
-`tine lineage select --run RUN --key KEY --candidates FILE [--plan PLAN]
+`tine lineage select --run RUN --key-file KEY --candidates FILE [--plan PLAN]
 [--parent VARIANT]... [--selector-artifact DIGEST] [--generation TEXT]
 [--loop LOOP]`. The record is an existing attestation on the selection run
 whose claim follows the `opentine.lineage.selection` convention (published as
@@ -315,8 +315,8 @@ filesystem access can rewrite before the optimizer resumes from it. Three
 commands read such a checkpoint through an adapter:
 
 ```
-tine lineage import CHECKPOINT --from NAME --run RUN --key KEY [--loop LOOP]
-tine lineage snapshot CHECKPOINT --from NAME --run RUN --key KEY
+tine lineage import CHECKPOINT --from NAME --run RUN --key-file KEY [--loop LOOP]
+tine lineage snapshot CHECKPOINT --from NAME --run RUN --key-file KEY
 tine lineage resume-check CHECKPOINT --from NAME --run RUN
 ```
 
@@ -383,7 +383,7 @@ adapters above; `--from` picks the family, `snapshot` is for archives and
 `checkpoint` for run directories.
 
 
-`tine lineage import --from gepa|dspy RUN_DIR --run RUN --key KEY` records an
+`tine lineage import --from gepa|dspy RUN_DIR --run RUN --key-file KEY` records an
 optimizer run as variant records and one selection record. Its rejects go in
 the selection record too, and proposals the framework kept no text for become
 `rejects_segment`. A held `opentine.lineage.import` attestation binds the

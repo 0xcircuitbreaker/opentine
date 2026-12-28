@@ -10784,4 +10784,20 @@ ROWS: tuple[tuple, ...] = (
         True,
         {"command": "repo-resume", "target": "heads/main", "ref": "heads/r"},
     ),
+    (
+        "plain:mcp serve",
+        "plain",
+        ["mcp", "serve"],
+        "opentine.commands.mcp_serve:cmd_mcp",
+        False,
+        {"command": "mcp", "mcp_command": "serve", "repo": ".", "allow_writes": False},
+    ),
+    (
+        "plain:mcp serve --repo r --allow-writes",
+        "plain",
+        ["mcp", "serve", "--repo", "r", "--allow-writes"],
+        "opentine.commands.mcp_serve:cmd_mcp",
+        False,
+        {"command": "mcp", "mcp_command": "serve", "repo": "r", "allow_writes": True},
+    ),
 )

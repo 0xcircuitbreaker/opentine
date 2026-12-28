@@ -199,7 +199,8 @@ def test_emit_is_serialize(capsys) -> None:
 
 def test_export_does_not_respell_the_serializer() -> None:
     """Export's stdout, file and wire bodies must all come from one function."""
-    source = (PACKAGE / "export.py").read_text(encoding="utf-8")
+    names = ("export.py", "export_push.py")  # the push half moved out of export.py
+    source = "".join((PACKAGE / name).read_text(encoding="utf-8") for name in names)
 
     assert "json.dumps" not in source, "export grew its own JSON spelling again"
     assert source.count("serialize(") >= 2, "export must serialize both the file and the wire body"

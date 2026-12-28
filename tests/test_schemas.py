@@ -22,6 +22,7 @@ from opentine import schemas as _schemas
 from opentine._lineage import variant_id
 from opentine.commands.removed import INTERNAL
 from opentine.core import Run, RunStatus, StepKind
+from tests.cli_files_schemas import DRIVEN_FILES
 from tests.monitor_fixture import SPEC, record_online, trajectories
 
 _R1 = "sha256:26f3cfc4e47f703666721413ce07c50f3565672f4aecc104a59835e7fc70b52e"  # label_helpers R1
@@ -808,7 +809,7 @@ ORPHANED = {"tine-cli-feed-hub-1"}  # `tine feed hub|report|export`
 
 
 def test_every_command_schema_is_driven():
-    driven = {expected for _argv, expected in DRIVEN}
+    driven = {expected for _argv, expected in DRIVEN} | DRIVEN_FILES
     assert set(_schemas.COMMAND_SCHEMAS.values()) - ORPHANED <= driven
     assert ORPHANED.isdisjoint(driven)
 

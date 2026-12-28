@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-timestamp-1.schema.json",
+  "title": "tine trust timestamp --json",
+  "description": "`bound` is the string a token must cover. `attach` adds the token's time, the file it is stored in, and `added` false when it was there already.",
+  "type": "object",
+  "required": [
+    "command",
+    "run",
+    "bound"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "timestamp data",
+        "timestamp attach"
+      ]
+    },
+    "run": {
+      "type": "string"
+    },
+    "bound": {
+      "type": "string"
+    },
+    "added": {
+      "type": "boolean"
+    },
+    "path": {
+      "type": "string"
+    },
+    "gen_time": {
+      "type": "string"
+    }
+  }
+}

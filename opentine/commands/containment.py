@@ -1,12 +1,12 @@
 """``tine safety containment record|check|scan`` (0.69): sandbox policy and containment evidence.
 
-``record RUN --policy FILE --key KEY`` signs and holds the run's sandbox policy
+``record RUN --policy FILE --key-file KEY`` signs and holds the run's sandbox policy
 (:mod:`opentine._containment`); ``check RUN [--policy FILE|--digest D]`` compares
 the recorded digest with the declared one and exits 1 on
-``sandbox-policy-mismatch``; ``scan RUN [--key KEY]`` runs the advisory
+``sandbox-policy-mismatch``; ``scan RUN [--key-file KEY]`` runs the advisory
 detectors over the run's recorded steps and, with a key, signs and holds each
 new finding (:mod:`opentine._containment_detect`). ``import-violations RUN
-FILE --format srt|agents-sdk --key KEY`` (0.97) signs an exported sandbox log's
+FILE --format srt|agents-sdk --key-file KEY`` (0.97) signs an exported sandbox log's
 violations onto the run and ``violations RUN`` lists them, exiting 1 on an
 edited, unsigned or dropped record (:mod:`opentine._sandbox_violation_records`).
 OpenTine runs no sandbox itself. Budgets are ``tine budget``
@@ -78,7 +78,8 @@ def add_containment_parser(subparsers: argparse._SubParsersAction) -> None:
     scan = verbs.add_parser("scan", help="Advisory detectors over a run's recorded steps")
     scan.add_argument("--key", metavar="KEY", help="Sign and hold each new finding")
     imp = verbs.add_parser("import-violations", help="Sign a sandbox's exported violations")
-    imp.add_argument("--format", required=True, choices=("srt", "agents-sdk"), dest="fmt")
+    imp.add_argument("--format", required=True, choices=("srt", "agents-sdk"), dest="fmt",
+                     help="Which sandbox wrote the log")  # fmt: skip
     imp.add_argument("--key", required=True, metavar="KEY", help="Pinned runner/auditor key")
     imp.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default now)")
     seen = verbs.add_parser("violations", help="List a run's imported sandbox violations")

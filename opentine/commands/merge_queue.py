@@ -3,7 +3,7 @@
 A merge queue (:mod:`opentine.coord._merge_queue`) owns one target ref. ``add``
 queues a run; a worker ``claim``s the queue's lease (printing its fencing
 token) and ``land``s the first entry with that token, which checks the gates,
-merges, signs an ``opentine.merge`` attestation with ``--ed25519-key-file`` and
+merges, signs an ``opentine.merge`` attestation with ``--key-file`` and
 commits all of it in one compare-and-swap. ``work`` repeats claim and land
 until the queue is empty. ``approve`` writes a signed ``opentine.merge-approval``
 for a gate (with ``--queue``, also issued into that queue with a nonce and an
@@ -44,27 +44,31 @@ def add_merge_queue_parser(sub: Any) -> None:
     init.add_argument("--target", required=True, help="The ref the queue lands on")
     init.add_argument("--gates", metavar="FILE", help="An opentine-merge-gates/1 policy")
     add = action("add", "Queue a run")
-    add.add_argument("run", metavar="RUN")
+    add.add_argument("run", metavar="RUN", help="The run or ref to queue")
     add.add_argument("--by", default="cli", help="Who queued it")
     claim = action("claim", "Take the queue's lease")
     beat = action("heartbeat", "Extend the lease")
     land = action("land", "Land the first entry under the lease")
     work = action("work", "Claim and land until the queue is empty")
     for parser in (claim, beat, land, work):
-        parser.add_argument("--holder", required=True)
+        parser.add_argument("--holder", required=True,
+                            help="The worker's name; the lease belongs to it")  # fmt: skip
         parser.add_argument("--ttl", type=float, default=60.0, help="Lease seconds")
     for parser in (beat, land):
-        parser.add_argument("--fencing", type=int, required=True)
+        parser.add_argument("--fencing", type=int, required=True,
+                            help="The fencing token `claim` printed")  # fmt: skip
     for parser in (land, work):
         parser.add_argument("--evidence", metavar="FILE", help="{vsa, evals, approvals} JSON")
         _key_args(parser, True)
     work.add_argument("--max", type=int, default=0, help="Stop after this many entries")
     action("show", "The queue's current value")
     approve = actions.add_parser("approve", help="Sign an opentine.merge-approval")
-    approve.add_argument("run", metavar="RUN")
-    approve.add_argument("--target", required=True)
-    approve.add_argument("--approver", required=True)
-    approve.add_argument("--reject", action="store_true")
+    approve.add_argument("run", metavar="RUN", help="The run oid being decided on")
+    approve.add_argument("--target", required=True, help="The ref the run would land on")
+    approve.add_argument("--approver", required=True,
+                         help="The approver's name, recorded as the key id")  # fmt: skip
+    approve.add_argument("--reject", action="store_true",
+                         help="Record a rejection instead of an approval")  # fmt: skip
     approve.add_argument("--queue", help="Issue the approval into this queue (nonce and expiry)")
     approve.add_argument("--expires", type=float, default=86400.0, metavar="SECONDS",
                          help="With --queue: seconds until the approval expires")  # fmt: skip

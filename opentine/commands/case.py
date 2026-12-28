@@ -2,16 +2,16 @@
 
 Safety cases, thresholds and continue decisions.
 
-``case create --file CASE.json --key K`` signs a case document
+``case create --file CASE.json --key-file K`` signs a case document
 (:mod:`opentine._case`); ``case verify CASE [--now TIME]`` re-checks it offline
 and exits 1 when it is invalid; ``case list`` lists the case records;
-``case continue CASE --key K [--requester FPR]`` signs a k-of-n continue
+``case continue CASE --key-file K [--requester FPR]`` signs a k-of-n continue
 decision for the case's lineage and generation, and ``case decisions CASE``
 counts them, exiting 1 below the quorum (:mod:`opentine._continue_decision`).
 ``threshold add ID --revision N --framework F --version V --tier T --eval E
---metric M --op OP --value X --key K`` signs a registry entry, ``threshold
+--metric M --op OP --value X --key-file K`` signs a registry entry, ``threshold
 determine ID --variant D --lineage L --generation N --observed X [--evidence
-REC...] --key K`` a determination, and ``threshold list [ID]`` lists both
+REC...] --key-file K`` a determination, and ``threshold list [ID]`` lists both
 (:mod:`opentine._threshold`). ``--json`` prints ``tine-cli-case/1`` /
 ``tine-cli-threshold/1``. Times are injected with ``--now`` / ``--at``.
 """
@@ -70,7 +70,8 @@ def add_case_parsers(subparsers: argparse._SubParsersAction) -> None:
     add.add_argument("--op", required=True, choices=OPS, help="How observed meets the limit")
     det.add_argument("--variant", required=True, metavar="DIGEST", help="sha256: variant")
     det.add_argument("--lineage", required=True, metavar="LOOP", help="The lineage")
-    det.add_argument("--generation", type=int, required=True, metavar="N", help="Generation")
+    det.add_argument("--generation", type=int, required=True, metavar="N",
+                     help="The variant's generation in the lineage, from 0")  # fmt: skip
     det.add_argument("--observed", required=True, metavar="DECIMAL", help="Observed value")
     det.add_argument("--evidence", action="append", default=[], metavar="REC",
                      help="A record behind the observation (repeatable)")  # fmt: skip

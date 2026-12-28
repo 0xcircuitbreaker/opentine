@@ -8,8 +8,8 @@ so a run never changes meaning on its way into an artifact.
 
 Since 0.42 v5 (SPEC Part 10: v4 with UTF-8 text blobs spelled as text, same
 oids, root and signatures) is the default ``.tine`` writer; ``OPENTINE_FORMAT=4``,
-``tine --format 4`` or ``tine --for-legacy`` write v4 for readers before 0.40.
-``OPENTINE_FORMAT=2`` (or ``3``) or ``tine --format 2`` selects the deprecated
+``tine --writer-format 4`` writes v4 for readers before 0.40.
+``OPENTINE_FORMAT=2`` (or ``3``) or ``tine --writer-format 2`` selects the deprecated
 legacy writers (v2 ``.tine`` files, object-format-3 repositories) and prints one
 deprecation warning.
 
@@ -49,7 +49,7 @@ _OVERRIDE: contextvars.ContextVar[int | None] = contextvars.ContextVar(
 )
 _WARNED: list[bool] = []
 DEPRECATION = (
-    "opentine: warning: format {n} writers are deprecated (OPENTINE_FORMAT / --format); "
+    "opentine: warning: format {n} writers are deprecated (OPENTINE_FORMAT / --writer-format); "
     "the default is format v5, which needs opentine >= 0.40 to read\n"
 )
 
@@ -77,7 +77,7 @@ def fall_back_to_v2(run: Any, reason: Exception) -> None:
 
 def writer_format() -> int:
     """The format the writers use: 5 by default (SPEC Part 10), 4 when chosen
-    (``--format 4``, ``--for-legacy``), 2 when a legacy one is chosen."""
+    (``--writer-format 4``), 2 when a legacy one is chosen."""
     override = _OVERRIDE.get()
     if override is None:
         text = os.environ.get(FORMAT_ENV, "").strip()
@@ -99,7 +99,7 @@ def strict_v4() -> bool:
 
 
 def format_arg(text: str) -> int:
-    """``tine --format N``: 5 (the default, SPEC Part 10), 4 (readers before
+    """``tine --writer-format N``: 5 (the default, SPEC Part 10), 4 (readers before
     0.40) or the deprecated 2 (or 3)."""
     import argparse
 
@@ -110,21 +110,30 @@ def format_arg(text: str) -> int:
 
 
 def add_writer_args(parser: Any) -> None:
-    """The global ``--format N`` and ``--for-legacy`` (``--format 4``) flags."""
+    """The global ``--writer-format N``.
+
+    ``--format N`` (its name until 0.99.16, easily read as a command's own
+    ``--format``) and ``--for-legacy`` (``--writer-format 4``) still parse, hidden.
+    """
+    import argparse
+
+    from opentine.commands.flag_names import hide
+
     writer = parser.add_mutually_exclusive_group()
-    writer.add_argument(
-        "--format", dest="write_format", type=format_arg, metavar="{2,4,5}", default=None,
+    chosen = writer.add_argument(
+        "--writer-format", dest="write_format", type=format_arg, metavar="{2,4,5}", default=None,
         help="Writer format: 5 (default; opentine >=0.40 reads), 4 (older readers), 2 (deprecated)",
     )  # fmt: skip
     writer.add_argument(
         "--for-legacy", dest="write_format", action="store_const", const=ARTIFACT_V4_VERSION,
-        help="Write .tine v4 for readers before 0.40 (same as --format 4)",
+        help=argparse.SUPPRESS,
     )  # fmt: skip
+    hide(parser, chosen, "--format")
 
 
 @contextlib.contextmanager
 def write_format(version: int | None) -> Iterator[None]:
-    """Pin the writer format for the block (``tine --format``, ``migrate --to 2``)."""
+    """Pin the writer format for the block (``tine --writer-format``, ``migrate --to 2``)."""
     token = _OVERRIDE.set(version)
     try:
         yield

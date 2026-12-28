@@ -42,7 +42,7 @@ kind is added and `tine verify` has no new code. Experiment checks live in
 Write a draft without `signer` and `signature`, then sign it:
 
 ```
-tine study experiment sign exp.json --key author.key
+tine study experiment sign exp.json --key-file author.key
 ```
 
 ## `tine study experiment check`
@@ -87,9 +87,9 @@ not the one the row names.
 ## `tine study reproduce`
 
 ```
-tine study reproduce exp.json --sample 20 --key reproducer.key \
+tine study reproduce exp.json --sample 20 --key-file reproducer.key \
   [--seed N] [--tolerance 0.05] [--repeats 2] [--runner verdict|FILE.py:FUNC|MODULE:FUNC] \
-  [--out report.json]
+  [--output report.json]
 ```
 
 The manifest must be well formed and signed. The sample is
@@ -128,7 +128,7 @@ tolerance, repeats, per-row results, `agreed`/`disagreed` and `verdict`
 
 ```
 tine study experiment ab --harness old.py:score new.py:score --eval eval.json \
-  --key scorer.key --out ab.json [--repo PATH] [--at TIME]
+  --key-file scorer.key --output ab.json [--repo PATH] [--at TIME]
 tine study experiment check ab.json --eval eval.json --harness old.py:score new.py:score
 ```
 

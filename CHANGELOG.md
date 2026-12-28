@@ -1,5 +1,98 @@
 # Changelog
 
+## 0.99.18 — Consistent flags and an MCP server (2026-12-27)
+
+### Added
+
+- One name per flag: `--key-file` for the private key a command signs with and
+  `-o`/`--output` for the path it writes. `--key`, `--sign-key`,
+  `--ed25519-key-file`, `--out`, `--dest` and (on `tine export evidence` and
+  `tine safety audit-kit build`) `--sign` still work everywhere they did, but
+  help, usage and errors show only the canonical name. `--ed25519-key-file`
+  stays where `--key-file` is already the HMAC key. Flags with another meaning
+  are listed with the reason in `opentine/commands/flag_names.py`.
+- `--writer-format N`, the global flag that was `--format N`; `--format` and
+  `--for-legacy` still work, hidden.
+- `--json` writes an object of its own on every command that has a result:
+  `agent actions --sign`, `archive`, `branch` (create, move, delete), `bundle`,
+  `config` (set, unset, `--trust`), `cost --otlp` and `--statement`,
+  `repo storage compress` and `reindex`, `enable`,
+  `disable`, `hook`, `export`, `export evidence`, `export html`, `evidence
+  report`, `git push-runs`, `keygen`, `media`, `migrate`, `repo pack`, `plugins
+  export`, `remote login`, the `serve` maintenance actions, `repo tag -d`,
+  `trust timestamp`, `trust policy` and `trust verify-report`. 25 new schemas in `docs/schemas`; no
+  published schema changed. Only the servers and the agent-hook gates are left
+  without one.
+- `tine keygen --json` names the files it wrote and never holds a private key:
+  `--stdout --json` is refused, because JSON output tends to be logged.
+- Every flag and argument has help text.
+- `tine mcp serve [--repo PATH] [--allow-writes]`: the repository's MCP server
+  on stdin and stdout, read-only unless `--allow-writes` is given. Setup for
+  common clients is in docs/CLI.md.
+- MCP read tools `eval_verify`, `eval_compare`, `query`, `query_index`,
+  `budget_status`, `budget_ledger` and `budget_check`, each returning its
+  command's `--json`.
+- Every MCP tool publishes an `outputSchema` and read or write annotations. The
+  tools generated from commands returned text only.
+- An invalid choice names the nearest one (`` did you mean `tine trust
+  witness`? ``) and lists canonical names only.
+- `tine export --help` and the CLI reference list the kinds of export that have
+  their own arguments (`slsa`, `bom`, `evidence`, ...). `tine export atif RUN`
+  and `tine export RUN --format slsa` say which spelling works.
+
+### Changed
+
+- A failed MCP tool call answers with the CLI's error object (`code`,
+  `exit_code`, `message`, `reason`) as its text. It was a sentence prefixed
+  "Error executing tool". An unknown tool is a JSON-RPC error (`-32602`).
+- Under `--json`, the commands above no longer print `{"command", "exit_code",
+  "output"}` with their text inside.
+- `tine eval run --output`, `tine eval rescore --output` and `tine eval judge
+  classify --output` are the destination. They were accepted as an abbreviation
+  of `--outputs`.
+- Abbreviations of a flag that a new canonical name also starts with are
+  ambiguous now (exit 2). Write the flag in full: `--outputs` for `--outp`
+  and `--outpu` on `eval run`, `eval rescore` and `eval judge classify`;
+  `--key-id` for `--key` on `project init`, `link` and `fork` and on `review
+  create`, `add`, `gate`, `run` and `runner`; `--key-roles` for `--key-` on
+  `trust bundle create`; `--keyless` for `--key` on `export`.
+- `tine export KIND` runs that kind when the current directory has a folder of
+  that name, unless the folder is a repository.
+
+### Fixed
+
+- A recording no longer stops with a false `missing linked object` when `tine gc`,
+  `tine prune` or auto-pack replaces a pack at the moment it lists them. Nothing
+  was lost on disk, but the recording failed.
+- `tine log -f --json`, `tine repo op watch --json`, `tine fan-out --json` and
+  `tine run --parallel --json` print each line as it happens. They held all of
+  it back until the command ended.
+- The error object of `tine task ... --json` carries `exit_code` like every other.
+- `tine export evidence RUN -o evidence` works a second time.
+- A command that takes `--json` and succeeds never prints plain text or nothing.
+- The MCP tools `cost`, `verify_run` and `agent_show` opened any `.tine` file a
+  client named, also outside the repository. They refuse a path that leaves it.
+- An MCP tool whose command failed (`Run not found`) was reported as a success
+  holding an error object. It has `isError: true`.
+- The MCP server answers a line that is not a JSON-RPC message (`-32700`,
+  `-32600`) instead of dropping it, a request whose id is `null` or no string or
+  integer included. Calls still running when stdin ends are answered.
+- MCP `recall` and `search_runs` do not open a search index that is a link, and
+  `code_graph` (also `tine code-graph`) leaves out files under a folder that
+  became a link out of the work tree.
+- MCP `attest_run` refuses an approval claim whose `kind` key is spelled with
+  hidden or look-alike characters, or whose `kind` is not text.
+- MCP `verify_run` answers `not_found` for a run that does not exist. It reported
+  a failed verification.
+- Looking a run up does not create `.tine_runs`.
+- `tine eval compare` names the malformed verdict in an eval folder. It printed a
+  Python error.
+- A group or `tine export` spelling after a root option (`tine --fips repo
+  storage gc`, `tine --no-compress export slsa ...`) runs the command. It
+  printed help, or looked for a run named `slsa`.
+- `--json` on an agent-hook gate or `tine hook capture` no longer breaks the
+  hook's answer.
+
 ## 0.99.17 — Correct query totals (2026-12-27)
 
 **Earlier totals may have been doubled.** `tine import` stores a `running`

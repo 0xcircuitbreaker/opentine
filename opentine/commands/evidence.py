@@ -1,11 +1,11 @@
-"""``tine export evidence RUN... --out DIR [--sign KEY]``: a portable evidence folder.
+"""``tine export evidence RUN... --output DIR [--key-file KEY]``: a portable evidence folder.
 
 Each run is verified offline (``tine verify --offline --locate`` with the given
 ``--pubkey``/``--pin``/``--action-policy``) and written beside its report,
 timeline, trust material and a chain-of-custody record; see
 :mod:`opentine._evidence_export` for the layout and what is deterministic.
 ``--attestation`` (one run only) and ``--trusted-root`` feed the attestation
-checks and are copied into ``trust/`` beside the key and policy. ``--sign``
+checks and are copied into ``trust/`` beside the key and policy. ``--key-file``
 takes an Ed25519 key file (``tine keygen``) and signs the custody record.
 ``--with-verifier`` (0.39) adds ``tine-verify.pyz`` and re-encodes zstd-coded
 runs in the archival form, so the folder verifies with nothing but Python.
@@ -28,6 +28,8 @@ from opentine.commands.custody import add_custody_parser, cmd_custody
 from opentine.commands.errors import TRUST_REQUIRED, fail, run_not_found
 from opentine.commands.hygiene import COMMANDS as HYGIENE_COMMANDS
 from opentine.commands.hygiene import add_hygiene_parsers
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_json, wants_json
 from opentine.commands.report_check import add_report_check_parser, cmd_verify_report
 from opentine.commands.timestamp import add_timestamp_parser, cmd_timestamp
 from opentine.commands.witness import COMMANDS as WITNESS_COMMANDS
@@ -56,11 +58,14 @@ def add_evidence_parser(sub: Any) -> None:
     )
     report = actions.add_parser("report", help="Write one run's deterministic HTML/PDF report")
     report.add_argument("run", metavar="RUN", help="Run id or .tine path")
-    report.add_argument("--format", choices=("html", "pdf"), default="html")
+    report.add_argument("--format", choices=("html", "pdf"), default="html",
+                        help="html (default) or pdf")  # fmt: skip
     report.add_argument("-o", "--out", required=True, metavar="PATH", help="File to write")
     report.add_argument("--pubkey", help="Trusted Ed25519 public key for the run signature")
     report.add_argument("--pin", action="append", metavar="FINGERPRINT", help="Pinned key")
     report.add_argument("--action-policy", metavar="FILE", help="Action policy to check")
+    for verb in (export, report):
+        add_json(verb, "what was written (tine-cli-evidence-1)")
     add_timestamp_parser(sub)  # 0.31: evidence's sibling, a token beside the run
     add_report_check_parser(sub)  # 0.39 X22: a signed verify report, checked offline
     add_custody_parser(sub)  # 0.39: chain of custody on opentine-log/1
@@ -95,11 +100,11 @@ def cmd_evidence(args: argparse.Namespace) -> None:
 
     out = Path(args.out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
-        _fail(f"--out must be a new or empty directory: {out}")
+        _fail(f"--output must be a new or empty directory: {out}")
     try:
         key = ed25519_private_from_file(args.sign) if args.sign else None
     except (OSError, SignatureError, ValueError) as exc:
-        _fail(f"cannot read --sign key: {exc}")
+        _fail(f"cannot read --key-file: {exc}")
     sources: list[Path] = []
     for name in args.runs:
         path = _find_run(name)
@@ -135,8 +140,12 @@ def cmd_evidence(args: argparse.Namespace) -> None:
     except OSError as exc:
         _fail(f"cannot write evidence: {exc}")
         return
-    signed = " (custody signed)" if result["signed"] else ""
-    console.print(f"Exported {result['runs']} run(s) to {_terminal(out)}{signed}")
+    if wants_json(args):
+        emit({"command": "evidence", "action": "export", "path": str(out), "runs": result["runs"],
+              "signed": bool(result["signed"]), "ok": bool(result["ok"])})  # fmt: skip
+    else:
+        signed = " (custody signed)" if result["signed"] else ""
+        console.print(f"Exported {result['runs']} run(s) to {_terminal(out)}{signed}")
     if not result["ok"]:
         fail("at least one run FAILED offline verification; see verify-report.json")
 
@@ -150,9 +159,8 @@ def _report(args: argparse.Namespace) -> None:
     if path is None:
         run_not_found(args.run)
     path = Path(path)
-    doc = evidence(
-        path, _read(path)[0], build_report(_verify_args(args), path, str(path)).as_json()
-    )
+    checked = build_report(_verify_args(args), path, str(path)).as_json()
+    doc = evidence(path, _read(path)[0], checked)
     if args.format == "html":
         body = render_html(doc).encode("utf-8")
     else:
@@ -166,6 +174,10 @@ def _report(args: argparse.Namespace) -> None:
         Path(args.out).write_bytes(body)
     except OSError as exc:
         fail(f"cannot write {args.out}: {exc}")
+    if wants_json(args):
+        emit({"command": "evidence", "action": "report", "path": args.out, "format": args.format,
+              "bytes": len(body), "ok": bool(checked["ok"])})  # fmt: skip
+        return
     console.print(f"Wrote {args.format} evidence report to {_terminal(args.out)}")
 
 

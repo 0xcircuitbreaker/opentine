@@ -13,6 +13,8 @@ import sys
 from dataclasses import asdict
 from typing import Any
 
+from opentine.commands.json_agent import add_json, wants_json
+
 ACTIONS = ("refs", "delete-ref", "associations", "delete-objects", "purge", "reseal", "token")
 
 
@@ -31,16 +33,16 @@ def add_admin_parsers(serve: argparse.ArgumentParser) -> None:
     )
     refs = actions.add_parser("refs", help="List the tenant's refs straight from storage")
     delete_ref = actions.add_parser("delete-ref", help="Delete a ref (compare-and-swap)")
-    delete_ref.add_argument("name")
+    delete_ref.add_argument("name", help="The ref to delete")
     delete_ref.add_argument("--expect", metavar="OID", help="Delete only if the ref targets OID")
     associations = actions.add_parser(
         "associations", help="List annotations/attestations naming an object, oldest first"
     )
-    associations.add_argument("target", metavar="OID")
+    associations.add_argument("target", metavar="OID", help="The object whose associations to list")
     delete_objects = actions.add_parser(
         "delete-objects", help="Delete objects that no ref reaches except as associations"
     )
-    delete_objects.add_argument("oids", nargs="*", metavar="OID")
+    delete_objects.add_argument("oids", nargs="*", metavar="OID", help="Object oids to delete")
     delete_objects.add_argument("--from", dest="from_file", metavar="FILE", help="'-' for stdin")
     purge = actions.add_parser("purge", help="Delete objects no ref reaches")
     purge.add_argument(
@@ -57,7 +59,8 @@ def add_admin_parsers(serve: argparse.ArgumentParser) -> None:
     reseal = actions.add_parser(
         "reseal", help="Rewrite stored objects as aes3 (0.11 rollback), aes4 (compressed) or aes6"
     )
-    reseal.add_argument("--to", required=True, choices=("aes3", "aes4", "aes6"))
+    reseal.add_argument("--to", required=True, choices=("aes3", "aes4", "aes6"),
+                        help="The sealed form to write")  # fmt: skip
     reseal.add_argument(
         "--from",
         dest="source",
@@ -68,6 +71,7 @@ def add_admin_parsers(serve: argparse.ArgumentParser) -> None:
         parser.add_argument("--dry-run", action="store_true", help="Report without changing")
     for parser in (refs, delete_ref, associations, delete_objects, purge, reseal):
         _scoped(parser)
+        add_json(parser, "the result with its command name (tine-cli-serve-admin-1)")
     from opentine.remote._token_cli import add_token_parser
 
     add_token_parser(actions)  # 0.52: scoped API tokens
@@ -122,6 +126,8 @@ def cmd_serve_admin(args: argparse.Namespace, console: Any) -> None:
     else:
         purge = admin.purge(args.tenant, grace_seconds=args.grace_seconds, dry_run=args.dry_run)
         result = asdict(purge)
+    if wants_json(args):
+        result = {"command": f"serve {action}", "tenant": args.tenant, **result}
     print(json.dumps(result, indent=2, sort_keys=True))
     if action == "delete-ref" and not result["deleted"]:
         raise SystemExit(1)

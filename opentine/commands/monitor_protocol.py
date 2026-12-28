@@ -2,13 +2,13 @@
 
 Registered under ``tine safety monitor`` by :mod:`opentine.commands.monitor_eval`.
 
-``protocol-sign --spec FILE --secret FILE --key KEY --out FILE`` signs a protocol
+``protocol-sign --spec FILE --secret FILE --key-file KEY --output FILE`` signs a protocol
 manifest (:mod:`opentine._collusion_protocol`) that commits to the secret seed.
 ``protocol-run MONITOR --protocol FILE --secret FILE --runs FILE [--repo PATH]``
 verifies the manifest against the repository's pinned roles (a pinned
 ``policy`` key, never an ``optimizer`` key; fail closed when unpinned), checks
 the revealed secret against its commitment, applies the protocol
-(:mod:`opentine._collusion_run`) and, with ``--key`` and ``--verdicts FILE``,
+(:mod:`opentine._collusion_run`) and, with ``--key-file`` and ``--verdicts FILE``,
 writes one signed ``tine-eval-verdict/1`` per probe as JSON Lines
 (:mod:`opentine._collusion_verdicts`); ``--record`` stores and holds them in the
 repository, where a failed run opens a ``collusion`` oversight item
@@ -38,9 +38,9 @@ def add_protocol_parsers(verbs: argparse._SubParsersAction) -> None:
                      help="Recorded trajectories (JSON Lines); repeatable")  # fmt: skip
     run.add_argument("--reference", metavar="MONITOR", help="The pinned reference monitor spec")
     run.add_argument("--repo", default=".", metavar="PATH", help="Repository with pinned roles")
-    run.add_argument("--verdicts", metavar="FILE", help="With --key: write signed verdicts")
+    run.add_argument("--verdicts", metavar="FILE", help="With --key-file: write signed verdicts")
     run.add_argument("--record", action="store_true",
-                     help="With --key: store and hold the signed verdicts in --repo")  # fmt: skip
+                     help="With --key-file: hold the signed verdicts in --repo")  # fmt: skip
     for p in (sign, run):
         p.add_argument("--secret", required=True, metavar="FILE",
                        help="The secret seed (16+ bytes), committed when signing")  # fmt: skip
@@ -89,7 +89,7 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
     from opentine.monitors.rule import load
 
     if (args.verdicts or args.record) and not args.key:
-        raise ValueError("--verdicts and --record need --key")
+        raise ValueError("--verdicts and --record need --key-file")
     store = _store(args.repo)
     manifest = loads(Path(args.protocol).read_bytes())
     checked = proto.verify(manifest, store)

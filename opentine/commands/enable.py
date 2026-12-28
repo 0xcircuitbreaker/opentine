@@ -32,6 +32,8 @@ from opentine._enable_native import NATIVE
 from opentine._enable_shims import render, with_shims, without_shims
 from opentine.commands.common import _terminal, console
 from opentine.commands.hook_agents import AGENTS, read_config
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_json, wants_json
 
 ENABLE_AGENTS = tuple(sorted([*AGENTS, *NATIVE]))
 
@@ -50,6 +52,7 @@ def add_enable_parsers(subparsers: argparse._SubParsersAction) -> None:
         parser.add_argument("--dry-run", action="store_true", help="Show the edit, write nothing")
         if verb == "enable":
             parser.add_argument("--repo", help="v3 repository the turns are recorded into")
+        add_json(parser, "each agent's hook file and state (tine-cli-enable-1)")
 
 
 def _state(name: str) -> Path:
@@ -99,14 +102,13 @@ def _removed(document: dict[str, Any], name: str) -> dict[str, Any]:
     return native.without_shims(document, name) if name in NATIVE else without_shims(document)
 
 
-def _enable_one(name: str, repo: Path, dry_run: bool, *, quiet: bool = False) -> None:
+def _enable_one(name: str, repo: Path, dry_run: bool, *, quiet: bool = False) -> dict[str, Any]:
     path = _config(name)
     original = _bytes(path)
     document = read_config(path)  # refuses non-JSON / non-object files before anything
     new = render(_added(document, name, repo))
     if dry_run:
-        console.print(_diff(path, original, new), markup=False, end="")
-        return
+        return _preview(name, path, original, new, quiet)
     state = _state(name)
     record = json.loads(state.read_text(encoding="utf-8")) if state.exists() else None
     current = hashlib.sha256(original).hexdigest() if original is not None else None
@@ -127,9 +129,17 @@ def _enable_one(name: str, repo: Path, dry_run: bool, *, quiet: bool = False) ->
     atomic_write_text(state, json.dumps(record, indent=2, sort_keys=True) + "\n")
     if not quiet:  # tine init --auto reports the row itself (and must keep --json clean)
         console.print(f"  {name:<12} enabled        {_terminal(path)}")
+    return {"agent": name, "path": str(path), "state": "enabled"}
 
 
-def _disable_one(name: str, dry_run: bool) -> None:
+def _preview(name: str, path: Path, old: bytes | None, new: bytes | None, quiet: bool) -> dict:
+    diff = _diff(path, old, new)
+    if not quiet:
+        console.print(diff, markup=False, end="")
+    return {"agent": name, "path": str(path), "state": "preview", "diff": diff}
+
+
+def _disable_one(name: str, dry_run: bool, *, quiet: bool = False) -> dict[str, Any]:
     state = _state(name)
     record: dict[str, Any] | None = None
     if state.exists():
@@ -150,24 +160,28 @@ def _disable_one(name: str, dry_run: bool) -> None:
         if json.loads(target) == json.loads(current):
             target, note = current, "unchanged"
     if dry_run:
-        console.print(_diff(path, current, target), markup=False, end="")
-        return
+        return _preview(name, path, current, target, quiet)
     if target != current:
         _write(path, target, record.get("mode") if record else None)
     state.unlink(missing_ok=True)
-    console.print(f"  {name:<12} {note:<14} {_terminal(path)}", markup=False)
+    if not quiet:
+        console.print(f"  {name:<12} {note:<14} {_terminal(path)}", markup=False)
+    return {"agent": name, "path": str(path), "state": note}
 
 
-def _set_capture(repo: Path) -> None:
+def _set_capture(repo: Path, *, quiet: bool = False) -> bool:
+    """Turn ``hooks.capture`` on; whether it counts yet (the file is trusted)."""
     from opentine import _porcelain_config as porcelain
 
     settings = porcelain.load(repo)
     if settings["config"].get("hooks.capture") != "true":
         settings["config"]["hooks.capture"] = "true"
         porcelain.save(repo, settings)
-    if not porcelain.trusted(repo):
+    trusted = porcelain.is_trusted(repo)
+    if not trusted and not quiet:
         console.print("hooks.capture is set but this repository's config is not trusted: "
                       "review it, then run `tine config --trust`.", markup=False)  # fmt: skip
+    return trusted
 
 
 def _run(args: argparse.Namespace, enable: bool) -> None:
@@ -176,20 +190,26 @@ def _run(args: argparse.Namespace, enable: bool) -> None:
         from opentine.commands.hook import _repo
 
         repo = _repo(args.repo)
-    failed = False
+    failed, quiet = False, wants_json(args)
+    rows: list[dict[str, Any]] = []
     for name in args.agent or ENABLE_AGENTS:
         try:
             if enable:
                 assert repo is not None
-                _enable_one(name, repo, args.dry_run)
+                rows.append(_enable_one(name, repo, args.dry_run, quiet=quiet))
             else:
-                _disable_one(name, args.dry_run)
+                rows.append(_disable_one(name, args.dry_run, quiet=quiet))
         except (OSError, ValueError) as exc:
             failed = True
-            console.print(f"  [red]{name:<12} refused[/]        {_terminal(exc)}")
+            rows.append({"agent": name, "state": "refused", "reason": str(exc)})
+            if not quiet:
+                console.print(f"  [red]{name:<12} refused[/]        {_terminal(exc)}")
+    body: dict[str, Any] = {"dry_run": args.dry_run, "agents": rows, "ok": not failed}
     if enable and not args.dry_run and not failed:
         assert repo is not None
-        _set_capture(repo)
+        body["capture_trusted"] = _set_capture(repo, quiet=quiet)
+    if quiet:
+        emit({"command": args.command, **body})
     if failed:
         raise SystemExit(1)
 

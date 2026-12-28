@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-export-1.schema.json",
+  "title": "tine export RUN --json",
+  "description": "One exported run: `document` when nothing was named to write it to (a string for `citation`, which is YAML), else the `output` or `endpoint` it went to. `entire` and `git-ai` name the git ref or `commits` they wrote.",
+  "type": "object",
+  "required": [
+    "command",
+    "format"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "export"
+      ]
+    },
+    "format": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "document": true,
+    "output": {
+      "type": "string"
+    },
+    "endpoint": {
+      "type": "string"
+    },
+    "http_status": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "spans": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "repo": {
+      "type": "string"
+    },
+    "ref": {
+      "type": "string"
+    },
+    "commits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "commit"
+        ],
+        "properties": {
+          "commit": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

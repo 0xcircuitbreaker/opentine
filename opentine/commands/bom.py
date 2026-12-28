@@ -1,4 +1,4 @@
-"""``tine bom export VARIANT --format cyclonedx|spdx [--out FILE]`` (0.78): AI-BOM export.
+"""``tine bom export VARIANT --format cyclonedx|spdx [--output FILE]`` (0.78): AI-BOM export.
 
 Exports one lineage node (0.58) as a CycloneDX 1.7 ML-BOM (1.6 with
 ``--cdx-version 1.6``) or an SPDX 3.0.1
@@ -6,8 +6,8 @@ AI/Dataset profile document (:mod:`opentine._aibom`, docs/AIBOM.md). The node
 must pass ``tine lineage check`` (with the 0.60/0.61 taint findings): a node
 that does not is refused and nothing is written. Output is deterministic: the
 same folder, dataset versions and options give the same bytes. Without
-``--out`` the document is written to stdout as bytes; ``--json`` (with
-``--out``) prints a ``tine-cli-bom/1`` summary instead.
+``--output`` the document is written to stdout as bytes; ``--json`` (with
+``--output``) prints a ``tine-cli-bom/1`` summary instead.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def add_bom_parser(subparsers: argparse._SubParsersAction) -> None:
                         help=f"Refuse a lineage folder over N files ({MAX_FILES})")  # fmt: skip
     export.add_argument("--max-bytes", type=int, default=MAX_BYTES, metavar="N",
                         help=f"Refuse a lineage folder over N bytes ({MAX_BYTES})")  # fmt: skip
-    export.add_argument("--json", action="store_true", help="Print a summary (needs --out)")
+    export.add_argument("--json", action="store_true", help="Print a summary (needs --output)")
 
 
 def build(args: argparse.Namespace) -> bytes:
@@ -100,7 +100,7 @@ def cmd_bom(args: argparse.Namespace) -> None:
     from opentine.commands.json import emit
 
     if args.json and not args.out:
-        raise error("--json prints a summary; pass --out FILE for the document", USAGE,
+        raise error("--json prints a summary; pass --output FILE for the document", USAGE,
                     prefix="bom: ")  # fmt: skip
     try:
         data = build(args)

@@ -16,23 +16,9 @@ from pathlib import Path
 from typing import Any
 
 from opentine.commands.text import BIDI_FORMATTING, INVISIBLE, plain_text
+from opentine.mcp.confine import MAX_MCP_RUN_BYTES as MAX_MCP_RUN_BYTES
+from opentine.mcp.confine import confined_run as confined_run
 from opentine.mcp.tasks import construct as construct  # 0.47: MCP tasks (SPEC 8.20)
-
-MAX_MCP_RUN_BYTES = 256 * 1024 * 1024
-
-
-def confined_run(root: Path, candidate: Path) -> Path | None:
-    """*candidate* resolved, if it is a ``.tine`` file inside *root* within the size cap."""
-    try:
-        resolved = candidate.resolve(strict=True)
-        resolved.relative_to(root)
-        if not resolved.is_file() or resolved.suffix != ".tine":
-            return None
-        if resolved.stat().st_size > MAX_MCP_RUN_BYTES:
-            raise ValueError("run artifact exceeds the MCP size limit")
-        return resolved
-    except (OSError, ValueError):
-        return None
 
 
 def clip(value: Any, limit: int = 240) -> str:
@@ -46,9 +32,11 @@ def clip(value: Any, limit: int = 240) -> str:
 #: tag characters, plus every control but newline and tab (C0, ESC, DEL, C1).
 _CONTROLS = {code for code in range(0x20) if code not in (0x09, 0x0A)} | {0x7F}
 _HIDDEN_ORDS = dict.fromkeys(BIDI_FORMATTING | INVISIBLE | _CONTROLS | set(range(0x80, 0xA0)))
+#: A lone surrogate cannot be written as UTF-8: the whole answer would fail.
+_HIDDEN_ORDS |= dict.fromkeys(range(0xD800, 0xE000), "\ufffd")
 
 
-def _clean(text: str) -> str:
+def visible_text(text: str) -> str:
     return text.translate(_HIDDEN_ORDS)
 
 
@@ -104,7 +92,7 @@ def visible(value: Any) -> Any:
         if isinstance(node, list):
             for index, item in enumerate(node):
                 if isinstance(item, str):
-                    cleaned = _clean(item)
+                    cleaned = visible_text(item)
                     if cleaned != item:
                         node[index], changed = cleaned, True
                 elif isinstance(item, (list, dict)):
@@ -112,13 +100,13 @@ def visible(value: Any) -> Any:
         else:
             for key in list(node):
                 item = node[key]
-                cleaned_key = _clean(key)
+                cleaned_key = visible_text(key)
                 if cleaned_key != key:
                     del node[key]
                     node[cleaned_key], changed = item, True
                     key = cleaned_key
                 if isinstance(item, str):
-                    cleaned = _clean(item)
+                    cleaned = visible_text(item)
                     if cleaned != item:
                         node[key], changed = cleaned, True
                 elif isinstance(item, (list, dict)):
@@ -136,7 +124,9 @@ def hidden_name(name: str) -> bool:
 
 
 def server_class() -> Any:
-    """SDK 2.x's ``MCPServer``, or 1.x's ``FastMCP``: the same decorator API."""
+    """SDK 2.x's ``MCPServer`` or 1.x's ``FastMCP`` (one decorator API), with coded errors."""
+    from opentine.mcp.serving import coded
+
     try:
         from mcp.server.mcpserver import MCPServer
     except ImportError:
@@ -144,8 +134,8 @@ def server_class() -> Any:
             from mcp.server.fastmcp import FastMCP
         except ImportError as exc:  # pragma: no cover - optional integration
             raise RuntimeError("Install the mcp package to run opentine's MCP server.") from exc
-        return FastMCP
-    return MCPServer
+        return coded(FastMCP)
+    return coded(MCPServer)
 
 
 def scrubbed(run: Any) -> Any:
@@ -176,6 +166,8 @@ def total_bytes(paths: list[Path]) -> int:
 def _plain_errors(
     function: Callable[..., Any], tool_error: type | None = None
 ) -> Callable[..., Any]:
+    from opentine.mcp.errors import ToolFailure, describe
+
     @functools.wraps(function)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         try:
@@ -185,20 +177,24 @@ def _plain_errors(
         except Exception as exc:
             text = str(exc)
             clean = plain_text(text, keep="\n\t")
+            payload = visible(describe(exc))
             if tool_error is not None:
                 # SDK 2.x tells a client only "Error executing tool" for anything but
                 # its own ToolError; the cleaned message is what the client needs.
-                raise tool_error(clean or type(exc).__name__) from None
+                failure = tool_error(clean or type(exc).__name__)
+                failure.payload = payload
+                raise failure from None
             if clean == text:
+                exc.payload = payload  # SDK 1.x wraps it; opentine.mcp.errors.payload_of
                 raise
-            raise ValueError(clean or type(exc).__name__) from None
+            raise ToolFailure(payload) from None
 
     return wrapper
 
 
 def _sdk_tool_error(server: Any) -> type | None:
     """SDK 2.x's ``ToolError`` when *server* is an ``MCPServer``; ``None`` for 1.x."""
-    if not type(server).__module__.startswith("mcp.server.mcpserver"):
+    if not any(base.__module__.startswith("mcp.server.mcpserver") for base in type(server).__mro__):
         return None
     from mcp.server.mcpserver.exceptions import ToolError
 
@@ -238,4 +234,5 @@ __all__ = [
     "server_class",
     "total_bytes",
     "visible",
+    "visible_text",
 ]

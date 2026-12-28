@@ -3,7 +3,7 @@
 ``check POLICY --subject RUN`` assembles the input document from the signed
 records of RUN (:mod:`opentine._policy_input`), evaluates every rule of POLICY
 (a file, or a standard policy by name; :mod:`opentine._policy`) and, with
-``--key``, signs and holds the decision as an ``opentine.policy-admission/1``
+``--key-file``, signs and holds the decision as an ``opentine.policy-admission/1``
 attestation (:mod:`opentine._policy_record`). Exit 0 on ``allow``, 1 on
 ``deny``; a missing or invalid policy is an error (exit 1, nothing allowed).
 ``--input FILE`` evaluates over a given input document instead (never signed).
@@ -88,7 +88,7 @@ def _check(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
     repo = None
     if args.input_file:
         if args.key:
-            raise ValueError("--input is never signed: drop --key")
+            raise ValueError("--input is never signed: drop --key-file")
         document = _policy.strict_json(Path(args.input_file).read_bytes().decode("utf-8"))
         subject = args.subject
     else:

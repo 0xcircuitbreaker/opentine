@@ -37,7 +37,7 @@ def add_share_parsers(sub: argparse._SubParsersAction) -> None:
     create.add_argument("run", help="Run oid, ref or short id (resolved in --repo)")
     create.add_argument("--ttl", type=ttl_seconds, default=7 * 86400, help="e.g. 3600, 12h, 7d")
     revoke = actions.add_parser("revoke", help="Revoke a share link by id")
-    revoke.add_argument("share_id")
+    revoke.add_argument("share_id", help="The share's id (`tine share link list`)")
     listing = actions.add_parser("list", help="List share links (ids, never tokens)")
     listing.add_argument("--run", help="Only links to this run")
     for parser in (create, revoke, listing):
@@ -47,7 +47,8 @@ def add_share_parsers(sub: argparse._SubParsersAction) -> None:
     opener = sub.add_parser("open", help="Open a run's page in the web app")
     opener.add_argument("run", help="Run oid, ref or short id (resolved in --repo)")
     opener.add_argument("--repo", default=".")
-    opener.add_argument("--remote", default=None, metavar="REMOTE")
+    opener.add_argument("--remote", default=None, metavar="REMOTE",
+                        help="A configured remote's name, or a URL")  # fmt: skip
     opener.add_argument("--tenant")
     opener.add_argument("--web-url", metavar="URL", help="Base URL of the web app")
     opener.add_argument("--print", dest="print_only", action="store_true", help="Do not open")
@@ -119,7 +120,7 @@ def web_url(args) -> tuple[str, str]:
             from opentine.commands.du import _repo
 
             path = _repo(args.repo).path  # a cloned, unreviewed file must not pick the page
-            web = porcelain.effective(path).get("web.url") if porcelain.trusted(path) else None
+            web = porcelain.effective(path).get("web.url") if porcelain.is_trusted(path) else None
         except (KeyError, OSError, ValueError):
             web = None
     if entry is None and not web:

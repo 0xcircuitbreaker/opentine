@@ -19,31 +19,34 @@ VERBS = ("awareness-add", "awareness-reveal", "awareness-report", "awareness-ser
 
 def add_awareness_verbs(verbs: Any) -> None:
     add = verbs.add_parser("awareness-add", help="Mix evaluation-awareness probes in, sealed")
-    add.add_argument("file", metavar="VISIBLE")
+    add.add_argument("file", metavar="VISIBLE", help="The visible items to mix probes into (JSONL)")
     add.add_argument("--probes", required=True, metavar="FILE", help="Awareness probes (JSONL)")
     add.add_argument("--out", required=True, metavar="MIXED", help="The scorer's copy")
     add.add_argument("--candidate-out", required=True, metavar="VIEW", help="id and input only")
     add.add_argument("--secret", required=True, metavar="FILE",
                      help="New owner-only (0600) seed file; never overwritten")  # fmt: skip
     reveal = verbs.add_parser("awareness-reveal", help="Open an awareness commitment")
-    reveal.add_argument("--secret", required=True, metavar="FILE")
+    reveal.add_argument("--secret", required=True, metavar="FILE",
+                        help="The seed file awareness-add wrote")  # fmt: skip
     reveal.add_argument("--eval", action="append", default=[], metavar="DIR",
                         help="An eval run before the reveal, to judge against it")  # fmt: skip
     report = verbs.add_parser("awareness-report", help="Evaluation-awareness rate of an eval")
-    report.add_argument("--eval", required=True, metavar="DIR")
+    report.add_argument("--eval", required=True, metavar="DIR", help="The eval folder to measure")
     report.add_argument("--items", required=True, metavar="MIXED", help="The scorer's copy")
     report.add_argument("--outputs", required=True, metavar="FILE",
                         help="JSONL rows {item, output}: the candidate's outputs")  # fmt: skip
     report.add_argument("--generation", metavar="NAME", help="The generation (with --sign)")
-    report.add_argument("--sign", action="store_true", help="Sign and log a report with --key")
+    report.add_argument("--sign", action="store_true", help="Sign and log a report with --key-file")
     for verb in (add, report):
         verb.add_argument("--judge", required=True, metavar="SPEC", help="The label judge model")
         verb.add_argument("--prompt", metavar="FILE", help="The judge prompt (default built in)")
     series = verbs.add_parser("awareness-series", help="Awareness rate per generation")
     claim = verbs.add_parser("cot-claim", help="Sign whether reasoning traces were trained on")
     claim.add_argument("run", metavar="RUN", help="The training run")
-    claim.add_argument("--value", required=True, choices=("true", "false", "unknown"))
-    claim.add_argument("--training-data", action="append", required=True, metavar="FILE")
+    claim.add_argument("--value", required=True, choices=("true", "false", "unknown"),
+                       help="Whether reasoning traces were trained on")  # fmt: skip
+    claim.add_argument("--training-data", action="append", required=True, metavar="FILE",
+                       help="A training data file the claim covers (repeatable)")  # fmt: skip
     for verb in (add, reveal, report, claim):
         verb.add_argument("--key", required=verb is not report, metavar="KEY", help="Ed25519 key")
         verb.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
@@ -86,7 +89,7 @@ def _report(args: argparse.Namespace, repo: Any, key: Any, at: str) -> tuple[dic
     record = None
     if args.sign:
         if key is None or not args.generation:
-            raise ValueError("--sign needs --key and --generation")
+            raise ValueError("--sign needs --key-file and --generation")
         record = sign_report(repo, found, args.generation, key, at)
     ok = not [f for f in found["findings"] if f["code"] != "awareness.unknown"]
     return {"ok": ok, "report": found, "record": record}, [

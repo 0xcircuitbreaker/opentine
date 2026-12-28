@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-config-1.schema.json",
+  "title": "tine config --json",
+  "description": "One setting (`key`, `value`), every repository setting (`config`), or what was changed (`action`). `trust` names the porcelain file's trusted `digest`.",
+  "type": "object",
+  "required": [
+    "command"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "config"
+      ]
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "trusted": {
+      "type": "boolean"
+    },
+    "key": {
+      "type": "string"
+    },
+    "value": {
+      "type": "string"
+    },
+    "changed": {
+      "type": "boolean"
+    },
+    "action": {
+      "enum": [
+        "set",
+        "unset",
+        "trust"
+      ]
+    },
+    "file": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    }
+  }
+}

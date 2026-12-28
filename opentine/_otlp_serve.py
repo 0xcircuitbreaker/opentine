@@ -3,7 +3,7 @@
 ``--otlp-protocol http`` (the default) is the stdlib OTLP/HTTP receiver, loopback
 only unless ``--insecure-dev-any-host``. ``grpc`` and ``both`` add the gRPC
 receiver (``opentine[grpc]``) on ``--otlp-grpc-port`` (4317); off loopback it
-requires TLS (``--cert``/``--key``) and ``--otlp-token-file``, with no
+requires TLS (``--cert``/``--key-file``) and ``--otlp-token-file``, with no
 override (``docs/security/otlp-grpc-review.md``).
 """
 
@@ -44,9 +44,9 @@ def serve(args: Any, console: Any, loopback: Callable[[str], bool]) -> None:
     tls = None
     if protocol != "http":
         if bool(args.cert) != bool(args.key):
-            raise SystemExit("OTLP/gRPC TLS needs both --cert and --key")
+            raise SystemExit("OTLP/gRPC TLS needs both --cert and --key-file")
         if not local and not (args.cert and token):
-            raise SystemExit("OTLP/gRPC off loopback requires TLS (--cert/--key) and a token")
+            raise SystemExit("OTLP/gRPC off loopback requires TLS (--cert/--key-file) and a token")
         if args.cert:
             tls = (Path(args.key).read_bytes(), Path(args.cert).read_bytes())
     collector = OtlpCollector(

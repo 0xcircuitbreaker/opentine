@@ -45,7 +45,7 @@ procedure in §7.
   pick a provider and a jurisdiction different from the log's and from the
   other witnesses' where you can (record them in the registry's
   `jurisdiction` field).
-- **Keys:** prefer an HSM or cloud KMS (`tine trust witness serve --key
+- **Keys:** prefer an HSM or cloud KMS (`tine trust witness serve --key-file
   pkcs11:...` or `kms:aws:ARN`, the 0.41 signer backends; build the image with `opentine[pkcs11]` or `opentine[kms-aws]`) so the private key is
   never on disk. A passphrase-encrypted PKCS#8 file is the minimum.
 - **Clock:** NTP-synchronised; cosignatures carry a timestamp.
@@ -60,7 +60,7 @@ keys, and keep a signed written record.
    use a DNS name you control.
 2. Generate the key: `tine keygen` into an encrypted PKCS#8 file, or create
    an Ed25519 key in the HSM/KMS (non-exportable, sign-only policy).
-3. Print the verifier key: `tine trust witness vkey --key KEY --name NAME`.
+3. Print the verifier key: `tine trust witness vkey --key-file KEY --name NAME`.
 4. Both people read the vkey aloud and compare it against the screen of a
    second machine; record it, the date and both signatures in the ceremony
    log.
@@ -89,7 +89,7 @@ witness, run the doctor from the host with the same inputs plus the public
 URL and the registry:
 
 ```sh
-tine trust witness doctor --key /secure/witness-1.key --name witness.example.org \
+tine trust witness doctor --key-file /secure/witness-1.key --name witness.example.org \
   --log-vkey "$LOG_VKEY" --state /var/lib/docker/volumes/witness-state/_data/witness \
   --registry network.json --url https://witness.example.org --json
 ```

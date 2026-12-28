@@ -21,6 +21,8 @@ from typing import Any
 
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import VERIFICATION_FAILED, fail
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_document_json, add_json, wants_json
 
 MAX_TOKEN = 256 * 1024
 
@@ -29,7 +31,7 @@ def add_report_check_parser(sub: Any) -> None:
     group = sub.add_parser("verify-report", help="Check a signed verify report offline")
     actions = group.add_subparsers(dest="report_command", required=True)
     check = actions.add_parser("check", help="Verify a report's signature and timestamps")
-    check.add_argument("path", metavar="PATH")
+    check.add_argument("path", metavar="PATH", help="The report file to check")
     check.add_argument("--pubkey", help="Trusted Ed25519 public key of the report's signer")
     check.add_argument("--tsa-roots", metavar="FILE.pem", help="Trusted TSA roots")
     check.add_argument("--trusted-root", metavar="FILE", help="Sigstore trusted_root.json")
@@ -38,10 +40,12 @@ def add_report_check_parser(sub: Any) -> None:
     )
     check.add_argument("--json", action="store_true", help="Emit a JSON object instead")
     data = actions.add_parser("data", help="Print the bytes a token over the report must cover")
-    data.add_argument("path", metavar="PATH")
+    data.add_argument("path", metavar="PATH", help="The signed report file")
     attach = actions.add_parser("attach", help="Store a TSA response in the report")
-    attach.add_argument("path", metavar="PATH")
+    attach.add_argument("path", metavar="PATH", help="The signed report file")
     attach.add_argument("token", metavar="TOKEN.tsr", help="DER TimeStampResp or token")
+    add_document_json(data, "the bound string (tine-cli-verify-report-token-1)")
+    add_json(attach, "the updated report's path (tine-cli-verify-report-token-1)")
 
 
 def _load(path: str) -> dict[str, Any]:
@@ -59,9 +63,13 @@ def cmd_verify_report(args: argparse.Namespace) -> None:
     doc = _load(args.path)
     if args.report_command == "data":
         try:
-            sys.stdout.write(signed.bound(doc))
+            bound = signed.bound(doc)
         except ValueError as exc:
             fail(str(exc), cause=exc)
+        if wants_json(args):
+            emit({"command": "verify-report data", "path": args.path, "bound": bound})
+            return
+        sys.stdout.write(bound)
         sys.stdout.flush()
         return
     if args.report_command == "attach":
@@ -118,6 +126,9 @@ def _attach(args: argparse.Namespace, doc: dict[str, Any]) -> None:
         write_private(Path(args.path), signed.dumps(updated))
     except (OSError, ValueError) as exc:
         fail(f"cannot attach the token: {exc}", cause=exc)
+    if wants_json(args):
+        emit({"command": "verify-report attach", "path": args.path, "bound": signed.bound(updated)})
+        return
     console.print(f"[green]attached[/] timestamp -> {_terminal(args.path)}")
 
 

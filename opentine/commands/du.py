@@ -18,7 +18,8 @@ def _size(count: int) -> str:
 def add_du_parsers(sub: argparse._SubParsersAction) -> None:
     du = sub.add_parser("du", help="Show repository disk usage by kind, run or ref")
     du.add_argument("--repo", default=".")
-    du.add_argument("--by", choices=("kind", "run", "ref"), default="kind")
+    du.add_argument("--by", choices=("kind", "run", "ref"), default="kind",
+                    help="Group sizes by object kind (default), run or ref")  # fmt: skip
     du.add_argument("--json", action="store_true")
     prune = sub.add_parser(
         "prune", help="List unreachable old objects; delete them only with --delete"

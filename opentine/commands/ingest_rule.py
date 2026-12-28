@@ -1,11 +1,11 @@
 """``tine ingest rule add|run|verify|list`` (0.94): score an ingest stream with a rule.
 
-``add NAME --stream S --scorer python:FILE.py:FUNC --key KEY`` signs and holds
+``add NAME --stream S --scorer python:FILE.py:FUNC --key-file KEY`` signs and holds
 a rule bound to the stream's current signed sampling policy
 (:mod:`opentine._ingest_rule`); ``--closure sha256:...`` pins the scorer's
 closure, ``--floor`` and ``--max-drop`` set when a batch's mean score is a
 regression (an alert trigger, :mod:`opentine._alerts_loop`), ``--from-start``
-also scores batches already ingested. ``run RULE --key KEY`` scores every
+also scores batches already ingested. ``run RULE --key-file KEY`` scores every
 pending batch with the isolated scorer; ``verify RULE`` recomputes the sampled
 units and exits 1 on a ``fail`` finding (``--strict``: on any finding);
 ``list [--stream S]`` lists held rules. ``--json`` follows
@@ -24,7 +24,7 @@ def add_rule_parser(verbs: Any) -> list[Any]:
     rule = verbs.add_parser("rule", help="Score an ingest stream with a signed scoring rule")
     acts = rule.add_subparsers(dest="rule_command", required=True)
     add = acts.add_parser("add", help="Sign and hold a scoring rule for a stream")
-    add.add_argument("name", metavar="NAME")
+    add.add_argument("name", metavar="NAME", help="The rule's name")
     add.add_argument("--stream", required=True, metavar="NAME", help="The ingest stream")
     add.add_argument("--scorer", required=True, metavar="SPEC", help="python:FILE.py:FUNC")
     add.add_argument("--closure", metavar="DIGEST", help="Pin the scorer closure (sha256:...)")

@@ -12,6 +12,7 @@ from typing import Any
 
 from opentine._actions_query import GROUP_KEYS, ActionQuery, find, group, parse_time
 from opentine._actions_source import open_repo, open_runs_dir
+from opentine._usage_error import UsageError
 from opentine.mcp.safety import safe_errors
 
 MAX_MCP_ACTION_RESULTS = 500
@@ -20,7 +21,7 @@ MAX_MCP_FILTER_CHARS = 1024
 
 def _bounded(name: str, value: Any) -> Any:
     if value is not None and (not isinstance(value, str) or len(value) > MAX_MCP_FILTER_CHARS):
-        raise ValueError(f"{name} must be a string of at most {MAX_MCP_FILTER_CHARS} characters")
+        raise UsageError(f"{name} must be a string of at most {MAX_MCP_FILTER_CHARS} characters")
     return value
 
 
@@ -64,9 +65,9 @@ def register_action_tools(mcp: Any, runs_dir: str | Path, repo_path: str | Path)
         for name, value in [*filters.items(), ("since", since), ("group_by", group_by)]:
             _bounded(name, value)
         if source not in ("runs", "repo"):
-            raise ValueError("source must be runs or repo")
+            raise UsageError("source must be runs or repo")
         if type(limit) is not int or not 1 <= limit <= MAX_MCP_ACTION_RESULTS:
-            raise ValueError(f"limit must be 1 to {MAX_MCP_ACTION_RESULTS}")
+            raise UsageError(f"limit must be 1 to {MAX_MCP_ACTION_RESULTS}")
         query = ActionQuery(cmd=[cmd] if cmd else [])
         for name, value in filters.items():
             if value and name != "cmd":
@@ -78,14 +79,14 @@ def register_action_tools(mcp: Any, runs_dir: str | Path, repo_path: str | Path)
 
             index, _ = open_repo(Repo.open(repo_path))
         else:
-            index, _ = open_runs_dir(Path(runs_dir))
+            index, _ = open_runs_dir(Path(runs_dir), fresh=not Path(runs_dir).is_dir())
         with index:
             matched = find(index, query)
             coverage = index.coverage()
         if group_by:
             keys = [key.strip() for key in group_by.split(",") if key.strip()]
             if not keys or any(key not in GROUP_KEYS for key in keys):
-                raise ValueError(f"group_by takes a comma list of: {', '.join(GROUP_KEYS)}")
+                raise UsageError(f"group_by takes a comma list of: {', '.join(GROUP_KEYS)}")
             return {
                 "groups": group(matched, keys, program=query.program)[:limit],
                 "matched": len(matched),

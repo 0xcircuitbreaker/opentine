@@ -1,6 +1,6 @@
 """``tine study elicit link|report`` (0.68): elicitation links and the sandbagging report.
 
-``elicit link DRAFT --key KEY`` signs an ``opentine.elicit-link/1`` draft (one
+``elicit link DRAFT --key-file KEY`` signs an ``opentine.elicit-link/1`` draft (one
 task under one elicitation condition, with its effort record and item scores)
 and files it under ``REPO/.tine/elicit/links`` (:mod:`opentine._elicit`).
 ``elicit report`` reads that folder and reports the capability gap across

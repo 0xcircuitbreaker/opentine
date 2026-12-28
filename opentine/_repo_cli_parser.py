@@ -6,6 +6,7 @@ import argparse
 
 from opentine._init_auto_cli import add_init_parser
 from opentine._repo_cli_keys import add_key_args
+from opentine._repo_cli_lineage_parser import add_lineage_parsers
 from opentine.commands.json_agent import add_json
 from opentine.commands.push_preview import add_push_parser
 from opentine.commands.search_index import add_index_arguments
@@ -24,9 +25,10 @@ def add_repo_parsers(subparsers: argparse._SubParsersAction) -> None:
     fsck.add_argument("--max-objects", type=int, metavar="N", help="Stop cleanly after N objects")
 
     log = subparsers.add_parser("repo-log", help="Show the v3 event ancestry")
-    log.add_argument("ref", nargs="?", default="heads/main")
+    log.add_argument("ref", nargs="?", default="heads/main",
+                     help="The ref or run whose events to list (default heads/main)")  # fmt: skip
     log.add_argument("--repo", default=".")
-    log.add_argument("--limit", type=int)
+    log.add_argument("--limit", type=int, help="Show at most this many events")
 
     show = subparsers.add_parser("repo-show", help="Render a v3 run from a ref or run oid")
     show.add_argument("ref", help="A ref name such as heads/main, or a run:sha256:… oid")
@@ -37,7 +39,8 @@ def add_repo_parsers(subparsers: argparse._SubParsersAction) -> None:
     context.add_argument("--repo", default=".")
     # 8 is the MCP context_slice default; the two surfaces must agree, because an
     # operator reproducing what an agent saw types this command.
-    context.add_argument("--depth", type=int, default=8)
+    context.add_argument("--depth", type=int, default=8,
+                         help="How many ancestor levels to include (default 8)")  # fmt: skip
 
     diff = subparsers.add_parser("repo-diff", help="Semantically diff two v3 runs")
     for side in ("left", "right"):
@@ -76,24 +79,29 @@ def add_repo_parsers(subparsers: argparse._SubParsersAction) -> None:
         )
 
     _add_write_parsers(subparsers)
-    _add_porcelain_parsers(subparsers)
+    add_lineage_parsers(subparsers)
 
     inspect = subparsers.add_parser("object", help="Inspect a verified v3 object")
-    inspect.add_argument("object_id")
+    inspect.add_argument("object_id",
+        help="The object's oid (run:sha256:..., event:sha256:..., ...)")  # fmt: skip
     inspect.add_argument("--repo", default=".")
-    inspect.add_argument("--resolve-blobs", action="store_true")
+    inspect.add_argument("--resolve-blobs", action="store_true",
+                         help="Also load the blobs the object refers to")  # fmt: skip
 
     pack = subparsers.add_parser("pack", help="Write a deterministic object pack")
     pack.add_argument("--repo", default=".")
-    pack.add_argument("--output", required=True)
-    pack.add_argument("object_ids", nargs="*")
+    pack.add_argument("--output", required=True, help="The pack file to write")
+    pack.add_argument("object_ids", nargs="*", help="Object oids to pack (default: every object)")
+
+    add_json(pack, "the pack's path and size (tine-cli-pack-1)")
 
     migration = subparsers.add_parser(
         "migrate-v3", help="Import a v2 .tine artifact into a v3 repository"
     )
-    migration.add_argument("source")
+    migration.add_argument("source", help="The .tine file to import")
     migration.add_argument("--repo", default=".")
-    migration.add_argument("--ref", default="heads/main")
+    migration.add_argument("--ref", default="heads/main",
+        help="The ref to point at the imported run (default heads/main)")  # fmt: skip
     migration.add_argument(
         "--allow-unverified",
         action="store_true",
@@ -103,9 +111,11 @@ def add_repo_parsers(subparsers: argparse._SubParsersAction) -> None:
 
     fetch = subparsers.add_parser("fetch", help="Fetch a verified pack from a remote")
     _remote_args(fetch, optional=True)
-    fetch.add_argument("--ref", default="heads/main")
+    fetch.add_argument("--ref", default="heads/main",
+                       help="The remote ref to fetch (default heads/main)")  # fmt: skip
     fetch.add_argument("--all", action="store_true", help="Fetch from every configured remote")
-    fetch.add_argument("--depth", type=int)
+    fetch.add_argument("--depth", type=int,
+        help="Fetch only this many levels of event history (a shallow fetch)")  # fmt: skip
     fetch.add_argument(
         "--adopt-annotations",
         action="store_true",
@@ -117,9 +127,11 @@ def add_repo_parsers(subparsers: argparse._SubParsersAction) -> None:
 
     clone_parser = subparsers.add_parser("clone", help="Clone a remote v3 repository")
     _remote_args(clone_parser)
-    clone_parser.add_argument("path")
-    clone_parser.add_argument("--ref", default="heads/main")
-    clone_parser.add_argument("--depth", type=int)
+    clone_parser.add_argument("path", help="The directory to clone into")
+    clone_parser.add_argument("--ref", default="heads/main",
+                              help="The remote ref to clone (default heads/main)")  # fmt: skip
+    clone_parser.add_argument("--depth", type=int,
+        help="Clone only this many levels of event history (shallow)")  # fmt: skip
     add_json(clone_parser, "the clone's path (tine-cli-clone-1)")
 
 
@@ -201,45 +213,12 @@ def _add_write_parsers(subparsers: argparse._SubParsersAction) -> None:
         )
 
 
-def _add_porcelain_parsers(subparsers: argparse._SubParsersAction) -> None:
-    """The two lineage verbs, prefixed because ``fork``/``resume`` are legacy v2.
-
-    ``--ref`` is required on both and has **no default**. The MCP tools confine a
-    fork's ref to ``experiments/*`` because a fork's ref update is an
-    unconditional overwrite driven by untrusted run content; the CLI is an
-    operator surface and is deliberately not confined, so the safety here is that
-    the destination is always stated rather than inherited from a default.
-    """
-    target = "A ref name such as heads/main, or a run:sha256:… oid"
-
-    fork = subparsers.add_parser(
-        "repo-fork", help="Fork a v3 run from an event onto a ref (v3 twin of tine fork)"
-    )
-    fork.add_argument("target", help=target)
-    fork.add_argument("--from-event", required=True, metavar="OID", help="An event:sha256:… oid")
-    fork.add_argument("--model", help="Override the model of the forked run")
-    fork.add_argument("--prompt", help="Override the prompt of the forked run")
-    fork.add_argument("--policy", help="Override the policy manifest, as a JSON object")
-
-    resume = subparsers.add_parser(
-        "repo-resume", help="Resume a v3 run at its last verified tip (v3 twin of tine resume)"
-    )
-    resume.add_argument("target", help=target)
-
-    for lineage in (fork, resume):
-        lineage.add_argument("--repo", default=".")
-        lineage.add_argument(
-            "--ref", required=True, help="The ref to point at the new run; required, no default"
-        )
-        # Emitted only after the write succeeds; a refusal stays human text + exit 1.
-        lineage.add_argument(
-            "--json", action="store_true", help="Emit a machine-readable JSON object instead"
-        )
-
-
 def _remote_args(parser: argparse.ArgumentParser, *, optional: bool = False) -> None:
     # fetch/push take a configured remote name, a URL, or nothing with --all.
-    parser.add_argument("remote", nargs="?" if optional else None)
+    if optional:
+        parser.add_argument("remote", nargs="?", help="A configured remote's name, or a URL")
+    else:  # clone: no repository here to hold a name
+        parser.add_argument("remote", help="The remote's URL")
     parser.add_argument("--tenant")
     parser.add_argument(
         "--token", help="Bearer token (visible to ps and shell history; prefer --token-file)"

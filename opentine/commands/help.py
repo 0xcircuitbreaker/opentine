@@ -13,6 +13,9 @@ import sys
 
 from opentine._user_settings import add_text_flags
 from opentine.commands.canonical_prog import canonicalise
+from opentine.commands.export_words import describe
+from opentine.commands.flag_help import describe_flags
+from opentine.commands.flag_names import canonicalise_flags
 from opentine.commands.groups import add_group_parsers
 from opentine.commands.json_fallback import add_json_fallback
 from opentine.commands.registry import (
@@ -56,7 +59,7 @@ def finish_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     sub = _subparsers(parser)
     add_schema_parser(sub)  # 0.45: the published JSON Schemas
     helper = sub.add_parser("help", help="Show help for tine or one command")
-    helper.add_argument("topic", nargs="?", metavar="COMMAND")
+    helper.add_argument("topic", nargs="?", metavar="COMMAND", help="The command to show help for")
     helper.add_argument("--all", action="store_true", help="List every command by section")
     helper.add_argument(
         "--json", action="store_true", help="Print the command and flag tree as tine-help/1"
@@ -74,6 +77,9 @@ def finish_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     add_json_fallback(parser)  # `--json` on every leaf (0.36, A3)
     add_text_flags(parser)  # `--text` beside every `--json` (0.17 output.format)
     canonicalise(parser)  # usage names `tine repo storage fsck`, not `tine fsck`
+    describe(sub.choices["export"])  # `tine export slsa ...` and the other kinds
+    describe_flags(parser)  # `--repo`, `--json` and the remote flags
+    canonicalise_flags(parser)  # one name each for key files and output paths
     return hide_removed(parser)  # usage lists no removed spelling (`tine feed --help`)
 
 

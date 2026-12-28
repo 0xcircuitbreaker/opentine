@@ -139,12 +139,10 @@ def test_import_signs_and_export_round_trips(repo, capsys) -> None:
     again = _json(capsys, "import", str(repo), "--format", "git-ai")[1]
     assert again["commits"][0]["skipped"]
     # Export refuses to replace their note without --force, then writes it back.
-    # `tine export` has no JSON of its own: --json wraps it like `--format entire`.
-    wrapped = _json(capsys, "export", "HEAD", "--format", "git-ai")[1]
-    assert _schemas.validate_output(wrapped) == []
-    assert json.loads(wrapped["output"])["commits"][0]["skipped"]
-    code, wrapped = _json(capsys, "export", "HEAD", "--format", "git-ai", "--force")
-    exported = json.loads(wrapped["output"])
+    refused = _json(capsys, "export", "HEAD", "--format", "git-ai")[1]
+    assert _schemas.validate_output(refused) == []
+    assert refused["commits"][0]["skipped"]
+    code, exported = _json(capsys, "export", "HEAD", "--format", "git-ai", "--force")
     assert code == 0 and exported["commits"][0]["lines_attributed"] == 5
     back = parse(_git(repo, "notes", "--ref=refs/notes/ai", "show", "HEAD"))
     assert back == original
@@ -182,11 +180,11 @@ def test_import_refuses_flags_it_cannot_honour(repo, capsys, tmp_path) -> None:
         cli.main([*argv, "--sign-key", "k"])
     assert exc.value.code == 1
     out = _flat(capsys.readouterr().err)
-    assert "--sign-key signs imported Git AI notes: use it with --format git-ai." in out
-    # Control: without --sign-key the same import fails for another reason.
+    assert "--key-file signs imported Git AI notes: use it with --format git-ai." in out
+    # Control: without --key-file the same import fails for another reason.
     with pytest.raises(SystemExit):
         cli.main(argv)
-    assert "--sign-key" not in _flat(capsys.readouterr().err)
+    assert "--key-file" not in _flat(capsys.readouterr().err)
 
 
 def _flat(text: str) -> str:

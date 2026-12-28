@@ -25,6 +25,8 @@ from opentine.commands.json_agent import add_json, child_stdio, emit_record, wan
 from opentine.commands.key import add_key_parser, cmd_key
 from opentine.commands.mcp_proxy import add_mcp_proxy_parser
 from opentine.commands.mcp_proxy import cmd_mcp_proxy as _cmd_mcp_proxy
+from opentine.commands.mcp_serve import COMMANDS as _MCP_COMMANDS
+from opentine.commands.mcp_serve import add_mcp_parser
 from opentine.commands.stop_run import add_stop_args, exit_if_halted, halted_metadata, stop_for_run
 from opentine.core import Run, RunStatus, StepKind
 from opentine.redaction import redact_text, redact_value
@@ -69,6 +71,7 @@ def add_record_parser(sub: Any) -> None:
     add_json(record, "the saved run (tine-cli-record-1); the program's stdout goes to stderr")
     record.add_argument("cmd", nargs=argparse.REMAINDER, help="The command to run, after --")
     add_mcp_proxy_parser(sub)
+    add_mcp_parser(sub)  # tine mcp serve
     add_proxy_parser(sub)
     add_key_parser(sub)
 
@@ -211,6 +214,7 @@ def _budget_gate(args: argparse.Namespace) -> tuple[Any, dict[str, Any] | None]:
     return RecordBudget(repo, subject, key, run=run), {"subject": subject, "run": run}
 
 
-COMMANDS = {"record": cmd_record, "mcp-proxy": _cmd_mcp_proxy, "proxy": cmd_proxy, "key": cmd_key}
+COMMANDS = {"record": cmd_record, "mcp-proxy": _cmd_mcp_proxy, "proxy": cmd_proxy, "key": cmd_key,
+            **_MCP_COMMANDS}  # fmt: skip
 
 __all__ = ["COMMANDS", "add_record_parser", "build_run", "cmd_record"]

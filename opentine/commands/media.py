@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from opentine.commands.common import _terminal, console
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_json, wants_json
 
 _EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 
@@ -16,27 +18,33 @@ def add_media_parser(sub: Any) -> None:
     media = sub.add_parser("media", help="Generate images or speech, or transcribe audio")
     kinds = media.add_subparsers(dest="media_kind", required=True)
     image = kinds.add_parser("image", help="Generate images from a prompt")
-    image.add_argument("prompt")
-    image.add_argument("--provider", choices=("openai", "xai"), default="openai")
+    image.add_argument("prompt", help="What to draw")
+    image.add_argument("--provider", choices=("openai", "xai"), default="openai",
+                       help="The provider to call (default openai)")  # fmt: skip
     image.add_argument("--model", help="Model id (default per provider)")
-    image.add_argument("--size", default="1024x1024")
-    image.add_argument("--quality", default="auto")
+    image.add_argument("--size", default="1024x1024",
+        help="Image size, WIDTHxHEIGHT (default 1024x1024; xai ignores it)")  # fmt: skip
+    image.add_argument("--quality", default="auto",
+                       help="Image quality (default auto; xai ignores it)")  # fmt: skip
     image.add_argument("-n", type=int, default=1, help="Number of images (1-10)")
     image.add_argument("--out", help="Directory for the images (default: .)")
     speech = kinds.add_parser("speech", help="Synthesize speech from text")
-    speech.add_argument("text")
+    speech.add_argument("text", help="The text to speak")
     speech.add_argument("--model", help="Default gpt-4o-mini-tts")
-    speech.add_argument("--voice", default="alloy")
-    speech.add_argument("--format", dest="audio_format", default="mp3")
+    speech.add_argument("--voice", default="alloy",
+                        help="The voice, as the provider names it (default alloy)")  # fmt: skip
+    speech.add_argument("--format", dest="audio_format", default="mp3",
+                        help="Audio format (default mp3)")  # fmt: skip
     speech.add_argument("--out", help="Output file, extension added (default: speech)")
     transcribe = kinds.add_parser("transcribe", help="Transcribe an audio file")
-    transcribe.add_argument("audio")
+    transcribe.add_argument("audio", help="The audio file to transcribe")
     transcribe.add_argument("--model", help="Default gpt-transcribe")
     for parser in (image, speech, transcribe):
         parser.add_argument("--base-url", help="Compatible endpoint (needs --api-key-env)")
         parser.add_argument("--api-key-env", help="Environment variable holding the API key")
         parser.add_argument("--save", help="Record the call as a run in this .tine file")
         parser.add_argument("--force", action="store_true", help="Overwrite --save / outputs")
+        add_json(parser, "the call, its cost and the files written (tine-cli-media-1)")
 
 
 def _key(args: argparse.Namespace) -> str | None:
@@ -105,7 +113,7 @@ def cmd_media(args: argparse.Namespace) -> None:
         target = Path(f"{args.out or 'speech'}.{args.audio_format}")
         _write(target, result.outputs[0].data, args.force)
         written.append(target)
-    else:
+    elif not wants_json(args):
         console.print(_terminal(result.text))
     if args.save:
         from opentine import Run
@@ -118,6 +126,12 @@ def cmd_media(args: argparse.Namespace) -> None:
         run.save(save)
         written.append(save)
     status = result.billing.get("status", "unknown")
+    if wants_json(args):
+        body = {"command": "media", "kind": args.media_kind, "provider": result.provider,
+                "model": result.model, "cost": result.cost, "billing_status": str(status),
+                "paths": [str(path) for path in written]}  # fmt: skip
+        emit(body if args.media_kind != "transcribe" else {**body, "text": result.text})
+        return
     console.print(
         f"[dim]{_terminal(result.provider)}/{_terminal(result.model)} "
         f"cost=${result.cost:.6f} ({_terminal(str(status))})[/]"

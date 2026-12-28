@@ -1,12 +1,12 @@
 """``tine agent scaffold | scaffold-diff | scaffold-pin`` (0.88): scaffold manifests.
 
 * ``scaffold`` prints the scaffold manifest of a harness under ``--root``
-  (:mod:`opentine._scaffold_manifest`); with ``--record RUN --key KEY --repo
+  (:mod:`opentine._scaffold_manifest`); with ``--record RUN --key-file KEY --repo
   PATH`` it also signs it onto the stored run as a held attestation
   (:mod:`opentine._scaffold_record`).
 * ``scaffold-diff BEFORE AFTER`` compares two manifests (a manifest file, or a
   ``tine agent scaffold --json`` output) path by path.
-* ``scaffold-pin --harness H --glob G... --key KEY`` signs the list of scaffold
+* ``scaffold-pin --harness H --glob G... --key-file KEY`` signs the list of scaffold
   globs that replaces the defaults (:mod:`opentine._scaffold_files`).
 
 Manifest files are untrusted JSON (read through :mod:`opentine._json_shallow`).
@@ -56,7 +56,7 @@ def _scaffold(args: argparse.Namespace) -> None:
     record = None
     if args.record:
         if not (args.key and args.repo):
-            fail("--record needs --key and --repo", 2, prefix="agent scaffold")
+            fail("--record needs --key-file and --repo", 2, prefix="agent scaffold")
         from opentine._scaffold_record import record as file_record
         from opentine.repo import Repo
 
@@ -138,10 +138,11 @@ def add_parsers(verbs: Any) -> None:
     scaffold.add_argument("--record", metavar="RUN", help="Sign the manifest onto this run")
     scaffold.add_argument("--key", metavar="KEY", help="Ed25519 key that signs the record")
     diff = verbs.add_parser("scaffold-diff", help="Compare two scaffold manifests")
-    diff.add_argument("before", metavar="BEFORE")
-    diff.add_argument("after", metavar="AFTER")
+    diff.add_argument("before", metavar="BEFORE",
+        help="The earlier manifest: a manifest file or `agent scaffold --json` output")  # fmt: skip
+    diff.add_argument("after", metavar="AFTER", help="The later manifest, in either form")
     pin = verbs.add_parser("scaffold-pin", help="Sign the scaffold globs of a harness")
-    pin.add_argument("--harness", required=True)
+    pin.add_argument("--harness", required=True, help="The harness these globs apply to")
     pin.add_argument("--glob", action="append", metavar="GLOB", help="A scaffold glob")
     pin.add_argument("--key", metavar="KEY", required=True, help="A policy-role key")
     pin.add_argument("--root", default=".", help="Repository root the list is filed under")

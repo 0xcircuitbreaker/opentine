@@ -128,7 +128,7 @@ def save(repo_path: Path, settings: dict[str, Any]) -> None:
     without the review ``tine config --trust`` stands for.
     """
     path = _path(repo_path)
-    keep_trust = trusted(repo_path) or (not path.exists() and not _hooks_shipped(repo_path))
+    keep_trust = is_trusted(repo_path) or (not path.exists() and not _hooks_shipped(repo_path))
     value = _validated(settings)
     if reserved := sorted(key for key in value["config"] if key.startswith(RESERVED_KEYS)):
         raise ValueError(f"{reserved[0]!r} is user-scoped: use `tine trust policy`")
@@ -216,7 +216,7 @@ def trust(repo_path: Path) -> str:
     return digest
 
 
-def trusted(repo_path: Path) -> bool:
+def is_trusted(repo_path: Path) -> bool:
     """True only if the file's exact bytes, and its hooks, were trusted here."""
     raw = _raw(repo_path)
     if not raw:
@@ -231,7 +231,7 @@ def trusted(repo_path: Path) -> bool:
 def effective(repo_path: Path) -> dict[str, str]:
     """Config values in force: alias.* and hooks.* only from a trusted file."""
     config = load(repo_path)["config"]
-    if trusted(repo_path):
+    if is_trusted(repo_path):
         return dict(config)
     return {key: value for key, value in config.items() if not key.startswith(TRUSTED_KEYS)}
 
@@ -242,7 +242,7 @@ def remote(repo_path: Path, name: str) -> dict[str, Any] | None:
     found = load(repo_path)["remotes"].get(name)
     if found is None:
         return None
-    if not trusted(repo_path):
+    if not is_trusted(repo_path):
         raise ValueError(
             f"remote {name!r} comes from a {FILE_NAME} that is not trusted on this "
             "machine; review it and run `tine config --trust`, or give the URL"

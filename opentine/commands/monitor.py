@@ -1,6 +1,6 @@
 """``tine safety monitor stop|stops|verdicts|verify|gate`` (0.63): monitor verdicts and stops.
 
-``stop --scope SCOPE --key KEY`` signs and holds a stop token
+``stop --scope SCOPE --key-file KEY`` signs and holds a stop token
 (:mod:`opentine.monitors.stop`); ``stops`` lists them; ``verdicts`` lists the
 held monitor verdicts and whether each verifies; ``verify [--run RUN...]``
 checks offline that every blocked or replaced action in the given runs has its
@@ -32,7 +32,7 @@ def add_monitor_parser(subparsers: argparse._SubParsersAction) -> None:
     stop = verbs.add_parser("stop", help="Sign and hold a stop token (never released)")
     stop.add_argument("--scope", default="*", help="*, agent:NAME or session:ID (default *)")
     stop.add_argument("--key", required=True, metavar="KEY", help="A stopper Ed25519 key")
-    stop.add_argument("--reason", default="", help="Why")
+    stop.add_argument("--reason", default="", help="Why, as recorded in the token")
     stops = verbs.add_parser("stops", help="List stop tokens")
     verdicts = verbs.add_parser("verdicts", help="List held monitor verdicts")
     verify = verbs.add_parser("verify", help="Every blocked action has a verdict (offline)")

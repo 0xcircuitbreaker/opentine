@@ -72,7 +72,7 @@ def warn_weak_hmac(key: bytes, source: str) -> None:
     if estimated_bits(key) < STRONG_KEY_BITS:
         _warn(
             f"the HMAC key from {plain_text(source)} looks guessable (about "
-            f"{estimated_bits(key):.0f} bits); make one with `tine keygen --hmac --out FILE`"
+            f"{estimated_bits(key):.0f} bits); make one with `tine keygen --hmac --output FILE`"
         )
 
 

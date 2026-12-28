@@ -12,7 +12,8 @@ def add_op_parsers(sub: argparse._SubParsersAction) -> None:
     op = sub.add_parser("op", help="Read and verify the op log of ref-moving commands")
     actions = op.add_subparsers(dest="op_action", required=True)
     log = actions.add_parser("log", help="List logged ops, newest first")
-    log.add_argument("-n", "--limit", type=int, default=None)
+    log.add_argument("-n", "--limit", type=int, default=None,
+                     help="Show at most this many operations")  # fmt: skip
     log.add_argument(
         "--redact",
         action="store_true",

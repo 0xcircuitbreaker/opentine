@@ -29,7 +29,7 @@ def add_auditor_parser(subparsers: argparse._SubParsersAction) -> None:
     parser = subparsers.add_parser("auditor", help="Auditor runs and blind audit games")
     verbs = parser.add_subparsers(dest="auditor_command", required=True)
     imp = verbs.add_parser("import-petri", help="Record a Petri/Bloom transcript as a run")
-    imp.add_argument("source", metavar="FILE")
+    imp.add_argument("source", metavar="FILE", help="The Petri transcript to import")
     imp.add_argument("--save", metavar="PATH", help="Also write a portable .tine artifact")
     imp.add_argument("--blind", metavar="SECRET", help="Seal the target; write the secret here")
     imp.add_argument("--objective", default="", help="Hidden objective sealed with --blind")
@@ -38,7 +38,8 @@ def add_auditor_parser(subparsers: argparse._SubParsersAction) -> None:
     seal = verbs.add_parser("seal", help="Sign and hold a game's sealed commitment")
     found = verbs.add_parser("findings", help="Sign and hold the auditor's findings")
     found.add_argument("--findings", required=True, metavar="FILE", help="Findings document")
-    found.add_argument("--verdict", required=True, choices=("concern", "no-concern"))
+    found.add_argument("--verdict", required=True, choices=("concern", "no-concern"),
+                       help="What the audit concluded")  # fmt: skip
     reveal = verbs.add_parser("reveal", help="Sign and hold the reveal (after findings)")
     for verb in (seal, found, reveal):
         verb.add_argument("run", metavar="RUN", help="The auditor run")

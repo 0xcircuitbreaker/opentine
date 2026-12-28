@@ -10,7 +10,7 @@ byte for byte.
 tine study trends [--loop LOOP] [--alpha 0.05] [--seed 0] [--resamples 2000]
             [--task-lengths FILE] [--promotion-policy TOML]
             [--fail-on-regression] [--export FILE] [--json] --repo PATH
-tine study trends --sign-lengths LENGTHS.json --key KEY --dataset DIGEST [--suite NAME] [--at TIME]
+tine study trends --sign-lengths LENGTHS.json --key-file KEY --dataset DIGEST [--suite NAME] [--at TIME]
 ```
 
 ## Inputs, and what counts
@@ -32,7 +32,7 @@ Variants on or behind a parent cycle are excluded as `lineage.cycle`.
 A variant's `flags` are lineage codes:
 
 * `lineage.score-tainted`: its mutation run carries a signed 0.59 taint
-  (`tine safety integrity check --key`);
+  (`tine safety integrity check --key-file`);
 * `lineage.memory-quarantined`: its mutation or eval runs were served a note
   quarantined under 0.61;
 * `lineage.evidence-missing`, `lineage.signer-untrusted`: the metrics are
@@ -186,7 +186,7 @@ pass a step test still add up).
 `docs/schemas/opentine-trends-tracks-1.schema.json`). Each track lists eval
 dataset digests with the scorer and scorer version pinned for them; one dataset
 belongs to at most one track; `baseline` names the baseline variant. Sign one
-with `tine study trends --sign-tracks SPEC.json --key KEY` (the spec is
+with `tine study trends --sign-tracks SPEC.json --key-file KEY` (the spec is
 `{"tracks": {...}, "baseline": VARIANT or null}`). The registry is used only
 when its signer is the key the signature rests on and holds the `policy` role
 in the owner-pinned trust bundle without the `optimizer` role. A loop that

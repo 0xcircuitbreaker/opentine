@@ -6,7 +6,7 @@
 project (``--missing`` checks the absence of one), and never reports a pass:
 the best answer is ``claimed by upstream (as mirrored)``.
 
-``fork DEST --project-id ID [--tenant T] --ed25519-key-file K`` copies this run
+``fork DEST --project-id ID [--tenant T] --key-file K`` copies this run
 repository (never code) into DEST under a new project whose ``forked_from`` is
 this one. ``verify --source PATH`` on a fork checks ``forked_from`` against the
 source repository's project history (:mod:`opentine._project_fork`).
@@ -26,7 +26,7 @@ def add_claim_parsers(actions: Any) -> list[argparse.ArgumentParser]:
     claim.add_argument("--branch", help="Check: the branch the file was found on")
     fork = actions.add_parser("fork", help="Copy this run repository under a new project")
     fork.add_argument("dest", metavar="DEST", help="Directory for the forked repository")
-    fork.add_argument("--project-id", required=True)
+    fork.add_argument("--project-id", required=True, help="The fork's new project id")
     fork.add_argument("--tenant", help="The fork's tenant (default: the source's)")
     fork.add_argument("--ed25519-key-file", required=True, metavar="PATH",
                       help="The forker's Ed25519 key; it owns and signs the fork")  # fmt: skip

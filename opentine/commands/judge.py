@@ -2,7 +2,7 @@
 
 * ``classify``      run one label judge, or an ensemble, over items (abstain explicit;
                     an ensemble must be independent: copies of one judge count once;
-                    (``--key --out``: signed ``opentine.judge-outcome/1`` lines);
+                    (``--key-file --output``: signed ``opentine.judge-outcome/1`` lines);
 * ``agreement``     human and judge-vs-human agreement over a label queue
                     (``tine eval label``), recomputed, with bootstrap intervals and floor;
 * ``validate``      sign a judge validation: signed adversarial outcomes plus the
@@ -43,7 +43,8 @@ def add_judge_parser(subparsers: argparse._SubParsersAction) -> None:
                                    "validation and independence")  # fmt: skip
     verbs = parser.add_subparsers(dest="judge_command", required=True)
     cls = verbs.add_parser("classify", help="Run label judges over items")
-    cls.add_argument("--judge", action="append", required=True, metavar="PROVIDER[:MODEL]")
+    cls.add_argument("--judge", action="append", required=True, metavar="PROVIDER[:MODEL]",
+                     help="A label judge model; more than one is an ensemble")  # fmt: skip
     cls.add_argument("--lineage-of", action="append", default=[], metavar="NAME",
                      help="Declared lineage of each --judge, in order")  # fmt: skip
     cls.add_argument("--labels", required=True, help="Allowed labels, comma-separated")
@@ -52,13 +53,14 @@ def add_judge_parser(subparsers: argparse._SubParsersAction) -> None:
     cls.add_argument("--prompt", action="append", metavar="FILE",
                      help="Prompt template of each --judge (default built in)")  # fmt: skip
     cls.add_argument("--rubric", metavar="FILE", help="Rubric text appended to the prompt")
-    cls.add_argument("--aggregate", choices=AGGREGATES, default="majority")
+    cls.add_argument("--aggregate", choices=AGGREGATES, default="majority",
+                     help="How an ensemble's labels combine (default majority)")  # fmt: skip
     cls.add_argument("--positive", metavar="LABEL", help="Positive label (mean, min)")
     cls.add_argument("--min-independent", type=int, help="Independent groups needed")
     cls.add_argument("--max-abstain", default="0.5", help="Abstaining share that abstains")
     cls.add_argument("--out", metavar="FILE", help="Write outcome rows (JSONL)")
     cls.add_argument("--runs-dir", metavar="DIR", help="Where judge runs are saved")
-    cls.add_argument("--key", metavar="KEY", help="Pinned scorer key that signs --out")
+    cls.add_argument("--key", metavar="KEY", help="Pinned scorer key that signs --output")
     cls.add_argument("--at", metavar="RFC3339", help="Signing time (default now)")
     agr = verbs.add_parser("agreement", help="Human and judge agreement over a label queue")
     _stats(agr)
@@ -71,18 +73,23 @@ def add_judge_parser(subparsers: argparse._SubParsersAction) -> None:
                      help="Adversarial items (JSONL, each with its expected label)")  # fmt: skip
     val.add_argument(
         "--adversarial-outcomes", required=True, metavar="FILE",
-        help="Signed outcomes on them (tine eval judge classify --key --out)",
+        help="Signed outcomes on them (tine eval judge classify --key-file --output)",
     )  # fmt: skip
     val.add_argument("--max-fooled", type=int, default=0, help="Fooled cases allowed")
     val.add_argument("--key", required=True, metavar="KEY", help="A pinned scorer/policy key")
     val.add_argument("--at", metavar="RFC3339", help="Signing time (default now)")
     ind = verbs.add_parser("independence", help="Judges, monitors, items vs a lineage")
     ind.add_argument("--lineage", required=True, metavar="DIR", help="Lineage folder")
-    ind.add_argument("--candidate", required=True, metavar="RUN|VARIANT")
-    ind.add_argument("--judge", action="append", default=[], metavar="FILE")
-    ind.add_argument("--judge-prompt", action="append", default=[], metavar="FILE")
-    ind.add_argument("--family-prompt", action="append", default=[], metavar="FILE")
-    ind.add_argument("--monitor", action="append", default=[], metavar="DIGEST[=trusted]")
+    ind.add_argument("--candidate", required=True, metavar="RUN|VARIANT",
+                     help="The run or variant being judged")  # fmt: skip
+    ind.add_argument("--judge", action="append", default=[], metavar="FILE",
+                     help="A judge's provenance file, judge.json (repeatable)")  # fmt: skip
+    ind.add_argument("--judge-prompt", action="append", default=[], metavar="FILE",
+                     help="A judge's prompt text, to compare (repeatable)")  # fmt: skip
+    ind.add_argument("--family-prompt", action="append", default=[], metavar="FILE",
+        help="A prompt of the candidate's family, to compare (repeatable)")  # fmt: skip
+    ind.add_argument("--monitor", action="append", default=[], metavar="DIGEST[=trusted]",
+        help="A monitor's digest; =trusted declares it trusted (repeatable)")  # fmt: skip
     ind.add_argument("--items", metavar="FILE", help="Eval items (JSONL)")
     ind.add_argument("--ancestry", metavar="FILE", help="Digest ancestry (JSON)")
     ind.add_argument("--threshold", default="0.8", help="Prompt similarity threshold")

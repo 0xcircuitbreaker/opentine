@@ -1,8 +1,8 @@
 """``tine custody approve|revoke|approvals`` (0.91): k-of-n custody approvals.
 
 ``approve --operation copy|export --digest D [--checkpoint C] --requester FPR
---key K`` signs one ``opentine.custody-approval/1`` approval by a pinned
-custodian key; ``revoke APPROVAL --key K`` revokes one (its signer or a pinned
+--key-file K`` signs one ``opentine.custody-approval/1`` approval by a pinned
+custodian key; ``revoke APPROVAL --key-file K`` revokes one (its signer or a pinned
 policy key); ``approvals --operation O --digest D [--checkpoint C] --requester
 FPR`` counts them and exits 1 when the quorum is short
 (:mod:`opentine._custody_quorum`). Each takes ``--json``
@@ -26,7 +26,8 @@ def add_quorum_parsers(actions: Any) -> None:
     revoke.add_argument("approval", metavar="ATTESTATION", help="The approval to revoke")
     count = actions.add_parser("approvals", help="0.91: count the approvals of one request")
     for verb in (approve, count):
-        verb.add_argument("--operation", required=True, choices=OPERATIONS)
+        verb.add_argument("--operation", required=True, choices=OPERATIONS,
+                          help="The operation being approved")  # fmt: skip
         verb.add_argument("--digest", required=True, help="sha256: of the exact bytes")
         verb.add_argument("--checkpoint", help="sha256: of the checkpoint the bytes cover")
         verb.add_argument("--requester", required=True, metavar="FPR",

@@ -64,7 +64,7 @@ def _select(args: argparse.Namespace) -> dict:
     from opentine.promotion.selection import rule_changes
 
     if not args.key:
-        raise error("lineage select needs --key: a record is signed with an Ed25519 key",
+        raise error("lineage select needs --key-file: a record is signed with an Ed25519 key",
                     USAGE, prefix="lineage: ")  # fmt: skip
     key = ed25519_private_from_file(args.key, signer=False)
     body = _json_shallow.loads(Path(args.candidates).read_bytes(),

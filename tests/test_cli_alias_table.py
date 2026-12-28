@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from opentine import cli
-from opentine.commands import aliases, groups, help_json, registry, removed
+from opentine.commands import aliases, common, groups, help_json, registry, removed
 
 # Sample arguments after the canonical spelling, for verbs with required ones.
 TAILS: dict[str, list[str]] = {
@@ -76,6 +76,8 @@ def plain(tmp_path, monkeypatch) -> Path:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     monkeypatch.setattr(cli, "RUNS_DIR", Path(".tine_runs"))
+    # cli.main copies it here, and an earlier test's copy outlives that test.
+    monkeypatch.setattr(common, "RUNS_DIR", Path(".tine_runs"))
     return tmp_path
 
 

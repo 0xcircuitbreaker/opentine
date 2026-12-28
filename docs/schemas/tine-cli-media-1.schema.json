@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-media-1.schema.json",
+  "title": "tine media image|speech|transcribe --json",
+  "description": "One media call: its cost, the files written and, for `transcribe`, the text.",
+  "type": "object",
+  "required": [
+    "command",
+    "kind",
+    "provider",
+    "model",
+    "cost",
+    "billing_status",
+    "paths"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "media"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "image",
+        "speech",
+        "transcribe"
+      ]
+    },
+    "provider": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "cost": {
+      "type": "number"
+    },
+    "billing_status": {
+      "type": "string"
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

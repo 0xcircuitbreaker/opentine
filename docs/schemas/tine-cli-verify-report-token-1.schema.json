@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-verify-report-token-1.schema.json",
+  "title": "tine trust verify-report data|attach --json",
+  "description": "`bound` is the string a token over the signed report must cover.",
+  "type": "object",
+  "required": [
+    "command",
+    "path",
+    "bound"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "verify-report data",
+        "verify-report attach"
+      ]
+    },
+    "path": {
+      "type": "string"
+    },
+    "bound": {
+      "type": "string"
+    }
+  }
+}

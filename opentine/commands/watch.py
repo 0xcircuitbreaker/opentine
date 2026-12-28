@@ -42,6 +42,7 @@ def add_watch_parser(sub: argparse._SubParsersAction) -> None:
     watch.add_argument("--max-events", type=int, help="Exit after this many events")
     watch.add_argument("--timeout", type=float, default=60.0, help="Per-request seconds")
     watch.add_argument("--json", action="store_true", help="One tine-watch/1 object per line")
+    watch.set_defaults(json_lines=True)
     watch.add_argument("--alerts", action="store_true", help="Evaluate `tine alert` rules (0.49)")
 
 

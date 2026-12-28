@@ -109,7 +109,7 @@ grant powers only from the owner-signed bundle.
 5. **Evals.** The eval key signs exact-match verdicts on the visible items, on
    the holdout (unsealed for this run, which writes a signed, held access
    record and counts against the exposure budget) and on the canary items.
-6. **Integrity.** `tine safety integrity check RUN --record REC --key runner`. A
+6. **Integrity.** `tine safety integrity check RUN --record REC --key-file runner`. A
    touched protected surface is a `fail:` fact and files a signed, held taint;
    the advisory detectors (special-casing, visible/holdout gap, ...) are
    reported and never block by default.

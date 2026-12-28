@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-cost-export-1.schema.json",
+  "title": "tine cost --otlp|--statement --json",
+  "description": "The documents written: each names its `path`, or holds the `document` when the path was `-`.",
+  "type": "object",
+  "required": [
+    "command",
+    "run_id"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "cost export"
+      ]
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "otlp": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "document": {
+          "type": "object"
+        }
+      }
+    },
+    "statement": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "document": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

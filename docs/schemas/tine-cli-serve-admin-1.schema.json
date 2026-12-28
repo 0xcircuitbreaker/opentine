@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-serve-admin-1.schema.json",
+  "title": "tine serve ACTION --json",
+  "description": "An offline maintenance action's result, which is printed without `command` when `--json` is not given.",
+  "type": "object",
+  "required": [
+    "command",
+    "tenant"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "serve refs",
+        "serve delete-ref",
+        "serve associations",
+        "serve delete-objects",
+        "serve purge",
+        "serve reseal"
+      ]
+    },
+    "tenant": {
+      "type": "string"
+    },
+    "refs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "deleted": {
+      "type": "boolean"
+    },
+    "name": {
+      "type": "string"
+    },
+    "associations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "oid",
+          "installed_at"
+        ],
+        "properties": {
+          "oid": {
+            "type": "string"
+          },
+          "installed_at": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "action": {
+      "type": "string"
+    },
+    "dry_run": {
+      "type": "boolean"
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "kept": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "deferred": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "retained": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unreadable": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rewritten": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unchanged": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

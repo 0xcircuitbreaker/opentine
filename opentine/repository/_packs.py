@@ -38,6 +38,7 @@ from opentine.repository._pack_index import (  # noqa: F401 -- re-exported
 )
 from opentine.repository._pack_lazy import LazyIndexes
 from opentine.repository._pack_lookup import LegacyIndex, MappedIndex, open_index
+from opentine.repository._pack_scan import scan_packs
 from opentine.repository._paths import internal_path
 
 #: Inflated blocks kept per repository; v3 blocks are up to 16 MiB each.
@@ -90,17 +91,7 @@ class PackSet(LazyIndexes):
         self._rebuilt: tuple[str, dict[str, tuple[bytes, int]]] = ("", {})
 
     def _scan(self) -> tuple:
-        directory = internal_path(self.root, "packs")
-        try:
-            with os.scandir(directory) as stream:
-                found = []
-                for entry in stream:
-                    if _NAME.fullmatch(entry.name) and entry.name.endswith(".tidx"):
-                        info = entry.stat(follow_symlinks=False)
-                        found.append((entry.name, info.st_size, info.st_mtime_ns))
-        except FileNotFoundError:
-            return ()
-        return tuple(sorted(found))
+        return scan_packs(internal_path(self.root, "packs"))
 
     def refresh(self) -> None:
         fingerprint = self._scan()

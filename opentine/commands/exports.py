@@ -1,9 +1,10 @@
 """``tine export slsa|test-result|svr|upstream`` (0.95): standard attestation exports.
 
 ``tine export slsa|test-result|svr|upstream ...`` are spellings of these
-(:func:`rewrite`). ``slsa TARGET --key KEY`` signs SLSA provenance v1 for a run
-or a ``sha256:`` variant (:mod:`opentine._slsa_provenance`); ``test-result
-EVAL_DIR`` and ``svr DECISION`` sign in-toto test-result and simple
+(:mod:`opentine.commands.export_words`). ``slsa TARGET --key-file KEY`` signs
+SLSA provenance v1 for a run or a ``sha256:`` variant
+(:mod:`opentine._slsa_provenance`); ``test-result EVAL_DIR`` and
+``svr DECISION`` sign in-toto test-result and simple
 verification result statements (:mod:`opentine._intoto_results`); each writes
 one DSSE envelope line to ``--output`` or stdout, and with ``--verify FILE``
 checks a written one instead: the signature, the signer's trust, and that the
@@ -23,14 +24,7 @@ from typing import Any
 
 from opentine.commands.exports_scores import SCORE_VERBS, add_score_verbs, cmd_scores
 
-SCHEMA, VERBS = "tine-cli-exports/1", ("slsa", "test-result", "svr", "upstream", *SCORE_VERBS)
-
-
-def rewrite(argv: list[str]) -> list[str]:
-    """``tine export slsa ...`` -> internal ``exports slsa ...`` (unless a file is so named)."""
-    if len(argv) >= 2 and argv[0] == "export" and argv[1] in VERBS and not Path(argv[1]).exists():
-        return ["exports", *argv[1:]]
-    return ["export"] if argv == ["exports"] else argv  # bare alias fails like bare ``tine export``
+SCHEMA = "tine-cli-exports/1"
 
 
 def _signed(verb: argparse.ArgumentParser) -> None:
@@ -54,7 +48,7 @@ def add_exports_parser(subparsers: argparse._SubParsersAction) -> None:
     slsa.add_argument("--upstream-pin", action="append", default=[], metavar="ID",
                       help="A verified upstream pin record (repeatable)")  # fmt: skip
     result = verbs.add_parser("test-result", help="in-toto test-result from an eval folder")
-    result.add_argument("eval_dir", metavar="EVAL_DIR")
+    result.add_argument("eval_dir", metavar="EVAL_DIR", help="The eval folder the result is about")
     svr = verbs.add_parser("svr", help="in-toto SVR from a signed promotion decision")
     svr.add_argument("decision", metavar="DECISION", help="A decision.json")
     svr.add_argument("--eval", action="append", default=[], metavar="DIR",
@@ -92,7 +86,7 @@ def _key(args: argparse.Namespace) -> Any:
     from opentine._key_hygiene import ed25519_private
 
     if not args.key:
-        raise ExportError("export.no-key", "--key is required to sign an export")
+        raise ExportError("export.no-key", "--key-file is required to sign an export")
     return ed25519_private(args.key)
 
 
@@ -246,4 +240,4 @@ def cmd_exports(args: argparse.Namespace) -> None:
 
 COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {"exports": cmd_exports}
 
-__all__ = ["COMMANDS", "SCHEMA", "VERBS", "add_exports_parser", "cmd_exports", "rewrite"]
+__all__ = ["COMMANDS", "SCHEMA", "add_exports_parser", "cmd_exports"]

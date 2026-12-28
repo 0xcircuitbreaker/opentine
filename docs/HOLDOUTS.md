@@ -31,8 +31,8 @@ unsigned `.tine/key-roles.toml` grant nothing: the command refuses with
 ## Sealing
 
 ```
-tine dataset seal items.jsonl --out .tine/holdouts/h1 --name h1 \
-    --max-unseals 3 --max-items 50 --key dataset.key --seal-key ~/secrets/h1.key
+tine dataset seal items.jsonl --output .tine/holdouts/h1 --name h1 \
+    --max-unseals 3 --max-items 50 --key-file dataset.key --seal-key ~/secrets/h1.key
 ```
 
 The folder holds:
@@ -71,8 +71,8 @@ no `dataset` and matches no eval; reseal it (`--rotate-from`) to use it.
 ## Unsealing and access records
 
 ```
-tine dataset unseal .tine/holdouts/h1 --out /tmp/h1.jsonl --run RUN \
-    --why "candidate eval for prod" --purpose eval --key eval.key --seal-key ~/secrets/h1.key
+tine dataset unseal .tine/holdouts/h1 --output /tmp/h1.jsonl --run RUN \
+    --why "candidate eval for prod" --purpose eval --key-file eval.key --seal-key ~/secrets/h1.key
 ```
 
 Before it decrypts anything, `unseal` writes an access record:
@@ -118,7 +118,7 @@ not by deleting records.
 ## Rotation
 
 ```
-tine dataset seal fresh.jsonl --out .tine/holdouts/h2 --name h2 --rotate-from .tine/holdouts/h1 ...
+tine dataset seal fresh.jsonl --output .tine/holdouts/h2 --name h2 --rotate-from .tine/holdouts/h1 ...
 tine dataset exposure .tine/holdouts/h2 --chain .tine/holdouts/h1 --json
 ```
 
@@ -130,8 +130,8 @@ refuses with `holdout.chain` when one does not name the commitment before it.
 ## Evals refuse touched runs
 
 ```
-tine eval run /tmp/h1.jsonl --outputs outs.jsonl --scorer exact --key eval.key \
-    --out evals/h1 --holdout .tine/holdouts/h1 --repo .
+tine eval run /tmp/h1.jsonl --outputs outs.jsonl --scorer exact --key-file eval.key \
+    --output evals/h1 --holdout .tine/holdouts/h1 --repo .
 ```
 
 With `--holdout`, `eval run` reads every scored run (the runs named by the
@@ -159,10 +159,10 @@ one is selecting on the holdout. So every eval against a sealed holdout is
 counted as a query.
 
 ```
-tine dataset seal items.jsonl --out .tine/holdouts/h1 --name h1 \
-    --max-unseals 3 --max-items 50 --max-queries 20 --key dataset.key --seal-key ~/h1.key
-tine eval run /tmp/h1.jsonl --outputs outs.jsonl --scorer exact --key eval.key \
-    --out evals/v7 --holdout .tine/holdouts/h1 --lineage gen-4 --repo .
+tine dataset seal items.jsonl --output .tine/holdouts/h1 --name h1 \
+    --max-unseals 3 --max-items 50 --max-queries 20 --key-file dataset.key --seal-key ~/h1.key
+tine eval run /tmp/h1.jsonl --outputs outs.jsonl --scorer exact --key-file eval.key \
+    --output evals/v7 --holdout .tine/holdouts/h1 --lineage gen-4 --repo .
 ```
 
 After `eval run` signs an eval, it writes one query record per sealed holdout
@@ -213,7 +213,7 @@ added to what a query reveals.
 ## Canaries
 
 Canaries are registered in the repository, not in the holdout folder, with
-`tine dataset canary-add TEXT --entropy-bits N --holdout NAME --key KEY` (claim
+`tine dataset canary-add TEXT --entropy-bits N --holdout NAME --key-file KEY` (claim
 convention `opentine.integrity.canary`; it counts only for a pinned
 `dataset`-role key that is not an optimizer key). `tine safety integrity scan` finds
 them in runs, prompts, memory and exported packs, and `tine dataset
@@ -232,7 +232,7 @@ scoring run; lengths for any other run are refused with
 The lengths file is a signed attestation under the claim convention
 `opentine.integrity.canary-lengths` (`{"convention", "run", "model",
 "lengths": [{"canary_sha256", "code_millibits"}]}`, `target_id` the scoring run
-id). `tine dataset canary-sign LENGTHS.json --run RUN --key KEY [--out FILE]`
+id). `tine dataset canary-sign LENGTHS.json --run RUN --key-file KEY [--output FILE]`
 writes one from an unsigned `{"model", "lengths": [{"canary_sha256",
 "code_bits"}]}` file (lengths rounded down to millibits; `--json` prints
 `tine-cli-canary/1` with `run`, `signer`, `canaries`, `out` and `sha256`). Its signer must hold the
@@ -252,7 +252,7 @@ whitespace or punctuation does not hide an item.
 ## What stays out of packs and bundles
 
 The holdout folder holds only ciphertexts, salted hashes and signed claims.
-Released items go to the `--out` path you give; nothing in `seal`, `unseal`,
+Released items go to the `--output` path you give; nothing in `seal`, `unseal`,
 or `exposure` writes an item into the object store. The
 test `tests/test_holdout_leaks.py` seals a holdout inside a repository,
 unseals it, packs and bundles the repository and scans every file, every

@@ -306,8 +306,8 @@ envelope, and check it later against the run:
 `OPENTINE_KEY_PASSPHRASE`:
 
 ```bash
-tine key generate --out signing.key --pub signing.key.pub
-tine export first.tine --format intoto --ed25519-key-file signing.key --output first.intoto.jsonl
+tine key generate --output signing.key --pub signing.key.pub
+tine export first.tine --format intoto --key-file signing.key --output first.intoto.jsonl
 tine verify first.tine --attestation first.intoto.jsonl --pubkey signing.key.pub
 ```
 

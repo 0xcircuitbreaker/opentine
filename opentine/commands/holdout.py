@@ -14,7 +14,7 @@ VERBS = ("seal", "unseal", "exposure")
 
 def add_holdout_parsers(verbs: Any) -> list[Any]:
     seal = verbs.add_parser("seal", help="Seal a JSONL dataset: Merkle commitment + TINEAES")
-    seal.add_argument("dataset", metavar="DATASET.jsonl")
+    seal.add_argument("dataset", metavar="DATASET.jsonl", help="The items to seal (JSONL)")
     seal.add_argument("--out", required=True, metavar="DIR", help="Sealed holdout folder")
     seal.add_argument("--name", required=True, help="Holdout name ([a-z0-9._-])")
     seal.add_argument("--max-unseals", type=int, required=True, help="Exposure budget: unseals")
@@ -23,16 +23,17 @@ def add_holdout_parsers(verbs: Any) -> list[Any]:
                       help="Query budget: evals per lineage node (0.86)")  # fmt: skip
     seal.add_argument("--rotate-from", metavar="DIR", help="The generation this one replaces")
     unseal = verbs.add_parser("unseal", help="Record a signed access, then release items")
-    unseal.add_argument("folder", metavar="DIR")
+    unseal.add_argument("folder", metavar="DIR", help="The sealed holdout folder")
     unseal.add_argument("--out", required=True, metavar="FILE.jsonl", help="Released items")
     unseal.add_argument("--run", required=True, help="The run the access is for")
     unseal.add_argument("--why", required=True, help="Why (recorded, signed)")
-    unseal.add_argument("--purpose", choices=("eval", "other"), default="eval")
+    unseal.add_argument("--purpose", choices=("eval", "other"), default="eval",
+        help="What the items are for; recorded in the access log (default eval)")  # fmt: skip
     unseal.add_argument("--items", metavar="I,J", help="Item indices (default: all)")
     unseal.add_argument("--exceed-budget", action="store_true",
                         help="Record an unseal over budget (promote then refuses)")  # fmt: skip
     exposure = verbs.add_parser("exposure", help="A holdout's exposure and commitment chain")
-    exposure.add_argument("folder", metavar="DIR")
+    exposure.add_argument("folder", metavar="DIR", help="The sealed holdout folder")
     exposure.add_argument("--chain", nargs="*", default=[], metavar="OLDER",
                           help="Older generations, oldest first, to check the chain")  # fmt: skip
     for verb in (seal, unseal):

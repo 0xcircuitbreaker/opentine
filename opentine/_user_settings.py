@@ -102,7 +102,7 @@ def apply_output_format(args: argparse.Namespace, argv: list[str]) -> None:
     head = argv[: argv.index("--")] if "--" in argv else argv
     if "--text" in head and "--json" in head:
         _fail("--json cannot be combined with --text", 2)
-    if args.json or "--text" in head:
+    if args.json or "--text" in head or getattr(args, "json_typed_only", False):
         return
     try:
         args.json = output_format() == "json"
@@ -156,6 +156,11 @@ def cmd_user_config(args: argparse.Namespace) -> None:
         else:
             settings.pop(key, None)
         save(settings)
+        if args.json:
+            from opentine.commands.json import emit
+
+            done = {"command": "config", "action": verb, "key": key}
+            emit(done if value is None else {**done, "value": value})
     except (ValueError, OSError) as exc:
         _fail(str(exc))
 

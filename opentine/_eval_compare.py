@@ -3,7 +3,7 @@
 The plain item-by-item diff (:func:`opentine._eval_run.compare`) gains, with
 ``--ci``, a ``stats`` block (:mod:`opentine._eval_stats`). ``--export FILE``
 writes the export the numbers come from; ``scripts/eval_compare_reproduce.py
-FILE`` reproduces ``stats`` from it exactly. ``--attest KEY --out FILE``
+FILE`` reproduces ``stats`` from it exactly. ``--attest KEY --output FILE``
 signs the result as an existing ``attestation`` (tine-attest, Ed25519) whose
 claim follows the documented convention ``opentine.eval-compare/1``
 (docs/EVALS-PROMOTION.md)::

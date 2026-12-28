@@ -3,7 +3,7 @@
 ``cluster [--corpus FILE.jsonl]... [--k N] [--seed S]`` clusters the
 repository's runs (or a JSONL corpus) with seeded k-means over the
 ``opentine.tfidf-hash/1`` embedding (:mod:`opentine._transcript_cluster`).
-``label LABEL (--run RUN... | --cluster ID | --like RUN --top N) --key KEY``
+``label LABEL (--run RUN... | --cluster ID | --like RUN --top N) --key-file KEY``
 signs and holds a behaviour flag (:mod:`opentine._transcript_flags`) with a
 pinned scorer or curator key. ``flags [--label L] [--run RUN] [--like RUN]``
 lists flags with their verification and, with ``--like``, the runs most like

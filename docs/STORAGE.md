@@ -26,7 +26,7 @@ export TINE_KMS_KEY=...                      # sealing key, as for the filesyste
 export TINE_REMOTE_OBJECT_STORE=s3://acme-tine/prod
 export TINE_REMOTE_RETENTION_MODE=compliance
 export TINE_REMOTE_RETENTION_DAYS=2555       # about 7 years
-tine serve --root /var/lib/tine-remote --cert ... --key ...
+tine serve --root /var/lib/tine-remote --cert ... --key-file ...
 ```
 
 ### Preparing the bucket or container

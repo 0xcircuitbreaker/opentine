@@ -3,7 +3,7 @@
 ``run REVIEW --fleet reviewers.toml [--trust]`` runs the reviewer fleet on the
 change (``--base REV`` for ``git diff REV``, default ``HEAD``; or
 ``--diff-file FILE``), signs every finding the members report as an
-``opentine.review-finding`` with ``--ed25519-key-file`` (a reviewer of the
+``opentine.review-finding`` with ``--key-file`` (a reviewer of the
 Review), and signs the next Review version listing them
 (:mod:`opentine._review_run`). ``findings REVIEW`` lists the stored findings,
 each verified against the head version's reviewers.
@@ -18,7 +18,7 @@ from typing import Any
 
 def add_run_parsers(actions: Any) -> list[argparse.ArgumentParser]:
     run = actions.add_parser("run", help="Run reviewer harnesses through the fleet")
-    run.add_argument("review_id")
+    run.add_argument("review_id", help="The Review to run reviewers on")
     run.add_argument("--fleet", required=True, metavar="TOML", help="The reviewers' fleet.toml")
     run.add_argument("--trust", action="store_true", help="Trust this manifest's exact bytes")
     change = run.add_mutually_exclusive_group()
@@ -28,7 +28,7 @@ def add_run_parsers(actions: Any) -> list[argparse.ArgumentParser]:
                      help="A reviewer's Ed25519 key; it signs every finding")  # fmt: skip
     run.add_argument("--key-id", help="Key id recorded in the signatures")
     findings = actions.add_parser("findings", help="List a Review's signed findings")
-    findings.add_argument("review_id")
+    findings.add_argument("review_id", help="The Review whose findings to list")
     return [run, findings]
 
 

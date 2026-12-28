@@ -21,7 +21,7 @@ are `opentine-scorer-closure-1`, `opentine-scorer-contract-1` and
 
 ## The isolated runner
 
-`tine eval run DATASET --scorer python:FILE.py:FUNC --isolate --key KEY --out DIR`
+`tine eval run DATASET --scorer python:FILE.py:FUNC --isolate --key-file KEY --output DIR`
 starts `python -I -B` on `opentine/_scorer_child.py`. The child imports nothing
 from opentine before the scorer, so it holds no signing key: it returns scores
 and the files it loaded, and the parent hashes the files and signs. The child:
@@ -108,7 +108,7 @@ followed.
 
 ## Trusted re-scoring
 
-`tine eval rescore DIR --dataset DATASET --key KEY [--outputs FILE]` verifies the
+`tine eval rescore DIR --dataset DATASET --key-file KEY [--outputs FILE]` verifies the
 eval, reads `scorer.json`, re-runs the recorded target under isolation on the
 given outputs (or the dataset's own `output` fields), and compares each item's
 score with the signed verdict and the new closure with the recorded one. It

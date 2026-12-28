@@ -227,8 +227,8 @@ The **integrity digest is unchanged and still excludes the whole `metadata` obje
 
 Signing is always an explicit act: any plain re-save — including `tine tag`, which rewrites the artifact — **removes** the signature block rather than re-attaching a signature the current writer did not produce. `tine tag` says so when it does this. Under v2 a re-tag is also a real content change, so an out-of-band edit to `tags` now reports *mismatch*: re-run `tine trust sign` afterwards, and treat "no signature" as a state to check for, not merely "mismatch".
 
-- **HMAC-SHA256** (stdlib, no extra dependency): shared-secret authenticity. Keys shorter than 16 bytes are refused, and a key that looks guessable (under about 128 bits by an alphabet × length estimate — `passwordpassword` is about 75) is announced on stderr; `tine key generate --hmac --out FILE` writes 32 random bytes as hex. Keys come from `--key-env` or `--key-file`; they are never written into the artifact. A public key is never HMAC material: `--key-file` refuses a `*.pub` file or a PEM/OpenSSH public key, since the public half as the shared secret would let anyone sign. A key file readable by group or others is announced (POSIX).
-- **Ed25519**: public-key signatures. Verifying against the artifact's own embedded key is reported as `verified-tofu` (trust-on-first-use) — the key is self-asserted, not authenticated. Every Ed25519 verdict names its key by fingerprint (`sha256:` + the SHA-256 of the raw 32 bytes), and `--pin FINGERPRINT` (repeatable; the full digest) turns trust-on-first-use into a check against keys the operator chose: a pinned key is `verified`, any other `mismatch`. A small-order public key — which verifies a crafted signature over every message under OpenSSL's cofactorless check — or a non-canonical encoding of one is refused as `error` wherever a key is trusted. `tine key generate` writes the private key to `--out` (mode 0600) and prints it only with `--stdout`.
+- **HMAC-SHA256** (stdlib, no extra dependency): shared-secret authenticity. Keys shorter than 16 bytes are refused, and a key that looks guessable (under about 128 bits by an alphabet × length estimate — `passwordpassword` is about 75) is announced on stderr; `tine key generate --hmac --output FILE` writes 32 random bytes as hex. Keys come from `--key-env` or `--key-file`; they are never written into the artifact. A public key is never HMAC material: `--key-file` refuses a `*.pub` file or a PEM/OpenSSH public key, since the public half as the shared secret would let anyone sign. A key file readable by group or others is announced (POSIX).
+- **Ed25519**: public-key signatures. Verifying against the artifact's own embedded key is reported as `verified-tofu` (trust-on-first-use) — the key is self-asserted, not authenticated. Every Ed25519 verdict names its key by fingerprint (`sha256:` + the SHA-256 of the raw 32 bytes), and `--pin FINGERPRINT` (repeatable; the full digest) turns trust-on-first-use into a check against keys the operator chose: a pinned key is `verified`, any other `mismatch`. A small-order public key — which verifies a crafted signature over every message under OpenSSL's cofactorless check — or a non-canonical encoding of one is refused as `error` wherever a key is trusted. `tine key generate` writes the private key to `--output` (mode 0600) and prints it only with `--stdout`.
 - `tine verify` is **fail-closed**: supplying any key (`--key-env`/`--key-file`/`--pubkey`), `--trust-embedded-key`, `--pin`, or `--require-signature` makes an unsigned, unsupported, or mismatched artifact exit non-zero. `--trust-embedded-key` is itself a request to check authenticity, so it arms the check exactly as a supplied key does. Without any of them, `tine verify` checks the digest only — and on a signed artifact says *signature present but NOT checked* (JSON `signature_present: true`, `signature_checked: false`) rather than letting an `OK` read as "authentic".
 
 What a valid signature **does** prove: the signed view for the block's own scheme — the body plus all metadata under `tine-sig/2`, the body plus the allowlist under `tine-sig/1` — has not changed since signing by a holder of the key.
@@ -267,7 +267,7 @@ MCP's `attest_run` and `evaluate_run` deliberately take **no** key options: an M
 
 ## in-toto attestations (DSSE, 0.15)
 
-`tine export RUN --format intoto` signs an in-toto Statement v1 in a DSSE envelope with an Ed25519 key (`--ed25519-key-file` or `--agent NAME`); there is no unsigned or HMAC form. The signature covers the DSSE pre-authentication encoding (`DSSEv1 <len> application/vnd.in-toto+json <len> <body>`), so it cannot be lifted to or from an artifact (`opentine.signature.v1:`) or attestation (`opentine.attestation.v1:`) signature. The subject is the run artifact's sha256 integrity digest; export refuses a run that fails its integrity check.
+`tine export RUN --format intoto` signs an in-toto Statement v1 in a DSSE envelope with an Ed25519 key (`--key-file` or `--agent NAME`); there is no unsigned or HMAC form. The signature covers the DSSE pre-authentication encoding (`DSSEv1 <len> application/vnd.in-toto+json <len> <body>`), so it cannot be lifted to or from an artifact (`opentine.signature.v1:`) or attestation (`opentine.attestation.v1:`) signature. The subject is the run artifact's sha256 integrity digest; export refuses a run that fails its integrity check.
 
 The predicate is **content-free provenance**: identifiers, counts, model/provider names, lineage ids and usage totals. Prompts, completions and tool payloads are never included, and every string goes through the writer's redaction, so an attestation can be published where the run cannot.
 
@@ -823,6 +823,18 @@ through those tools is untrusted: text recorded inside a run can address the
 model directly, so every repository tool assumes its arguments may have been
 chosen by whoever produced the run rather than by the operator.
 
+- **One repository.** A run or eval folder a client names must resolve, symlinks
+  followed, inside the repository's work tree or its runs directory; anything
+  else is refused as `outside-repository`, whether or not it exists. A path that
+  is outside as written is refused before the file system is asked about it. The
+  same refusal answers `query`, `query_index`, `recall` and `search_runs` when
+  their index is a link, and every call to `tine mcp serve` while `.tine_runs`
+  links out of the repository; `code_graph` leaves out files reached through a
+  link. `query` reads the index an operator built, read-only, and never builds
+  one. It ends after 5 seconds, or when its call is cancelled, and no value in it
+  may pass 100,000 bytes.
+  `tine mcp serve` takes writes from its own `--allow-writes` flag only, not
+  from `OPENTINE_MCP_ALLOW_WRITES`.
 - **Ref confinement.** MCP fork and resume may write only refs under
   `experiments/`. MCP forks and resumes only *create* refs (an existing
   `experiments/*` ref is never moved), and mainline (`heads/`), release gates
@@ -842,6 +854,8 @@ chosen by whoever produced the run rather than by the operator.
   evaluation score outside ±1e6 is refused by `attest_run` as by
   `evaluate_run`, and search ignores an unsigned score outside that bound
   whatever wrote it; only a well-formed signature block counts as signed.
+  `attest_run` refuses approval, promotion and admission claims, and a claim whose
+  keys would read as other keys once hidden characters are dropped from them.
 - **Bounded writes.** `fork_run` refuses a source over 32 MiB, a runs directory
   already holding 5,000 runs, or one already holding 1 GiB; `fork_run_v3` and
   `resume_run_v3` refuse a prompt or policy over 1 MiB and a model name over 256

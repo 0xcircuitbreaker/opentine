@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-remote-login-1.schema.json",
+  "title": "tine remote login --json",
+  "description": "Where the token was stored. The token itself is never printed.",
+  "type": "object",
+  "required": [
+    "command",
+    "remote",
+    "token_file"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "remote login"
+      ]
+    },
+    "remote": {
+      "type": "string"
+    },
+    "token_file": {
+      "type": "string"
+    }
+  }
+}

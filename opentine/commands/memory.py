@@ -1,7 +1,7 @@
 """``tine memory add|list|recall|trust`` (0.47, SPEC 4.22).
 
 Team memory: signed notes that sync with the run repository and that MCP
-``recall`` returns to an agent. ``add`` signs a note (Ed25519, ``--key``) and
+``recall`` returns to an agent. ``add`` signs a note (Ed25519, ``--key-file``) and
 stores it under ``memory/<scope>/<hex>``; it refuses text a secret detector
 fires on, because a signed note is never redacted afterwards. ``trust`` adds a
 public key to the team file ``.tine/memory-team.json``; ``list`` and ``recall``
@@ -29,7 +29,7 @@ def add_memory_parser(sub: Any) -> None:
     actions = memory.add_subparsers(dest="memory_action", required=True)
     add = actions.add_parser("add", help="Sign and store a memory note")
     add.add_argument("topic", help="[a-z0-9][a-z0-9._-]{0,63}")
-    add.add_argument("text")
+    add.add_argument("text", help="The note's text")
     add.add_argument("--key", required=True, metavar="KEY", help="Ed25519 private key")
     add.add_argument("--scope", default="team", help="The team or repository it belongs to")
     add.add_argument("--tag", action="append", default=[], help="A tag (repeatable)")
@@ -38,12 +38,13 @@ def add_memory_parser(sub: Any) -> None:
     add.add_argument("--author", help="Who wrote it (default: the key's fingerprint)")
     add.add_argument("--created-at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
     listing = actions.add_parser("list", help="Notes that verify under the team")
-    listing.add_argument("--scope")
+    listing.add_argument("--scope", help="Only notes in this scope")
     listing.add_argument("--any-signer", action="store_true",
                          help="Without a team file, show notes on their embedded keys")  # fmt: skip
     recall = actions.add_parser("recall", help="Notes whose topic, tags or text hold every word")
-    recall.add_argument("query")
-    recall.add_argument("--limit", type=int, default=10)
+    recall.add_argument("query", help="Words to look for")
+    recall.add_argument("--limit", type=int, default=10,
+                        help="Return at most this many notes (default 10)")  # fmt: skip
     trust = actions.add_parser("trust", help="Add an Ed25519 public key to the team file")
     trust.add_argument("pubkey", metavar="PUB", help="A public key file or 64 hex")
     add_remote_args(actions.add_parser("sync", help="Send and fetch notes (team-signed only)"))

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-hook-1.schema.json",
+  "title": "tine hook install|uninstall|status --json",
+  "description": "Each agent CLI's hook file and what was done to it. Under `--dry-run` `hooks` is what would be written; `manual` (hermes) is a snippet to paste.",
+  "type": "object",
+  "required": [
+    "command",
+    "action",
+    "agents",
+    "ok"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "hook"
+      ]
+    },
+    "action": {
+      "enum": [
+        "install",
+        "uninstall",
+        "status"
+      ]
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "agent",
+          "state"
+        ],
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "installed",
+              "not installed",
+              "removed",
+              "unchanged",
+              "preview",
+              "refused",
+              "manual"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "diff": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hooks": {
+            "type": "object"
+          },
+          "backup": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

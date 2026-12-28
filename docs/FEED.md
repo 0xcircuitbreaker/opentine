@@ -9,9 +9,9 @@ witnesses cosign with the existing `cosignature/v1` lines.
 
 ```
 tine feed publish ATTESTATION... [--list | --private] [--repo PATH] [--json]
-tine feed show [--out FILE] [--repo PATH]
-tine trust witness feed SNAPSHOT --key KEY --name NAME [--tier recomputed|attested]
-                  [--log-vkey V] [--state DIR] [--repo PATH] [--out FILE] [--json]
+tine feed show [--output FILE] [--repo PATH]
+tine trust witness feed SNAPSHOT --key-file KEY --name NAME [--tier recomputed|attested]
+                  [--log-vkey V] [--state DIR] [--repo PATH] [--output FILE] [--json]
 tine feed cosign CHECKPOINT... [--repo PATH] [--json]
 tine feed push URL [--token-env ENV] [--repo PATH] [--json]
 tine feed subscribe SOURCE... [--log-vkey V]... [--witness-vkey V]... [--witnesses N]
@@ -19,7 +19,7 @@ tine feed subscribe SOURCE... [--log-vkey V]... [--witness-vkey V]... [--witness
 tine feed status [--repo PATH] [--json]
 tine hub verdicts [--query TEXT] [--write FILE] [--repo PATH] [--json]
 tine hub delist-verdict VERDICT --reason TEXT [--repo PATH] [--json]
-tine hub export --format hf-eval-results|eee [--bundle-url URL] [--out FILE] [--repo PATH]
+tine hub export --format hf-eval-results|eee [--bundle-url URL] [--output FILE] [--repo PATH]
 ```
 
 ## Publishing

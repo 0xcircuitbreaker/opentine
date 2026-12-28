@@ -14,7 +14,7 @@ checks live in `tine eval compare` and `tine promote`.
 
 ```
 tine eval compare A B --ci paired-bootstrap [--alpha 0.05] [--seed 0] [--resamples 2000]
-                      [--export FILE] [--attest KEY --out FILE] [--signed-at TIME] [--json]
+                      [--export FILE] [--attest KEY --output FILE] [--signed-at TIME] [--json]
 ```
 
 Both eval folders are verified first. The items both evals scored are paired.
@@ -55,7 +55,7 @@ same `stats` object, byte for byte.
 
 ### Claim convention `opentine.eval-compare/1`
 
-`--attest KEY --out FILE` writes an `attestation` on eval B's id, signed with
+`--attest KEY --output FILE` writes an `attestation` on eval B's id, signed with
 Ed25519. Its claim is:
 
 ```json
@@ -66,14 +66,14 @@ Ed25519. Its claim is:
 ## `tine promote TARGET --baseline LABEL`
 
 ```
-tine promote RUN --baseline LABEL --approve --key KEY --out APPROVAL.json [--state DIR]
-tine promote promote.toml --sign-policy --key POLICY_KEY --out POLICY.json
-tine promote RUN --baseline LABEL --key KEY --policy promote.toml --out DIR \
+tine promote RUN --baseline LABEL --approve --key-file KEY --output APPROVAL.json [--state DIR]
+tine promote promote.toml --sign-policy --key-file POLICY_KEY --output POLICY.json
+tine promote RUN --baseline LABEL --key-file KEY --policy promote.toml --output DIR \
     --baseline-evals DIR --evals DIR --holdout BASE_DIR CAND_DIR \
     --approval APPROVAL.json --spent USD [--policy-attestation POLICY.json]
     [--loop LOOP] [--state DIR] [--at TIME]
-tine promote RUN --baseline LABEL --revert --reason TEXT --key KEY --policy promote.toml --out DIR
-tine promote RUN --baseline LABEL --canary DIR --baseline-evals DIR --key KEY --policy promote.toml --out DIR
+tine promote RUN --baseline LABEL --revert --reason TEXT --key-file KEY --policy promote.toml --output DIR
+tine promote RUN --baseline LABEL --canary DIR --baseline-evals DIR --key-file KEY --policy promote.toml --output DIR
 ```
 
 Without `--baseline`, `tine promote TARGET --name NAME` is still the
@@ -158,7 +158,7 @@ role, only a signed policy counts. A holder of a `policy` key signs
 the exact files:
 
 ```
-tine promote promote.toml --sign-policy --key POLICY_KEY --out policy.json
+tine promote promote.toml --sign-policy --key-file POLICY_KEY --output policy.json
 tine promote RUN --baseline prod ... --policy promote.toml --policy-attestation policy.json
 ```
 
@@ -177,8 +177,8 @@ those powers only when an owner-signed trust bundle (SPEC 8.26) carries them
 and the owner key is pinned outside the repository:
 
 ```
-tine trust bundle create --key OWNER_KEY --name example.com/trust --serial 1 \
-  --pin SIGNER_FP --key-roles .tine/key-roles.toml --out .tine/trust-bundle.note
+tine trust bundle create --key-file OWNER_KEY --name example.com/trust --serial 1 \
+  --pin SIGNER_FP --key-roles .tine/key-roles.toml --output .tine/trust-bundle.note
 export OPENTINE_TRUST_OWNER='example.com/trust+...'   # or $XDG_CONFIG_HOME/opentine/trust-owner
 ```
 

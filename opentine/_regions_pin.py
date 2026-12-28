@@ -1,6 +1,6 @@
 """The signed region pin and its check (0.87): what an optimizer may not edit.
 
-``tine safety integrity region-pin --glob G... --key KEY`` lays out every file under
+``tine safety integrity region-pin --glob G... --key-file KEY`` lays out every file under
 the globs (:func:`opentine._regions.layout`) and files an existing
 ``attestation`` at ``.tine/integrity/regions.json`` whose claim follows
 ``opentine.integrity.regions/1``::

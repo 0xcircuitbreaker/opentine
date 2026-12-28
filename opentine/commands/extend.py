@@ -28,13 +28,13 @@ def add_extend_parsers(sub: Any) -> None:
     plugins = sub.add_parser("plugins", help="List, check and allow entry-point plugins")
     actions = plugins.add_subparsers(dest="plugins_action", required=True)
     listing = actions.add_parser("list", help="Installed plugins and whether they may load")
-    listing.add_argument("--kind", choices=KINDS)
+    listing.add_argument("--kind", choices=KINDS, help="Only plugins of this kind")
     listing.add_argument("--json", action="store_true")
     for verb, text in (("check", "Load one plugin and check its interface"),
                        ("allow", "Pin an installed plugin in your allow-list")):  # fmt: skip
         action = actions.add_parser(verb, help=text)
-        action.add_argument("kind", choices=KINDS)
-        action.add_argument("name")
+        action.add_argument("kind", choices=KINDS, help="The plugin's kind")
+        action.add_argument("name", help="The plugin's entry point name")
         action.add_argument("--json", action="store_true")
     experts = sub.add_parser("experts", help="Rank agents and humans who wrote PATH")
     experts.add_argument("path", metavar="PATH", help="File or directory in a git work tree")

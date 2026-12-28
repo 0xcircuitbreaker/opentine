@@ -8,7 +8,7 @@ writes version 2 reports under ``opentine-redaction/3`` (:mod:`opentine._pii_rep
 ``--run`` that does not resolve.
 
 ``verify REPORT`` checks the signature and field rules of every report in a
-file (one report, the list ``check --out`` writes, or ``check --json`` output):
+file (one report, the list ``check --output`` writes, or ``check --json`` output):
 SPEC 4.13, :mod:`opentine.redact.report`. It exits 4 when any report fails.
 
 ``rules`` prints the ruleset as data (``tine-redaction-rules/1``,
@@ -46,7 +46,7 @@ def add_redact_parser(sub: Any) -> None:
     )
     check.add_argument("--json", action="store_true")
     verify = actions.add_parser("verify", help="Verify signed redaction reports; exit 4 on failure")
-    verify.add_argument("report", metavar="REPORT", help="A report file (check --out or --json)")
+    verify.add_argument("report", metavar="REPORT", help="A report file (check --output or --json)")
     trust = verify.add_mutually_exclusive_group()
     trust.add_argument("--key-file", metavar="PATH", help="HMAC key file")
     trust.add_argument("--pubkey", metavar="PATH", help="Trusted Ed25519 public key file")

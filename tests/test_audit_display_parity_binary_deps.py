@@ -274,6 +274,7 @@ def test_the_inspection_module_has_no_hookless_json_reader_left():
 BINARY_DEPENDENT_TEST_MODULES = {
     "tests/_mirror_fixture.py": "git",
     "tests/test_mirror_refusals.py": "git",
+    "tests/test_mcp_hardening.py": "git",
     "tests/test_onboarding.py": "git",
     "tests/test_sec_git_hardening.py": "git",
     "tests/test_cli_replay_verify_harness.py": "sh",

@@ -1,9 +1,9 @@
 """``tine key delegate`` and ``tine key delegation show|verify`` (0.43, X32).
 
 * ``tine key delegate KEY --to PUB --agent NAME --action NAME [--max-depth N]
-  [--not-before T] [--not-after T | --days N] [--parent CHAIN] --out CHAIN``:
+  [--not-before T] [--not-after T | --days N] [--parent CHAIN] --output CHAIN``:
   *KEY* (the principal, or a delegate holding *CHAIN*) signs an
-  ``opentine-delegation/1`` certificate for *PUB*; ``--out`` gets the chain
+  ``opentine-delegation/1`` certificate for *PUB*; ``--output`` gets the chain
   (the parent's certificates, then the new one), root first.
 * ``tine key delegation show CHAIN`` prints each certificate.
 * ``tine key delegation verify CHAIN --signer PUB|FPR [--at T] [--agent NAME]
@@ -40,7 +40,8 @@ def add_delegate_parsers(verbs: Any) -> None:
     issue.add_argument("--out", required=True, metavar="CHAIN", help="Write the new chain here")
     issue.add_argument("--json", action="store_true", help="Print a JSON object")
     show = verbs.add_parser("delegation", help="Show or verify a delegation chain")
-    show.add_argument("delegation_command", choices=("show", "verify"))
+    show.add_argument("delegation_command", choices=("show", "verify"),
+        help="show prints each certificate; verify checks the chain offline")  # fmt: skip
     show.add_argument("chain", metavar="CHAIN", help="A chain file from tine key delegate")
     show.add_argument("--signer", metavar="PUB|FPR", help="verify: the key that signed the work")
     show.add_argument("--at", metavar="TIME", help="verify: when it was signed (default: now)")

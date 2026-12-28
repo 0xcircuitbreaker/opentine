@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
-import os
 import ssl
 from pathlib import Path
 from typing import Any
@@ -17,6 +16,7 @@ from opentine.remote._events_setup import attach_events
 from opentine.remote._gateway import GatewayApp
 from opentine.remote._http_server import ThreadingWSGIServer, TimeoutRequestHandler
 from opentine.remote._limits import Limits
+from opentine.remote._listen_cli import add_listen_arguments
 from opentine.remote._mirror_serve import add_mirror_arguments, attach_mirror, mirror_options
 from opentine.remote._serve_admission import add_admission_arguments, serve_admission
 from opentine.remote._serve_auth import add_auth_arguments, limits_config, serve_identities
@@ -106,20 +106,7 @@ def reference_app(
 
 def add_serve_parser(subparsers: argparse._SubParsersAction) -> None:
     parser = subparsers.add_parser("serve", help="Run the minimal self-hosted v3 remote")
-    parser.add_argument("--root", default=".tine-remote")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8787)
-    parser.add_argument("--tenant", default=os.environ.get("TINE_REMOTE_TENANT", "default"))
-    parser.add_argument("--role", choices=("reader", "writer", "admin"), default="writer")
-    parser.add_argument("--token-env", default="TINE_REMOTE_TOKEN")
-    parser.add_argument("--cert")
-    parser.add_argument("--key")
-    parser.add_argument("--insecure-dev", action="store_true")
-    parser.add_argument(
-        "--insecure-dev-any-host",
-        action="store_true",
-        help="Allow --insecure-dev (plaintext bearer tokens) on a non-loopback --host",
-    )
+    add_listen_arguments(parser)  # --root, --host, --port, TLS
     parser.add_argument(
         "--writer-promotes",
         action="store_true",
@@ -192,7 +179,7 @@ def cmd_serve(args: argparse.Namespace, console: Any) -> None:
 
         return serve_otlp(args, console, _loopback)
     if not args.insecure_dev and not (args.cert and args.key):
-        raise SystemExit("TLS --cert and --key are required unless --insecure-dev is explicit")
+        raise SystemExit("TLS --cert and --key-file are required unless --insecure-dev is explicit")
     if args.insecure_dev and not (_loopback(args.host) or args.insecure_dev_any_host):
         raise SystemExit(
             "--insecure-dev sends bearer tokens in plaintext: it serves loopback only "

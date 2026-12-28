@@ -177,7 +177,7 @@ def test_input_file_mode_is_never_signed(setup, tmp_path, capsys, monkeypatch):
     code, body = _cli(capsys, "policy", "check", "no-integrity-fail", "--subject", run,
                       "--input", str(doc), "--key", key, *base)  # fmt: skip
     assert code == 1
-    assert body["error"]["message"].endswith("--input is never signed: drop --key")
+    assert body["error"]["message"].endswith("--input is never signed: drop --key-file")
 
 
 def test_list_names_every_standard_policy(capsys, tmp_path):

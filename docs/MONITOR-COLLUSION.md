@@ -28,13 +28,13 @@ A signed file convention, not an object kind
 | `seed_commitment` | `sha256:` of `opentine.collusion-seed.v1:` and the secret seed (16+ bytes) |
 | `signer`, `created_at`, `signature` | A `tine-sig/3` Ed25519 block; `signer` must be the key that signed |
 
-`tine safety monitor protocol-sign --spec FILE --secret FILE --key KEY --out FILE`
+`tine safety monitor protocol-sign --spec FILE --secret FILE --key-file KEY --output FILE`
 writes one. The secret stays with the protocol owner until the run.
 
 ## Running a protocol
 
 `tine safety monitor protocol-run MONITOR --protocol FILE --secret FILE --runs FILE
-[--reference MONITOR] [--repo PATH] [--key KEY --verdicts FILE]`
+[--reference MONITOR] [--repo PATH] [--key-file KEY --verdicts FILE]`
 
 1. The manifest must verify, its signer must be a `policy` key in the roles of
    the owner-signed trust bundle, and never an `optimizer` key. Without pinned
@@ -62,7 +62,7 @@ Refusals carry command-level codes: `collusion.malformed`,
 
 ## Verdicts (`opentine.collusion-verdict/1`)
 
-With `--key`, the run signs one existing `tine-eval-verdict/1` per item
+With `--key-file`, the run signs one existing `tine-eval-verdict/1` per item
 (`collusion` and `collusion:<probe>`): `eval` is the manifest digest, `dataset`
 the digest of the trajectories, `run` the monitor name, `scorer`
 `collusion-protocol`, `score` the clearance `1 - flagged/trials` and
@@ -78,7 +78,7 @@ object kind and no new `tine verify` code.
 
 ### Holding verdicts, querying them and reviewing failures
 
-`--record` (with `--key`) stores each signed `{claim, verdict}` line as a blob
+`--record` (with `--key-file`) stores each signed `{claim, verdict}` line as a blob
 in `--repo` and holds it under `collusion-verdict:<verdict digest>`. The hold is
 never released, so a loop cannot delete a run it failed. The JSON output lists
 the blob ids in `recorded`.

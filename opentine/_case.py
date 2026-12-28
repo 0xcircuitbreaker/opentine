@@ -1,6 +1,6 @@
 """Signed safety cases and their offline verification (0.96).
 
-``tine safety case create --file CASE.json --key KEY`` signs an **attestation** (the
+``tine safety case create --file CASE.json --key-file KEY`` signs an **attestation** (the
 existing object kind) whose claim is::
 
     {"convention": "opentine.safety-case/1", "case": DOCUMENT,

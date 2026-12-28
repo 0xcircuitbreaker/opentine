@@ -15,6 +15,7 @@ from opentine._repo_cli_keys import verification_keys, verification_pins
 from opentine._repo_cli_render import _short_oid
 from opentine._repo_cli_verify import _row
 from opentine._repo_cli_write import _attest, _run_oid
+from opentine.commands import git_settings
 from opentine.commands.common import _terminal
 from opentine.commands.json import emit
 from opentine.commands.json_agent import remote_payload, reset_payload, say
@@ -93,8 +94,9 @@ def cmd_branch(args: argparse.Namespace, console) -> None:
         if current is None:
             raise KeyError(f"no such branch: {ref}")
         delete_ref(repo.path, ref, current, actor="branch -d")
-        console.print(f"Deleted {_terminal(ref)} (was {_short_oid(current)})")
-        return
+        text = f"Deleted {_terminal(ref)} (was {_short_oid(current)})"
+        done = {"command": "branch", "repo": str(repo.path), "action": "delete"}
+        return say(args, console, text, {**done, "ref": ref, "old": current})
     if args.name:
         ref = _branch_ref(args.name)
         target = _run_oid(repo, args.start or "heads/main")
@@ -102,10 +104,10 @@ def cmd_branch(args: argparse.Namespace, console) -> None:
         if current is not None and not args.force:
             raise ValueError(f"{ref} already exists; use --force to move it")
         repo.update_ref(ref, target, expected_old=current, actor="branch")
-        console.print(
-            f"{'Moved' if current else 'Created'} {_terminal(ref)} -> {_short_oid(target)}"
-        )
-        return
+        text = f"{'Moved' if current else 'Created'} {_terminal(ref)} -> {_short_oid(target)}"
+        done = {"command": "branch", "repo": str(repo.path), "ref": ref, "run_id": target}
+        action = "move" if current else "create"
+        return say(args, console, text, {**done, "action": action, "old": current})
     spaces = ("heads/", "experiments/", "remotes/") if args.all else ("heads/",)
     shown = {name: oid for name, oid in sorted(refs.items()) if name.startswith(spaces)}
     if _json(args):
@@ -126,8 +128,8 @@ def cmd_tag_v3(args: argparse.Namespace, console) -> None:
         if ref not in refs:
             raise KeyError(f"no such tag: {args.delete}")
         delete_ref(repo.path, ref, refs[ref], actor="tag -d")
-        console.print(f"Deleted tag {_terminal(args.delete)}")
-        return
+        done = {"command": "tag", "action": "delete", "tag": args.delete, "run_id": refs[ref]}
+        return say(args, console, f"Deleted tag {_terminal(args.delete)}", done)
     if not args.name or args.list:
         tags = {name[5:]: oid for name, oid in sorted(refs.items()) if name.startswith("tags/")}
         if _json(args):
@@ -208,35 +210,7 @@ def cmd_reset(args: argparse.Namespace, console) -> None:
 
 
 def cmd_config(args: argparse.Namespace, console) -> None:
-    repo = Repo.open(args.repo)
-    if args.trust:
-        console.print(
-            f"trusted {_terminal(porcelain.FILE_NAME)} ({porcelain.trust(repo.path)[:12]})"
-        )
-        return
-    settings = porcelain.load(repo.path)
-    config = settings["config"]
-    if args.list or not args.key:
-        trusted = porcelain.trusted(repo.path)
-        if _json(args):
-            emit({"command": "config", "config": config, "trusted": trusted})
-            return
-        for key, value in sorted(config.items()):
-            console.print(f"{_terminal(key)}={_terminal(value)}", highlight=False)
-        if config and not trusted:
-            console.print("[yellow]untrusted[/]: alias.* and hooks.* are ignored")
-        return
-    key = porcelain.check_key(args.key)
-    if args.unset:
-        config.pop(key, None)
-    elif args.value is None:
-        if key not in config:
-            raise SystemExit(1)
-        console.print(_terminal(config[key]), highlight=False)
-        return
-    else:
-        config[key] = porcelain.check_value(key, args.value)
-    porcelain.save(repo.path, settings)
+    git_settings.config(args, console)
 
 
 __all__ = [

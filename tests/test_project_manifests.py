@@ -363,7 +363,7 @@ def test_a_pinned_remote_project_must_match(repo, tmp_path, monkeypatch, capsys)
             "config": {},
         },
     )
-    monkeypatch.setattr(porcelain, "trusted", lambda _path: True)
+    monkeypatch.setattr(porcelain, "is_trusted", lambda _path: True)
     code, _ = _tine(capsys, "project", "push", "--token", "w", "--repo", where)
     assert code != 0
 

@@ -1,6 +1,6 @@
 """``tine keygen``: an Ed25519 keypair, or with ``--hmac`` a strong shared secret.
 
-The private half goes to a file. It used to be printed whenever ``--out`` was
+The private half goes to a file. It used to be printed whenever ``--output`` was
 left off, and a seed on stdout is a seed in a CI log; printing it now takes an
 explicit ``--stdout``. ``--hmac`` writes 32 random bytes as 64 hex characters --
 the key ``--key-file`` / ``--key-env`` read -- because the 16-byte HMAC floor
@@ -17,6 +17,8 @@ from opentine._canon import atomic_write_text
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import REFUSED, USAGE, fail
 from opentine.commands.flags import refuse_unhonoured
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_document_json, wants_json
 from opentine.signing import SignatureError, generate_ed25519
 
 HMAC_KEY_BYTES = 32
@@ -38,18 +40,20 @@ def _refuse_flags(args: argparse.Namespace) -> None:
         refuse_unhonoured(
             args,
             ("force",),
-            mode="without --out or --pub",
-            hint="Keys printed to stdout replace no file; pass --out PATH to write one.",
+            mode="without --output or --pub",
+            hint="Keys printed to stdout replace no file; pass --output PATH to write one.",
         )
     if getattr(args, "hmac", False) and args.pub:
         _misuse("--pub has no effect with --hmac: an HMAC key is one shared secret.")
     if getattr(args, "unencrypted", False) and (getattr(args, "hmac", False) or not args.out):
-        _misuse("--unencrypted has no effect without an Ed25519 key written with --out or --agent.")
+        _misuse("--unencrypted has no effect without an Ed25519 key from --output or --agent.")
     if getattr(args, "stdout", False) and args.out:
-        _misuse("--stdout and --out cannot be combined: the private key goes to one place.")
+        _misuse("--stdout and --output cannot be combined: the private key goes to one place.")
+    if getattr(args, "stdout", False) and getattr(args, "json", False):
+        _misuse("--json never holds a private key: pass --output PATH, or --stdout without --json.")
     if not args.out and not getattr(args, "stdout", False):
         _refuse(
-            "Pass --out PATH to write the private key (mode 0600), or --stdout to print it; "
+            "Pass --output PATH to write the private key (mode 0600), or --stdout to print it; "
             "a key printed by default ends up in terminal scrollback and CI logs."
         )
 
@@ -60,7 +64,7 @@ def _claim(force: bool, *paths: str | None) -> None:
     if len(named) == 2 and Path(named[0]) == Path(named[1]):
         # Writing the seed and then the public key to one path leaves only the
         # public key: the private half is destroyed and the command still exits 0.
-        _misuse("--out and --pub must name different files.")
+        _misuse("--output and --pub must name different files.")
     # Silently overwriting a private key destroys the only copy of a signing
     # identity, and every artifact it signed becomes unverifiable.
     for existing in named:
@@ -74,7 +78,8 @@ def _agent_paths(args: argparse.Namespace) -> None:
 
     if args.out or args.pub or args.stdout or args.hmac:  # --unencrypted is allowed
         _misuse(
-            "--agent cannot be combined with --out/--pub/--stdout/--hmac: it writes its own files."
+            "--agent writes its own files: it cannot be combined with "
+            "--output/--pub/--stdout/--hmac."
         )
     try:
         private, public = key_paths(args.agent)
@@ -97,6 +102,12 @@ def _write_private(args: argparse.Namespace, seed: str) -> None:
         _refuse(f"{_terminal(exc)}; or pass --unencrypted for a legacy plaintext key")
 
 
+def _emit(algorithm: str, **body: str | None) -> None:
+    """Where the new key went and its public half; never the private one (JSON gets logged)."""
+    emit({"command": "keygen", "algorithm": algorithm,
+          **{name: value for name, value in body.items() if value is not None}})  # fmt: skip
+
+
 def cmd_keygen(args: argparse.Namespace) -> None:
     if getattr(args, "agent", None):
         _agent_paths(args)
@@ -108,6 +119,8 @@ def cmd_keygen(args: argparse.Namespace) -> None:
             # newline="": key files are read as bytes minus one "\n", so a
             # Windows "\r\n" would make "\r" part of the key.
             atomic_write_text(args.out, secret + "\n", fsync=True, mode=0o600, newline="")
+            if wants_json(args):
+                return _emit("hmac-sha256", path=args.out)
             console.print(f"Wrote a {HMAC_KEY_BYTES}-byte HMAC key to {_terminal(args.out)}")
         else:
             console.print(f"hmac key (hex): {secret}")
@@ -120,18 +133,20 @@ def cmd_keygen(args: argparse.Namespace) -> None:
     _claim(args.force, args.out, target_pub)
     if args.out:
         _write_private(args, seed)
-    else:
+    elif not wants_json(args):
         console.print(f"private (seed hex): {seed}")
     if target_pub:
         atomic_write_text(target_pub, public + "\n")
-    else:
+    if wants_json(args):
+        _emit("ed25519", path=args.out, public_path=target_pub, public=public)
+    elif not target_pub:
         console.print(f"public (hex): {public}")
 
 
 def add_keygen_parser(sub) -> None:
     keygen = sub.add_parser("keygen", help="Generate an Ed25519 keypair, or an HMAC key")
     keygen.add_argument("--out", help="Write the private key here (mode 0600)")
-    keygen.add_argument("--pub")
+    keygen.add_argument("--pub", help="Write the public key here")
     keygen.add_argument("--force", action="store_true", help="Overwrite an existing key file")
     keygen.add_argument("--hmac", action="store_true", help="A 32-byte HMAC key, as hex")
     keygen.add_argument("--stdout", action="store_true", help="Print the private key instead")
@@ -141,6 +156,7 @@ def add_keygen_parser(sub) -> None:
     keygen.add_argument(
         "--agent", metavar="NAME", help="An agent signing key, kept in the user config dir"
     )
+    add_document_json(keygen, "the key's paths and public half (tine-cli-keygen-1)")
 
 
 __all__ = ["HMAC_KEY_BYTES", "add_keygen_parser", "cmd_keygen"]

@@ -17,6 +17,8 @@ PERMANENT_ARGV: tuple[tuple[str, ...], ...] = (
     ("cost", "r1"),
     ("fleet", "status"),
     ("fleet", "send", "t"),
+    ("mcp", "serve"),
+    ("mcp", "serve", "--repo", "r", "--allow-writes"),
     ("log",),
     ("log", "-f"),
     ("show", "r1"),

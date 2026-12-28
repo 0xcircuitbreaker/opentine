@@ -1,6 +1,6 @@
 """``tine study uplift suite|record|horizon|compare`` (0.73): uplift and capability trends.
 
-``suite`` prints a suite file's digest and, with ``--key``, signs and holds it;
+``suite`` prints a suite file's digest and, with ``--key-file``, signs and holds it;
 ``record`` signs and holds one baseline, run or speed record
 (:mod:`opentine._uplift`); ``horizon`` and ``compare`` compute from the suite's
 export (:mod:`opentine._uplift_export`, :mod:`opentine._uplift_report`), read
@@ -50,16 +50,17 @@ def add_uplift_parser(subparsers: argparse._SubParsersAction) -> None:
 
     parser = subparsers.add_parser("uplift", help="Uplift suites, records and time horizons")
     verbs = parser.add_subparsers(dest="uplift_command", required=True)
-    suite = verbs.add_parser("suite", help="Digest of a suite file; with --key, sign and hold it")
+    suite = verbs.add_parser("suite", help="Digest a suite file; --key-file signs and holds it")
     suite.add_argument("file", metavar="FILE", help="Suite JSON: name, version, scoring, tasks")
     suite.add_argument("--run", metavar="RUN", help="The run the record is attached to")
     suite.add_argument("--key", metavar="KEY", help="A scorer or eval Ed25519 key")
     rec = verbs.add_parser("record", help="Sign and hold one baseline, run or speed record")
     rec.add_argument("--suite", required=True, metavar="DIGEST", help="Suite digest")
-    rec.add_argument("--type", dest="record_type", required=True, choices=KINDS)
+    rec.add_argument("--type", dest="record_type", required=True, choices=KINDS,
+        help="baseline (a human), run (a model) or speed (time with and without AI)")  # fmt: skip
     rec.add_argument("--task", required=True, metavar="ID", help="Task id in the suite")
     rec.add_argument("--subject", required=True, metavar="ID", help="Person, model or variant")
-    rec.add_argument("--condition", required=True, choices=CONDITIONS)
+    rec.add_argument("--condition", required=True, choices=CONDITIONS, help="Who did the task")
     rec.add_argument("--success", choices=sorted(_BOOL), help="The attempt succeeded")
     rec.add_argument("--minutes", metavar="DECIMAL", help="Measured minutes")
     rec.add_argument("--perceived-minutes", metavar="DECIMAL", help="Perceived minutes (speed)")
@@ -68,7 +69,8 @@ def add_uplift_parser(subparsers: argparse._SubParsersAction) -> None:
     rec.add_argument("--key", required=True, metavar="KEY", help="A scorer or eval Ed25519 key")
     hor = verbs.add_parser("horizon", help="50%%-success time horizon with a bootstrap interval")
     _report_args(hor)
-    hor.add_argument("--condition", default="ai", choices=CONDITIONS)
+    hor.add_argument("--condition", default="ai", choices=CONDITIONS,
+                     help="Whose records to fit (default ai)")  # fmt: skip
     hor.add_argument("--subject", metavar="ID", help="Only this subject")
     cmp_ = verbs.add_parser("compare", help="Two groups: success, minutes, perceived speed")
     _report_args(cmp_)
@@ -99,7 +101,7 @@ def _suite(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[st
     if args.key is None:
         return out, [digest]
     if not args.run:
-        raise ValueError("--key needs --run")
+        raise ValueError("--key-file needs --run")
     claim = {"convention": _uplift.SUITE, "digest": digest, "suite": body, "at": args.at or now()}
     run = _run_id(repo, args.run)
     oid = _uplift.record(repo, run, claim, ed25519_private(args.key))

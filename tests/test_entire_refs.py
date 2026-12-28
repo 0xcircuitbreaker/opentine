@@ -32,11 +32,6 @@ def _git(cwd: Path, *args: str) -> str:
     return done.stdout
 
 
-def _wrapped(out: str) -> dict:
-    """``export`` has the generic ``--json`` wrapper; the receipt is its output."""
-    return json.loads(json.loads(out)["output"])
-
-
 def _init(root: Path) -> Path:
     root.mkdir()
     _git(root, "init", "-q", "-b", "main")
@@ -159,7 +154,7 @@ def test_export_entire_round_trips(source, tmp_path, capsys):
     dest = _init(tmp_path / "dest")
     capsys.readouterr()
     cli.main(["export", str(saved), "--format", "entire", "--output", str(dest), "--json"])
-    written = _wrapped(capsys.readouterr().out)
+    written = json.loads(capsys.readouterr().out)
     assert written["ref"].startswith("refs/entire/checkpoints/")
     assert _git(dest, "log", "-1", "--format=%s", written["ref"]).strip() == (
         f"Checkpoint: {written['checkpoint_id']}"
@@ -178,7 +173,7 @@ def test_export_entire_round_trips(source, tmp_path, capsys):
     assert hash_line.startswith("sha256:")
     # Exporting again is idempotent: same ref, same commit.
     cli.main(["export", str(saved), "--format", "entire", "--output", str(dest), "--json"])
-    assert _wrapped(capsys.readouterr().out)["commit"] == written["commit"]
+    assert json.loads(capsys.readouterr().out)["commit"] == written["commit"]
 
 
 def test_export_entire_refuses_non_repo_and_unusable_flags(source, tmp_path):

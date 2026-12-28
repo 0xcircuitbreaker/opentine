@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-reindex-1.schema.json",
+  "title": "tine repo storage reindex --json",
+  "description": "The rebuilt run index.",
+  "type": "object",
+  "required": [
+    "command",
+    "path",
+    "runs",
+    "unreadable"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "reindex"
+      ]
+    },
+    "path": {
+      "type": "string"
+    },
+    "runs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unreadable": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

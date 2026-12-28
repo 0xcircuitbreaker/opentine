@@ -2,7 +2,7 @@
 
 * ``tine fleet record RUN.tine`` prints the record capture stored from
   ``OPENTINE_FLEET_*`` (``_fleet_record``) and the run's delegation chain, if any.
-* ``--sign-key KEY --out FILE`` writes an ``opentine-fleet-record/1`` document:
+* ``--key-file KEY --output FILE`` writes an ``opentine-fleet-record/1`` document:
   the record bound to the run's id and digest under a ``tine-sig/3`` block.
 * ``--attest OUT --attest-key KEY`` writes an in-toto ``fleet/v1`` DSSE
   envelope (``_intoto_fleet``) whose subject is the run's digest.
@@ -31,7 +31,7 @@ def add_record_args(parser: Any) -> None:
         metavar="KEY",
         help="record: sign the fleet record",
     )
-    parser.add_argument("--out", metavar="FILE", help="record: where --sign-key writes")
+    parser.add_argument("--out", metavar="FILE", help="record: where --key-file writes")
     parser.add_argument("--attest", metavar="OUT", help="record: write a fleet/v1 DSSE envelope")
     parser.add_argument("--attest-key", metavar="KEY", help="record: Ed25519 key for --attest")
     parser.add_argument("--pubkey", metavar="PUB", help="record: key a signed record must use")
@@ -83,7 +83,7 @@ def record(args: argparse.Namespace) -> int:
     if isinstance(data, dict) and data.get("scheme") == _fleet_record.SIGNED_SCHEME:
         return _verify_document(args, data)
     if bool(args.sign_key) != bool(args.out) or bool(args.attest) != bool(args.attest_key):
-        fail("--sign-key goes with --out, and --attest with --attest-key", USAGE)
+        fail("--key-file goes with --output, and --attest with --attest-key", USAGE)
     integrity = Run.verify_integrity(args.target)
     if not integrity.ok or not isinstance(integrity.actual, str):
         fail(f"cannot read the run: integrity fails ({integrity.reason})")

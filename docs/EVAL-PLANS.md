@@ -15,13 +15,13 @@ doors: the candidate count, the test and the seed are committed first.
 ## Flow
 
 ```text
-tine eval plan DATASET.jsonl --key SCORER_KEY --out plan.json --secret-out plan.secret \
+tine eval plan DATASET.jsonl --key-file SCORER_KEY --output plan.json --secret-out plan.secret \
     --max-candidates 20 [--metric pass_rate] [--reducer mean|pass@k|pass^k] [--epochs N] \
     [--test paired-bootstrap|permutation] [--alpha 0.05] [--resamples 2000] \
     [--correction holm|bonferroni] [--cluster-key FIELD] [--mde 0.05] [--min-coverage 1]
-tine eval run DATASET.jsonl --scorer SPEC --key SCORER_KEY --out cand --outputs out.jsonl \
+tine eval run DATASET.jsonl --scorer SPEC --key-file SCORER_KEY --output cand --outputs out.jsonl \
     --plan plan.json [--continue-on-error]
-tine eval reveal plan.json --secret plan.secret --key SCORER_KEY --out reveal.json
+tine eval reveal plan.json --secret plan.secret --key-file SCORER_KEY --output reveal.json
 tine promote RUN --baseline LABEL ... --plan plan.json --reveal reveal.json [--lineage DIR]
 ```
 

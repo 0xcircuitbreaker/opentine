@@ -30,26 +30,29 @@ def add_run_args(run: Any) -> None:
 
 def add_verbs(verbs: Any) -> None:
     plan = verbs.add_parser("plan", help="Sign an analysis plan with a committed seed (0.86)")
-    plan.add_argument("dataset", metavar="DATASET.jsonl")
+    plan.add_argument("dataset", metavar="DATASET.jsonl", help="The dataset the plan is for")
     plan.add_argument("--key", required=True, metavar="KEY", help="Ed25519 private key that signs")
     plan.add_argument("--out", required=True, metavar="FILE", help="Where the plan goes")
     plan.add_argument("--secret-out", required=True, metavar="FILE",
                       help="Where the seed secret goes (keep it from the optimizer)")  # fmt: skip
     plan.add_argument("--max-candidates", required=True, type=int, metavar="M",
                       help="Candidates this plan may test against one baseline")  # fmt: skip
-    plan.add_argument("--metric", choices=("score", "pass_rate"), default="pass_rate")
-    plan.add_argument("--reducer", choices=("mean", "pass@k", "pass^k"), default="mean")
+    plan.add_argument("--metric", choices=("score", "pass_rate"), default="pass_rate",
+        help="What each item contributes: its score, or whether it passed (default)")  # fmt: skip
+    plan.add_argument("--reducer", choices=("mean", "pass@k", "pass^k"), default="mean",
+        help="How an item's epochs combine: mean, best (pass@k) or worst (pass^k)")  # fmt: skip
     plan.add_argument("--epochs", type=int, default=1, metavar="N", help="Epochs per item")
     plan.add_argument("--test", choices=("paired-bootstrap", "permutation"),
-                      default="paired-bootstrap")  # fmt: skip
+                      default="paired-bootstrap", help="The paired significance test")  # fmt: skip
     plan.add_argument("--alpha", default="0.05", help="Familywise alpha (default 0.05)")
     plan.add_argument("--resamples", type=int, default=2000, help="Resamples (default 2000)")
-    plan.add_argument("--correction", choices=("holm", "bonferroni"), default="holm")
+    plan.add_argument("--correction", choices=("holm", "bonferroni"), default="holm",
+                      help="The multiple-comparison correction")  # fmt: skip
     plan.add_argument("--cluster-key", metavar="FIELD", help="Item field that clusters items")
     plan.add_argument("--mde", default="0.05", help="Minimum detectable effect (default 0.05)")
     plan.add_argument("--min-coverage", default="1", help="Scored/planned floor (default 1)")
     reveal = verbs.add_parser("reveal", help="Open a plan's seed commitment after the runs")
-    reveal.add_argument("plan", metavar="PLAN")
+    reveal.add_argument("plan", metavar="PLAN", help="The signed plan to reveal the seed of")
     reveal.add_argument("--secret", required=True, metavar="FILE", help="The plan's secret")
     reveal.add_argument("--key", required=True, metavar="KEY", help="The plan signer's key")
     reveal.add_argument("--out", required=True, metavar="FILE", help="Where the reveal goes")

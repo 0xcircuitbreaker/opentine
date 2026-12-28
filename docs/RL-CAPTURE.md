@@ -22,13 +22,13 @@ The codes below are `tine ingest segments` findings.
 ## Quick start
 
 ```sh
-tine ingest policy --stream rl-train --rate 1 --no-redact --key policy.key
-tine ingest --batch rollouts-0001.jsonl --stream rl-train --key runner.key
-tine ingest --batch rollouts-0002.jsonl --stream rl-train --key runner.key
-tine ingest seal --stream rl-train --key runner.key            # -> SEGMENT
+tine ingest policy --stream rl-train --rate 1 --no-redact --key-file policy.key
+tine ingest --batch rollouts-0001.jsonl --stream rl-train --key-file runner.key
+tine ingest --batch rollouts-0002.jsonl --stream rl-train --key-file runner.key
+tine ingest seal --stream rl-train --key-file runner.key            # -> SEGMENT
 # ... any later op log entry (the next seal, a commit, a ref move) ...
-tine ingest audit SEGMENT --key auditor.key --confidence 0.99 --max-bad 0.005
-tine ingest audit SEGMENT --key auditor.key --episodes exported-train-set.jsonl
+tine ingest audit SEGMENT --key-file auditor.key --confidence 0.99 --max-bad 0.005
+tine ingest audit SEGMENT --key-file auditor.key --episodes exported-train-set.jsonl
 tine ingest prove SEGMENT --index 4711 --json > proof.json
 tine ingest segments rl-train                                   # exit 1 on a fail finding
 ```

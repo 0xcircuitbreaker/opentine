@@ -1,6 +1,6 @@
 """Withdrawing a contributed run, and the tombstones a dataset build honours (0.75).
 
-``tine dataset withdraw RUN --key K --reason CATEGORY`` signs an
+``tine dataset withdraw RUN --key-file K --reason CATEGORY`` signs an
 **attestation** (an existing object kind) on RUN under the claim convention
 ``opentine-dataset/withdraw/1``::
 

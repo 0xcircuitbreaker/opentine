@@ -54,8 +54,10 @@ HARNESS_FACTORIES = {
 }
 
 
-def _runs_dir() -> Path:
-    RUNS_DIR.mkdir(exist_ok=True)
+def _runs_dir(create: bool = True) -> Path:
+    """The runs directory; a command that only reads passes ``create=False``."""
+    if create:
+        RUNS_DIR.mkdir(exist_ok=True)
     return RUNS_DIR
 
 
@@ -63,7 +65,7 @@ def _find_run(run_id: str) -> Path | None:
     direct = Path(run_id)
     if direct.exists():
         return direct
-    root = _runs_dir().resolve()
+    root = _runs_dir(create=False).resolve()
 
     def confined(file: Path) -> Path | None:
         try:
@@ -88,9 +90,8 @@ def _find_run(run_id: str) -> Path | None:
         return prefixes[0]
     if len(prefixes) > 1:
         return None  # Fail closed instead of selecting a nondeterministic signing target.
-    entry = RunIndex.open(_runs_dir()).lookup(run_id)
+    entry = RunIndex.open(root).lookup(run_id)
     if entry:
-        root = _runs_dir().resolve()
         try:
             candidate = (root / entry.file).resolve()
             candidate.relative_to(root)

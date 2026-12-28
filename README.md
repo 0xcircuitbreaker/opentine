@@ -29,8 +29,8 @@ OpenTine has two deliberately separate compatibility surfaces:
   verifiable forever, and no read rewrites it. Files and repositories written
   by 0.26 need opentine 0.26 or newer. Since 0.42 `.tine` files are written as
   v5 (text blobs as text; same oids, root and signatures), which needs opentine
-  0.40 or newer; `tine --for-legacy ...` writes v4 for 0.26-0.39, and the
-  deprecated v2 is `tine --format 2 ...` or `OPENTINE_FORMAT=2`. Existing
+  0.40 or newer; `tine --writer-format 4 ...` writes v4 for 0.26-0.39, and the
+  deprecated v2 is `tine --writer-format 2 ...` or `OPENTINE_FORMAT=2`. Existing
   `Run`, `Agent`, signing, replay, and `total_cost` APIs continue to work.
 - A `.tine/` repository stores verified v3 `blob`, `event`, `run`,
   `attestation`, and `annotation` objects, refs, reflogs, packs, and indexes.
@@ -608,7 +608,7 @@ person at the terminal is authenticated by having the shell, a model reached
 over MCP is not.
 
 ```bash
-tine key generate --hmac --out ~/.keys/release.hmac      # a strong shared secret
+tine key generate --hmac --output ~/.keys/release.hmac      # a strong shared secret
 tine trust attest heads/main --signer release-manager --claim '{"kind":"approval"}' \
     --key-file ~/.keys/release.hmac --key-id release-2026   # signs the claim
 tine eval score heads/main --evaluator judge --score quality=0.9 --score safety=1
@@ -649,7 +649,7 @@ metadata/audit records.
 ```bash
 export TINE_REMOTE_TOKEN="$(openssl rand -hex 32)"
 export TINE_KMS_KEY="$(openssl rand -base64 32)"
-tine repo serve --root /srv/opentine --cert cert.pem --key key.pem
+tine repo serve --root /srv/opentine --cert cert.pem --key-file key.pem
 ```
 
 TLS is mandatory unless `--insecure-dev` is explicit, and `--insecure-dev`
@@ -722,7 +722,7 @@ See [SECURITY_MODEL.md](https://github.com/0xcircuitbreaker/opentine/blob/main/d
 
 ## CLI Reference
 
-`tine` ships 105 subcommands; `tine --help` lists the 58 everyday ones (the
+`tine` ships 106 subcommands; `tine --help` lists the 59 everyday ones (the
 porcelain first, then the command groups) and `tine help --all` lists every one,
 including the low-level `tine repo` plumbing. Each one prints its own `--help`, which is
 authoritative when this page has drifted. `tine --version` (`-V`) prints the
@@ -789,8 +789,8 @@ tine show <run> --cost                       Show cost, tokens, and budget state
 tine show <run> --price --at 2026-07-15      Re-price a run from the catalog (also prices imports)
 tine verify <run>                            Verify integrity, and authenticity when a key is given
 tine trust sign <run> --key-env TINE_KEY     Sign an artifact (hmac-sha256 or ed25519)
-tine key generate --out key --pub key.pub      Generate an Ed25519 keypair (private key 0600)
-tine key generate --hmac --out release.hmac    Generate a 32-byte HMAC key
+tine key generate --output key --pub key.pub      Generate an Ed25519 keypair (private key 0600)
+tine key generate --hmac --output release.hmac    Generate a 32-byte HMAC key
 tine fork <run> --from-step 3                Branch from a step and continue there
 tine replay <run> --mode cache               Reuse recorded steps; --mode rerun re-executes
 tine replay <run> --verify                   Check the replay reproduces the run: exit 0/1
@@ -818,7 +818,7 @@ tine agent show <run|agt_ref>                       Identity, trust state and li
 tine key generate --agent coder                       An agent signing key, kept in the user config dir
 tine key rotate --agent coder                       New key; the old one gets not_after=now and endorses it
 tine key revoke sha256:... --at 2026-01-01T00:00:00Z  Signatures verified as made after that time fail
-tine key delegate boss.key --to coder.pub --agent coder --action Bash --out chain.json  Scoped, expiring authority
+tine key delegate boss.key --to coder.pub --agent coder --action Bash --output chain.json  Scoped, expiring authority
 tine key delegation verify chain.json --signer coder.pub   Check a delegation chain offline (exit 4 on failure)
 tine agent actions <run> --sign --agent coder       Sign the run's actions (tine-actions/1)
 tine agent actions <run> --verify --pin sha256:...  Trust state: verified, unsigned, mismatch or unknown-key
@@ -862,11 +862,11 @@ tine run --parallel 4 --harness codex --prompt P      Run one invocation N times
 tine repo worktree add <path> <ref> [--git]           An isolated directory per branch; list/remove/prune
 tine fleet up fleet.toml --trust                      Run a declared fleet (fan-out or supervisor/workers)
 tine fleet status|stop|cost <id>                      Members, a stop that kills every process tree, cost
-tine fleet record run.tine --sign-key k --out rec.json  A run's fleet record, signed (--attest: in-toto fleet/v1)
+tine fleet record run.tine --key-file k --output rec.json  A run's fleet record, signed (--attest: in-toto fleet/v1)
 tine fleet resume|logs|send <id>                      Resume unfinished members, read output, steer one
 tine task add|claim|heartbeat|done|list [--remote R]  Leases with fencing tokens, local or on tine serve
 tine dataset add d.jsonl --from-run <run> --expected X  Build an eval dataset (import/export JSONL or HF)
-tine eval run d.jsonl --scorer exact --key k --out ev  Score every item; one signed verdict each
+tine eval run d.jsonl --scorer exact --key-file k --output ev  Score every item; one signed verdict each
 tine eval verify ev / tine eval compare a b            Verify verdicts offline; diff two evals
 ```
 
@@ -911,6 +911,13 @@ query strings (a Gemini `?key=`) are never recorded:
 tine record -- python my_agent.py --task "fix the bug"
 tine record --save run.tine -- node agent.js
 tine record --upstream azure=https://my-resource.openai.azure.com -- python agent.py
+```
+
+Let an agent query this repository over MCP (read-only by default; client
+configuration in [docs/CLI.md](https://github.com/0xcircuitbreaker/opentine/blob/main/docs/CLI.md#tine-mcp-serve)):
+
+```text
+tine mcp serve --repo .
 ```
 
 Record an MCP session (stdio or Streamable HTTP) by putting `tine mcp-proxy`
@@ -997,13 +1004,13 @@ runs with their reports, timeline, trust material and a signed custody record:
 ```text
 tine verify run.tine --offline --pubkey release.pub --locate --strict
 tine verify ./runs --offline --json --report dataset.json
-tine export evidence run1.tine run2.tine --out case-42 --pubkey release.pub --sign me.key
+tine export evidence run1.tine run2.tine --output case-42 --pubkey release.pub --key-file me.key
 tine evidence report run.tine --format html -o report.html         # deterministic page
 python3 -I docs/conformance/minimal_verifier.py artifact run.tine   # no opentine needed
 tine export run.tine --format citation --output CITATION.cff        # or --format ro-crate
 tine export run.tine --format run-crate                             # Provenance Run Crate
 tine safety compliance check run.tine --profile eu-ai-act --repo . --pubkey release.pub  # draft
-tine safety audit-kit build run.tine --out kit --zip --pubkey release.pub  # air-gapped audit kit
+tine safety audit-kit build run.tine --output kit --zip --pubkey release.pub  # air-gapped audit kit
 tine safety audit-kit verify kit.zip                                       # offline re-check
 ```
 
@@ -1017,8 +1024,8 @@ eIDAS profiles (draft — not legal advice, pending counsel review; see
 Media models:
 
 ```text
-tine media image "a lighthouse at dusk" --out img.png --save run.tine
-tine media speech "hello" --out hello.mp3 --save run.tine
+tine media image "a lighthouse at dusk" --output img.png --save run.tine
+tine media speech "hello" --output hello.mp3 --save run.tine
 tine media transcribe meeting.m4a --save run.tine
 ```
 
@@ -1127,7 +1134,7 @@ Signed pricing catalogs:
 tine pricing list [--provider P] [--model M] [--at YYYY-MM-DD] [--json]
 tine pricing show <provider> <model> [--at YYYY-MM-DD] [--json]
 tine pricing check [path] [--allow-unsigned] [--json]
-tine pricing update <file-or-https-url> [--dest PATH] [--json]
+tine pricing update <file-or-https-url> [--output PATH] [--json]
 ```
 
 All four take `--json`; every payload names the `catalog_id` and `catalog_hash`
@@ -1170,7 +1177,7 @@ repo-fork` branches a run object and moves a repository ref.
 Self-hosted remote:
 
 ```text
-tine repo serve --root DIR --cert cert.pem --key key.pem [--insecure-dev] [--writer-promotes]
+tine repo serve --root DIR --cert cert.pem --key-file key.pem [--insecure-dev] [--writer-promotes]
 tine repo serve --root DIR [--tenant T] refs | delete-ref NAME [--expect OID] | associations OID
 tine repo serve --root DIR [--tenant T] delete-objects OID... [--from FILE|-] [--dry-run]
 tine repo serve --root DIR [--tenant T] purge [--grace-seconds N] [--dry-run]

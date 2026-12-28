@@ -4,7 +4,7 @@
 self-modification lineage (docs/LINEAGE.md) in one of two standard formats:
 
 ```text
-tine bom export LINEAGE_NODE --format cyclonedx|spdx [--out FILE]
+tine bom export LINEAGE_NODE --format cyclonedx|spdx [--output FILE]
     [--dataset training=FILE | eval=FILE]... [--licence EXPR] [--name NAME]
     [--repo PATH] [--dir DIR] [--promotion-policy TOML] [--cdx-version 1.7|1.6] [--json]
 ```
@@ -15,8 +15,8 @@ tine bom export LINEAGE_NODE --format cyclonedx|spdx [--out FILE]
   AI, Dataset and SimpleLicensing profiles.
 
 `LINEAGE_NODE` is a variant id (`sha256:HEX`) recorded with
-`tine lineage record`. Without `--out` the document is written to stdout as
-bytes. With `--out FILE --json` the command prints a `tine-cli-bom/1` summary
+`tine lineage record`. Without `--output` the document is written to stdout as
+bytes. With `--output FILE --json` the command prints a `tine-cli-bom/1` summary
 (format, file, sha256, size) instead.
 
 ## What the document contains

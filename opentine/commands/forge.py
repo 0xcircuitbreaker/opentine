@@ -31,7 +31,7 @@ def add_forge_parser(sub: Any) -> None:
     forge = sub.add_parser("forge", help="Show AI share and verify status on a forge (PR checks)")
     actions = forge.add_subparsers(dest="forge_action", required=True)
     p = actions.add_parser("publish", help="Post a commit's opentine.forge-check to its forge")
-    p.add_argument("--forge", required=True, choices=FORGES)
+    p.add_argument("--forge", required=True, choices=FORGES, help="Where to post the record")
     p.add_argument("--forge-repo-id", help="The forge's repository id (resolves the project)")
     p.add_argument("--repo-slug", help="OWNER/NAME on GitHub or Forgejo (GITHUB_REPOSITORY)")
     p.add_argument("--api-url", help="API base URL (GITHUB_API_URL, CI_API_V4_URL)")

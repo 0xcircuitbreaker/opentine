@@ -28,6 +28,8 @@ from typing import Any, NoReturn
 
 from opentine.commands.common import _find_run, _terminal, console
 from opentine.commands.errors import fail, run_not_found
+from opentine.commands.json import emit
+from opentine.commands.json_agent import add_document_json, add_json, wants_json
 
 MAX_TOKEN = 256 * 1024
 
@@ -36,7 +38,7 @@ def add_timestamp_parser(sub: Any) -> None:
     stamp = sub.add_parser("timestamp", help="Attach an RFC 3161 timestamp token to a run")
     actions = stamp.add_subparsers(dest="timestamp_command", required=True)
     data = actions.add_parser("data", help="Print the bytes a timestamp token must cover")
-    data.add_argument("run_id", metavar="RUN")
+    data.add_argument("run_id", metavar="RUN", help="The run to timestamp")
     data.add_argument(
         "--signature",
         nargs="?",
@@ -47,8 +49,10 @@ def add_timestamp_parser(sub: Any) -> None:
         help="Bind to the run's N-th signature block (default 0) instead of its digest",
     )
     attach = actions.add_parser("attach", help="Store a TSA response beside the run")
-    attach.add_argument("run_id", metavar="RUN")
+    attach.add_argument("run_id", metavar="RUN", help="The run the token covers")
     attach.add_argument("token", metavar="TOKEN.tsr", help="DER TimeStampResp or token")
+    add_document_json(data, "the bound string (tine-cli-timestamp-1)")
+    add_json(attach, "where the token was stored (tine-cli-timestamp-1)")
 
 
 def _fail(message: str) -> NoReturn:
@@ -81,6 +85,9 @@ def cmd_timestamp(args: argparse.Namespace) -> None:
             if not 0 <= index < len(sig_bounds):
                 _fail(f"{path} has no signature block {index} ({len(sig_bounds)} stored)")
             bound = sig_bounds[index]
+        if wants_json(args):
+            emit({"command": "timestamp data", "run": str(path), "bound": bound})
+            return
         sys.stdout.write(bound)
         sys.stdout.flush()
         return
@@ -111,6 +118,11 @@ def cmd_timestamp(args: argparse.Namespace) -> None:
         added = sidecar.attach(path, bound, raw)
     except (OSError, ValueError) as exc:
         _fail(f"cannot store the token: {exc}")
+    if wants_json(args):
+        emit({"command": "timestamp attach", "run": str(path), "bound": bound, "added": added,
+              "path": str(sidecar.sidecar_path(path)),
+              "gen_time": token.gen_time.isoformat()})  # fmt: skip
+        return
     where = _terminal(str(sidecar.sidecar_path(path)))
     if added:
         console.print(f"[green]attached[/] timestamp {token.gen_time.isoformat()} -> {where}")

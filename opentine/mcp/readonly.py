@@ -11,6 +11,7 @@ the default server.
 
 from __future__ import annotations
 
+import functools
 import os
 from collections.abc import Callable
 from typing import Any
@@ -21,6 +22,12 @@ READ_ONLY_TOOLS = exposed(allow_writes=False)
 WRITE_MODE_TOOLS = exposed(allow_writes=True)
 
 
+def is_sdk(server: Any) -> bool:
+    """Whether *server* (perhaps inside a ``SafeErrors`` proxy) is an SDK server."""
+    held = vars(server).get("_server", server)
+    return any(base.__module__.startswith("mcp.server.") for base in type(held).__mro__)
+
+
 class ReadOnlyTools:
     """An MCP server proxy that registers only the registry's tools for this mode.
 
@@ -28,10 +35,24 @@ class ReadOnlyTools:
     annotated write set as well (:data:`WRITE_MODE_TOOLS`), and nothing else.
     """
 
-    def __init__(self, server: Any, *, allow_writes: bool = False) -> None:
+    def __init__(
+        self, server: Any, *, allow_writes: bool = False, check: Callable[[], None] | None = None
+    ) -> None:
         self._server = server
         self._allowed = WRITE_MODE_TOOLS if allow_writes else READ_ONLY_TOOLS
+        self._check = check
         self.skipped: list[str] = []
+
+    def _checked(self, function: Callable[..., Any]) -> Callable[..., Any]:
+        if (check := self._check) is None:
+            return function
+
+        @functools.wraps(function)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            check()
+            return function(*args, **kwargs)
+
+        return wrapper
 
     def tool(self, *args: Any, **kwargs: Any) -> Callable[[Callable[..., Any]], Any]:
         def register(function: Callable[..., Any]) -> Callable[..., Any]:
@@ -39,12 +60,18 @@ class ReadOnlyTools:
             if name not in self._allowed:
                 self.skipped.append(name)
                 return function
-            return self._server.tool(*args, **kwargs)(function)
+            if not is_sdk(self._server):  # a test double takes plain functions
+                return self._server.tool(*args, **kwargs)(function)
+            from opentine.mcp.outputs import annotations, typed
+
+            kwargs.setdefault("annotations", annotations(name))
+            return self._server.tool(*args, **kwargs)(typed(self._checked(function), name))
 
         return register
 
     def resource(self, *args: Any, **kwargs: Any) -> Callable[[Callable[..., Any]], Any]:
-        return self._server.resource(*args, **kwargs)  # resources only read
+        register = self._server.resource(*args, **kwargs)  # resources only read
+        return lambda function: register(self._checked(function))
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._server, name)

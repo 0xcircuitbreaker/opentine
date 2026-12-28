@@ -1,6 +1,6 @@
 """``tine export oms sign|verify`` (0.95): OpenSSF Model Signing exports.
 
-``tine export oms sign MODEL --key PEM`` writes an OMS bundle (:mod:`opentine._oms_sign`)
+``tine export oms sign MODEL --key-file PEM`` writes an OMS bundle (:mod:`opentine._oms_sign`)
 signed with an ECDSA P-256 key; ``tine verify --model-signature BUNDLE --model MODEL
 --model-pubkey PUB`` checks it with the public key.
 
@@ -28,13 +28,6 @@ from opentine.commands.errors import USAGE, error
 SCHEMA = "tine-cli-oms/1"
 
 
-def rewrite(argv: list[str]) -> list[str]:
-    """``tine export oms VERB ...`` -> ``tine oms VERB ...`` (a run file named oms keeps its)."""
-    if argv[:2] == ["export", "oms"] and not Path("oms").exists():
-        return ["oms", *argv[2:]]
-    return argv
-
-
 def add_oms_parser(subparsers: argparse._SubParsersAction) -> None:
     parser = subparsers.add_parser("oms", help="OpenSSF Model Signing: sign, verify certificates")
     verbs = parser.add_subparsers(dest="oms_command", required=True)
@@ -45,7 +38,7 @@ def add_oms_parser(subparsers: argparse._SubParsersAction) -> None:
     sign.add_argument("--ignore", action="append", default=[], metavar="PATH",
                       help="Leave this relative path out; recorded in ignore_paths")  # fmt: skip
     sign.add_argument("--name", metavar="NAME", help="Subject name (default: the folder name)")
-    sign.add_argument("--force", action="store_true", help="Replace an existing --out")
+    sign.add_argument("--force", action="store_true", help="Replace an existing --output")
     sign.add_argument("--json", action="store_true")
     check = verbs.add_parser("verify", help="Verify a certificate OMS bundle offline")
     check.add_argument("bundle", metavar="BUNDLE", help="The OMS bundle (.json)")
@@ -86,7 +79,7 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
         ignore.append(out.resolve().relative_to(model.resolve()).as_posix())  # named, not hidden
     try:
         ignore = _oms_sign.clean_ignore(ignore)
-        key = _oms_sign.private_key(Path(args.key).read_bytes(), "--key")
+        key = _oms_sign.private_key(Path(args.key).read_bytes(), "--key-file")
         bundle, summary = _oms_sign.sign_dir(model, key, ignore=ignore, name=args.name,
                                              skip=(out,))  # fmt: skip
     except RecordError as exc:
@@ -169,4 +162,4 @@ def cmd_oms(args: argparse.Namespace) -> None:
 
 COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {"oms": cmd_oms}
 
-__all__ = ["COMMANDS", "SCHEMA", "add_oms_parser", "cmd_oms", "rewrite"]
+__all__ = ["COMMANDS", "SCHEMA", "add_oms_parser", "cmd_oms"]

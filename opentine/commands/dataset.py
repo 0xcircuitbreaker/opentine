@@ -26,24 +26,26 @@ def add_dataset_parser(sub: Any) -> None:
     dataset = sub.add_parser("dataset", help="Build eval datasets: add, import, export, show")
     verbs = dataset.add_subparsers(dest="dataset_command", required=True)
     add = verbs.add_parser("add", help="Append an item to a JSONL dataset (created if absent)")
-    add.add_argument("dataset", metavar="DATASET.jsonl")
+    add.add_argument("dataset", metavar="DATASET.jsonl", help="The dataset file to append to")
     add.add_argument("--from-run", required=True, metavar="RUN", help="Run whose prompt/answer")
     add.add_argument("--repo", help="Resolve RUN in this v3 repository")
     add.add_argument("--id", dest="item_id", metavar="ID", help="Item id (default: from the run)")
     add.add_argument("--expected", metavar="TEXT", help="The reference answer for scorers")
     add.add_argument("--tombstones", metavar="FILE", help="Refuse a run tombstoned here (0.75)")
     importer = verbs.add_parser("import", help="Read a JSONL file or a local HF dataset folder")
-    importer.add_argument("source", metavar="SRC")
+    importer.add_argument("source", metavar="SRC", help="The JSONL file or HF folder to read")
     exporter = verbs.add_parser("export", help="Write a dataset as JSONL or an HF folder")
-    exporter.add_argument("dataset", metavar="DATASET.jsonl")
+    exporter.add_argument("dataset", metavar="DATASET.jsonl", help="The dataset file to export")
     for verb in (importer, exporter):
-        verb.add_argument("--format", choices=FORMATS, default="jsonl")
-        verb.add_argument("--out", required=True, metavar="PATH")
+        verb.add_argument("--format", choices=FORMATS, default="jsonl",
+                          help="jsonl (default) or hf, a Hugging Face dataset folder")  # fmt: skip
+        verb.add_argument("--out", required=True, metavar="PATH",
+                          help="The file or folder to write")  # fmt: skip
         verb.add_argument("--split", default="train", help="HF split name (default: train)")
     for name in ("id", "input", "expected"):
         importer.add_argument(f"--{name}-field", default=name, help=f"HF column for {name}")
     show = verbs.add_parser("show", help="Item count and digest of a dataset")
-    show.add_argument("dataset", metavar="DATASET.jsonl")
+    show.add_argument("dataset", metavar="DATASET.jsonl", help="The dataset file to describe")
     from opentine.commands.holdout import add_holdout_parsers
 
     sealed = add_holdout_parsers(verbs)  # 0.60: sealed holdouts

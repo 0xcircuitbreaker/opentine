@@ -27,6 +27,11 @@ class Param:
     kind: type = str
     required: bool = False
     default: Any = None
+    #: ``run`` or ``folder``: a path must stay inside the repository (:mod:`opentine.mcp.confine`).
+    confine: str = ""
+    max_chars: int = 1024
+    #: A word the command would read as a verb of its own and not as this argument.
+    verb: str = ""
 
 
 @dataclass(frozen=True)
@@ -43,6 +48,14 @@ class ToolSpec:
     extra: tuple[str, ...] = ()
     #: Pass ``--repo <the server's repository>``.
     repo: bool = False
+    #: The published schema of the payload, when not the one :attr:`argv`'s command names.
+    schema: str = ""
+    #: Reads the query index, which has to be this repository's own file.
+    indexed: bool = False
+    #: Also refuse until that index exists: a read tool does not build one.
+    built: bool = False
+    #: ``run_id`` has to name a saved run: the command reports a missing one as a verdict.
+    saved: bool = False
 
 
 def _hand(name: str, writes: bool = False, operator_only: bool = False) -> ToolSpec:
@@ -68,8 +81,18 @@ HANDWRITTEN: tuple[ToolSpec, ...] = (
     _hand("promote_run", writes=True, operator_only=True),
 )
 
-_RUN = Param("run_id", required=True)
+_RUN = Param("run_id", required=True, confine="run")
 _LIMIT = Param("limit", "--limit", int, default=20)
+_SUBJECT = Param("subject", required=True)
+#: Thousands of SQLite steps one ``query`` may take (``tine query`` allows ten times more).
+QUERY_MAX_STEPS = "100000"
+
+
+def _budget(verb: str, doc: str) -> ToolSpec:
+    return ToolSpec(f"budget_{verb}", False, doc=f"{doc} (`tine budget {verb} SUBJECT --json`). "
+                    "SUBJECT is loop:NAME or agent:NAME; nothing is recorded.",
+                    argv=("budget", verb), params=(_SUBJECT,), repo=True)  # fmt: skip
+
 
 CLI_TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec(
@@ -79,6 +102,8 @@ CLI_TOOLS: tuple[ToolSpec, ...] = (
         argv=("verify",),
         params=(_RUN,),
         extra=("--offline",),
+        saved=True,
+        schema="tine-verify-report-2",
     ),
     ToolSpec(
         "log",
@@ -115,7 +140,7 @@ CLI_TOOLS: tuple[ToolSpec, ...] = (
         False,
         doc="An agent's identity, keys and lineage (`tine agent show TARGET --json`).",
         argv=("agent", "show"),
-        params=(Param("target", required=True),),
+        params=(Param("target", required=True, confine="run"),),
         repo=True,
     ),
     ToolSpec(
@@ -133,6 +158,54 @@ CLI_TOOLS: tuple[ToolSpec, ...] = (
         params=(Param("path"), Param("symbol", "--symbol")),
         repo=True,
     ),
+    ToolSpec(
+        "eval_verify",
+        False,
+        doc="Verify an eval folder's signed verdicts (`tine eval verify DIR --json`). "
+        "`ok` says the signatures hold, not that you should trust the signer.",
+        argv=("eval", "verify"),
+        params=(Param("eval_dir", required=True, confine="folder"),),
+    ),
+    ToolSpec(
+        "eval_compare",
+        False,
+        doc="Compare two eval folders item by item, B against A (`tine eval compare A B --json`). "
+        "`method` adds statistics: paired-bootstrap or permutation.",
+        argv=("eval", "compare"),
+        params=(
+            Param("a", required=True, confine="folder"),
+            Param("b", required=True, confine="folder"),
+            Param("method", "--ci"),
+        ),
+    ),
+    ToolSpec(
+        "query",
+        False,
+        doc="One read-only SELECT over the derived query index (`tine query SQL --json`). "
+        "Tables: docs/QUERY.md, or `SELECT name, sql FROM sqlite_master`. The index is not "
+        "authoritative; `stale` says when it lags the repository.",
+        argv=("query",),
+        params=(
+            Param("sql", required=True, max_chars=16_384, verb="index"),
+            Param("limit", "--limit", int, default=100),
+        ),
+        extra=("--max-steps", QUERY_MAX_STEPS),
+        repo=True,
+        indexed=True,
+        built=True,
+    ),
+    ToolSpec(
+        "query_index",
+        False,
+        doc="Whether the query index exists and is current, its row counts and the eval folders "
+        "it covers (`tine query index --json`).",
+        argv=("query", "index"),
+        repo=True,
+        indexed=True,
+    ),
+    _budget("status", "Policy in force, totals, remaining and findings"),
+    _budget("ledger", "Every ledger entry in chain order, with totals"),
+    _budget("check", "Whether the next action is allowed"),
 )
 
 TOOLS: dict[str, ToolSpec] = {spec.name: spec for spec in (*HANDWRITTEN, *CLI_TOOLS)}

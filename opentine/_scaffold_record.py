@@ -1,6 +1,6 @@
 """A run's scaffold manifest as a signed, held record (0.88).
 
-``tine agent scaffold --record RUN --key KEY --repo PATH`` signs the manifest
+``tine agent scaffold --record RUN --key-file KEY --repo PATH`` signs the manifest
 onto the stored run as an existing ``attestation`` whose claim follows the
 ``opentine.scaffold-manifest/1`` convention (the manifest plus ``run``), and
 holds it under ``scaffold-manifest:RUN``, which ``tine repo hold release`` refuses,

@@ -14,6 +14,7 @@ from typing import NoReturn
 from opentine._trust_policy import FIELDS, PolicyError, check_name, check_policy, load, save
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import fail
+from opentine.commands.json_agent import add_json, wants_json
 
 __all__ = ["add_policy_parser", "cmd_trust_policy"]
 
@@ -25,7 +26,7 @@ def add_policy_parser(group_sub: argparse._SubParsersAction) -> None:
     policy.set_defaults(group_handler=cmd_trust_policy)
     sub = policy.add_subparsers(dest="policy_command", metavar="SUBCOMMAND")
     put = sub.add_parser("set", help="Define (replace) a policy")
-    put.add_argument("name")
+    put.add_argument("name", help="The policy's name")
     put.add_argument("--pubkey", metavar="FILE", help="Trusted Ed25519 public key")
     put.add_argument("--pin", action="append", metavar="SHA256", help="Pinned key fingerprint")
     put.add_argument("--rekor-key", metavar="FILE", help="Rekor log key (PEM)")
@@ -39,12 +40,15 @@ def add_policy_parser(group_sub: argparse._SubParsersAction) -> None:
     for verb, help_text in (("list", "List policies"), ("show", "Show one policy")):
         child = sub.add_parser(verb, help=help_text)
         if verb == "show":
-            child.add_argument("name")
+            child.add_argument("name", help="The policy to show")
         child.add_argument("--json", action="store_true", help="Emit a JSON object instead")
-    sub.add_parser("rm", help="Delete a policy").add_argument("name")
+    drop = sub.add_parser("rm", help="Delete a policy")
+    drop.add_argument("name", help="The policy to delete")
     default = sub.add_parser("default", help="Show, set or --clear the default policy")
-    default.add_argument("name", nargs="?")
+    default.add_argument("name", nargs="?", help="The policy to use by default (omit to show it)")
     default.add_argument("--clear", action="store_true", help="Apply no policy by default")
+    for child in (put, drop, default):
+        add_json(child, "the policy change (tine-cli-trust-policy-1)")
 
 
 def _fail(message: str) -> NoReturn:
@@ -137,6 +141,9 @@ def cmd_trust_policy(args: argparse.Namespace) -> None:
         if verb == "set":
             table["policies"][name] = check_policy(name, _policy_from(args))
             save(table)
+            if wants_json(args):
+                return _emit({"action": "set", "name": name, "policy": table["policies"][name],
+                              "default": table["default"] == name})  # fmt: skip
             console.print(f"policy {_terminal(name)} saved", highlight=False)
         elif verb == "list":
             _list(args, table)
@@ -155,6 +162,8 @@ def cmd_trust_policy(args: argparse.Namespace) -> None:
                 _fail(f"unknown policy {name!r}")
             table["default"] = None if table["default"] == name else table["default"]
             save(table)
+            if wants_json(args):
+                return _emit({"action": "rm", "name": name, "default": table["default"]})
             console.print(f"policy {_terminal(name)} removed", highlight=False)
         else:
             _default(args, table, name)
@@ -175,11 +184,15 @@ def _default(args: argparse.Namespace, table: dict, name: str | None) -> None:
     if args.clear and name:
         _fail("give a policy name or --clear, not both")
     if not args.clear and not name:
-        if table["default"]:
+        if wants_json(args):
+            _emit({"action": "default", "default": table["default"]})
+        elif table["default"]:
             console.print(_terminal(table["default"]), highlight=False)
         return
     if name and name not in table["policies"]:
         _fail(f"unknown policy {name!r}")
     table["default"] = name
     save(table)
+    if wants_json(args):
+        return _emit({"action": "default", "default": name})
     console.print(f"default policy: {_terminal(name or '(none)')}", highlight=False)

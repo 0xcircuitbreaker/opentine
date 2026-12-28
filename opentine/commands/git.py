@@ -62,16 +62,17 @@ def add_git_parsers(sub: argparse._SubParsersAction) -> None:
     remote = sub.add_parser("remote", help="Manage named remotes (stored in .tine/porcelain.json)")
     actions = remote.add_subparsers(dest="remote_action")
     add = actions.add_parser("add", help="Add a remote")
-    add.add_argument("name")
-    add.add_argument("url")
+    add.add_argument("name", help="The new remote's name")
+    add.add_argument("url", help="The remote's URL")
     add.add_argument("--tenant")
     add.add_argument("--token-file", metavar="PATH", help="Read the bearer token from PATH")
     add.add_argument("--project", type=_project_id, metavar="PROJECT_ID",
                      help="Pin the remote's project (tine project show/push check it)")  # fmt: skip
-    actions.add_parser("remove", help="Remove a remote").add_argument("name")
+    actions.add_parser("remove", help="Remove a remote").add_argument("name",
+        help="The remote to remove")  # fmt: skip
     rename = actions.add_parser("rename", help="Rename a remote")
-    rename.add_argument("name")
-    rename.add_argument("new_name")
+    rename.add_argument("name", help="The remote's current name")
+    rename.add_argument("new_name", help="Its new name")
     actions.add_parser("ls", help="List remotes")
     for name in ("add", "remove", "rename", "ls"):  # 0.99.12: tine-cli-remote-1
         add_json(actions.choices[name], "the remotes")
@@ -80,34 +81,39 @@ def add_git_parsers(sub: argparse._SubParsersAction) -> None:
 
     pull = sub.add_parser("pull", help="Fetch, then fast-forward the local ref (never merges)")
     pull.add_argument("remote", nargs="?", help="A remote name or URL (default: origin)")
-    pull.add_argument("--ref", default="heads/main")
+    pull.add_argument("--ref", default="heads/main", help="The ref to pull (default heads/main)")
     pull.add_argument("--tenant")
-    pull.add_argument("--token")
+    pull.add_argument("--token",
+        help="Bearer token (visible to ps and shell history; prefer --token-file)")  # fmt: skip
     pull.add_argument("--token-file", metavar="PATH")
     pull.add_argument("--allow-insecure", action="store_true")
-    pull.add_argument("--depth", type=int)
+    pull.add_argument("--depth", type=int,
+                      help="Fetch only this many levels of event history (shallow)")  # fmt: skip
     _common(pull)
 
     branch = sub.add_parser("branch", help="List, create or delete heads/* branches")
-    branch.add_argument("name", nargs="?")
+    branch.add_argument("name", nargs="?", help="The branch to create (omit to list)")
     branch.add_argument("start", nargs="?", help="Run or ref to point at (default heads/main)")
-    branch.add_argument("-d", "--delete", metavar="NAME")
+    branch.add_argument("-d", "--delete", metavar="NAME", help="Delete this branch")
     branch.add_argument("-a", "--all", action="store_true", help="Include experiments/remotes")
-    branch.add_argument("-f", "--force", action="store_true")
+    branch.add_argument("-f", "--force", action="store_true",
+                        help="Move an existing branch, or delete a protected one")  # fmt: skip
     _common(branch)
 
     verify_tag = sub.add_parser("verify-tag", help="Verify a signed tag (tine tag -s)")
-    verify_tag.add_argument("name")
+    verify_tag.add_argument("name", help="The tag to verify")
     add_key_args(verify_tag, signing=False)
     _common(verify_tag)
 
     reflog = sub.add_parser("reflog", help="Show where a ref has pointed")
-    reflog.add_argument("ref", nargs="?", default="heads/main")
-    reflog.add_argument("--limit", type=int, default=50)
+    reflog.add_argument("ref", nargs="?", default="heads/main",
+                        help="The ref to show (default heads/main)")  # fmt: skip
+    reflog.add_argument("--limit", type=int, default=50,
+                        help="Show at most this many entries (default 50)")  # fmt: skip
     _common(reflog)
 
     reset = sub.add_parser("reset", help="Point a ref at a run (compare-and-swap)")
-    reset.add_argument("ref")
+    reset.add_argument("ref", help="The ref to move")
     reset.add_argument("target", help="A run oid or a ref")
     reset.add_argument("--expect", metavar="OID", help="Refuse unless the ref holds this oid")
     _common(reset)
@@ -118,28 +124,32 @@ def add_git_parsers(sub: argparse._SubParsersAction) -> None:
         epilog="User settings (not per repository): tine config set output.format json|text",
     )
     config.add_argument("key", nargs="?", help="A repository key, or set|get|unset")
-    config.add_argument("value", nargs="?")
+    config.add_argument("value", nargs="?", help="The value to set (omit to read the key)")
     config.add_argument("setting_value", nargs="?", help=argparse.SUPPRESS)
-    config.add_argument("--list", "-l", action="store_true")
-    config.add_argument("--unset", action="store_true")
+    config.add_argument("--list", "-l", action="store_true", help="List every setting")
+    config.add_argument("--unset", action="store_true", help="Remove the key")
     config.add_argument("--trust", action="store_true", help="Trust this repo's porcelain file")
     _common(config)
 
     log = sub.add_parser("log", help="Run history; --graph forks, --search, --legacy lists all")
-    log.add_argument("ref", nargs="?")
-    log.add_argument("--graph", action="store_true")
+    log.add_argument("ref", nargs="?",
+                     help="The ref or run (default heads/main) whose events to list, or whose "
+                     "fork history with --graph or --oneline")  # fmt: skip
+    log.add_argument("--graph", action="store_true", help="Draw forks as a tree")
     log.add_argument("--all", action="store_true", help="Every run ref, not just one")
-    log.add_argument("--oneline", action="store_true")
-    log.add_argument("--limit", type=int, default=None)
+    log.add_argument("--oneline", action="store_true", help="One line per run")
+    log.add_argument("--limit", type=int, default=None,
+                     help="Show at most this many events, or runs with --oneline")  # fmt: skip
     log.add_argument("--commit", metavar="SHA", help="Runs behind a git commit (tine git log)")
     log.add_argument("--pr", type=int, metavar="N", help="Runs behind a GitHub PR (tine git log)")
     add_follow_args(log)  # 0.77: tine log -f
     _common(log)
 
     rebase = sub.add_parser("rebase", help="Deprecated: tine fork RUN --onto MODEL")
-    rebase.add_argument("run")
+    rebase.add_argument("run", help="The run or ref to fork")
     # `--onto` first: usage and errors name the canonical `tine fork RUN --onto MODEL`.
-    rebase.add_argument("--onto", "--onto-model", dest="onto_model", required=True, metavar="MODEL")
+    rebase.add_argument("--onto", "--onto-model", dest="onto_model", required=True, metavar="MODEL",
+                        help="The model the fork continues on")  # fmt: skip
     rebase.add_argument("--from-step", default="1", help="Keep steps 1..N (default 1)")
     rebase.add_argument("--prompt", help="Also override the prompt")
     rebase.add_argument("--ref", help="Default experiments/rebase/<id>")
@@ -147,8 +157,8 @@ def add_git_parsers(sub: argparse._SubParsersAction) -> None:
     _common(rebase)
 
     pick = sub.add_parser("cherry-pick", help="Copy one step onto the end of another run")
-    pick.add_argument("pick", metavar="RUN:STEP")
-    pick.add_argument("--onto", required=True, metavar="RUN")
+    pick.add_argument("pick", metavar="RUN:STEP", help="The step to copy")
+    pick.add_argument("--onto", required=True, metavar="RUN", help="The run or ref to copy it onto")
     pick.add_argument("--ref", help="Default experiments/cherry-pick/<id>")
     pick.add_argument("--force", action="store_true", help="Move an existing --ref")
     _common(pick)

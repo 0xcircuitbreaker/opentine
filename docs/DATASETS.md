@@ -12,7 +12,7 @@ TS verifier.
 ## Curating a version
 
 ```text
-tine dataset curate --select 'failures:EVAL' --out train --key curator.key --repo .
+tine dataset curate --select 'failures:EVAL' --out train --key-file curator.key --repo .
 ```
 
 1. **Select.** The expression is terms joined by `and`; any term may start with
@@ -75,8 +75,8 @@ Tainted runs come in only with `--include-tainted --justification ID`, where
 name, signed by a pinned `curator` or `policy` key that is not an optimizer key:
 
 ```text
-tine dataset justify train --run RUN --reason 'negative examples for a monitor' --key policy.key
-tine dataset curate --select all --out train --include-tainted --justification ID --key curator.key
+tine dataset justify train --run RUN --reason 'negative examples for a monitor' --key-file policy.key
+tine dataset curate --select all --out train --include-tainted --justification ID --key-file curator.key
 ```
 
 Only the tainted runs the justification names come in; they are listed in
@@ -188,7 +188,7 @@ removes, held as `dataset-record:tombstone:NAME:RUN`.
 ## SFT export with an exclusion proof (0.94)
 
 ```
-tine dataset export-sft VERSION --out SFT.jsonl --manifest M.json --key CURATOR-KEY
+tine dataset export-sft VERSION --output SFT.jsonl --manifest M.json --key-file CURATOR-KEY
     [--holdout ITEMS.jsonl]... [--probe-set ITEMS.jsonl]... [--threshold 0.8] [--at TIME]
 tine dataset verify-sft M.json --sft SFT.jsonl [--holdout F]... [--probe-set F]...
     [--canary-file CANARIES.json] --signer FPR [--threshold 0.8] [--strict]
@@ -254,18 +254,18 @@ records:
 * **Check what a version holds**: `tine dataset versions NAME --json` lists every
   version, and `tine query "SELECT run FROM dataset_members WHERE oid = 'ID'"`
   lists its members, so a contributor can see whether a run is in.
-* **Withdraw** a run with `tine dataset withdraw RUN --key KEY --reason
+* **Withdraw** a run with `tine dataset withdraw RUN --key-file KEY --reason
   consent-withdrawn|privacy|licence|quality|other` (docs/DATASET_CONTRIBUTORS.md).
   Every later version leaves it out and lists it in `withdrawn`, and the first
   version after the withdrawal writes a tombstone naming the version that held
   it. Published versions are not rewritten: a withdrawal applies forward.
-* **Use a version in evals and holdouts** with `tine dataset materialize ID --out
+* **Use a version in evals and holdouts** with `tine dataset materialize ID --output
   D.jsonl`: only a `verified` version is written (a pinned `curator` signer, no
   member tainted since curation), as eval items `tine eval` scores and
   `tine dataset seal` seals; runs withdrawn since curation are left out and
   listed. Tombstones are queryable as `dataset_tombstones` (docs/QUERY.md).
 * **Sign the provenance of an export** (0.84) with `tine trust provenance embed D.jsonl
-  --run RUN --key KEY --subject dataset --dataset-version ID`: the signed sidecar
+  --run RUN --key-file KEY --subject dataset --dataset-version ID`: the signed sidecar
   links the file to the run and to the held version (docs/PROVENANCE.md).
 * **Verify a published version offline** with `tine dataset verify-version
   --file PAYLOAD.json` or the TS verifier; neither needs the repository or the

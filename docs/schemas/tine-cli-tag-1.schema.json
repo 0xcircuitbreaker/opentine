@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-tag-1.schema.json",
+  "title": "tine tag --json",
+  "description": "A repository's tags by name, one tag set or deleted, or the tags a `.tine` run carries (a list).",
+  "type": "object",
+  "required": [
+    "command"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "tag"
+      ]
+    },
+    "tags": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "repo": {
+      "type": "string"
+    },
+    "tag": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "action": {
+      "enum": [
+        "delete"
+      ]
+    },
+    "attestation_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "short_id": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    }
+  }
+}

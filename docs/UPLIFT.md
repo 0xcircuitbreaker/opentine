@@ -30,7 +30,7 @@ digest, so results from two suite versions are never mixed.
 
 ```
 tine study uplift suite suite.json                       # print the digest only
-tine study uplift suite suite.json --run RUN --key KEY   # sign and hold the suite
+tine study uplift suite suite.json --run RUN --key-file KEY   # sign and hold the suite
 ```
 
 The signed form is an attestation claim (`opentine.uplift-suite/1`, schema
@@ -42,7 +42,7 @@ The signed form is an attestation claim (`opentine.uplift-suite/1`, schema
 ```
 tine study uplift record --suite DIGEST --type baseline|run|speed --task ID --subject ID \
     --condition human|ai|ai-assisted|unassisted [--success yes|no] [--minutes D] \
-    [--perceived-minutes D] [--generation N] --run RUN --key KEY [--at TIME]
+    [--perceived-minutes D] [--generation N] --run RUN --key-file KEY [--at TIME]
 ```
 
 Each record is an attestation claim (`opentine.uplift-record/1`, schema

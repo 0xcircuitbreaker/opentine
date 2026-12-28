@@ -9,7 +9,7 @@ the HTTP handler (:mod:`opentine._witness_http`) needs for that:
   returned, so a restart never forgets what it signed (the split-view guard);
   :meth:`Operator.health` reads it back, and refuses to report healthy when the
   directory cannot be written.
-* **key rotation:** every ``--key`` cosigns (the first is the current key), so
+* **key rotation:** every ``--key-file`` cosigns (the first is the current key), so
   an operator adds the next key, waits until verifiers pin both vkeys
   (``GET /keys`` lists them, current first), then drops the old one. No
   checkpoint is ever left with only an unpinned cosignature.

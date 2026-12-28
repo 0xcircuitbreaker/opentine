@@ -25,8 +25,12 @@ import sys
 from collections.abc import Callable
 
 from opentine.commands import errors as _cli_errors
+from opentine.commands.json_stream import JsonLines, streams
 
 FALLBACK_DEST = "json_fallback"
+#: Agent-hook gates: stdin and stdout are the agent CLI's own hook protocol, so
+#: ``--json`` changes nothing. An object of ours there would be an answer no agent reads.
+HOOK_GATES = ("budget gate", "custody gate", "monitor gate", "organism gate")
 #: v3 plumbing verbs whose output is always bare JSON: ``--json`` is a no-op on them.
 BARE_JSON_VERBS = ("fsck", "object", "migrate-v3", "fetch", "push")
 
@@ -50,6 +54,11 @@ def add_json_fallback(parser: argparse.ArgumentParser, seen: set[int] | None = N
     if parser.prog.split()[1:] in ([verb] for verb in BARE_JSON_VERBS):
         parser.add_argument("--json", action="store_true", help="Accepted; output is always JSON")
         return
+    if " ".join(parser.prog.split()[1:]) in HOOK_GATES:
+        text = "Accepted; the answer is always the agent hook's own JSON"
+        parser.add_argument("--json", action="store_true", help=text)
+        parser.set_defaults(json_protocol=True, json_typed_only=True)
+        return
     parser.add_argument(
         "--json",
         action="store_true",
@@ -61,6 +70,12 @@ def add_json_fallback(parser: argparse.ArgumentParser, seen: set[int] | None = N
 def _name(args: argparse.Namespace) -> str:
     action = getattr(args, "action", None)
     return " ".join(w for w in (args.command, action if isinstance(action, str) else None) if w)
+
+
+def _protocol(args: argparse.Namespace) -> bool:
+    """Whether stdout belongs to a protocol of the caller's (an agent hook), not to us."""
+    owned = getattr(args, "json_protocol", False)
+    return owned is True or bool(owned) and getattr(args, "action", None) in owned
 
 
 def _exit_code(exc: SystemExit) -> int:
@@ -96,6 +111,16 @@ def _is_json(text: str) -> bool:
         return False
 
 
+def not_json(args: argparse.Namespace, text: str) -> str:
+    """The object stdout gets when a command ignored ``--json`` and printed *text* or nothing.
+
+    A script never has to parse prose; the test suite (tests/_schema_guard.py) fails on it,
+    because the command should write an object of its own.
+    """
+    payload = {"command": _name(args), "exit_code": 0, "output": text}
+    return json.dumps(payload, sort_keys=True) + "\n"
+
+
 def _last_line(*texts: str) -> str:
     """The last paragraph of the first non-empty text, its wrapped lines rejoined."""
     for text in texts:
@@ -111,14 +136,16 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
     A command's own JSON passes through unchanged (on failure too: a verdict is
     still a verdict). Human text a failing JSON command printed goes to stderr
     instead, and the error object takes its place; a fallback ``--json`` command
-    has its whole output wrapped.
+    has its whole output wrapped, and so has one that succeeded without JSON.
     """
     _cli_errors.set_json_mode(False)  # the error object is written once, below
-    if not getattr(args, "json", False):
+    if not getattr(args, "json", False) or _protocol(args):
         run()
         return
     fallback = getattr(args, FALLBACK_DEST, False)
-    out, err, code, exited = io.StringIO(), _Tee(sys.stderr), 0, False
+    out = JsonLines(sys.stdout) if streams(args) else io.StringIO()
+    empty_ok = streams(args) or getattr(args, "json_lines", False)
+    err, code, exited = _Tee(sys.stderr), 0, False
     _cli_errors.last_error.update(message=None, extra=None, kind=None, reason=None)
     quiet = _cli_errors.set_quiet(True)  # 0.99.12: the error is JSON on stdout only
     try:
@@ -143,7 +170,9 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
             payload.update(_cli_errors.error_payload(message, code, **typed))
         sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")
     elif not code or _is_json(text):
-        sys.stdout.write(text)
+        # Zero lines are a valid answer from a stream of JSON lines (`tine repo op watch`).
+        fine = code or _is_json(text) or (not text and empty_ok)
+        sys.stdout.write(text if fine else not_json(args, text))
     else:
         sys.stderr.write(text)
         extra = _cli_errors.last_error.get("extra") or {}

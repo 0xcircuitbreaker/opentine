@@ -1,4 +1,4 @@
-"""``tine trust witness feed SNAPSHOT --key KEY --name N [--tier recomputed|attested]`` (0.99).
+"""``tine trust witness feed SNAPSHOT --key-file KEY --name N [--tier recomputed|attested]`` (0.99).
 
 Cosigns a verified-results feed's checkpoint (:mod:`opentine._feed_witness`):
 ``recomputed`` re-verifies every entry under this witness's own trust list
@@ -19,7 +19,8 @@ def add_witness_feed_parser(actions: Any) -> None:
     feed.add_argument("snapshot", metavar="SNAPSHOT", help="tine feed show snapshot file")
     feed.add_argument("--key", required=True, metavar="KEY", help="Ed25519 key file")
     feed.add_argument("--name", required=True, help="Witness name (e.g. example.com/w1)")
-    feed.add_argument("--tier", choices=("recomputed", "attested"), default="recomputed")
+    feed.add_argument("--tier", choices=("recomputed", "attested"), default="recomputed",
+        help="recomputed (default) re-verifies every entry; attested checks the log")  # fmt: skip
     feed.add_argument("--log-vkey", metavar="VKEY", help="Pin the feed's log key")
     feed.add_argument("--state", help="Witness state directory (default: XDG state dir)")
     feed.add_argument("--repo", default=".", metavar="PATH", help="Repository whose trust counts")

@@ -1,10 +1,10 @@
 """``tine dataset canary-add|canary-list|canary-check|contamination`` (0.60).
 
-``canary-add TEXT --entropy-bits N --key KEY`` signs a canary registration
+``canary-add TEXT --entropy-bits N --key-file KEY`` signs a canary registration
 (:mod:`opentine._canary`); ``canary-list`` lists registrations without their
 text; ``canary-check LENGTHS.json`` refuses a model that codes a counted canary
 below its declared entropy (:mod:`opentine._canary_check`); ``canary-sign
-LENGTHS.json --run RUN --key KEY`` signs a scorer's code lengths for that run
+LENGTHS.json --run RUN --key-file KEY`` signs a scorer's code lengths for that run
 (what ``canary-check`` reads); ``contamination
 HOLDOUT.jsonl --against CORPUS.jsonl`` reports exact-oid and MinHash 5-gram
 near-duplicate leaks (:mod:`opentine._contamination`), and with
@@ -26,14 +26,16 @@ VERBS = ("canary-add", "canary-list", "canary-check", "canary-sign", "contaminat
 def add_canary_verbs(verbs: Any) -> None:
     add = verbs.add_parser("canary-add", help="Register a canary string with a declared entropy")
     add.add_argument("text", metavar="TEXT", help="The canary (one line, 8..4096 bytes)")
-    add.add_argument("--entropy-bits", type=int, required=True, metavar="N")
+    add.add_argument("--entropy-bits", type=int, required=True, metavar="N",
+                     help="Bits a model that never saw the canary needs to code it")  # fmt: skip
     add.add_argument("--holdout", metavar="NAME", help="The holdout the canary sits in")
     add.add_argument("--key", required=True, metavar="KEY", help="A dataset-role Ed25519 key")
     add.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
     listing = verbs.add_parser("canary-list", help="Registered canaries (never their text)")
     check = verbs.add_parser("canary-check", help="Refuse a model that codes a canary too cheaply")
     check.add_argument("lengths", metavar="LENGTHS.json", help="Per-canary code lengths in bits")
-    check.add_argument("--margin-bits", type=int, default=0, metavar="M")
+    check.add_argument("--margin-bits", type=int, default=0, metavar="M",
+        help="Allow a canary this many bits below its declared entropy (default 0)")  # fmt: skip
     check.add_argument("--strict", action="store_true", help="Advisory findings block too")
     check.add_argument("--run", metavar="RUN", help="Require the lengths to name this scoring run")
     sign = verbs.add_parser("canary-sign", help="Sign a scoring run's canary code lengths")
@@ -47,8 +49,9 @@ def add_canary_verbs(verbs: Any) -> None:
     sign.add_argument("--out", metavar="FILE", help="Default: LENGTHS.signed.json")
     sign.add_argument("--at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
     cont = verbs.add_parser("contamination", help="Exact and near-duplicate holdout leaks")
-    cont.add_argument("dataset", metavar="HOLDOUT.jsonl")
-    cont.add_argument("--against", action="append", default=[], metavar="CORPUS.jsonl")
+    cont.add_argument("dataset", metavar="HOLDOUT.jsonl", help="The holdout to look for")
+    cont.add_argument("--against", action="append", default=[], metavar="CORPUS.jsonl",
+                      help="A training corpus to search (repeatable)")  # fmt: skip
     cont.add_argument("--threshold", type=float, default=0.8, help="5-gram Jaccard (default 0.8)")
     cont.add_argument("--embedding-threshold", type=float, metavar="T",
                       help="Also report embedding near-duplicates at cosine >= T")  # fmt: skip

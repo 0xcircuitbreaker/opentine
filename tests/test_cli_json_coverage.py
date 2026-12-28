@@ -25,8 +25,9 @@ from opentine.commands.parser import _build_parser
 from opentine.repository import Repo
 from tests.json_exemptions import EXEMPT
 
-#: The fallback leaf count when the gate landed. It may only fall.
-FALLBACK_CEILING = 47
+#: Leaves without an object of their own (47 when the gate landed). It may only fall,
+#: or grow by a server that has no result to print (`mcp serve`).
+FALLBACK_CEILING = 9
 AGENT_LEAVES = ("init", "clone", "record", "fork", "resume", "reset", "remote add",
                 "remote remove", "remote rename", "remote ls")  # fmt: skip
 
@@ -53,18 +54,27 @@ def _leaves() -> dict[str, argparse.ArgumentParser]:
 
 
 def _fallback() -> set[str]:
-    return {name for name, p in _leaves().items() if p.get_default("json_fallback")}
+    """Leaves on the text wrapper, or whose stdout is an agent hook's protocol."""
+    return {
+        name
+        for name, p in _leaves().items()
+        if p.get_default("json_fallback") or p.get_default("json_protocol") is True
+    }
 
 
 def test_every_leaf_has_its_own_json_or_is_exempt():
-    added = sorted(_fallback() - EXEMPT)
+    added = sorted(_fallback() - set(EXEMPT))
     assert not added, f"give these leaves their own --json (or exempt them): {added}"
 
 
 def test_the_exemption_list_only_shrinks():
-    stale = sorted(EXEMPT - _fallback())
+    stale = sorted(set(EXEMPT) - _fallback())
     assert not stale, f"these leaves have their own --json now; drop them from EXEMPT: {stale}"
     assert len(_fallback()) <= FALLBACK_CEILING, "the fallback count may only fall"
+
+
+def test_every_exemption_says_why():
+    assert all(len(why) > 20 for why in EXEMPT.values())
 
 
 def test_the_agent_facing_leaves_left_the_fallback():

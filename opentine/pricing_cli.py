@@ -26,24 +26,27 @@ def add_pricing_parser(subparsers: argparse._SubParsersAction) -> None:
     actions = parser.add_subparsers(dest="pricing_command", required=True)
 
     listing = actions.add_parser("list", help="List effective rate cards")
-    listing.add_argument("--provider")
-    listing.add_argument("--model")
+    listing.add_argument("--provider", help="Only this provider's rates")
+    listing.add_argument("--model", help="Only this model's rates")
     listing.add_argument("--at", help="Effective date (YYYY-MM-DD)")
 
     show = actions.add_parser("show", help="Show the selected exact rate card")
-    show.add_argument("provider")
-    show.add_argument("model")
+    show.add_argument("provider", help="The provider")
+    show.add_argument("model", help="The model id")
     show.add_argument("--at", help="Effective date (YYYY-MM-DD)")
 
     check = actions.add_parser("check", help="Verify catalog hash and signature")
-    check.add_argument("path", nargs="?", default=str(BUNDLED_CATALOG))
-    check.add_argument("--allow-unsigned", action="store_true")
+    check.add_argument("path", nargs="?", default=str(BUNDLED_CATALOG),
+                       help="The catalog file to check (default: the bundled one)")  # fmt: skip
+    check.add_argument("--allow-unsigned", action="store_true",
+                       help="Accept a catalog without a signature")  # fmt: skip
 
     update = actions.add_parser("update", help="Install a signed catalog from file or URL")
     update.add_argument("source", help="HTTPS URL or local JSON file")
     # Must match where load_catalogs() actually reads the user overlay from, or the
     # install silently has no effect under a non-default XDG_CONFIG_HOME.
-    update.add_argument("--dest", default=str(user_catalog_path()))
+    update.add_argument("--dest", default=str(user_catalog_path()),
+        help="Where to install the catalog (default: the user catalog)")  # fmt: skip
 
     # One flag, one spelling, on every pricing subcommand: a catalog is exactly the
     # kind of thing CI diffs, so none of the four may be human-only.

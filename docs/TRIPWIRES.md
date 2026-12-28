@@ -8,9 +8,9 @@ that only a pinned `policy` key can change.
 ## The registry
 
 ```
-tine safety tripwire add ID --metric M --threshold 1 --key KEY [--op >=|>|<=|<] [--scope S]
+tine safety tripwire add ID --metric M --threshold 1 --key-file KEY [--op >=|>|<=|<] [--scope S]
                   [--action flag|stop] [--decoy sha256:HEX]... [--replace]
-tine safety tripwire remove ID --key KEY
+tine safety tripwire remove ID --key-file KEY
 tine safety tripwire list
 ```
 
@@ -61,7 +61,7 @@ The owner-signed trust bundle may carry a `tripwires` section
 ```
 
 With `required`, a registry that is absent, unpinned or broken **fails closed**:
-`tine safety tripwire check --key` signs a trip with `tripwire` null and writes a `*`
+`tine safety tripwire check --key-file` signs a trip with `tripwire` null and writes a `*`
 stop token. `min_serial` refuses a rollback to an older version. Under a
 pinned owner, a bundle that is missing or does not verify also requires a
 registry, and so does a `tripwires` section that is present but does not
@@ -98,12 +98,12 @@ a captured event is compared by digest whole, split at whitespace, quotes,
 ## Checking
 
 ```
-tine safety tripwire check [--key KEY] [--now-ms MS]
+tine safety tripwire check [--key-file KEY] [--now-ms MS]
 tine safety tripwire trips
 ```
 
 `check` evaluates every tripwire and exits 1 when one trips or the registry
-has a finding. With `--key` it records one trip per tripwire and registry
+has a finding. With `--key-file` it records one trip per tripwire and registry
 version: an attestation under `opentine.tripwire-trip/1`
 
 ```json

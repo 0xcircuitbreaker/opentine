@@ -48,7 +48,7 @@ def add_actions_parsers(sub: Any) -> None:
     add_trust_args(who)
     _add_scope(who)
     actions = sub.add_parser("actions", help="One run's actions, in order")
-    actions.add_argument("run_id")
+    actions.add_argument("run_id", help="A .tine file, or an id under .tine_runs")
     actions.add_argument("--verb", help="Only actions with this verb")
     add_sign_args(actions)
     add_trust_args(actions, filters=False)
@@ -56,7 +56,8 @@ def add_actions_parsers(sub: Any) -> None:
     touched = sub.add_parser("touched", help="Which agents wrote or deleted a path")
     touched.add_argument("--path", required=True, help="Path substring or glob")
     touched.add_argument("--by", default="agent,model", help=f"Group by: {', '.join(GROUP_KEYS)}")
-    touched.add_argument("--since")
+    touched.add_argument("--since",
+        help="Only actions at or after this time (7d, 24h, 30m, YYYY-MM-DD)")  # fmt: skip
     add_trust_args(touched)
     _add_scope(touched)
     audit = sub.add_parser("audit", help="Check what agents did against a policy file")

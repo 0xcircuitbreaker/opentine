@@ -20,6 +20,7 @@ from typing import Any
 
 from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
+from opentine.commands.json_agent import add_json
 
 GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 MAX_WAIT = 15 * 60
@@ -29,12 +30,17 @@ def add_login_parser(actions: argparse._SubParsersAction) -> None:
     login = actions.add_parser("login", help="Sign in to a remote (OIDC device-code flow)")
     login.add_argument("name", help="The remote to store the token for")
     login.add_argument("--issuer", required=True, help="OIDC issuer URL (https)")
-    login.add_argument("--client-id", required=True)
-    login.add_argument("--scope", default="openid profile offline_access")
+    login.add_argument("--client-id", required=True,
+                       help="The OAuth client id registered with the issuer")  # fmt: skip
+    login.add_argument("--scope", default="openid profile offline_access",
+                       help="The OAuth scopes to ask for")  # fmt: skip
     login.add_argument("--audience", help="Audience parameter some issuers require")
-    login.add_argument("--use-access-token", action="store_true")
+    login.add_argument("--use-access-token", action="store_true",
+                       help="Store the access token instead of the ID token")  # fmt: skip
     login.add_argument("--allow-insecure", action="store_true", help="http:// issuer (dev)")
-    login.add_argument("--timeout", type=float, default=30.0)
+    login.add_argument("--timeout", type=float, default=30.0,
+                       help="Seconds each request may take (default 30)")  # fmt: skip
+    add_json(login, "where the token was stored (tine-cli-remote-login-1)")
 
 
 def credential_path(url: str, tenant: str | None) -> Path:
@@ -141,7 +147,7 @@ def cmd_remote_login(args: argparse.Namespace, console) -> None:
     if getattr(args, "json", False):
         from opentine.commands.json import emit
 
-        emit({"command": "remote", "action": "login", "remote": args.name,
+        emit({"command": "remote login", "remote": args.name,
               "token_file": path.as_posix()})  # fmt: skip
         return
     console.print(f"signed in: remote {args.name} now reads its token from its token_file")

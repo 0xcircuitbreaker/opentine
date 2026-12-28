@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-git-push-runs-1.schema.json",
+  "title": "tine git push-runs --json",
+  "description": "The runs the pre-push hook's command sent, and the ones named by a commit but not held here. `failed` says why nothing was sent, which does not stop a git push (exit 0) without `--strict`.",
+  "type": "object",
+  "required": [
+    "command",
+    "remote",
+    "pushed",
+    "missing"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "git push-runs"
+      ]
+    },
+    "remote": {
+      "type": "string"
+    },
+    "pushed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "failed": {
+      "type": "string"
+    }
+  }
+}

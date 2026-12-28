@@ -14,7 +14,7 @@ bounded stdlib readers as OTLP/HTTP protobuf and grouped by the same
 * a bounded worker pool, ``maximum_concurrent_rpcs``, per-connection stream and
   metadata limits, and keepalive enforcement.
 * a bearer token (``--otlp-token-file``) checked in constant time on every
-  call; TLS from ``--cert``/``--key``. Off loopback both are required.
+  call; TLS from ``--cert``/``--key-file``. Off loopback both are required.
 """
 
 from __future__ import annotations

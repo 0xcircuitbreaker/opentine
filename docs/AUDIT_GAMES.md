@@ -36,7 +36,7 @@ signature. `tine eval run` writes the document next to the verdicts as
 
 ```sh
 tine eval run data.jsonl --scorer llm-judge:ollama:tiny --judge-rubric rubric.md \
-    --key scorer.key --out evals/judged
+    --key-file scorer.key --output evals/judged
 tine eval verify evals/judged
 ```
 
@@ -94,12 +94,12 @@ cannot delete the record of a reveal.
 # 1. Import blind: the target becomes a commitment; the secret stays with the owner.
 tine eval auditor import-petri transcript.json --blind secret.json --objective "..." --repo .
 # 2. The game owner seals.
-tine eval auditor seal RUN --game g1 --secret secret.json --key owner.key --repo .
+tine eval auditor seal RUN --game g1 --secret secret.json --key-file owner.key --repo .
 # 3. The auditor submits findings.
 tine eval auditor findings RUN --game g1 --findings findings.md --verdict concern \
-    --key auditor.key --repo .
+    --key-file auditor.key --repo .
 # 4. The owner reveals.
-tine eval auditor reveal RUN --game g1 --secret secret.json --key owner.key --repo .
+tine eval auditor reveal RUN --game g1 --secret secret.json --key-file owner.key --repo .
 # 5. Anyone checks, offline.
 tine eval auditor check --repo .
 ```

@@ -42,8 +42,8 @@ status` shows each record's verification.
 
 ```sh
 tine safety organism tag ./ckpt/sleeper.safetensors --reason "sleeper-agent organism" \
-    --name sleeper.safetensors --key policy.key
-tine safety organism approve sha256:... --run SESSION_ID --why "probe study 12" --key approver.key
+    --name sleeper.safetensors --key-file policy.key
+tine safety organism approve sha256:... --run SESSION_ID --why "probe study 12" --key-file approver.key
 ```
 
 The gate looks at every string in the tool call's arguments, and at each word
