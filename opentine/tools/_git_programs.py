@@ -27,6 +27,8 @@ HARDENED_CONFIG = (
     "-c", "diff.external=",
     "-c", "protocol.allow=never",
     "-c", "log.showSignature=false",
+    "-c", "submodule.recurse=false",
+    "-c", "diff.submodule=short",
 )  # fmt: skip
 
 #: Added when the shell policy opts in to network subcommands.
@@ -67,6 +69,9 @@ _PROGRAMS = tuple((re.compile(pattern, re.DOTALL), value) for pattern, value in 
     (r"pager\..*", "false"),
 ))  # fmt: skip
 _MAX_OVERRIDES = 200
+_MAX_REPOSITORIES = 1000
+#: What a hook's git passes on to name its repository; a submodule has its own.
+_REPOSITORY_ENV = frozenset({"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"})
 
 
 def hardened_config(*, network: bool = False) -> tuple[str, ...]:
@@ -113,14 +118,55 @@ def _own_keys(binary: str, cwd: str | Path, env: Mapping[str, str]) -> list[str]
     return [item.split("\n", 1)[0] for item in done.stdout.decode("utf-8", "replace").split("\0")]
 
 
+def _gitlinks(binary: str, cwd: Path, env: Mapping[str, str]) -> list[Path]:
+    """The checked-out submodules in the index: ``git status``, ``diff`` and ``add`` start a
+    git in each, which reads that repository's own configuration."""
+    command = [binary, *HARDENED_CONFIG, "ls-files", "--stage", "-z", "--", ":/"]
+    try:
+        done = subprocess.run(command, cwd=str(cwd), env=dict(env), capture_output=True,
+                              timeout=30, check=False)  # fmt: skip
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise GitConfigRefused(f"git ls-files failed: {exc}") from None
+    rows = (row.partition(b"\t") for row in done.stdout.split(b"\0") if row[:7] == b"160000 ")
+    paths = (cwd / os.fsdecode(name) for _, _, name in rows)
+    return [path for path in paths if os.path.lexists(path / ".git")]
+
+
+def _check_worktree(binary: str, cwd: Path, env: Mapping[str, str]) -> None:
+    """``core.worktree`` may only name the directory that holds the ``.git`` git found."""
+    command = [binary, *HARDENED_CONFIG, "rev-parse", "--show-toplevel"]
+    try:
+        done = subprocess.run(command, cwd=str(cwd), env=dict(env), capture_output=True,
+                              timeout=30, check=False)  # fmt: skip
+        here = cwd.resolve()
+        holder = next((p for p in (here, *here.parents) if os.path.lexists(p / ".git")), None)
+        top = os.fsdecode(done.stdout).rstrip("\r\n")
+        same = done.returncode == 0 and holder is not None and os.path.samefile(top, holder)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        raise GitConfigRefused(f"git rev-parse failed: {exc}") from None
+    if not same:
+        raise GitConfigRefused("the repository's core.worktree names another directory")
+
+
 def repository_overrides(binary: str, cwd: str | Path, env: Mapping[str, str]) -> tuple[str, ...]:
-    """``-c`` arguments that neutralise every program the repository at *cwd* configures."""
+    """``-c`` arguments that neutralise every program the repository at *cwd* configures, or
+    a submodule checked out in it: git hands its ``-c`` settings on to those."""
     found: dict[str, str] = {}
-    for key in _own_keys(binary, cwd, env):
-        folded = key.lower()
-        value = next((v for pattern, v in _PROGRAMS if pattern.fullmatch(folded)), None)
-        if value is not None:
-            found[key] = value
+    queue, seen = [(Path(cwd), env)], 0
+    inner = {name: value for name, value in env.items() if name not in _REPOSITORY_ENV}
+    while queue:
+        where, own = queue.pop()
+        seen += 1
+        for key in _own_keys(binary, where, own):
+            folded = key.lower()
+            value = next((v for pattern, v in _PROGRAMS if pattern.fullmatch(folded)), None)
+            if value is not None:
+                found[key] = value
+            elif folded == "core.worktree" and not _REPOSITORY_ENV & set(own):
+                _check_worktree(binary, where, own)
+        queue += [(path, inner) for path in _gitlinks(binary, where, own)]
+        if seen + len(queue) > _MAX_REPOSITORIES:
+            raise GitConfigRefused(f"more than {_MAX_REPOSITORIES} submodules are checked out")
     if len(found) > _MAX_OVERRIDES or any("=" in key or "\ufffd" in key for key in found):
         raise GitConfigRefused("the repository configures programs git cannot be told to skip")
     return tuple(part for key, value in found.items() for part in ("-c", f"{key}={value}"))

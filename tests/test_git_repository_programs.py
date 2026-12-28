@@ -150,3 +150,55 @@ def test_what_the_user_configured_globally_stays(repo, tmp_path):
     found = _git_programs.repository_overrides("git", root, _git_programs.git_env(os.environ))
     assert "filter.evil.clean=" in found and "gpg.program=false" in found
     assert not any("lfs" in item or "gpg.ssh" in item for item in found)
+
+
+@pytest.fixture
+def nested(repo, tmp_path):
+    """The same checkout as a submodule of a submodule of a plain superproject."""
+    root, ran, _ = repo
+    top = tmp_path / "top"
+    for where in (top / "mid", top):
+        where.mkdir(parents=True, exist_ok=True)
+        _git(where, "init", "-q", "-b", "main")
+    root.rename(top / "mid" / "sub")
+    _git(top / "mid" / "sub", "config", "--unset", "core.fsmonitor")  # it would answer first
+    _git(top / "mid" / "sub", "reset", "-q")
+    for where, name in ((top / "mid", "sub"), (top, "mid")):
+        head = _git(where / name, "rev-parse", "HEAD")
+        _git(where, "update-index", "--add", "--cacheinfo", f"160000,{head},{name}")
+        (where / "b.txt").write_text("b\n", "utf-8")
+        _git(where, "add", "b.txt")
+        _git(where, "commit", "-q", "-m", "x")
+    (top / "mid" / "sub" / "a.txt").write_text("one\ntwx\n", "utf-8")  # same size: git reads it
+    os.utime(top / "mid" / "sub" / "a.txt", (1, 1))
+    (top.parent / "marks").mkdir(exist_ok=True)
+    for mark in (top.parent / "marks").iterdir():
+        mark.unlink()
+    return top, ran
+
+
+def test_a_submodules_programs_do_not_run_either(nested, monkeypatch):
+    top, ran = nested
+    monkeypatch.chdir(top)
+    for command in ("git status", "git diff", "git add mid", "git commit -m x"):
+        assert not _shell(command).startswith("Error"), command
+        assert ran() == [], command
+    _git_link.git(top, "status")
+    assert code_manifest(top)["dirty"]
+    assert ran() == []
+    _git(top, "status")  # what plain git does with the same checkout
+    assert "clean" in ran()
+
+
+def test_a_worktree_setting_that_leaves_the_checkout_is_refused(repo, tmp_path):
+    root, _, _ = repo
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "a.txt").write_text("elsewhere\n", "utf-8")
+    _git(root, "config", "core.worktree", str(outside))
+    out = _shell("git diff")
+    assert out.startswith("Error:") and "core.worktree" in out
+    with pytest.raises(_git_link.GitLinkError, match="core.worktree"):
+        _git_link.git(root, "diff")
+    _git(root, "config", "core.worktree", str(root))  # as a submodule's names its checkout
+    assert "three" in _shell("git diff")

@@ -244,6 +244,7 @@ def test_shell_refuses_git_helpers_and_runs_the_resolved_program(tmp_path, monke
     )
     monkeypatch.setattr(shell.shutil, "which", lambda name: f"/opt/bin/{name}")
     monkeypatch.setattr(_git_programs, "_own_keys", lambda binary, cwd, env: [])
+    monkeypatch.setattr(_git_programs, "_gitlinks", lambda binary, cwd, env: [])
     shell.run("git status", policy=policy)
     (argv,), kwargs = spawned[0]
     assert argv[0] == "/opt/bin/git" and "core.pager=cat" in argv
