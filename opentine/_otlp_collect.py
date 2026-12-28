@@ -31,8 +31,12 @@ from opentine.trace._otel_values import attributes as decoded_attributes
 from opentine.trace.importers import MAX_TRACE_EVENTS, otel_genai_events
 from opentine.trace.schema import TraceEvent
 
-#: Spans plus log records held across every open group; past it, all flush.
+#: Spans plus log records held across every open group; at it, all flush and no more fit.
 MAX_PENDING = 200_000
+#: Open traces and log sessions; a span of one more trace is rejected and reported.
+MAX_GROUPS = 1000
+#: Runs one request writes before it is answered; the idle sweep writes the rest.
+MAX_RUNS_PER_REQUEST = 32
 SPANS, LOGS = "otel-json", "otel-logs"
 
 
@@ -107,38 +111,58 @@ class OtlpCollector:
 
     def _overflow(self, ready: list[tuple[str, str]]) -> list[tuple[str, str]]:
         total = sum(len(items) for items in self._groups.values())
-        if total > MAX_PENDING:
+        if total >= MAX_PENDING:
             return list(self._groups)
         return ready + [
             key for key, items in self._groups.items() if len(items) >= MAX_TRACE_EVENTS
         ]
 
+    def _now(self, ready: list[tuple[str, str]]) -> list[tuple[str, str]]:
+        """The finished groups this request writes; the others are due at the next sweep."""
+        ready = list(dict.fromkeys(ready))
+        for key in ready[MAX_RUNS_PER_REQUEST:]:
+            if key in self._seen:
+                self._seen[key] = float("-inf")
+        return ready[:MAX_RUNS_PER_REQUEST]
+
     def add_spans(self, document: Any) -> int:
-        """Buffer a ``/v1/traces`` body; the count of spans rejected (no traceId)."""
+        """Buffer a ``/v1/traces`` body; the count of spans rejected (no traceId, or
+        more than :data:`MAX_GROUPS` traces open)."""
         rejected, ready = 0, []
         with self._lock:
+            room = MAX_PENDING - sum(len(items) for items in self._groups.values())
             for span in otel_spans(document):
                 trace = str(first(span, "traceId", "trace_id", default="") or "")
-                if not trace:
+                full = len(self._groups) >= MAX_GROUPS and (SPANS, trace) not in self._groups
+                if not trace or full or room <= 0:
                     rejected += 1
                     continue
                 self._add((SPANS, trace), span)
+                room -= 1
                 if not first(span, "parentSpanId", "parent_span_id", default=""):
                     ready.append((SPANS, trace))  # the root ended: its run is done
-            batches = self._take(self._overflow(ready))
+            batches = self._take(self._now(self._overflow(ready)))
         self._write(batches)
         return rejected
 
     def add_logs(self, document: Any) -> int:
-        """Buffer a ``/v1/logs`` body, each record kept with its resource."""
+        """Buffer a ``/v1/logs`` body, each record kept with its resource; how many were not."""
+        rejected = 0
         with self._lock:
+            room = MAX_PENDING - sum(len(items) for items in self._groups.values())
             for resource in _resources(document):
                 for record in log_records({"resourceLogs": [resource]}):
                     wrapped = {**resource, "scopeLogs": [{"logRecords": [record]}]}
-                    self._add((LOGS, _log_key(record)), {"resourceLogs": [wrapped]})
-            batches = self._take(self._overflow([]))
+                    key = (LOGS, _log_key(record))
+                    full = len(self._groups) >= MAX_GROUPS and key not in self._groups
+                    if full or room <= 0:
+                        rejected += 1
+                        continue
+                    self._add(key, {"resourceLogs": [wrapped]})
+                    room -= 1
+            batches = self._take(self._now(self._overflow([])))
         self._write(batches)
-        return 0
+        return rejected
 
     def flush_idle(self, now: float | None = None) -> None:
         now = time.monotonic() if now is None else now

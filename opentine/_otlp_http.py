@@ -194,10 +194,11 @@ class OtlpHandler(GuardedHandler):
             self._reply(500, {"code": 500, "message": f"{type(exc).__name__}"})
             return
         if rejected:
-            message = f"{rejected} span(s) had no traceId"
-            self._reply(
-                200, {"partialSuccess": {"rejectedSpans": rejected, "errorMessage": message}}
-            )
+            spans = route == "add_spans"
+            what = "span(s) had no traceId or" if spans else "log record(s)"
+            message = f"{rejected} {what} came while too many traces were open"
+            key = "rejectedSpans" if spans else "rejectedLogRecords"
+            self._reply(200, {"partialSuccess": {key: rejected, "errorMessage": message}})
         else:
             self._reply(200, {})
 

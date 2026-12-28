@@ -78,7 +78,9 @@ def _method(grpc: Any, collector: OtlpCollector, route: str, token: bytes | None
             context.abort(code or grpc.StatusCode.INVALID_ARGUMENT, str(exc))
         except (RecursionError, ValueError) as exc:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
-        what = "span(s) had no traceId" if route == "add_spans" else "log record(s) refused"
+        what = "log record(s) refused"
+        if route == "add_spans":
+            what = "span(s) had no traceId or came while too many traces were open"
         return response(rejected, f"{rejected} {what}" if rejected else "")
 
     return grpc.unary_unary_rpc_method_handler(export)
