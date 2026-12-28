@@ -43,7 +43,7 @@ def _direct_blob(repo: Repo, oid: str) -> dict[str, Any]:
     # legacy artifact stays reachable through ``Repo.raw`` for review.
     raw = redact_blob(raw)
     try:
-        payload = {"encoding": "utf-8", "text": raw.decode("utf-8")}
+        payload: dict[str, Any] = {"encoding": "utf-8", "text": raw.decode("utf-8")}
     except UnicodeDecodeError:
         payload = {
             "data": base64.b64encode(raw).decode("ascii"),

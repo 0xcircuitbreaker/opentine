@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from opentine._not_found import RefNotFound
-from opentine.kernel import parse_oid, validate_links
+from opentine.kernel import ObjectEnvelope, parse_oid, validate_links
 from opentine.repository._access import get_object as _get
 from opentine.repository._associations import evaluations as _evaluations
 from opentine.repository._attest import attest as _attest
@@ -17,9 +18,9 @@ from opentine.repository._diff_budget import DiffBudget
 from opentine.repository._fork_state import fork_payload
 from opentine.repository._shallow_read import ShallowBoundary
 from opentine.repository._traversal import TraversalQueue
+from opentine.repository._types import Json, Repo
 
-if TYPE_CHECKING:
-    from opentine.repository.store import Repo
+Getter = Callable[..., ObjectEnvelope]
 
 
 @dataclass(frozen=True)
@@ -84,7 +85,7 @@ def log(repo: Repo, ref: str = "heads/main", *, limit: int | None = None) -> lis
     return entries
 
 
-def _run_payload(repo: Repo, value: str, get=_get) -> tuple[str, dict[str, Any]]:
+def _run_payload(repo: Repo, value: str, get: Getter = _get) -> tuple[str, dict[str, Any]]:
     oid = resolve_target(repo, value)
     if parse_oid(oid)[0] != "run":
         raise ValueError("operation requires a run object")
@@ -94,7 +95,7 @@ def _run_payload(repo: Repo, value: str, get=_get) -> tuple[str, dict[str, Any]]
     return oid, envelope.payload()
 
 
-def _metric(get, events: list[str], name: str) -> float:
+def _metric(get: Getter, events: list[str], name: str) -> float:
     total = 0.0
     for event in events:
         try:
@@ -231,7 +232,7 @@ def fork_run(
 attest = _attest
 
 
-def promote(repo: Repo, run_id: str, name: str, *, expected_old: str | None = None) -> dict:
+def promote(repo: Repo, run_id: str, name: str, *, expected_old: str | None = None) -> Json:
     """Move ``promotions/<name>``; the floor (RSI-3) holds first, and no experiment passes."""
     from opentine._promotion_require import ref_check
 

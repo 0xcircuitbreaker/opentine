@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 from opentine.kernel import KernelError, parse_oid
 from opentine.repository import _winretry
@@ -38,7 +39,7 @@ LOCK = "packed-refs.lock"
 HEADER = b"# opentine packed-refs 1\n"
 MIN_READER = "0.37.0"
 MAX_PACKED_BYTES = 16 * 1024 * 1024  # prune scans it as a root file (_prune_roots)
-_CACHE: dict[str, tuple[tuple, dict[str, str]]] = {}
+_CACHE: dict[str, tuple[tuple[Any, ...], dict[str, str]]] = {}
 
 
 def parse_packed(raw: bytes) -> dict[str, str]:

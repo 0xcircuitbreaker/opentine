@@ -21,6 +21,7 @@ from collections.abc import Callable, Iterator
 from typing import TypeVar
 
 from opentine._trace import event as trace
+from opentine.repository._types import Repo
 
 LOCK_WAIT_SECONDS = 10.0
 REBASE_WAIT_SECONDS = 30.0
@@ -67,7 +68,7 @@ def retry_contended(attempt: Callable[[], T], budget: float | None = None) -> T:
 
 
 def update_ref_rebase(
-    repo,
+    repo: Repo,
     name: str,
     rebase: Callable[[str | None], str],
     *,
@@ -107,7 +108,7 @@ def update_ref_rebase(
                 reason=reason,
                 **({"gave_up": True} if gave_up else {}),
             )
-            if gave_up:
+            if delay is None or gave_up:
                 if isinstance(exc, RefLockContended):
                     raise
                 raise RefCasMismatch(

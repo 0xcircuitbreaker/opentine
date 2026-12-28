@@ -56,7 +56,7 @@ def _legacy_id(repo: Repo, event: dict[str, Any], fields: dict[str, Any]) -> str
     )  # fmt: skip
 
 
-def _edited_event(repo: Repo, point: str, edits: list[tuple[str, Any]]) -> tuple[str, list]:
+def _edited_event(repo: Repo, point: str, edits: list[tuple[str, Any]]) -> tuple[str, list[Any]]:
     event = dict(repo.get(point).payload())
     event["parent_ids"] = list(event.get("parent_ids") or [])
     inputs = blob_json(repo, event["input_blob"]) if event.get("input_blob") else {}

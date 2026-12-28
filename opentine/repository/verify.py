@@ -45,7 +45,7 @@ class FsckResult:
     tombstones_unverified: tuple[str, ...] = ()
 
 
-def _cycle_errors(repo: Repo, oids: list[str]) -> list[str]:
+def _cycle_errors(repo: SemanticView, oids: list[str]) -> list[str]:
     parents: dict[str, list[str]] = {}
     for oid in oids:
         if oid.startswith("event:"):

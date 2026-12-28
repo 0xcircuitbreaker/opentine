@@ -33,6 +33,7 @@ import hashlib
 import json
 import os
 import threading
+from typing import Any
 
 from opentine import _codec, _codec_long, _hec
 from opentine.kernel import KernelError, ObjectEnvelope, _parse_int, canonical_json
@@ -71,7 +72,7 @@ def opted_in() -> bool:
     return available() and os.environ.get(OPT_IN_ENV, "").strip() == "1"
 
 
-def _header(payload: bytes) -> tuple[dict, int]:
+def _header(payload: bytes) -> tuple[dict[str, Any], int]:
     header, offset = _pack4._header(payload, _KEYS)
     if header["grammar"] != GRAMMAR or header["hec"] != "HEC1":
         raise KernelError("unsupported TINEPACK6 body (only HEC1, grammar opentine-1)")
@@ -109,7 +110,7 @@ def _manifest(raw: bytes) -> list[int]:
         ok = isinstance(value, dict) and canonical_json(value) == raw and set(value) == {"objects"}
     except (ValueError, RecursionError, UnicodeDecodeError, KernelError):
         ok = False
-    sizes = value["objects"] if ok else None
+    sizes = value["objects"] if ok and isinstance(value, dict) else None
     if not isinstance(sizes, list) or not all(type(n) is int and n >= 0 for n in sizes):
         raise KernelError("invalid pack manifest")
     return sizes
@@ -163,8 +164,8 @@ def inspect(
     try:
         objects = _decode_hec(payload[offset:end], budget, max_objects)
         frames, cursor = [], end
-        for frame, raw in blocks:
-            frames.append((payload[cursor : cursor + frame], raw))
+        for frame, inflated in blocks:
+            frames.append((payload[cursor : cursor + frame], inflated))
             cursor += frame
         for raw in _plain(frames, plain_total, max_objects):
             try:

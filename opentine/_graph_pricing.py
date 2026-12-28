@@ -18,6 +18,8 @@ falsey values and a truthy scalar in a container position raises
 
 from __future__ import annotations
 
+from collections.abc import Set
+
 
 def _catalog_key(item: dict) -> tuple[str | None, str | None] | None:
     """The (catalog_id, catalog_hash) pair, or None if the shape is malformed."""
@@ -27,7 +29,7 @@ def _catalog_key(item: dict) -> tuple[str | None, str | None] | None:
     return None
 
 
-def _slice_pricing(manifest: dict, retained: set[str]) -> None:
+def _slice_pricing(manifest: dict, retained: Set[str]) -> None:
     pricing = manifest.get("pricing")
     if not isinstance(pricing, dict):
         return

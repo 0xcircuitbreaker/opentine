@@ -24,6 +24,7 @@ import os
 import re
 import secrets
 from pathlib import Path
+from typing import Any
 
 from opentine._canon import _fsync_dir
 from opentine.kernel import canonical_json
@@ -76,7 +77,7 @@ def _write_ref(base: Path, name: str, new_oid: str) -> None:
     _fsync_dir(path.parent)
 
 
-def _apply(base: Path, record: dict, actor: str) -> None:
+def _apply(base: Path, record: dict[str, Any], actor: str) -> None:
     for row in record["updates"]:
         current = read_ref_oid(base, row["ref"])
         if current == row["new"] or current != row["old"]:

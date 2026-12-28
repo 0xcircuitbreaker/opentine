@@ -12,12 +12,15 @@ from __future__ import annotations
 import os
 import stat
 import time
+from pathlib import Path
 
 from opentine import _codec
 from opentine._hash_tag import parse_oid
 from opentine.kernel import KernelError
-from opentine.repository._packs import MAX_OBJECT_BYTES, pack_set
+from opentine.repository._pack_index import MAX_OBJECT_BYTES
+from opentine.repository._packs import pack_set
 from opentine.repository._paths import install_verified, internal_path
+from opentine.repository._types import Repo
 from opentine.repository._write_batch import seen, staged
 
 #: Passes over the loose store and the packs when a check hits a transient error.
@@ -40,7 +43,7 @@ def _unwrap(stored: bytes) -> bytes:
         raise KernelError(f"stored object cannot be decoded: {exc}") from exc
 
 
-def read_object(repo, oid: str) -> bytes:
+def read_object(repo: Repo, oid: str) -> bytes:
     """The canonical bytes of *oid*; ``KeyError`` when it is not stored."""
     parse_oid(oid)
     if (batch := staged(repo)) is not None and oid in batch:
@@ -69,7 +72,7 @@ def read_object(repo, oid: str) -> bytes:
     raise AssertionError("unreachable")  # pragma: no cover
 
 
-def object_exists(repo, oid: str) -> bool:
+def object_exists(repo: Repo, oid: str) -> bool:
     try:
         parse_oid(oid)
     except KernelError:
@@ -100,7 +103,7 @@ def object_exists(repo, oid: str) -> bool:
     return False
 
 
-def canonical_size(repo, oid: str) -> int | None:
+def canonical_size(repo: Repo, oid: str) -> int | None:
     """Uncompressed size of a compressed loose or packed object, else ``None``."""
     path = repo._object_path(oid)
     try:
@@ -124,20 +127,20 @@ def canonical_size(repo, oid: str) -> int | None:
         raise KernelError(f"stored object cannot be decoded: {exc}") from exc
 
 
-def storage_codec(repo) -> str | None:
+def storage_codec(repo: Repo) -> str | None:
     """The codec a write uses now in *repo*, or ``None`` for plain storage."""
     configured = getattr(repo, "_storage_codec", None)
     return None if configured is None else _codec.wanted(configured)
 
 
-def encode_for_storage(repo, raw: bytes) -> bytes:
+def encode_for_storage(repo: Repo, raw: bytes) -> bytes:
     codec = storage_codec(repo)
     if codec is None:
         return raw
     return _codec.wrap(raw, codec) or raw
 
 
-def write_object(repo, oid: str, raw: bytes) -> bool:
+def write_object(repo: Repo, oid: str, raw: bytes) -> bool:
     """Store *raw* for *oid* unless it is already held; ``True`` if written.
 
     An existing loose copy must hold the same canonical bytes (a corrupt one
@@ -160,7 +163,7 @@ def write_object(repo, oid: str, raw: bytes) -> bool:
     return write_loose(repo, oid, raw)
 
 
-def write_loose(repo, oid: str, raw: bytes) -> bool:
+def write_loose(repo: Repo, oid: str, raw: bytes) -> bool:
     """:func:`write_object` without batching: one loose file, synced alone."""
     path = repo._object_path(oid)
     if not path.exists() and (found := pack_set(repo.path).locate(oid)) is not None:
@@ -189,7 +192,7 @@ def write_loose(repo, oid: str, raw: bytes) -> bool:
 _PACK_FRESHEN = 3600
 
 
-def _freshen(path, slack: float) -> None:
+def _freshen(path: Path, slack: float) -> None:
     """Mark an object as just written again, so ``tine prune`` keeps it.
 
     A writer that finds an object already stored writes nothing; without this an

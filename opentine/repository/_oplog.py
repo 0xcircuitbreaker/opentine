@@ -23,6 +23,7 @@ import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 from opentine.commands.text import plain_text
 from opentine.kernel import canonical_json
@@ -38,7 +39,7 @@ _current: contextvars.ContextVar[_Op | None] = contextvars.ContextVar("tine_op",
 class _Op:
     def __init__(self, command: str, undoes: str | None) -> None:
         self.command, self.undoes = command, undoes
-        self.moves: dict[Path, dict[str, list]] = {}  # base -> ref -> [old, new]
+        self.moves: dict[Path, dict[str, list[Any]]] = {}  # base -> ref -> [old, new]
         self.actors: list[str] = []
         self.note: str | None = None  # 0.45: e.g. a push's --allow-unredacted reason
 
@@ -54,12 +55,12 @@ def _actor() -> str:
         return "local"
 
 
-def reflog_digest(row: dict) -> str:
+def reflog_digest(row: dict[str, Any]) -> str:
     """Identity of one reflog row: undo checks the ref's newest row is still the op's."""
     return hashlib.sha256(canonical_json(row)).hexdigest()
 
 
-def note_move(base: Path, ref: str, row: dict) -> None:
+def note_move(base: Path, ref: str, row: dict[str, Any]) -> None:
     """Report one ref write (its reflog row); it is logged only inside an :func:`operation`."""
     op = _current.get()
     if op is None:
@@ -115,7 +116,7 @@ def operation(command: str | None) -> Iterator[None]:
                 print(f"tine: warning: op log not written: {plain_text(exc)}", file=sys.stderr)
 
 
-def record(base: Path, op: _Op, rows: list[dict]) -> int:
+def record(base: Path, op: _Op, rows: list[dict[str, Any]]) -> int:
     """Log one op entry; its index in the op log."""
     body = {
         "actor": _actor(),
@@ -137,7 +138,7 @@ def record(base: Path, op: _Op, rows: list[dict]) -> int:
     return _tlog_note.append(log_root(base), ORIGIN, chained)
 
 
-def read_ops(base: Path, vkey: str | None = None) -> list[dict]:
+def read_ops(base: Path, vkey: str | None = None) -> list[dict[str, Any]]:
     """Every op, oldest first, from a verified log whose hash chain is unbroken."""
     entries = _tlog_note.verify_log(log_root(base), ORIGIN, vkey)
     ops, prev = [], None

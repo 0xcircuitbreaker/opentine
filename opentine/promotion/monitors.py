@@ -29,6 +29,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from opentine.promotion._types import Findings
+
 MODES = ("advisory", "required")
 CODE = "promote.monitor-coverage"
 _SOFT = ("stale", "coverage-gap", "config-changed", "unvalidated-threshold", "latency-slo",
@@ -99,7 +101,7 @@ def gaps(repo: Any, monitor: str, stream: str, indices: set[int], start: int,
     from opentine.monitors import coverage as _monitor_coverage
     from opentine.monitors import ledger as _monitor_ledger
 
-    seen: dict[int, set[tuple[str, str, float]]] = {}
+    seen: dict[int, set[tuple[str, str, str]]] = {}
     for record in _monitor_ledger.records(repo, monitor, stream)[0]:
         claim = record["claim"]
         ident = claim.get("monitor") if isinstance(claim.get("monitor"), dict) else {}
@@ -132,7 +134,7 @@ def gaps(repo: Any, monitor: str, stream: str, indices: set[int], start: int,
 
 
 def findings(policy: dict[str, Any], repo_path: Path | None,
-             candidate: str) -> tuple[list, list]:  # fmt: skip
+             candidate: str) -> Findings:  # fmt: skip
     """``(refusals, advisories)`` of the candidate's monitor coverage."""
     from opentine.monitors.binding import BindingError, required
     from opentine.promotion.checks import refusal

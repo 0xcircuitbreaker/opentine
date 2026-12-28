@@ -38,6 +38,7 @@ from opentine.repository._pack_write import load_pack, write_pack
 from opentine.repository._packs import oid_of, pack_set
 from opentine.repository._paths import internal_path
 from opentine.repository._reap import reap_temp
+from opentine.repository._types import Json, Repo
 
 GC_LEVEL = 19  # packs are written once and read many times
 FOOTPRINT_DIRS = ("objects", "packs", "dicts", "refs", "logs", "fanouts", "txn")
@@ -73,10 +74,10 @@ def footprint(tine: Path) -> tuple[int, int]:
     return total, disk
 
 
-def enable_storage(repo, codec: str) -> None:
+def enable_storage(repo: Repo, codec: str) -> None:
     """Upgrade a version-1 descriptor to version 2 with *codec*, keeping other keys."""
 
-    def change(config: dict) -> bool:
+    def change(config: Json) -> bool:
         plain = config.get("version") not in STORAGE_VERSIONS
         if plain:
             config.update(version=STORAGE_VERSION, storage={"compression": codec})
@@ -86,10 +87,10 @@ def enable_storage(repo, codec: str) -> None:
     repo._storage_codec = storage_codec(rewrite_config(repo.path, change))
 
 
-def set_storage_version(repo, version: int, codec: str) -> None:
+def set_storage_version(repo: Repo, version: int, codec: str) -> None:
     """Write descriptor *version* (2 or 3), keeping every other key."""
 
-    def change(config: dict) -> bool:
+    def change(config: Json) -> bool:
         config.update(version=version, storage={"compression": codec})
         config.pop("note", None)
         config.update({"note": V3_NOTE} if version == STORAGE_V3 else {})
@@ -101,17 +102,17 @@ def set_storage_version(repo, version: int, codec: str) -> None:
     repo._storage_codec = codec
 
 
-def pack_format(repo) -> int:
+def pack_format(repo: Repo) -> int:
     """The pack format a write uses now: 3 in a v3 repository, else 1 (never cached)."""
-    config = read_config(internal_path(repo.path, "config.json"))
-    return 3 if storage_version(config) == STORAGE_V3 else 1
+    descriptor = internal_path(repo.path, "config.json")
+    return 3 if storage_version(read_config(descriptor)) == STORAGE_V3 else 1
 
 
-def _loose_oids(repo, min_age: float = 0.0, own: frozenset[str] = frozenset()) -> list[str]:
+def _loose_oids(repo: Repo, min_age: float = 0.0, own: frozenset[str] = frozenset()) -> list[str]:
     return sorted(old_loose(repo.path, min_age, own=own))
 
 
-def _remove_loose(repo, oid: str) -> None:
+def _remove_loose(repo: Repo, oid: str) -> None:
     # The emptied fan-out directory goes too; a racing writer recreates it.
     path = repo._object_path(oid)
     _winretry.unlink(path)  # a reader may still hold it open (Windows)
@@ -145,7 +146,7 @@ def gc_lock(root: Path) -> Iterator[None]:
 
 
 def gc(
-    repo,
+    repo: Repo,
     *,
     repack: bool = False,
     codec: str | None = None,
@@ -189,7 +190,7 @@ def gc(
         return replace(result, refs_packed=housekeep(repo), reaped_temp=reap_temp(repo.path))
 
 
-def _is_v3(repo, codec: str) -> bool:
+def _is_v3(repo: Repo, codec: str) -> bool:
     config = read_config(internal_path(repo.path, "config.json"))
     if storage_version(config) != STORAGE_V3 or repo._storage_codec != codec:
         return False
@@ -199,11 +200,11 @@ def _is_v3(repo, codec: str) -> bool:
 
 
 def _gc_locked(
-    repo, repack: bool, chosen: str, level, keep_transfer_packs: bool, selection, merge_packs, fmt
-) -> GcResult:
+    repo: Repo, repack: bool, chosen: str, level: int | None, keep_transfer_packs: bool,
+    selection: tuple[float, frozenset[str]], merge_packs: list[str] | None, fmt: int | None,
+) -> GcResult:  # fmt: skip
     before = footprint(repo.path)
     enable_storage(repo, chosen)
-    fmt = fmt or pack_format(repo)
     packs = pack_set(repo.path)
     packs.refresh()
     held = {place[0] for place in packs.where.values()}
@@ -220,7 +221,7 @@ def _gc_locked(
     objects = sorted(raws.items())
     removed_packs, digest = 0, None
     if objects:
-        digest = write_pack(repo.path, objects, chosen, level, fmt)
+        digest = write_pack(repo.path, objects, chosen, level, fmt or pack_format(repo))
         check = load_pack(repo.path, digest)
         expected = dict(objects)
         for oid in check.in_block_order():  # read back before anything is deleted
@@ -246,5 +247,4 @@ def _gc_locked(
     after = footprint(repo.path)
     return GcResult(
         len(objects), len(loose), removed_packs, transfer, *before[:1], after[0],
-        before[1], after[1], chosen,
-    )  # fmt: skip
+        before[1], after[1], chosen)  # fmt: skip

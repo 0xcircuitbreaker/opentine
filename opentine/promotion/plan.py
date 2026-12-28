@@ -36,6 +36,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from opentine.promotion._types import Evidenced, Rows
 from opentine.promotion.checks import refusal
 
 
@@ -91,7 +92,8 @@ def siblings(lineage: Path | None, candidate: str) -> int | None:
     return len({c.get("variant") for c in claims if sorted(map(str, c["parents"])) == parents})
 
 
-def _plan(plan_path: Path, reveal_path: Path | None, out: list) -> tuple[dict, int, str] | None:
+def _plan(plan_path: Path, reveal_path: Path | None,
+          out: Rows) -> tuple[dict[str, Any], int, str] | None:  # fmt: skip
     from opentine import _eval_plan as plans
 
     try:
@@ -107,7 +109,8 @@ def _plan(plan_path: Path, reveal_path: Path | None, out: list) -> tuple[dict, i
     return None
 
 
-def _coverage(plan: dict, claim: dict, base: dict | None, out: list) -> None:
+def _coverage(plan: dict[str, Any], claim: dict[str, Any], base: dict[str, Any] | None,
+              out: Rows) -> None:  # fmt: skip
     from decimal import Decimal
 
     if claim["plan_sha256"] != plan["sha256"]:
@@ -130,7 +133,7 @@ def _coverage(plan: dict, claim: dict, base: dict | None, out: list) -> None:
 def check(policy: dict[str, Any], *, candidate: str, history: list[dict[str, Any]],
           baseline: Path, evals: Path, plan_path: Path | None, reveal_path: Path | None,
           lineage: Path | None, store: Path | None,
-          folders: dict[str, Path]) -> tuple[list, list, dict | None]:  # fmt: skip
+          folders: dict[str, Path]) -> Evidenced:  # fmt: skip
     """``(refusals, advisories, evidence)``; evidence is signed into the decision."""
     from opentine import _eval_coverage as coverage
     from opentine._eval_reduce import analyse, corrected_alpha
@@ -172,8 +175,8 @@ def check(policy: dict[str, Any], *, candidate: str, history: list[dict[str, Any
     if not stamps or _time(revealed_at) < max(stamps):
         out.append(refusal("promote.seed-not-committed",
                            "the seed was revealed before the candidate's verdicts"))  # fmt: skip
-    cov_c = coverage.read(evals, {r.get("signer") for r in rows_c})
-    cov_b = coverage.read(baseline, {r.get("signer") for r in rows_b})
+    cov_c = coverage.read(evals, {who for r in rows_c if (who := r.get("signer"))})
+    cov_b = coverage.read(baseline, {who for r in rows_b if (who := r.get("signer"))})
     if cov_c is None:
         out.append(refusal("promote.coverage", "the candidate eval has no signed coverage.json"))
     else:
@@ -196,7 +199,7 @@ def check(policy: dict[str, Any], *, candidate: str, history: list[dict[str, Any
         out.append(refusal("promote.candidates-over-plan", f"the plan already promoted {rank - 1} "
                            f"of its {m} candidates"))  # fmt: skip
     alpha = corrected_alpha(claim["alpha"], claim["correction"], m, rank)
-    if out:
+    if out or cov_c is None:  # no coverage was refused above
         return out, advised, None
     row = analyse(rows_b, rows_c, claim, seed=seed, alpha=alpha, clusters=cov_c["clusters"])
     if not row["passed"]:
@@ -217,7 +220,7 @@ def check(policy: dict[str, Any], *, candidate: str, history: list[dict[str, Any
 def planned(policy: dict[str, Any], record: dict[str, Any], candidate: str, baseline: Path,
             evals: Path, holdout: tuple[Path, Path] | None, plan: Path | None,
             reveal: Path | None, lineage: Path | None,
-            repo_path: Path | None) -> tuple[list, list, dict | None]:  # fmt: skip
+            repo_path: Path | None) -> Evidenced:  # fmt: skip
     """:func:`check` with the repository's defaults: ``.tine`` store and lineage folder."""
     store = Path(repo_path) / ".tine" if repo_path is not None else None
     if lineage is None and repo_path is not None:

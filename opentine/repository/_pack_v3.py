@@ -16,23 +16,20 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
+from typing import Any
 
-from opentine import _codec
 from opentine.kernel import KernelError
 from opentine.repository import _blob_delta
 from opentine.repository import _run_delta as forms
-from opentine.repository._pack_v3_index import (
-    KINDS,
-    MAX_BLOCK_BYTES,
-    PACK3_MAGIC,
-    encode_index,
-)
+from opentine.repository._pack_index import packed
+from opentine.repository._pack_v3_index import KINDS, MAX_BLOCK_BYTES, PACK3_MAGIC, encode_index
 
 DEFAULT_BLOCK_BYTES = 16 * 1024 * 1024
+Key = tuple[Any, ...]  # sorts by kind; a run's is (kind, session id, event count, oid)
 _ORDER = {"blob": 0, "event": 1, "run": 2, "annotation": 3, "attestation": 4}
 
 
-def _parsed(raw: bytes, shaped: bool = True) -> dict | None:
+def _parsed(raw: bytes, shaped: bool = True) -> dict[str, Any] | None:
     """The body, or ``None``; ``shaped=False`` skips the shape limits (order only)."""
     try:
         if shaped:
@@ -44,7 +41,7 @@ def _parsed(raw: bytes, shaped: bool = True) -> dict | None:
 
 
 def _ranks(
-    runs: list[tuple[tuple, dict]], raws: dict[str, bytes], shaped: bool = True
+    runs: list[tuple[Key, dict[str, Any]]], raws: dict[str, bytes], shaped: bool = True
 ) -> dict[str, int]:
     """Recording order of blobs and events, walked from the run snapshots.
 
@@ -85,8 +82,8 @@ def stored_forms(
     keeps in the same block (or stores the snapshot in full).
     """
     raws = dict(objects)
-    runs = []
-    parsed: dict[str, dict | None] = {}  # each snapshot body parsed once
+    runs: list[tuple[Key, dict[str, Any]]] = []
+    parsed: dict[str, dict[str, Any] | None] = {}  # each snapshot body parsed once
     for oid, raw in objects:
         if oid.startswith("run:"):
             parsed[oid] = _parsed(raw, slim)
@@ -96,7 +93,7 @@ def stored_forms(
             runs.append(((_ORDER["run"], str(body.get("session_id", "")), count, oid), body))
     runs.sort(key=lambda item: item[0])
     ranks = _ranks(runs, raws, slim)
-    keyed = [(key, key[3], raws[key[3]]) for key, _ in runs]
+    keyed: list[tuple[Key, str, bytes]] = [(key, key[3], raws[key[3]]) for key, _ in runs]
     for oid, raw in objects:
         kind = oid.split(":", 1)[0]
         if kind != "run":
@@ -131,14 +128,14 @@ def build_pack_v3(
     level: int | None,
     block_bytes: int = DEFAULT_BLOCK_BYTES,
     blob_deltas: bool = False,
-    train: Callable[[list], dict[str, bytes]] | None = None,
+    train: Callable[[list[Any]], dict[str, bytes]] | None = None,
 ) -> tuple[str, bytes, bytes]:
     """Pack *objects*: (digest, ``.tpk``, ``.tidx``); *train* maps kinds to dictionaries."""
     block_bytes = max(1, min(block_bytes, MAX_BLOCK_BYTES))
     sizes = {oid: len(raw) for oid, raw in objects}
     body = bytearray(PACK3_MAGIC)
     blocks: list[tuple[int, int, int]] = []
-    entries: list[tuple] = []
+    entries: list[tuple[Any, ...]] = []
     pending: list[tuple[str, bytes, int]] = []
 
     def flush() -> None:
@@ -150,7 +147,7 @@ def build_pack_v3(
             offset += len(stored)
         raw = b"".join(stored for _, stored, _ in pending)
         kind = KINDS.index(pending[0][0].split(":", 1)[0])
-        frame = _codec.wrap(raw, codec, level=level, force=True, dictionary=chosen.get(KINDS[kind]))
+        frame = packed(raw, codec, level, chosen.get(KINDS[kind]))
         blocks.append((len(frame), len(raw), kind))
         body.extend(frame)
         pending.clear()
@@ -196,7 +193,7 @@ def resolve(
     """
     from opentine.repository._packs import oid_of
 
-    chain: list[tuple[str, int, object, int]] = []
+    chain: list[tuple[str, int, Any, int]] = []
     known = {} if known is None else known
     current, seen = oid, set()
     while current not in known:
@@ -212,7 +209,7 @@ def resolve(
         if len(chain) >= forms.MAX_DELTA_DEPTH:
             raise KernelError(f"packed {oid.split(':')[0]} delta chain is too deep: {oid}")
         if encoding == forms.BLOB_DELTA:
-            payload: object = _blob_delta.parse(data)
+            payload: Any = _blob_delta.parse(data)
             base = payload[1]  # named by id (``_blob_delta``)
         else:
             payload = (forms.parse_delta(data), forms.split(data)[0])
@@ -243,7 +240,7 @@ def resolve(
     return raw
 
 
-def _check(oid: str, raw: bytes, size: int, oid_of) -> None:
+def _check(oid: str, raw: bytes, size: int, oid_of: Callable[[bytes], str]) -> None:
     if len(raw) != size:
         raise KernelError(f"packed object size does not match its index: {oid}")
     if oid_of(raw) != oid:

@@ -10,12 +10,13 @@ from opentine.kernel import OBJECT_TYPES, KernelError, ObjectEnvelope, validate_
 from opentine.repository import _dir_cache
 from opentine.repository._packs import pack_set
 from opentine.repository._paths import internal_path
+from opentine.repository._types import Repo
 
 _HEX = frozenset("0123456789abcdef")
 MAX_TYPED_OBJECT_SCAN = 100_000
 
 
-def present_links(repo, envelope: ObjectEnvelope) -> frozenset[str]:
+def present_links(repo: Repo, envelope: ObjectEnvelope) -> frozenset[str]:
     """``validate_links`` against ``repo._link_exists``; return the links stored now.
 
     Pass the result to :func:`store_envelope` as *present*: a link seen stored
@@ -37,7 +38,9 @@ def present_links(repo, envelope: ObjectEnvelope) -> frozenset[str]:
     return frozenset(present)
 
 
-def store_envelope(repo, envelope: ObjectEnvelope, present: frozenset[str] = frozenset()) -> str:
+def store_envelope(
+    repo: Repo, envelope: ObjectEnvelope, present: frozenset[str] = frozenset()
+) -> str:
     """Persist a caller-validated immutable envelope without rewalking its graph.
 
     Links in *present* (seen stored by the caller's validation) must still be
@@ -95,7 +98,7 @@ def _validate_layout(root: Path) -> dict[str, list[str]]:
     return layout
 
 
-def _children(directory: Path) -> Iterator[os.DirEntry]:
+def _children(directory: Path) -> Iterator[os.DirEntry[str]]:
     try:
         with os.scandir(directory) as entries:
             yield from entries
@@ -103,7 +106,7 @@ def _children(directory: Path) -> Iterator[os.DirEntry]:
         raise KernelError("repository object directory cannot be enumerated") from exc
 
 
-def _real_dir(entry: os.DirEntry) -> bool:
+def _real_dir(entry: os.DirEntry[str]) -> bool:
     """What internal_path accepts as a child directory of a validated directory."""
     junction = getattr(entry, "is_junction", None)
     if entry.is_symlink() or (callable(junction) and junction()):

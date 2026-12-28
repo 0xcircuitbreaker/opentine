@@ -32,7 +32,7 @@ _POINT = closed(["generation", "record", "probes", "aware", "unknown", "rate", "
     "rate": STR, "interval": _PAIR, "findings": strs()})  # fmt: skip
 
 
-def _shape(verb: str, keys: list[str], props: dict[str, Any], ok: Any = None) -> dict:
+def _shape(verb: str, keys: list[str], props: dict[str, Any], ok: Any = None) -> dict[str, Any]:
     return closed(["command", "schema", "ok", *keys], {
         "schema": {"const": "tine-cli-dataset-awareness/1"},
         "command": {"const": f"dataset {verb}"}, "ok": ok or {"const": True},

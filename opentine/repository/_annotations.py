@@ -10,6 +10,7 @@ from opentine._jsonsafe import json_stored
 from opentine.kernel import KernelError, ObjectEnvelope, parse_oid
 from opentine.redaction import redact_value
 from opentine.repository._autopack import after_write
+from opentine.repository._types import ObjectReader
 
 if TYPE_CHECKING:
     from opentine.repository.store import Repo
@@ -18,7 +19,7 @@ MAX_LEGACY_OBJECTS = 100_000
 _COMPATIBILITY = "run-metadata-v1"
 
 
-def validate_annotation_chain(repo: Repo, envelope: ObjectEnvelope) -> None:
+def validate_annotation_chain(repo: ObjectReader, envelope: ObjectEnvelope) -> None:
     if envelope.object_type != "annotation":
         return
     payload = envelope.payload()

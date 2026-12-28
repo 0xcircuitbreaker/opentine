@@ -24,6 +24,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
+
+from opentine.promotion._types import Rows
 
 HOLDOUTS = Path(".tine") / "holdouts"
 
@@ -71,8 +74,8 @@ def canary_refusals(lengths: Path | None, repo: Path | None,
 
 
 def refusals(named: list[Path], lengths: Path | None, repo: Path | None,
-             candidate: str | None = None, *, policy: dict | None = None,
-             advisories: list | None = None) -> list[dict[str, str]]:  # fmt: skip
+             candidate: str | None = None, *, policy: dict[str, Any] | None = None,
+             advisories: Rows | None = None) -> list[dict[str, str]]:  # fmt: skip
     """Refusals; a query-budget finding (0.86) is appended to *advisories* unless the
     policy's ``holdout_queries`` is ``required`` (the rsi profile), when it refuses."""
     from opentine._holdout_access import promote_refusals

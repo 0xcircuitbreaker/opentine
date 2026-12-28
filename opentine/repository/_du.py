@@ -8,13 +8,16 @@ of its compressed block, pro rata to its uncompressed length.
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 
 from opentine.repository._gc_tidy import fanout_dirs, loose_entries
 from opentine.repository._packs import pack_set
 from opentine.repository._paths import internal_path
 from opentine.repository._prune_roots import reachable
 from opentine.repository._storage import canonical_size
+from opentine.repository._types import Repo
 
 BY = ("kind", "run", "ref")
 
@@ -32,9 +35,13 @@ def _tree_bytes(root: Path, name: str) -> tuple[int, int]:
     return files, total
 
 
-def object_sizes(repo) -> dict[str, tuple[int, int, bool]]:
+#: oid -> (canonical bytes, stored bytes, loose?).
+Sizes = dict[str, tuple[int, int, bool]]
+
+
+def object_sizes(repo: Repo) -> Sizes:
     """oid -> (canonical bytes, stored bytes, loose?); a loose copy wins."""
-    sizes: dict[str, tuple[int, int, bool]] = {}
+    sizes: Sizes = {}
     packs = pack_set(repo.path)
     packs.refresh()
     for oid, (digest, number, _, length) in packs.where.items():
@@ -50,7 +57,7 @@ def object_sizes(repo) -> dict[str, tuple[int, int, bool]]:
     return sizes
 
 
-def _group(repo, sizes, oids) -> dict:
+def _group(repo: Repo, sizes: Sizes, oids: Iterable[str]) -> dict[str, int]:
     present = [oid for oid in oids if oid in sizes]
     return {
         "objects": len(present),
@@ -59,7 +66,7 @@ def _group(repo, sizes, oids) -> dict:
     }
 
 
-def usage(repo, by: str = "kind") -> dict:
+def usage(repo: Repo, by: str = "kind") -> dict[str, Any]:
     if by not in BY:
         raise ValueError(f"--by must be one of {', '.join(BY)}")
     root = repo.path
@@ -70,7 +77,7 @@ def usage(repo, by: str = "kind") -> dict:
     pack_files, pack_bytes = _tree_bytes(root, "packs")
     dict_files, dict_bytes = _tree_bytes(root, "dicts")  # what dictionary packs need (0.50)
     pack_files, pack_bytes = pack_files + dict_files, pack_bytes + dict_bytes
-    report: dict = {
+    report: dict[str, Any] = {
         "loose": {
             **_group(repo, sizes, loose),
             "fanout_dirs": len(dirs),

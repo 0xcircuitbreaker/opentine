@@ -37,7 +37,7 @@ def move_refs(
             raise ValueError("remote ref changed concurrently")
         return
     for position, (name, new, old) in enumerate(moves):
-        body = {"expected_old": old, "new": new}
+        body: dict[str, Any] = {"expected_old": old, "new": new}
         if force and position == 0:
             body["force"] = True
         status, _ = request_json(

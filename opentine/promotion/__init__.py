@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from opentine import _json_shallow, _safe_write
+from opentine import _safe_write
+from opentine._json_object import load_object
 from opentine._utc import rfc3339_utc as _now
 from opentine.promotion.checks import APPROVAL, DECISION, LABEL_RE, RUN_RE, gate, refusal
 from opentine.promotion.plan import planned
@@ -56,7 +58,7 @@ def read_state(state: Path, label: str) -> dict[str, Any]:
         raise ValueError(f"label {label!r} must match [a-z0-9][a-z0-9._-]*")
     path = Path(state) / f"{label}.json"
     if path.is_file():
-        return _json_shallow.loads_file(path.read_text("utf-8"))
+        return load_object(path.read_text("utf-8"), f"the state of label {label!r}")
     return {"label": label, "current": None, "history": []}
 
 
@@ -83,8 +85,8 @@ def _decision(key: Any, candidate: str, claim: dict[str, Any], at: str) -> dict[
                                                       signed_at=at)}  # fmt: skip
 
 
-def _move(state: Path, record: dict[str, Any], action: str, candidate: str | None,
-          subject: str, decision: dict, at: str, plan: str | None = None) -> None:  # fmt: skip
+def _move(state: Path, record: dict[str, Any], action: str, candidate: str | None, subject: str,
+          decision: dict[str, Any], at: str, plan: str | None = None) -> None:  # fmt: skip
     record["history"].append({"action": action, "candidate": subject, "at": at,
                               "previous": record["current"], "decision_sha256": _sha(decision),
                               **({"plan_sha256": plan} if plan else {})})  # fmt: skip
@@ -112,10 +114,9 @@ def promote(key: Any, policy: dict[str, Any], candidate: str, label: str, *, sta
             out: Path, baseline: Path, evals: Path, holdout: tuple[Path, Path] | None,
             approvals: list[Path], spent: str = "0", at: str | None = None,
             repo_path: Path | None = None, loop: str | None = None,
-            policy_attestations: list[Path] = (),
-            sealed_holdouts: list[Path] = (),
+            policy_attestations: Sequence[Path] = (), sealed_holdouts: Sequence[Path] = (),
             canary_lengths: Path | None = None, plan: Path | None = None,
-            reveal: Path | None = None, lineage: Path | None = None) -> dict:  # fmt: skip
+            reveal: Path | None = None, lineage: Path | None = None) -> dict[str, Any]:  # fmt: skip
     from opentine._eval_compare import attest
     from opentine.intoto import sign_statement
     from opentine.remote._vsa import build_vsa
@@ -185,7 +186,7 @@ def promote(key: Any, policy: dict[str, Any], candidate: str, label: str, *, sta
         _write(out / ("compare.json" if name == "main" else "holdout-compare.json"), document)
     previous = record["current"]
     _move(state, record, "promote", candidate, candidate, decision, at,
-          plan_row and plan_row["plan_sha256"])  # fmt: skip
+          plan_row["plan_sha256"] if plan_row else None)  # fmt: skip
     return {"action": "promote", "label": label, "candidate": candidate, "previous": previous,
             "current": candidate, "out": out.as_posix(), "inputs": inputs, "stats": stats,
             "refusals": [], "advisories": evidence["advisories"] + advice,
@@ -193,16 +194,15 @@ def promote(key: Any, policy: dict[str, Any], candidate: str, label: str, *, sta
 
 
 def revert(key: Any, policy: dict[str, Any], candidate: str, label: str, *, state: Path,
-           out: Path, reason: str, stats: dict | None = None,
-           at: str | None = None) -> dict:  # fmt: skip
+           out: Path, reason: str, stats: dict[str, Any] | None = None,
+           at: str | None = None) -> dict[str, Any]:  # fmt: skip
     """The label goes back to the holder before *candidate*; a signed decision says why."""
     at = at or _now()
     record = read_state(state, label)
     _check_label(policy, label, key)
     if record["current"] != candidate:
         raise PromotionRefused(
-            [refusal("promote.not-current", f"{candidate} does not hold {label}")]
-        )
+            [refusal("promote.not-current", f"{candidate} does not hold {label}")])  # fmt: skip
     promoted = [h for h in record["history"]
                 if h["action"] == "promote" and h["candidate"] == candidate]  # fmt: skip
     back = promoted[-1]["previous"] if promoted else None
@@ -217,7 +217,7 @@ def revert(key: Any, policy: dict[str, Any], candidate: str, label: str, *, stat
 
 def canary(key: Any, policy: dict[str, Any], candidate: str, label: str, *, state: Path,
            out: Path, baseline: Path, canary_evals: Path,
-           at: str | None = None) -> dict:  # fmt: skip
+           at: str | None = None) -> dict[str, Any]:  # fmt: skip
     """Post-promotion canary: a signed, significant regression reverts the label."""
     from opentine._eval_compare import statistical
     from opentine.promotion.checks import _alike, _eval

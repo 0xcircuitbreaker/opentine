@@ -11,14 +11,15 @@ as a bundle (``tine review export``) or through a remote's ``caps.reviews``.
 
 from __future__ import annotations
 
-import json
 import os
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 from opentine import _review, _safe_write
+from opentine._json_object import load_object
 from opentine._review_rules import ID
 from opentine.kernel import canonical_json
 from opentine.repository._paths import atomic_bytes, internal_path
@@ -27,7 +28,7 @@ DIR = "reviews"
 MAX_BYTES = 64 << 20
 
 
-def _path(repo: Any, review_id: str):
+def _path(repo: Any, review_id: str) -> Path:
     if not ID.fullmatch(review_id):
         raise ValueError("a review id is [a-z0-9][a-z0-9._-]{0,63}")
     return internal_path(repo.path, DIR, f"{review_id}.json")
@@ -41,7 +42,7 @@ def load(repo: Any, review_id: str) -> dict[str, Any] | None:
         return None
     if len(raw) > MAX_BYTES:
         raise ValueError(f"review {review_id} exceeds its size limit")
-    return json.loads(raw)
+    return load_object(raw, f"review {review_id}")
 
 
 def names(repo: Any) -> list[str]:
@@ -118,7 +119,8 @@ def _decide(repo: Any, review_id: str, record: dict[str, Any]) -> dict[str, Any]
     if current is None:
         raise KeyError(f"no review {review_id} here")
     by_digest = {_review.digest(v): v for v in current["versions"]}
-    version = by_digest.get(record.get("review"))
+    named: Any = record.get("review")
+    version = by_digest.get(named)
     if version is None:
         from opentine._signed_record import RecordError
 
@@ -147,7 +149,9 @@ def _install(repo: Any, review_id: str, value: dict[str, Any]) -> dict[str, int]
     common = min(len(ours), len(theirs))
     if ours[:common] != theirs[:common]:
         raise ValueError(f"the imported review {review_id} forks from the local one")
-    versions = value["versions"] if len(theirs) >= len(ours) else current["versions"]  # type: ignore[index]
+    versions = (
+        value["versions"] if current is None or len(theirs) >= len(ours) else current["versions"]
+    )
     known = set() if current is None else {_review.digest(d) for d in current["decisions"]}
     fresh = [d for d in value["decisions"] if _review.digest(d) not in known]
     decisions = [*([] if current is None else current["decisions"]), *fresh]

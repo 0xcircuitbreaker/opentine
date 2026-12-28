@@ -14,8 +14,12 @@ from __future__ import annotations
 import base64
 import hashlib
 import time
+from typing import TYPE_CHECKING
 
 from opentine.repository._tlog import LogError
+
+if TYPE_CHECKING:
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 COSIGNATURE_TYPE = 0x04
 _DASH = "— "
@@ -66,7 +70,9 @@ def message(body: str, timestamp: int) -> bytes:
     return f"cosignature/v1\ntime {timestamp}\n{body}".encode()
 
 
-def cosign(note: bytes, private, name: str, timestamp: int | None = None) -> bytes:
+def cosign(
+    note: bytes, private: Ed25519PrivateKey, name: str, timestamp: int | None = None
+) -> bytes:
     """``note`` with this witness's cosignature line appended."""
     body, _ = split_note(note)
     stamp = int(time.time()) if timestamp is None else timestamp
@@ -95,12 +101,12 @@ def cosigners(note: bytes, vkeys: list[str]) -> dict[str, int]:
             raw = base64.b64decode(encoded, validate=True)
         except ValueError:
             continue
-        public = keys.get((name, raw[:4]))
-        if public is None or len(raw) != 76:
+        pinned = keys.get((name, raw[:4]))
+        if pinned is None or len(raw) != 76:
             continue
         stamp = int.from_bytes(raw[4:12], "big")
         try:
-            Ed25519PublicKey.from_public_bytes(public).verify(raw[12:], message(body, stamp))
+            Ed25519PublicKey.from_public_bytes(pinned).verify(raw[12:], message(body, stamp))
         except InvalidSignature:
             continue
         found[name] = stamp

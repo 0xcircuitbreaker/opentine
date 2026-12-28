@@ -25,6 +25,7 @@ import contextlib
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 from opentine._trace import event as trace
 from opentine._trace import muted
@@ -86,7 +87,7 @@ def loose_count(base: Path, stop: int) -> int:
     return count
 
 
-def maybe_gc(base: Path) -> dict | None:
+def maybe_gc(base: Path) -> dict[str, Any] | None:
     """Pack *base*'s loose objects if ``gc.auto`` is reached; the report, else ``None``."""
     limit = threshold(base)
     if limit <= 0:
@@ -97,7 +98,7 @@ def maybe_gc(base: Path) -> dict | None:
         return None
     if loose < limit:
         return None
-    report: dict = {"repo": str(base), "threshold": limit, "loose": loose, "ran": False}
+    report: dict[str, Any] = {"repo": str(base), "threshold": limit, "loose": loose, "ran": False}
     try:
         from opentine.repository import Repo
         from opentine.repository._autopack import level_kwargs
@@ -125,7 +126,7 @@ def maybe_gc(base: Path) -> dict | None:
     }
 
 
-def run_pending() -> list[dict]:
+def run_pending() -> list[dict[str, Any]]:
     """Run :func:`maybe_gc` for every repository noted so far; the reports that ran or skipped."""
     pending = _state["pending"] or set()
     reports = [found for base in sorted(pending) if (found := maybe_gc(Path(base)))]

@@ -137,8 +137,10 @@ def extract(repo: Repo, run_id: str) -> tuple[tuple[Any, ...], tuple[str, ...]] 
         meta += list(tags) + [json.dumps(metadata, sort_keys=True, default=str)[:65536]]
     except (KeyError, OSError, ValueError, TypeError):
         pass
-    row = (run_id, str(payload.get("status", "running")), json.dumps(sorted(models)))
-    row += (cost, latency, _number(payload.get("created_at")))
+    row = (
+        run_id, str(payload.get("status", "running")), json.dumps(sorted(models)),
+        cost, latency, _number(payload.get("created_at")),
+    )  # fmt: skip
     docs = ("\n".join(part for part in body if part), tool_text, "\n".join(paths))
     return row, (*docs, " ".join(part for part in meta if part))
 

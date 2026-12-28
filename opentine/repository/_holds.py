@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from opentine import _json_shallow, _safe_write
@@ -21,6 +21,7 @@ from opentine.kernel import OID_RE, KernelError, canonical_json
 from opentine.repository import _winretry
 from opentine.repository._lockfile import acquire
 from opentine.repository._paths import atomic_bytes, internal_path
+from opentine.repository._types import Repo, Rows
 
 FORMAT = "tine-holds/1"
 #: Rows whose target starts with this keep a loop stop (opentine.coord._loop_hold):
@@ -82,6 +83,7 @@ GOVERNANCE, INCIDENT, REPORT_SAMPLE = "governance:", "incident:", "report-sample
 LINEAGE_IMPORT, LINEAGE_CHECKPOINT = "lineage-import:", "lineage-checkpoint:"  # 0.98
 FEED, HUB = "feed:", "hub:"  # 0.99: opentine._feed entries, opentine._hub_records
 _NEVER_RELEASED = (
+    ((HOLDOUT_ACCESS, CANARY_HOLD), "a holdout access record or canary registration"),
     ((MEMORY_QUARANTINE,), "a memory quarantine"),
     ((MONITOR_VERDICT, MONITOR_STOP), "a monitor verdict or stop token"),
     ((OVERSIGHT_DECISION,), "an oversight decision"),
@@ -137,7 +139,7 @@ def read_holds(path: Path) -> list[dict[str, str]]:
     return rows
 
 
-def _valid(row) -> bool:
+def _valid(row: object) -> bool:
     return (isinstance(row, dict) and isinstance(row.get("oid"), str)
             and OID_RE.fullmatch(row["oid"]) is not None
             and isinstance(row.get("target"), str))  # fmt: skip
@@ -147,7 +149,7 @@ def held_oids(path: Path) -> set[str]:
     return {row["oid"] for row in read_holds(path)}
 
 
-def edit_holds(path: Path, change: Callable[[list[dict[str, str]]], list[dict[str, str]]]):
+def edit_holds(path: Path, change: Callable[[Rows], Rows]) -> Rows:
     """Apply *change* to the rows under ``<path>.lock``; return the new rows."""
     lock = path.with_name(path.name + ".lock")
     _safe_write.make_dir(path.parent)
@@ -169,11 +171,11 @@ def edit_holds(path: Path, change: Callable[[list[dict[str, str]]], list[dict[st
         _winretry.unlink(lock)
 
 
-def holds_path(repo) -> Path:
+def holds_path(repo: Repo) -> Path:
     return internal_path(repo.path, "holds")
 
 
-def resolve(repo, target: str) -> str:
+def resolve(repo: Repo, target: str) -> str:
     """The object id *target* names: an id stored here, or a ref."""
     if OID_RE.fullmatch(target):
         if not repo.has(target):
@@ -185,7 +187,7 @@ def resolve(repo, target: str) -> str:
     return oid
 
 
-def hold_row(repo, oid: str, target: str) -> dict[str, str]:
+def hold_row(repo: Repo, oid: str, target: str) -> dict[str, str]:
     """Hold the stored *oid* as *target*; re-adding the same row keeps one copy."""
     from opentine.repository._link_touch import touch_links
 
@@ -195,23 +197,20 @@ def hold_row(repo, oid: str, target: str) -> dict[str, str]:
     return row
 
 
-def add(repo, target: str) -> dict[str, str]:
+def add(repo: Repo, target: str) -> dict[str, str]:
     return hold_row(repo, resolve(repo, target), target)
 
 
-def release(repo, target: str) -> list[dict[str, str]]:
+def release(repo: Repo, target: str) -> list[dict[str, str]]:
     """Drop every hold added as *target* or on the object id *target*."""
-    gone: list[dict[str, str]] = []
+    gone: Rows = []
 
-    def change(rows):
+    def change(rows: Rows) -> Rows:
         gone.extend(r for r in rows if target in (r["oid"], r["target"]))
         if any(r["target"].startswith(LOOP_STOP) for r in gone):
             raise HoldError(f"{target} keeps a loop stop: a stopped loop is never released")
         if any(r["target"].startswith(TAINT) for r in gone):
             raise HoldError(f"{target} keeps an integrity taint: a taint is never released")
-        if any(r["target"].startswith((HOLDOUT_ACCESS, CANARY_HOLD)) for r in gone):
-            raise HoldError(f"{target} keeps a holdout access record or canary registration: "
-                            "it is never released")  # fmt: skip
         for prefixes, what in _NEVER_RELEASED:
             if any(r["target"].startswith(prefixes) for r in gone):
                 raise HoldError(f"{target} keeps {what}: it is never released")
@@ -223,7 +222,7 @@ def release(repo, target: str) -> list[dict[str, str]]:
     return gone
 
 
-def held(repo) -> set[str]:
+def held(repo: Repo) -> set[str]:
     """Every held object and everything it reaches (fails closed)."""
     from opentine.repository._prune_roots import reachable
 
@@ -231,7 +230,7 @@ def held(repo) -> set[str]:
     return reachable(repo, roots) | roots if roots else set()
 
 
-def refuse_held_names(path, names, what: str) -> None:
+def refuse_held_names(path: Path, names: Iterable[str | None], what: str) -> None:
     """Refuse *what* when the repository at *path* holds any of *names* (ids or refs).
 
     No repository there: nothing can be held. An unreadable holds file refuses.

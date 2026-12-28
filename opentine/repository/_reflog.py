@@ -7,6 +7,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 from opentine._canon import _fsync_dir
 from opentine.kernel import canonical_json
@@ -87,7 +88,9 @@ def _rotate(log_path: Path, size: int, entry: bytes) -> None:
 MAX_REFLOG_ROWS = 10_000
 
 
-def read_reflog(base: Path, normalized: str, *, limit: int = MAX_REFLOG_ROWS) -> list[dict]:
+def read_reflog(
+    base: Path, normalized: str, *, limit: int = MAX_REFLOG_ROWS
+) -> list[dict[str, Any]]:
     """The ref's history, newest first; malformed rows are skipped, never trusted.
 
     A reflog is history, not authority (SPEC §2.6): rows are shown to the operator
@@ -99,7 +102,7 @@ def read_reflog(base: Path, normalized: str, *, limit: int = MAX_REFLOG_ROWS) ->
             data = handle.read(MAX_REFLOG_BYTES + 1)
     except FileNotFoundError:
         return []
-    rows: list[dict] = []
+    rows: list[dict[str, Any]] = []
     for line in reversed(data.splitlines()):
         try:
             row = json.loads(line)

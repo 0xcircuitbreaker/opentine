@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from collections.abc import Generator
 from contextlib import closing
 from itertools import islice
 from typing import TYPE_CHECKING, Any
@@ -75,7 +76,13 @@ def settled(repo: Repo, rows: Any) -> Any:
         yield row
 
 
-def ranked_rows(repo: Repo, query: str, *, successful_only: bool, limit: int | None = None):
+#: ``(run_id, status, models, cost, latency, snippet)`` rows, best first.
+Rows = Generator[tuple[Any, ...], None, None]
+
+
+def ranked_rows(
+    repo: Repo, query: str, *, successful_only: bool, limit: int | None = None
+) -> Rows | None:
     """``(run_id, status, models, cost, latency, snippet)`` rows, best first, or None."""
     expression = fts_query(query)
     if query.strip() and not expression:
@@ -99,7 +106,7 @@ def ranked_rows(repo: Repo, query: str, *, successful_only: bool, limit: int | N
         )
         params = ()
 
-    def rows():
+    def rows() -> Rows:
         with closing(connection):
             try:
                 yield from islice(settled(repo, connection.execute(sql, params)), limit)
@@ -133,7 +140,8 @@ def indexed_search(
 
     def payload_of(oid: str) -> dict[str, Any] | None:
         try:
-            return repo.get(oid).payload()
+            payload: dict[str, Any] = repo.get(oid).payload()
+            return payload
         except (KeyError, OSError, ValueError):
             return None
 

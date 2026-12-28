@@ -48,6 +48,7 @@ from typing import Any
 
 from opentine._track_registry import DIGEST
 from opentine._trends_tracks import TOLERANCE
+from opentine.promotion._types import Findings, Rows
 from opentine.promotion.checks import refusal
 
 
@@ -74,12 +75,16 @@ def check_policy(policy: dict[str, Any]) -> None:
     policy["require_tracks"], policy["track_max_regression"] = want, limits
 
 
+#: ``(point, comparison)`` of each regression test.
+Tests = list[tuple[dict[str, Any], dict[str, Any]]]
+
+
 def _registry(repo_path: Path | None, pin: str | None) -> dict[str, Any]:
     import hashlib
 
     from opentine._track_registry import DEFAULT, judge
 
-    none = {"status": "missing", "signer": None, "tracks": {}, "baseline": None}
+    none: dict[str, Any] = {"status": "missing", "signer": None, "tracks": {}, "baseline": None}
     if repo_path is None:
         return none
     try:
@@ -105,7 +110,8 @@ def _trust(policy: dict[str, Any], store: Path) -> dict[str, list[str]]:
     return {"eval_signers": sorted(allowed), "optimizer": sorted(held.get("optimizer", []))}
 
 
-def _points(policy: dict, repo_path: Path, lineage: Path | None, registry: dict) -> list[dict]:
+def _points(policy: dict[str, Any], repo_path: Path, lineage: Path | None,
+            registry: dict[str, Any]) -> list[dict[str, Any]]:  # fmt: skip
     from opentine._lineage import read_folder
     from opentine._trends_collect import collect
     from opentine._trends_tracks import points
@@ -119,7 +125,7 @@ def _points(policy: dict, repo_path: Path, lineage: Path | None, registry: dict)
                   Fraction(Decimal(policy["alpha"])))  # fmt: skip
 
 
-def _problems(found: list[dict], registry: dict) -> tuple[list[str], list[tuple]]:
+def _problems(found: list[dict[str, Any]], registry: dict[str, Any]) -> tuple[list[str], Tests]:
     """``(why a point is incomparable, [(point, test, tolerance-track)])``."""
     why, tests = [], []
     if registry["baseline"] is None:
@@ -141,7 +147,7 @@ def _problems(found: list[dict], registry: dict) -> tuple[list[str], list[tuple]
     return why, tests
 
 
-def counted(tests: list[tuple], limits: dict[str, Fraction], alpha: Fraction) -> list[tuple]:
+def counted(tests: Tests, limits: dict[str, Fraction], alpha: Fraction) -> Tests:
     """The ``(point, test)`` pairs Holm rejects, over a family the loop cannot widen.
 
     The family has one hypothesis per track and reference kind (parent, baseline):
@@ -162,8 +168,8 @@ def counted(tests: list[tuple], limits: dict[str, Fraction], alpha: Fraction) ->
     return [tests[best[k][1]] for k, hit in zip(keys, hits, strict=True) if hit]
 
 
-def _aware(policy: dict, repo_path: Path, every: list[dict], found: list[dict],
-           baseline: str | None) -> list[dict]:  # fmt: skip
+def _aware(policy: dict[str, Any], repo_path: Path, every: list[dict[str, Any]],
+           found: list[dict[str, Any]], baseline: str | None) -> Rows:  # fmt: skip
     """A supported rise of the evaluation-awareness rate at the candidate's generation."""
     from opentine._trends_awareness import block, reports, rises
 
@@ -181,7 +187,7 @@ def _aware(policy: dict, repo_path: Path, every: list[dict], found: list[dict],
 
 
 def findings(policy: dict[str, Any], repo_path: Path | None, candidate: str,
-             lineage: Path | None) -> tuple[list[dict], list[dict]]:  # fmt: skip
+             lineage: Path | None) -> Findings:  # fmt: skip
     """``(refusals, advisories)`` of the candidate's drift tracks."""
     strict = bool(policy.get("require_tracks"))
     pin = policy.get("track_registry")
@@ -191,7 +197,7 @@ def findings(policy: dict[str, Any], repo_path: Path | None, candidate: str,
     out: list[dict[str, str]] = []
     if registry["status"] == "missing" and not strict:
         return [], []
-    if registry["status"] != "trusted":
+    if repo_path is None or registry["status"] != "trusted":
         out.append(
             refusal(
                 "promote.track-registry",

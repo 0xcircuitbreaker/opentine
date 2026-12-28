@@ -44,7 +44,7 @@ _REPORT = closed(["dataset", "commit", "reveal", "probes", "scored", "passed", "
     "findings": _CODES})  # fmt: skip
 
 
-def _shape(verb: str, keys: list[str], props: dict[str, Any], ok: Any = None) -> dict:
+def _shape(verb: str, keys: list[str], props: dict[str, Any], ok: Any = None) -> dict[str, Any]:
     return closed(["command", "schema", "ok", *keys], {
         **_HEAD, "command": {"const": f"dataset {verb}"}, "ok": ok or {"const": True},
         **props})  # fmt: skip

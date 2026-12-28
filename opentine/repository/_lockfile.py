@@ -23,6 +23,7 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from opentine.repository import _winretry
 from opentine.repository._winshare import open_read_fd
@@ -65,13 +66,13 @@ def pid_alive(pid: int) -> bool:
     """True unless ``pid`` is provably gone on this host (unknown -> alive)."""
     if pid <= 0:
         return True
-    if os.name == "nt":  # pragma: no cover - exercised on Windows CI
+    if sys.platform == "win32":  # pragma: no cover - exercised on Windows CI
         import ctypes
 
-        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        kernel32: Any = ctypes.windll.kernel32
         handle = kernel32.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED_INFORMATION
         if not handle:
-            return kernel32.GetLastError() != 87  # ERROR_INVALID_PARAMETER: no such pid
+            return bool(kernel32.GetLastError() != 87)  # ERROR_INVALID_PARAMETER: no such pid
         try:
             code = ctypes.c_ulong()
             if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):

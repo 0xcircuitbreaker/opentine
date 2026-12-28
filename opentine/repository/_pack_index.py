@@ -14,7 +14,19 @@ MAX_INDEX_BYTES = 128 * 1024 * 1024
 MAX_PACK_OBJECTS = 4_000_000
 
 
-def _parse_index(data: bytes, digest: str, pack_size: int) -> tuple[list, dict]:
+def packed(
+    raw: bytes, codec: str, level: int | None = None, dictionary: bytes | None = None
+) -> bytes:
+    """*raw* in the codec wrapper whatever its size: pack readers expect one."""
+    frame = _codec.wrap(raw, codec, level=level, force=True, dictionary=dictionary)
+    if frame is None:
+        raise KernelError("a forced wrap returned no frame")
+    return frame
+
+
+def _parse_index(
+    data: bytes, digest: str, pack_size: int
+) -> tuple[list[list[int]], dict[str, tuple[int, int, int]]]:
     try:
         index = json.loads(_codec.unwrap(data, limit=MAX_INDEX_BYTES))
     except (ValueError, RecursionError) as exc:

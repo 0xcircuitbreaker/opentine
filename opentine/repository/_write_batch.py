@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -33,23 +34,24 @@ from opentine.repository import _winretry
 from opentine.repository._config import STORAGE_VERSIONS, read_config, storage_version
 from opentine.repository._pack_index import MAX_PACK_OBJECTS
 from opentine.repository._paths import DEFERRED_DIRS, durable_directory, internal_path
+from opentine.repository._types import Repo
 
 _KEY = "_write_batch"
 _SEEN = "_write_batch_seen"
 _OFF = {"0", "off", "false", "no"}
 
 
-def staged(repo) -> dict[str, bytes] | None:
+def staged(repo: Repo) -> dict[str, bytes] | None:
     """The active batch of *repo* (oid -> canonical bytes), or ``None``."""
     return getattr(repo, "__dict__", {}).get(_KEY)
 
 
-def seen(repo) -> set[str] | None:
+def seen(repo: Repo) -> set[str] | None:
     """Oids of the active batch already found stored (verified and freshened)."""
     return getattr(repo, "__dict__", {}).get(_SEEN)
 
 
-def _pack_version(repo) -> int | None:
+def _pack_version(repo: Repo) -> int | None:
     """1 or 3, or ``None`` to write loose (version-1 store, or opted out).
 
     ``OPENTINE_RUN_PACK=0`` or ``"run_pack": false`` in ``config.json`` keeps
@@ -70,7 +72,7 @@ def _pack_version(repo) -> int | None:
 
 
 @contextmanager
-def batched(repo):
+def batched(repo: Repo) -> Iterator[None]:
     """Stage object writes of *repo* until :func:`flush` (or the block's end).
 
     Nested batches join the outer one. An exception discards what was staged:
@@ -89,7 +91,7 @@ def batched(repo):
         repo.__dict__.pop(_SEEN, None)
 
 
-def flush(repo) -> str | None:
+def flush(repo: Repo) -> str | None:
     """Make the staged objects durable; return the new pack's digest, if any."""
     objects = staged(repo)
     if not objects:

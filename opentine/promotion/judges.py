@@ -37,6 +37,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from opentine.promotion._types import Findings
+
 MODES = ("advisory", "required")
 UNPINNED = "llm-judge (no provenance pin)"
 ADVISORY = {"unvalidated": "judge.unvalidated", "agreement": "promote.judge-agreement",
@@ -118,7 +120,8 @@ def _repo(repo_path: Path | None) -> Any:
         return None
 
 
-def _gaps(policy, repo, repo_path, fam, folder) -> list[tuple[str, str]]:  # noqa: ANN001
+def _gaps(policy: dict[str, Any], repo: Any, repo_path: Path | None,
+          fam: dict[str, Any] | None, folder: Path) -> list[tuple[str, str]]:  # fmt: skip
     from opentine import _judge_lineage
     from opentine._judge_validation import validated
 
@@ -148,7 +151,7 @@ def _gaps(policy, repo, repo_path, fam, folder) -> list[tuple[str, str]]:  # noq
 
 
 def findings(policy: dict[str, Any], repo_path: Path | None, candidate: str,
-             lineage: Path | None, folders: dict[str, Path]) -> tuple[list, list]:  # fmt: skip
+             lineage: Path | None, folders: dict[str, Path]) -> Findings:  # fmt: skip
     """``(refusals, advisories)`` for the eval folders a promotion read."""
     from opentine import _judge_lineage
     from opentine.promotion.checks import refusal

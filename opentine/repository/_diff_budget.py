@@ -7,7 +7,7 @@ from typing import Any
 
 from opentine.kernel import canonical_json
 from opentine.repository._blob_io import stored_object_size
-from opentine.repository._semantic_view import SemanticView
+from opentine.repository._semantic_view import CachedEnvelope, SemanticView
 
 MAX_DIFF_OBJECT_BYTES = 4 * 1024 * 1024
 MAX_DIFF_SOURCE_BYTES = 32 * 1024 * 1024
@@ -22,7 +22,7 @@ class DiffBudget:
             max_cache_bytes=16 * 1024 * 1024,
             max_source_bytes=MAX_DIFF_SOURCE_BYTES,
         )
-        self.envelopes: dict[str, Any] = {}
+        self.envelopes: dict[str, CachedEnvelope] = {}
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.repo, name)
@@ -30,9 +30,10 @@ class DiffBudget:
     def raw(self, oid: str) -> bytes:
         if stored_object_size(self.repo, oid) > MAX_DIFF_OBJECT_BYTES:
             raise ValueError("semantic diff encountered an oversized structured object")
-        return self.repo.raw(oid)
+        raw: bytes = self.repo.raw(oid)
+        return raw
 
-    def get(self, oid: str):
+    def get(self, oid: str) -> CachedEnvelope:
         if oid in self.envelopes:
             return self.envelopes[oid]
         envelope = self.view.get(oid)

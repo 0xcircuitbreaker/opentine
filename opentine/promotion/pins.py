@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow
+from opentine.promotion._types import Rows
 from opentine.promotion.checks import APPROVAL, refusal
 
 POLICY = "opentine.promotion-policy/1"
@@ -58,7 +59,7 @@ def _read(path: Path) -> tuple[bytes, dict[str, Any] | None]:
 
 def approvals(paths: list[Path], candidate: str, label: str, policy: dict[str, Any],
               exclude: frozenset[str] = frozenset(), *, previous: str | None = None,
-              sequence: int = 0) -> tuple[list, int]:  # fmt: skip
+              sequence: int = 0) -> tuple[list[tuple[str, str]], int]:  # fmt: skip
     """``(valid, stale)``: listed approvers' approvals that count, and how many do not.
 
     *exclude* (promoter, eval signers) never counts. A stale approval is signed
@@ -75,7 +76,7 @@ def approvals(paths: list[Path], candidate: str, label: str, policy: dict[str, A
         who = _who(doc)
         if (claim.get("candidate"), claim.get("label")) != (candidate, label):
             continue
-        if who not in policy["approvers"] or who in exclude:
+        if who is None or who not in policy["approvers"] or who in exclude:
             continue
         bound = (claim.get("previous", "-"), claim.get("sequence"))
         if bound != (previous, sequence) or type(claim.get("sequence")) is not int:
@@ -119,7 +120,7 @@ def roles(repo_path: Path | None) -> dict[str, list[str]] | None:
 
 
 def policy_pin(repo_path: Path | None, policy: dict[str, Any], promoter: str,
-               files: list[Path]) -> tuple[dict | None, list]:  # fmt: skip
+               files: list[Path]) -> tuple[dict[str, Any] | None, Rows]:  # fmt: skip
     """``(row, refusals)``: the attestation that pins *policy*, when a policy role exists."""
     from opentine._key_roles import KeyRoleError
     from opentine._key_roles_pin import UNPINNED
@@ -137,9 +138,9 @@ def policy_pin(repo_path: Path | None, policy: dict[str, Any], promoter: str,
     banned = {promoter, *held.get("optimizer", [])}
     for path in files:
         raw, doc = _read(path)
-        claim = doc["claim"] if doc else {}
-        if claim.get("schema") != POLICY:
+        if doc is None or doc["claim"].get("schema") != POLICY:
             continue
+        claim = doc["claim"]
         if (claim.get("policy_sha256"), claim.get("label_policy_sha256")) != want:
             continue
         who = _who(doc)

@@ -33,7 +33,7 @@ def _run(repo: Any, value: str) -> tuple[str, dict[str, Any]]:
 
 def _last_tree(repo: Any, events: list[str]) -> str | None:
     for event in reversed(events):
-        tree = repo.get(event).payload().get("tree")
+        tree: str | None = repo.get(event).payload().get("tree")
         if tree:
             return tree
     return None

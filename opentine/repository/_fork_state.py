@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Set
 from typing import TYPE_CHECKING, Any
 
 from opentine._canon import _redact
@@ -69,7 +70,7 @@ def _retained_model(repo: Repo, events: list[str]) -> str | None:
 def _manifests(
     repo: Repo,
     manifests: dict[str, str],
-    keep: set[str],
+    keep: Set[str],
     from_event: str,
     model: str | None,
     policy: dict[str, Any] | None,

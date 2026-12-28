@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from importlib import import_module
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -33,7 +34,7 @@ def state_root(base: Path | None, remote: str, tenant: str) -> Path | None:
 
 def _get(client: Any, path: str, timeout: float, **query: Any) -> dict[str, Any] | None:
     url = path + ("?" + urlencode(query) if query else "")
-    from opentine.repository import client as transport  # its _request_json, as patched
+    transport: Any = import_module("opentine.repository.client")  # its _request_json, as patched
 
     status, body = transport._request_json(
         client, "GET", url, allowed=(200, 404), max_seconds=timeout
@@ -82,7 +83,7 @@ def receipt(
 ) -> dict[str, Any] | None:
     """Advance, then verify and store the inclusion receipt for ``ref -> new``."""
     report = advance(state, client, prefix, timeout)
-    if report is None or report["status"] == "unavailable":
+    if state is None or report is None or report["status"] == "unavailable":
         return report
     body = _get(client, prefix + "/transparency/receipt", timeout, name=ref, new=new)
     if body is None:
@@ -107,7 +108,7 @@ def receipt(
     durable_directory(state / "receipts")
     name = hashlib.sha256(f"{ref}|{new}".encode()).hexdigest()[:32] + ".json"
     atomic_bytes(state / "receipts" / name, json.dumps(body, sort_keys=True).encode())
-    return {**report, "receipt_index": checked["index"], "status": "included"}
+    return {**(report or {}), "receipt_index": checked["index"], "status": "included"}
 
 
 def stored_receipts(base: Path) -> list[dict[str, Any]]:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 from opentine._canon import _redact
@@ -44,7 +45,8 @@ class _MemoryRepo:
         except KeyError as exc:
             if self.base is None:
                 raise KeyError(oid) from exc
-            return self.base.get(oid)
+            kept: ObjectEnvelope = self.base.get(oid)
+            return kept
         validate_links(envelope, self.has)
         validate_annotation_chain(self, envelope)
         validate_event_metrics(envelope)
@@ -57,7 +59,8 @@ class _MemoryRepo:
         except KeyError as exc:
             if self.base is None:
                 raise KeyError(oid) from exc
-            return self.base.raw(oid)
+            raw: bytes = self.base.raw(oid)
+            return raw
 
     def raw_size(self, oid: str) -> int:
         try:
@@ -85,7 +88,7 @@ class _MemoryRepo:
             raise ValueError("repository object listing exceeds search limit")
         return values
 
-    def iter_typed_oids(self, object_types: set[str], *, limit: int = 100_000):
+    def iter_typed_oids(self, object_types: set[str], *, limit: int = 100_000) -> Iterator[str]:
         from opentine.repository._objects import iter_typed_object_oids
 
         if type(limit) is not int or limit < 1:
@@ -188,7 +191,8 @@ def _pack_body_size(repo: _MemoryRepo, run_id: str) -> int:
 def _convert(repo: _MemoryRepo, run: Any, **kwargs: Any) -> Any:
     from opentine.repository.runs import _put_run
 
-    result = _put_run(repo, run, **kwargs)
+    staging: Any = repo  # stands in for the Repo it wraps
+    result = _put_run(staging, run, **kwargs)
     if _pack_body_size(repo, result.run_id) > MAX_PACK_BODY_BYTES:
         raise ValueError("compatibility run exceeds the pack synchronization byte limit")
     return result

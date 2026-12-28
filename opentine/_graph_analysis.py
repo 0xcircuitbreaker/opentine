@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import copy
+from collections.abc import Set
 from decimal import Decimal
+from typing import TYPE_CHECKING, Self
 
 from opentine._fork_identity import fork_id, fork_record
 from opentine._graph_pricing import _slice_pricing
@@ -12,8 +14,12 @@ from opentine._graph_types import Graph, RunStatus
 from opentine.billing._context import billing_context
 from opentine.budget import Budget, CostBreakdown
 
+if TYPE_CHECKING:
+    from opentine._graph_diff import RunDiff
+    from opentine.graph import Run
 
-def _causal_transcript(transcript: list[dict], retained: set[str], fork_point: str) -> list[dict]:
+
+def _causal_transcript(transcript: list[dict], retained: Set[str], fork_point: str) -> list[dict]:
     """Associate unscoped human turns with the next content-addressed event."""
     result: list[dict] = []
     pending: list[dict] = []
@@ -155,7 +161,7 @@ class RunAnalysisMixin:
         *,
         intent: dict | None = None,
         nonce: str | None = None,
-    ):
+    ) -> Self:
         fork_point = self.graph.resolve(from_step_id)
         causal = getattr(self, "_v3_causal_ids", {})
         retained = retained_closure(self, fork_point)
@@ -235,7 +241,7 @@ class RunAnalysisMixin:
             forked._v4_source = self._v4_origin  # a v4 file: write_v4 reuses its envelopes
         return forked
 
-    def diff(self, other):
+    def diff(self, other: Run) -> RunDiff:
         from opentine._graph_diff import diff_runs
 
         return diff_runs(self, other)

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TypeVar
 
 T = TypeVar("T")
@@ -42,11 +42,11 @@ def retry(operation: Callable[[], T]) -> T:
     raise AssertionError("unreachable")  # pragma: no cover
 
 
-def replace(source: os.PathLike | str, target: os.PathLike | str) -> None:
+def replace(source: os.PathLike[str] | str, target: os.PathLike[str] | str) -> None:
     retry(lambda: os.replace(source, target))
 
 
-def unlink(path: os.PathLike | str) -> None:
+def unlink(path: os.PathLike[str] | str) -> None:
     """Remove ``path`` if present (``missing_ok``), outlasting transient readers."""
 
     def remove() -> None:
@@ -58,7 +58,7 @@ def unlink(path: os.PathLike | str) -> None:
     retry(remove)
 
 
-def unlink_all(paths: list) -> None:
+def unlink_all(paths: Sequence[os.PathLike[str] | str]) -> None:
     """Unlink every path (e.g. release every held lock) even if one fails, then
     raise the first failure: one stuck lock must not strand the others."""
     error: OSError | None = None
@@ -71,11 +71,11 @@ def unlink_all(paths: list) -> None:
         raise error
 
 
-def open_fd(path: os.PathLike | str, flags: int, mode: int = 0o777) -> int:
+def open_fd(path: os.PathLike[str] | str, flags: int, mode: int = 0o777) -> int:
     return retry(lambda: os.open(path, flags, mode))
 
 
-def read_bytes(path: os.PathLike | str, limit: int) -> bytes:
+def read_bytes(path: os.PathLike[str] | str, limit: int) -> bytes:
     """Up to ``limit`` bytes of ``path``; ``FileNotFoundError`` passes through."""
 
     from opentine.repository._winshare import open_read_fd

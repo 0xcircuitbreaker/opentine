@@ -34,8 +34,8 @@ def boundaries(pack: bytes) -> list[str]:
     return [oid for oid in inspect_pack(pack)[2] if oid.startswith("blob:")]
 
 
-def send(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict, pack: bytes,
-         timeout: float, *, received: bool = False) -> int:  # fmt: skip
+def send(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict[str, Any],
+         pack: bytes, timeout: float, *, received: bool = False) -> int:  # fmt: skip
     """PUT the tombstone of every purged boundary of *pack*; return how many were sent.
 
     *received* also sends the unverified ones: only a tenant import does."""
@@ -49,8 +49,8 @@ def send(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict, pac
 
 
 @contextmanager
-def sending(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict, pack: bytes,
-            timeout: float) -> Iterator[None]:  # fmt: skip
+def sending(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict[str, Any],
+            pack: bytes, timeout: float) -> Iterator[None]:  # fmt: skip
     """:func:`send`, then the pack's upload; a refused upload names what was not sent."""
     send(repo, client, request_json, prefix, caps, pack, timeout)
     try:
@@ -65,8 +65,8 @@ def sending(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict, 
         ) from exc
 
 
-def receive(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict, pack: bytes,
-            timeout: float) -> int:  # fmt: skip
+def receive(repo: Any, client: Any, request_json: Any, prefix: str, caps: dict[str, Any],
+            pack: bytes, timeout: float) -> int:  # fmt: skip
     """Fetch and store the tombstones of *pack*'s missing blob boundaries; return the count."""
     if not caps.get("tombstones"):
         return 0

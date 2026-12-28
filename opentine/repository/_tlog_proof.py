@@ -26,7 +26,8 @@ class Hashes:
     """Subtree hashes of a size-``size`` tree, read from its hash tiles via ``read``."""
 
     def __init__(self, size: int, read: Callable[[str], bytes]) -> None:
-        self.size, self._read, self._cache = size, read, {}
+        self.size, self._read = size, read
+        self._cache: dict[tuple[int, int], bytes] = {}
 
     def _tile(self, level: int, index: int) -> bytes:
         stored = self.size >> (8 * level)

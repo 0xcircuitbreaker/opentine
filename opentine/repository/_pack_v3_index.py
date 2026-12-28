@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import struct
+from typing import Any
 
 from opentine.kernel import KernelError
 from opentine.repository._run_delta import BLOB_DELTA, ENCODINGS, EVENT_SLIM, FULL, RUN_DELTA
@@ -36,7 +37,9 @@ _ENTRY = struct.Struct(">B32sIIIIB")
 _ALLOWED = {FULL: set(KINDS), RUN_DELTA: {"run"}, EVENT_SLIM: {"event"}, BLOB_DELTA: {"blob"}}
 
 
-def encode_index(digest: str, blocks: list[tuple[int, int, int]], entries: list[tuple]) -> bytes:
+def encode_index(
+    digest: str, blocks: list[tuple[int, int, int]], entries: list[tuple[Any, ...]]
+) -> bytes:
     """*blocks* as (stored, inflated, kind); *entries* as (oid, block, start, length, size, enc)."""
     out = bytearray(_HEAD.pack(INDEX_MAGIC, bytes.fromhex(digest), len(blocks), len(entries)))
     for stored, inflated, kind in blocks:
@@ -49,7 +52,7 @@ def encode_index(digest: str, blocks: list[tuple[int, int, int]], entries: list[
     return bytes(out + hashlib.sha256(out).digest())
 
 
-def parse_index(data: bytes, digest: str, pack_size: int) -> tuple[list, dict]:
+def parse_index(data: bytes, digest: str, pack_size: int) -> tuple[list[Any], dict[str, Any]]:
     """(block table, entries) of a v3 index, every rule checked or ``KernelError``.
 
     The block table rows are ``[offset, stored, inflated]`` like a v1 index's;

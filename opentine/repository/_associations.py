@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
-from opentine.kernel import KernelError
+from opentine.kernel import KernelError, ObjectEnvelope
 from opentine.repository._association_index import indexed_targets
 from opentine.repository._objects import iter_typed_object_oids
 
@@ -15,13 +15,13 @@ MAX_ASSOCIATION_SCAN = 100_000
 
 def association_indexes(repo: Any) -> dict[str, dict[str, str]]:
     """Both target indexes, listed once; a caller walking many runs reuses them."""
-    indexes = {
-        kind: indexed_targets(repo, kind, limit=MAX_ASSOCIATION_SCAN)
-        for kind in sorted(_ASSOCIATION_TYPES)
-    }
-    if any(index is None for index in indexes.values()):
-        raise ValueError("typed object scan exceeds its object limit")
-    return indexes  # type: ignore[return-value]
+    indexes: dict[str, dict[str, str]] = {}
+    for kind in sorted(_ASSOCIATION_TYPES):
+        index = indexed_targets(repo, kind, limit=MAX_ASSOCIATION_SCAN)
+        if index is None:
+            raise ValueError("typed object scan exceeds its object limit")
+        indexes[kind] = index
+    return indexes
 
 
 def associated_map(
@@ -32,7 +32,7 @@ def associated_map(
     indexes: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, list[str]]:
     selected = set(targets)
-    result = {target: [] for target in selected}
+    result: dict[str, list[str]] = {target: [] for target in selected}
     lookup = getattr(repo, "associated_oids", None)
     if callable(lookup):
         for target in selected:
@@ -63,7 +63,9 @@ def associated_map(
     return result
 
 
-def evaluations(repo: Any, target: str, get) -> list[dict[str, Any]]:
+def evaluations(
+    repo: Any, target: str, get: Callable[[str], ObjectEnvelope]
+) -> list[dict[str, Any]]:
     """Return bounded evaluation claims that are actually associated with a run."""
     path = getattr(repo, "path", None)
     oids = (

@@ -81,7 +81,7 @@ def _superseded(
     Of snapshots with the same steps, one in *keep* is the run and the others its
     snapshots. *same_content* also asks that the two agree on every other field.
     """
-    recordings: dict[str, list[tuple]] = {}
+    recordings: dict[str, list[tuple[Any, ...]]] = {}
     for run in runs:
         if snapshot := cache.snapshots.get(_link_cache.pack(run)):
             recording, content, events, ended, finished = snapshot

@@ -32,6 +32,7 @@ import sys
 from array import array
 from bisect import bisect_left
 from pathlib import Path
+from typing import Any
 
 from opentine.kernel import KernelError
 from opentine.repository import _pack_v3_index as v3index
@@ -65,18 +66,23 @@ def _read(path: Path) -> mmap.mmap | bytes:
         os.close(fd)
 
 
+#: ``(block, start, length)``, and in version 3 ``(..., size, encoding)`` too.
+V1Entry = tuple[int, int, int]
+V3Entry = tuple[int, int, int, int, int]
+
+
 class LegacyIndex:
     """A version-1 JSON index, parsed whole (what every release did)."""
 
     version = 1
 
-    def __init__(self, table: list, entries: dict):
+    def __init__(self, table: list[list[int]], entries: dict[str, V1Entry]):
         self.table, self._entries = table, entries
 
-    def find(self, oid: str) -> tuple | None:
+    def find(self, oid: str) -> V1Entry | None:
         return self._entries.get(oid)
 
-    def entries(self) -> dict:
+    def entries(self) -> dict[str, V1Entry]:
         return self._entries
 
     def oids(self, kinds: set[str] | None) -> list[str]:
@@ -88,7 +94,7 @@ class MappedIndex:
 
     version = 3
 
-    def __init__(self, data, digest: str, pack_size: int):
+    def __init__(self, data: mmap.mmap | bytes, digest: str, pack_size: int):
         head = v3index._HEAD
         if len(data) < head.size + 32 or data[:8] != v3index.INDEX_MAGIC:
             raise KernelError("pack index is malformed")
@@ -106,7 +112,8 @@ class MappedIndex:
         self.data, self.digest, self.pack_size, self.objects = data, digest, pack_size, objects
         self.base = head.size + count * v3index._BLOCK.size
         cursor = len(v3index.PACK3_MAGIC)
-        self.table, self.kinds = [], []
+        self.table: list[list[int]] = []
+        self.kinds: list[int] = []
         for number in range(count):
             row = v3index._BLOCK.unpack_from(data, head.size + number * v3index._BLOCK.size)
             stored, inflated, kind = row
@@ -136,7 +143,7 @@ class MappedIndex:
             self._fanout.append(self.objects)
         return self._fanout
 
-    def find(self, oid: str) -> tuple[int, int, int, int, int] | None:
+    def find(self, oid: str) -> V3Entry | None:
         kind, _, rest = oid.partition(":sha256:")
         if kind not in v3index.KINDS or len(rest) != 64:
             return None
@@ -156,7 +163,7 @@ class MappedIndex:
             low, high = (middle + 1, high) if probe < key else (low, middle)
         return None
 
-    def _checked(self, row: tuple) -> tuple[int, int, int, int, int]:
+    def _checked(self, row: tuple[Any, ...]) -> V3Entry:
         kind, _, block, start, length, size, encoding = row
         kinds = v3index._ALLOWED.get(encoding, ())
         if encoding not in ENCODINGS or v3index.KINDS[kind] not in kinds:
@@ -184,7 +191,7 @@ class MappedIndex:
                 out.append(f"{kind}:sha256:{self.data[offset : offset + 32].hex()}")
         return out
 
-    def entries(self) -> dict:
+    def entries(self) -> dict[str, V3Entry]:
         """Every entry, with every whole-file rule checked (bulk walks only)."""
         return v3index.parse_index(bytes(self.data), self.digest, self.pack_size)[1]
 

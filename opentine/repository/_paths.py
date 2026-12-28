@@ -7,7 +7,7 @@ import os
 import stat
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextvars import ContextVar
 from pathlib import Path
 
@@ -210,7 +210,7 @@ def install_verified(
     data: bytes,
     label: str,
     *,
-    equivalent=None,
+    equivalent: Callable[[bytes], bool] | None = None,
     read_limit: int | None = None,
 ) -> bool:
     """Write verified bytes once, rejecting corrupt same-name local state."""

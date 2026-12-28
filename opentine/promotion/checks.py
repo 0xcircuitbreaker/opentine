@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow
+from opentine.promotion._types import Json, Rows
 
 APPROVAL = "opentine.promotion-approval/1"
 DECISION = "opentine.promotion-decision/1"
@@ -100,8 +101,8 @@ def load_policy(path: Path) -> dict[str, Any]:
     return out
 
 
-def _eval(folder: Path, policy: dict[str, Any], runs: str | None, side: str, out: list,
-          avoid: str | None = None) -> dict:  # fmt: skip
+def _eval(folder: Path, policy: dict[str, Any], runs: str | None, side: str, out: Rows,
+          avoid: str | None = None) -> dict[str, Any]:  # fmt: skip
     from opentine._eval_run import read_verdicts, verify_eval
     from opentine._key_lifecycle_verify import withdrawn_rows
 
@@ -131,7 +132,7 @@ def _eval(folder: Path, policy: dict[str, Any], runs: str | None, side: str, out
             "verdicts_sha256": sha, "items": checked["items"]}  # fmt: skip
 
 
-def _alike(pair: str, a: Path, b: Path, row: dict, policy: dict[str, Any], out: list) -> bool:
+def _alike(pair: str, a: Path, b: Path, row: Json, policy: Json, out: Rows) -> bool:
     """Both sides scored the same items of one dataset under one scorer config, n >= min_n."""
     from opentine._eval_run import read_verdicts
 
@@ -155,7 +156,7 @@ def _alike(pair: str, a: Path, b: Path, row: dict, policy: dict[str, Any], out: 
     return True
 
 
-def _beats(pair: str, a: Path, b: Path, policy: dict[str, Any], out: list) -> dict | None:
+def _beats(pair: str, a: Path, b: Path, policy: Json, out: Rows) -> Json | None:
     from opentine._eval_compare import statistical
 
     row = statistical(a, b, method=policy["test"], alpha=policy["alpha"], seed=policy["seed"],
@@ -183,7 +184,7 @@ def _beats(pair: str, a: Path, b: Path, policy: dict[str, Any], out: list) -> di
 def gate(policy: dict[str, Any], *, candidate: str, label: str, current: str | None,
          baseline: Path, evals: Path, holdout: tuple[Path, Path] | None,
          approval_files: list[Path], spent: str,
-         promoter: str = "", sequence: int = 0) -> tuple[dict[str, Any], list]:  # fmt: skip
+         promoter: str = "", sequence: int = 0) -> tuple[dict[str, Any], Rows]:  # fmt: skip
     out: list[dict[str, str]] = []
     try:
         cost = Decimal(spent)

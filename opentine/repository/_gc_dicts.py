@@ -15,6 +15,7 @@ pack it cannot read.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from opentine.repository._config import (
     V4_MIN_READER,
@@ -25,6 +26,7 @@ from opentine.repository._config import (
 from opentine.repository._gc_deltas import _version
 from opentine.repository._pack_dicts import forget_latest, tidy
 from opentine.repository._paths import internal_path
+from opentine.repository._types import Repo
 
 MIN_READER = "0.50.0"
 _KEY, _ON, _DRAINING = "pack_dicts", "zstd", "full"
@@ -39,10 +41,10 @@ def dicts_now(root: Path) -> bool:
     return dicts_on(read_config(internal_path(root, "config.json")))
 
 
-def enable(repo) -> None:
+def enable(repo: Repo) -> None:
     """Opt *repo* in (descriptor only; the caller's gc then rewrites the packs)."""
 
-    def change(config: dict) -> bool:
+    def change(config: dict[str, Any]) -> bool:
         if dicts_on(config):
             return False
         _to_v4(config)
@@ -54,7 +56,7 @@ def enable(repo) -> None:
     rewrite_config(repo.path, change)
 
 
-def _floor(config: dict) -> str:
+def _floor(config: dict[str, Any]) -> str:
     """The ``min_reader`` the descriptor needs without dictionaries."""
     from opentine.repository._gc_deltas import MIN_READER as DELTAS
     from opentine.repository._gc_deltas import deltas_on
@@ -66,17 +68,17 @@ def _floor(config: dict) -> str:
     return REFS if refs_packed(config) else V4_MIN_READER
 
 
-def disable(repo) -> None:
+def disable(repo: Repo) -> None:
     """Rewrite every pack without dictionaries, then let 0.40-0.49 readers open it."""
     from opentine.repository._gc import gc
 
-    def drain(config: dict) -> bool:
+    def drain(config: dict[str, Any]) -> bool:
         if config.get(_KEY) != _ON:
             return False
         config[_KEY] = _DRAINING  # from here on no writer uses a dictionary
         return True
 
-    def drop(config: dict) -> bool:
+    def drop(config: dict[str, Any]) -> bool:
         if _KEY not in config:
             return False
         del config[_KEY]

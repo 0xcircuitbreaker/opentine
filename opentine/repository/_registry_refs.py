@@ -15,10 +15,10 @@ current head) and moves its ref by compare-and-swap.
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from opentine import _memory, _prompt
+from opentine._json_object import load_object
 from opentine.kernel import canonical_json
 
 MAX_HISTORY = 10_000
@@ -26,11 +26,11 @@ MAX_NOTES = 50_000
 
 
 def _load(repo: Any, oid: str) -> dict[str, Any]:
-    return json.loads(repo.get(oid).payload())
+    return load_object(repo.get(oid).payload(), f"the record in {oid}")
 
 
 def _put(repo: Any, record: dict[str, Any], expected: str) -> str:
-    oid = repo.put("blob", canonical_json(record), redact=False)
+    oid: str = repo.put("blob", canonical_json(record), redact=False)
     if oid != expected:
         raise ValueError("the stored record blob does not match its digest")
     return oid
@@ -70,6 +70,7 @@ def push_prompt(repo: Any, record: dict[str, Any]) -> str:
     name = record.get("name") if isinstance(record, dict) else None
     if not isinstance(name, str) or not _prompt.PROMPT_NAME.fullmatch(name):
         _prompt.body(record)  # raises the field error
+        raise ValueError("invalid prompt name")
     current_oid = repo.read_ref(head_ref(name))
     current = None if current_oid is None else _load(repo, current_oid)
     if current is None and record.get("version") != 1:
@@ -154,7 +155,7 @@ def notes(repo: Any, *, team: Any = (), scope: str | None = None) -> list[dict[s
     Each row is ``{"record", "check"}``; a note that does not verify is left
     out, never shown: memory reaches an agent's context.
     """
-    rows = []
+    rows: list[dict[str, Any]] = []
     for ref, oid in sorted(repo.list_refs().items()):
         if not ref.startswith("memory/") or len(rows) >= MAX_NOTES:
             continue

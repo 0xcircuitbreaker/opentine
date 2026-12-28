@@ -8,14 +8,16 @@ import json
 import os
 import stat
 from pathlib import Path
+from typing import BinaryIO
 
 from opentine.kernel import KernelError, canonical_json, parse_oid
+from opentine.repository._types import Repo
 
 _HEADER_LIMIT = 256
 _READ_CHUNK = 64 * 1024
 
 
-def _open_object(repo, oid: str, limit: int | None = None):
+def _open_object(repo: Repo, oid: str, limit: int | None = None) -> tuple[BinaryIO, int]:
     parse_oid(oid)
     from opentine.repository._storage import canonical_size, read_object
 
@@ -38,7 +40,7 @@ def _open_object(repo, oid: str, limit: int | None = None):
     return os.fdopen(fd, "rb"), info.st_size
 
 
-def stored_object_size(repo, oid: str) -> int:
+def stored_object_size(repo: Repo, oid: str) -> int:
     """Return an object's canonical size without reading (or inflating) its body."""
     from opentine.repository._storage import canonical_size
 
@@ -51,7 +53,7 @@ def stored_object_size(repo, oid: str) -> int:
 
 
 def read_verified_blob_prefix(
-    repo,
+    repo: Repo,
     oid: str,
     *,
     prefix_limit: int,
