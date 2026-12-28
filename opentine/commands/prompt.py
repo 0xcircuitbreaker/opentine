@@ -82,7 +82,7 @@ def _push(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], str]:
     from opentine._signing_keys import ed25519_private_from_file
     from opentine.repository import _registry_refs as refs
 
-    text = Path(args.file).read_text("utf-8") if args.file else args.template
+    text = Path(args.file).read_text("utf-8") if args.file is not None else args.template
     key = ed25519_private_from_file(args.key)
     previous = refs.prompt_head(repo, args.name)
     record = _prompt.build(args.name, text, previous=previous, model=args.model,

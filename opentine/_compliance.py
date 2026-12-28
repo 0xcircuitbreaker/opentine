@@ -15,11 +15,11 @@ notice: these are drafts, not legal advice, pending counsel review.
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._compliance_facts import FACTS
 
 NOTICE = "draft — not legal advice, pending counsel review"
@@ -59,7 +59,7 @@ def available() -> dict[str, Path]:
 def parse(text: str, source: str = "<profile>") -> dict[str, Any]:
     body = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
     try:
-        data = json.loads(body)
+        data = _json_shallow.loads(body)
     except ValueError as exc:
         raise ProfileError(f"{source}: not a JSON-compatible YAML profile: {exc}") from exc
     validate(data, source)

@@ -14,7 +14,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from opentine._init_auto_cli import cmd_init_auto
-from opentine._not_found import RefNotFound
+from opentine._not_found import NotFound, RefNotFound
 from opentine._repo_cli_json import (
     emit_context,
     emit_repo_diff,
@@ -178,7 +178,10 @@ def cmd_repo_search(args: argparse.Namespace, console) -> None:
 
 def cmd_object(args: argparse.Namespace, console) -> None:
     repo = Repo.open(args.repo)
-    inspected = repo.inspect(args.object_id, resolve_blobs=args.resolve_blobs)
+    try:
+        inspected = repo.inspect(args.object_id, resolve_blobs=args.resolve_blobs)
+    except KeyError as exc:  # its whole message is the id
+        raise NotFound(f"no such object: {exc.args[0] if exc.args else args.object_id}") from exc
     print(json.dumps(inspected, indent=2))
 
 

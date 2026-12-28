@@ -70,6 +70,8 @@ Runs, bundles and attestations signed by older releases still verify.
 - `tine mcp-proxy --tool-defs block` compares each page of a tool list as it arrives,
   whatever request it answers. A changed tool stays refused for the session. A message
   that is not JSON, can be read in two ways or is over 16 MiB is not relayed.
+- `tine mcp-proxy --budget` relays a frame it cannot read, or that can be read in two ways,
+  only while the budget allows calls.
 - Git run by OpenTine ignores the programs a repository's own configuration names
   (filters, diff, merge and signature drivers, ssh commands, credential helpers) and never
   fetches a missing object by itself. What you configure globally still applies.
@@ -132,6 +134,7 @@ Runs, bundles and attestations signed by older releases still verify.
 - `tine merge-queue add QUEUE RUN` takes a ref, as its help says, not only a run id.
 - `tine bisect reset`, `tine agent trust` and `tine git trailers` answer `--json` with an
   object of their own, and the schema of `tine prompt --json` names the `sync` action.
+- `tine repo object` of an object that is not there exits 3 (`not_found`) and says so.
 - `tine clone` with an address it cannot use no longer leaves an empty repository behind.
 - [CLI-REFERENCE](docs/CLI-REFERENCE.md) lists the arguments of `tine plugins export`.
 - The TypeScript verifier checks objects with more than about 100,000 links.

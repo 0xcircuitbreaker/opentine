@@ -22,6 +22,7 @@ READS_JSON = [
     "safety integrity region-pin --key-file k.key --regions bad",
     "schema validate bad",
     "redact verify bad",
+    "safety compliance check --profile bad run.tine",
     "study uplift suite bad",
 ]
 
@@ -79,3 +80,14 @@ def test_a_deny_list_is_bounded_before_it_is_compiled(tmp_path, monkeypatch):
     monkeypatch.setattr(_contrib_denylist, "MAX_LIST_BYTES", 100)
     with pytest.raises(_contrib_denylist.DenyListError, match="larger than"):
         _contrib_denylist.load(path)
+
+
+def test_an_object_that_is_not_there_is_not_found(repo, capsys):  # noqa: F811
+    missing = "blob:sha256:" + "a" * 64
+    error = tine_json(capsys, "repo", "object", missing, code=3)["error"]
+    assert error["code"] == "not_found" and error["message"].endswith(f"no such object: {missing}")
+
+
+def test_an_empty_file_name_is_not_a_missing_option(repo, capsys):  # noqa: F811
+    argv = ("prompt", "push", "p1", "--file=", "--key-file", "k.key")
+    assert "NoneType" not in tine_json(capsys, *argv, code=None)["error"]["message"]
