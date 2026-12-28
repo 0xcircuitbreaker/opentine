@@ -18,11 +18,11 @@ keeps the blocked request next to its error. Only ``tools/call`` requests are ga
 
 from __future__ import annotations
 
-import json
 import queue
 import threading
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._canon_json import compact_sorted_ascii
 from opentine._json_shallow import unique_pairs
 from opentine.monitors.gate import Gate
@@ -52,7 +52,9 @@ def _strict(raw: bytes) -> Any:
     def constant(name: str) -> Any:
         raise ValueError(f"non-standard constant {name}")
 
-    return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs, parse_constant=constant)
+    return _json_shallow.loads(
+        raw.decode("utf-8"), object_pairs_hook=unique_pairs, parse_constant=constant
+    )
 
 
 def _unmark(item: dict[str, Any]) -> tuple[dict[str, Any], bool]:
@@ -106,7 +108,9 @@ class McpGuard:
     def check(self, raw: bytes) -> tuple[bytes | None, bytes | None, bytes | None]:
         """``(bytes to relay, bytes to answer the client, blocked requests)``."""
         try:
-            message = _strict(raw) if not self.advisory else json.loads(raw.decode("utf-8"))
+            message = (
+                _strict(raw) if not self.advisory else _json_shallow.loads(raw.decode("utf-8"))
+            )
         except (UnicodeDecodeError, ValueError, RecursionError):
             if self.advisory or not raw.strip():
                 return raw, None, None  # advisory relays every byte

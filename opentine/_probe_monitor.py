@@ -30,6 +30,7 @@ calibration; a gate fails closed on any of them.
 from __future__ import annotations
 
 import math
+import sys
 import time
 from typing import Any
 
@@ -58,7 +59,9 @@ class ProbeMismatch(ProbeError):
 
 
 def _num(value: Any) -> bool:
-    return type(value) in (int, float) and math.isfinite(value)
+    if type(value) is int:
+        return abs(value) <= sys.float_info.max  # a larger integer has no float
+    return type(value) is float and math.isfinite(value)
 
 
 def parse(data: bytes) -> dict[str, Any]:

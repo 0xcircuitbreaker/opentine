@@ -9,11 +9,11 @@ the commit and the commit's own attributed ranges (the blame overlay).
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._forge_check import MAX_OVERLAY
 
 MAX_VERIFY_BYTES = 4 << 20
@@ -65,7 +65,7 @@ def verify_state(paths: list[str]) -> tuple[str, int]:
         if len(raw) > MAX_VERIFY_BYTES:
             raise ValueError(f"{Path(path).name} exceeds {MAX_VERIFY_BYTES} bytes")
         try:
-            value = json.loads(raw.decode("utf-8"))
+            value = _json_shallow.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as exc:
             raise ValueError(f"{Path(path).name} is not a tine verify --json output") from exc
         good = isinstance(value, dict) and value.get("ok") is True and "error" not in value

@@ -40,6 +40,8 @@ def cmd_bundle(args: argparse.Namespace, console) -> None:
         if report.get("redacted_public", {}).get("state") == "failed":
             raise SystemExit(VERIFICATION_FAILED)
         return
+    if action is None:
+        raise ValueError("choose an action: create, verify, unbundle, push or fetch")
     repo = Repo.open(args.repo)
     if action == "create":
         if bool(args.refs) == bool(args.all):

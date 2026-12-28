@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
+
+from opentine import _json_shallow
 
 
 def _outputs(path: str | None) -> dict[str, dict[str, Any]] | None:
@@ -13,7 +14,11 @@ def _outputs(path: str | None) -> dict[str, dict[str, Any]] | None:
         return None
     from opentine._eval_coverage import keyed_outputs
 
-    rows = [json.loads(line) for line in Path(path).read_text("utf-8").splitlines() if line.strip()]
+    rows = [
+        _json_shallow.loads(line)
+        for line in Path(path).read_text("utf-8").splitlines()
+        if line.strip()
+    ]
     return keyed_outputs(rows)  # 0.86: an "epoch" names ID@eK
 
 

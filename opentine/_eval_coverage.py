@@ -23,10 +23,11 @@ plan written or edited after the run names another digest.
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
+
+from opentine import _json_shallow
 
 COVERAGE = "opentine.eval-coverage/1"
 FILE = "coverage.json"
@@ -136,7 +137,7 @@ def expected(folder: Path, rows: list[dict[str, Any]]) -> bool:
     from opentine._eval_result import FILE as RESULT_FILE
 
     try:
-        summary = json.loads((Path(folder) / "eval.json").read_text("utf-8"))
+        summary = _json_shallow.loads((Path(folder) / "eval.json").read_text("utf-8"))
     except (OSError, ValueError, RecursionError):
         summary = None
     named = isinstance(summary, dict) and ("coverage" in summary or "result" in summary)

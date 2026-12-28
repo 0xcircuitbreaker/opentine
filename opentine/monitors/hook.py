@@ -30,6 +30,8 @@ import json
 import sys
 from typing import IO, Any
 
+from opentine import _json_shallow
+
 PROTOCOL = "opentine-monitor/1"
 MAX_PAYLOAD = 8 * 1024 * 1024
 VENDOR = ("claude-code", "codex")
@@ -82,7 +84,7 @@ def decide(raw: bytes, args: Any) -> dict[str, Any]:
     try:
         if len(raw) > MAX_PAYLOAD:
             raise ValueError("payload too large")
-        event = normalize(json.loads(raw.decode("utf-8")))
+        event = normalize(_json_shallow.loads(raw.decode("utf-8")))
         config = load(args.config)
         gate = Gate(config, repo=Repo.open(args.repo), key=ed25519_private(args.key),
                     session=event["session"], agent=args.agent or "generic")  # fmt: skip

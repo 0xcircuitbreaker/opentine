@@ -70,7 +70,8 @@ def _parse(data: bytes) -> list[dict[str, Any]] | None:
         rows = [_json_shallow.loads(raw.decode("utf-8")) for raw in data.split(b"\n") if raw]
     except (UnicodeDecodeError, ValueError, RecursionError):
         return None
-    ok = all(isinstance(r, dict) and isinstance(r.get("messages"), list) for r in rows)
+    ok = all(isinstance(r, dict) and isinstance(r.get("messages"), list)
+             and isinstance(r.get("metadata") or {}, dict) for r in rows)  # fmt: skip
     return rows if ok else None
 
 

@@ -80,10 +80,13 @@ def _load(path: str) -> dict[str, Any]:
     doc = _json_shallow.loads(raw)
     doc = doc.get("manifest", doc) if isinstance(doc, dict) else doc
     files = doc.get("files") if isinstance(doc, dict) else None
+    globs = doc.get("globs", []) if isinstance(doc, dict) else None
     if (
-        doc.get("schema") != MANIFEST
-        or not isinstance(files, list)
+        not isinstance(files, list)
+        or doc.get("schema") != MANIFEST
         or not all(isinstance(r, dict) and isinstance(r.get("path"), str) for r in files)
+        or not isinstance(globs, list)
+        or not all(isinstance(g, str) for g in globs)
     ):
         raise ValueError(f"{path} is not an {MANIFEST} manifest")
     from opentine._scaffold_manifest import tree_digest
