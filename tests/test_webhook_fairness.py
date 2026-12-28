@@ -9,8 +9,9 @@ import threading
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine.remote import _events, _webhook_delivery
-from opentine.remote._webhook_delivery import Dispatcher, pinned_post
+from opentine.remote import _events, _pinned_post, _webhook_delivery, _webhooks
+from opentine.remote._pinned_post import pinned_post
+from opentine.remote._webhook_delivery import Dispatcher
 
 
 class Hooks:
@@ -96,18 +97,27 @@ def test_an_outcome_log_is_kept_per_tenant(monkeypatch):
     assert [row["outcome"] for row in dispatcher.recent("acme")] == ["delivered"]
 
 
-@pytest.mark.parametrize("prefix", [b"", b"HTTP/1.1 200 OK\r\nContent-Length: 4000\r\n\r\n"])
+@pytest.mark.parametrize("prefix", [
+    b"",
+    b"HTTP/1.1 200 OK\r\nContent-Length: 4000\r\n\r\n",
+    b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n",
+    b"HTTP/1.0 200 OK\r\n\r\n",
+])  # fmt: skip
 def test_a_receiver_that_never_finishes_is_cut_off(prefix):
     listener = socket.create_server(("127.0.0.1", 0))
-    stop = threading.Event()
+    stop, finished = threading.Event(), threading.Event()
 
     def drip() -> None:
         conn, _ = listener.accept()
         with conn:
             try:
                 conn.sendall(prefix)
-                while not stop.wait(0.02):  # well inside the per-read timeout, for ever
+                for _ in range(1000):  # well inside the per-read timeout
+                    if stop.wait(0.02):
+                        break
                     conn.sendall(b"x")
+                else:
+                    finished.set()
             except OSError:
                 pass
 
@@ -116,9 +126,44 @@ def test_a_receiver_that_never_finishes_is_cut_off(prefix):
     try:
         with pytest.raises((TimeoutError, http.client.HTTPException)):
             pinned_post(url, "127.0.0.1", b"{}", {}, timeout=60, deadline=0.2)
+        assert not finished.is_set()
     finally:
         stop.set()
         listener.close()
+
+
+def test_a_deadline_that_passes_before_there_is_a_connection_still_ends_it():
+    held = _pinned_post._Held()
+    held.end()
+    left, right = socket.socketpair()
+    with right, pytest.raises(TimeoutError):
+        held.keep(left)
+    assert left.fileno() == -1
+
+
+def test_a_slow_name_lookup_counts_against_the_deadline(monkeypatch):
+    release = threading.Event()
+
+    def slow(*_args):
+        release.wait(60)
+        return "127.0.0.1"
+
+    monkeypatch.setattr(_webhooks, "resolve", slow)
+    monkeypatch.setattr(_pinned_post, "pinned_post", lambda *_a, **_k: pytest.fail("connected"))
+    try:
+        with pytest.raises(TimeoutError, match="resolve"):
+            _pinned_post.checked_post("http://a.example/", "a.example", 80, b"", {}, False, 0.05)
+    finally:
+        release.set()
+
+
+def test_a_lookup_that_fails_says_why(monkeypatch):
+    def refuse(*_args):
+        raise ValueError("webhook host resolves to a private address")
+
+    monkeypatch.setattr(_webhooks, "resolve", refuse)
+    with pytest.raises(ValueError, match="private"):
+        _pinned_post.lookup("a.example", 80, False, 60)
 
 
 def test_one_tenant_cannot_open_every_event_stream():
