@@ -136,6 +136,12 @@
             "unpinned"
           ]
         },
+        "decisions": {
+          "enum": [
+            "pinned",
+            "unpinned"
+          ]
+        },
         "ancestors": {
           "type": "array",
           "items": {

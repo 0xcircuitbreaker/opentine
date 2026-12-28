@@ -23,7 +23,8 @@ through ``parents`` is checked; each finding names the variant it is about:
                               none of the variant's evals;
 ``lineage.signer-untrusted``  with signers pinned (:mod:`opentine._lineage_trust`),
                               a justifying verdict is signed by a key that is not
-                              an allowed eval signer, or is an optimizer key.
+                              an allowed eval signer, or is an optimizer key, or
+                              the cited decision is signed by an optimizer key.
 
 These codes are ``tine lineage check`` output only (not ``tine verify``/pyz).
 """
@@ -45,7 +46,7 @@ from opentine._lineage import (
 )
 from opentine._lineage import loads as _loads
 from opentine._lineage import signed as _signed
-from opentine._lineage_trust import status, untrusted
+from opentine._lineage_trust import decision_status, status, untrusted, untrusted_decision
 
 DECISION = "opentine.promotion-decision/1"
 _CLAIM = {"convention", "variant", "artifacts", "parents", "mutation_run", "evals", "selector",
@@ -132,7 +133,8 @@ def _eval_problem(files: dict[str, bytes], row: dict[str, str], run: str,
     return None
 
 
-def _decision_problem(files: dict[str, bytes], claim: dict[str, Any]) -> str | None:
+def _decision_problem(files: dict[str, bytes], claim: dict[str, Any],
+                      signers: list[str]) -> str | None:  # fmt: skip
     digest = claim["decision"]["sha256"]
     raw = files.get(f"decisions/{digest}.json")
     if raw is None or hashlib.sha256(raw).hexdigest() != digest:
@@ -143,6 +145,7 @@ def _decision_problem(files: dict[str, bytes], claim: dict[str, Any]) -> str | N
         return f"decision {digest} is not JSON"
     if not _signed(document):
         return f"decision {digest} is not signed by its signer"
+    signers.append(document["signer"])
     said = document.get("claim")
     if not isinstance(said, dict) or said.get("schema") != DECISION:
         return f"decision {digest} is not an {DECISION} claim"
@@ -160,8 +163,9 @@ def _decision_problem(files: dict[str, bytes], claim: dict[str, Any]) -> str | N
     return None
 
 
-def _node(files: dict[str, bytes], variant: str, out: list, trust: Any) -> list[str] | None:
-    """Check one record; its parents, or None when it is absent or invalid."""
+def _node(files: dict[str, bytes], variant: str, out: list, trust: Any,
+          deciders: set[str] | None = None) -> list[str] | None:  # fmt: skip
+    """Check one record; its parents, or None. *deciders* collects decision signers."""
     raw = files.get(f"variants/{variant[7:]}.json")
     if raw is None:
         return None
@@ -189,14 +193,19 @@ def _node(files: dict[str, bytes], variant: str, out: list, trust: Any) -> list[
     if found := untrusted(signers, trust):
         out.append(_finding("signer-untrusted", variant, found))
     if claim["decision"] is not None:
-        found = _decision_problem(files, claim)
+        by: list[str] = []
+        found = _decision_problem(files, claim, by)
         if found:
             out.append(_finding("decision-mismatch", variant, found))
+        if by and (found := untrusted_decision(by[0], trust)):
+            out.append(_finding("signer-untrusted", variant, found))
+        if deciders is not None:
+            deciders.update(by)
     return list(claim["parents"])
 
 
 def check(files: dict[str, bytes], variant: str, trust: Any = None) -> dict[str, Any]:
-    """``{ok, variant, signers, ancestors, findings}``; depth-first, parents in order."""
+    """``{ok, variant, signers, ancestors, findings, decisions?}``; depth-first."""
     out: list[dict[str, str]] = []
     if not (isinstance(variant, str) and DIGEST_RE.fullmatch(variant)):
         raise ValueError("VARIANT must be a sha256:HEX variant id")
@@ -206,12 +215,13 @@ def check(files: dict[str, bytes], variant: str, trust: Any = None) -> dict[str,
                 "findings": out}  # fmt: skip
     state: dict[str, str] = {}
     order: list[str] = []
+    deciders: set[str] = set()
     stack: list[tuple[str, list[str], int]] = []
 
     def enter(node: str) -> None:
         state[node] = "open"
         order.append(node)
-        stack.append((node, _node(files, node, out, trust) or [], 0))
+        stack.append((node, _node(files, node, out, trust, deciders) or [], 0))
 
     enter(variant)
     while stack:
@@ -229,8 +239,11 @@ def check(files: dict[str, bytes], variant: str, trust: Any = None) -> dict[str,
         elif parent not in state:
             enter(parent)
     out.sort(key=lambda f: (f["variant"], f["code"], f["detail"]))
-    return {"ok": not out, "variant": variant, "signers": status(trust), "ancestors": order[1:],
-            "findings": out}  # fmt: skip
+    found = {"ok": not out, "variant": variant, "signers": status(trust), "ancestors": order[1:],
+             "findings": out}  # fmt: skip
+    if deciders:  # only when a decision was read
+        found["decisions"] = decision_status(deciders, trust)
+    return found
 
 
 __all__ = ["check", "read_folder"]

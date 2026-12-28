@@ -53,7 +53,7 @@ _RECORD = closed(["command", "schema", "ok", "variant", "record", "parents", "ev
         "record": STR})}})  # fmt: skip
 _CHECK = closed(["command", "schema", "ok", "variant", "signers", "ancestors", "findings"], {
     **_HEAD, "command": {"const": "lineage check"}, "ok": BOOL, "variant": _SHA,
-    "signers": _SIGNERS,
+    "signers": _SIGNERS, "decisions": _SIGNERS,
     "ancestors": _SHAS, "findings": _FINDINGS})  # fmt: skip
 
 _GRAPH = closed(["command", "schema", "nodes", "edges", "missing_parents", "cyclic",

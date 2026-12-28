@@ -50,6 +50,8 @@ def test_reference_answers_every_case(case: dict) -> None:
     assert found["signers"] == ("pinned" if case.get("trust") else "unpinned")
     assert [[f["code"], f["variant"]] for f in found["findings"]] == case["expect"]
     assert found["ok"] is (not case["expect"])
+    if case.get("trust"):
+        assert found.get("decisions") == case.get("decisions")
 
 
 if __name__ == "__main__":  # regenerate: python -m tests.test_lineage_fixture DIR
