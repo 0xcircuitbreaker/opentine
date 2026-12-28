@@ -166,15 +166,43 @@ def test_a_lookup_that_fails_says_why(monkeypatch):
         _pinned_post.lookup("a.example", 80, False, 60)
 
 
+def _open(hub, tenant: str) -> list:
+    return list(iter(lambda: hub.open_stream(tenant), None))
+
+
 def test_one_tenant_cannot_open_every_event_stream():
     hub = _events.EventHub()
-    opened = 0
-    while hub.open_stream("busy"):
-        opened += 1
-    assert opened == _events.MAX_STREAMS_PER_TENANT < _events.MAX_STREAMS
+    busy = _open(hub, "busy")
+    assert len(busy) == _events.MAX_STREAMS_PER_TENANT < _events.MAX_STREAMS
     assert hub.open_stream("acme")
-    hub.close_stream("busy")
-    assert hub.open_stream("busy")
-    for _ in range(opened):
-        hub.close_stream("busy")
-    assert list(hub._streaming) == ["acme"]
+    hub.close_stream(busy.pop())
+    hub.close_stream(hub.open_stream("busy"))
+    assert hub.open_stream("busy") and hub.open_stream("busy") is None
+
+
+def test_a_tenant_without_a_stream_takes_one_from_the_tenant_with_the_most():
+    from opentine.remote._events_http import _stream
+
+    hub = _events.EventHub()
+    both = [stream for tenant in ("x", "y") for stream in _open(hub, tenant)]
+    assert len(both) == _events.MAX_STREAMS
+    frames = [_stream(hub, s.tenant, 0, False, 3600, 3600, s) for s in both]
+    for frame in frames:
+        next(frame)
+    third = hub.open_stream("acme")
+    assert third and [s.ended for s in both].count(True) == 1
+    gone = [s.ended for s in both].index(True)
+    assert list(frames[gone]) == []  # it ends at once; the others stay open
+    assert hub.open_stream(both[gone].tenant) is None  # reconnecting does not take it back
+    hub.close_stream(both[gone])  # and its close gives up no slot of another's
+    assert third in hub._streams and len(hub._streams) == _events.MAX_STREAMS
+    even = [hub.open_stream(f"t{n}") for n in range(9)]
+    assert even.count(None) == 4 and len({s.tenant for s in hub._streams}) == 8
+
+
+def test_one_tenant_cannot_open_every_tail_stream():
+    from opentine.remote._tail_http import MAX_STREAMS, TailLimits
+
+    slots = TailLimits()
+    refused = [slots.acquire(("busy", f"token:{n}")) for n in range(MAX_STREAMS)]
+    assert refused.count(None) == MAX_STREAMS // 2 and slots.acquire(("acme", "ann")) is None

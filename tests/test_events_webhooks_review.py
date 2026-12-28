@@ -37,12 +37,12 @@ def test_public_addresses_pass():
 
 def test_stream_slot_is_released_when_closed_before_iteration():
     hub = _events.EventHub(max_streams=1)
-    assert hub.open_stream("t")
+    stream = hub.open_stream("t")
     frames = _events_http._stream(hub, "t", 0, False, 0, 1)
-    body = _events_http._Released(lambda: hub.close_stream("t"), frames)
+    body = _events_http._Released(lambda: hub.close_stream(stream), frames)
     body.close()
     body.close()
-    assert hub.streams.acquire(blocking=False)
+    assert hub.open_stream("t") and hub.open_stream("t") is None
 
 
 def test_a_tenant_evicted_and_rewritten_gets_a_reset(monkeypatch):

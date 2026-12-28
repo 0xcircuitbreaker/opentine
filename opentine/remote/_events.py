@@ -10,7 +10,9 @@ with a ``reset`` (the client re-lists refs) instead of a silent gap.
 
 Bounded: :data:`MAX_BUFFER` events per tenant, :data:`MAX_TENANTS` tenant
 buffers (least recently written evicted), :data:`MAX_STREAMS` concurrent SSE
-streams, :data:`MAX_STREAMS_PER_TENANT` of them for one tenant. Listeners (the
+streams, :data:`MAX_STREAMS_PER_TENANT` of them for one tenant. When all are open, a
+tenant with fewer takes one from the tenant with the most, so long as that leaves the
+other no worse off; the ended stream's client reconnects from its last event. Listeners (the
 webhook dispatcher) are called outside the lock and their failures never reach the
 request that caused the event.
 """
@@ -36,6 +38,13 @@ MAX_RUNS_PER_EVENT = 100
 Listener = Callable[[dict[str, Any]], None]
 
 
+class Stream:
+    """One open stream of *tenant*; ``ended`` once another tenant took its slot."""
+
+    def __init__(self, tenant: str):
+        self.tenant, self.ended = tenant, False
+
+
 class EventHub:
     def __init__(self, *, buffer: int = MAX_BUFFER, max_streams: int = MAX_STREAMS):
         self.epoch = secrets.token_hex(4)
@@ -46,25 +55,33 @@ class EventHub:
         self._dropped: dict[str, int] = {}  # tenant -> newest seq evicted from its buffer
         self._dropped_tenants = 0  # newest seq of any evicted tenant buffer
         self._listeners: list[Listener] = []
-        self.streams = threading.BoundedSemaphore(max_streams)
-        self._streaming: Counter[str] = Counter()
+        self._max_streams = max_streams
+        self._streams: list[Stream] = []  # oldest first
         self._checkpoints: dict[str, int] = {}
 
-    def open_stream(self, tenant: str) -> bool:
-        """Take a stream slot for *tenant*; ``False`` when it or the server has none left."""
+    def open_stream(self, tenant: str) -> Stream | None:
+        """A stream slot for *tenant*; ``None`` when it or the server has none left."""
         with self._cond:
-            if self._streaming[tenant] >= MAX_STREAMS_PER_TENANT:
-                return False
-            if not self.streams.acquire(blocking=False):
-                return False
-            self._streaming[tenant] += 1
-            return True
+            count = Counter(stream.tenant for stream in self._streams)
+            mine = count[tenant]
+            if mine >= MAX_STREAMS_PER_TENANT or self._max_streams < 1:
+                return None
+            if len(self._streams) >= self._max_streams:
+                most, held = count.most_common(1)[0]
+                if held <= mine + 1:
+                    return None
+                last = next(s for s in reversed(self._streams) if s.tenant == most)
+                last.ended = True
+                self._streams.remove(last)
+                self._cond.notify_all()
+            stream = Stream(tenant)
+            self._streams.append(stream)
+            return stream
 
-    def close_stream(self, tenant: str) -> None:
+    def close_stream(self, stream: Stream) -> None:
         with self._cond:
-            self._streaming[tenant] -= 1
-            self._streaming += Counter()  # forget tenants with none open
-        self.streams.release()
+            if stream in self._streams:  # not when it was ended
+                self._streams.remove(stream)
 
     def subscribe(self, listener: Listener) -> None:
         self._listeners.append(listener)
@@ -121,10 +138,10 @@ class EventHub:
             lost = self._dropped.get(tenant, 0) if buffer else self._dropped_tenants
             return events, 0 < seq < lost, self._seq
 
-    def wait(self, head: int, timeout: float) -> None:
-        """Until an event newer than *head* is published, or *timeout*."""
+    def wait(self, head: int, timeout: float, stream: Stream | None = None) -> None:
+        """Until an event newer than *head* is published, *stream* is ended, or *timeout*."""
         with self._cond:
-            if self._seq == head:
+            if self._seq == head and not (stream is not None and stream.ended):
                 self._cond.wait(max(0.0, timeout))
 
     # -- what the service reports ------------------------------------------------
@@ -172,4 +189,4 @@ def capabilities(service: Any) -> dict[str, Any]:
     return caps
 
 
-__all__ = ["FORMAT", "KINDS", "MAX_BUFFER", "MAX_STREAMS", "EventHub", "capabilities"]
+__all__ = ["FORMAT", "KINDS", "MAX_BUFFER", "MAX_STREAMS", "EventHub", "Stream", "capabilities"]

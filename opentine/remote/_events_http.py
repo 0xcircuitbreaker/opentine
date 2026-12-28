@@ -40,7 +40,8 @@ def events_route(app: Any, identity, tenant: str, environ, start_response):
     last = app._headers(environ).get("last-event-id") or (query.get("last_event_id") or [""])[-1]
     if len(last) > MAX_EVENT_ID:
         raise ValueError("Last-Event-ID is too long")
-    if not hub.open_stream(tenant):
+    stream = hub.open_stream(tenant)
+    if stream is None:
         body = {"error": "too many event streams"}
         return app._json_response(
             start_response, "503 Service Unavailable", body, [("Retry-After", "5")]
@@ -55,7 +56,7 @@ def events_route(app: Any, identity, tenant: str, environ, start_response):
         ],
     )
     return _Released(
-        lambda: hub.close_stream(tenant),
+        lambda: hub.close_stream(stream),
         _stream(
             hub,
             tenant,
@@ -63,6 +64,7 @@ def events_route(app: Any, identity, tenant: str, environ, start_response):
             reset,
             getattr(app, "stream_seconds", STREAM_SECONDS),
             getattr(app, "heartbeat_seconds", HEARTBEAT),
+            stream,
         ),
     )
 
@@ -85,7 +87,8 @@ class _Released:
                 self._release()
 
 
-def _stream(hub, tenant: str, seq: int, reset: bool, seconds: float, heartbeat: float):
+def _stream(hub, tenant: str, seq: int, reset: bool, seconds: float, heartbeat: float,
+            stream: Any = None):  # fmt: skip
     yield b"retry: 2000\n\n"
     end = time.monotonic() + seconds
     beat = time.monotonic() + heartbeat
@@ -98,12 +101,12 @@ def _stream(hub, tenant: str, seq: int, reset: bool, seconds: float, heartbeat: 
             seq = item[0]
             yield _frame(item)
         now = time.monotonic()
-        if now >= end:
+        if now >= end or (stream is not None and stream.ended):
             return
         if now >= beat:
             beat = now + heartbeat
             yield b": heartbeat\n\n"
-        hub.wait(head, min(end, beat) - now)
+        hub.wait(head, min(end, beat) - now, stream)
 
 
 def webhook_routes(app: Any, identity, tenant: str, resource: str, method: str, environ, sr):
