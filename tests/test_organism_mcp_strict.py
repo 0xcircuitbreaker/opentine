@@ -23,6 +23,8 @@ RAW = json.dumps(CALL).encode("utf-8") + b"\n"
     b"\xef\xbb\xbf" + RAW,  # a byte order mark
     RAW.replace(b'"X"', b'"\xed\xa0\x80"'),  # an encoded lone surrogate
     RAW.replace(b'"note"', b'"path": "a", "path"'),  # a duplicate key
+    RAW.replace(b'"method"', b'"Method"'),  # a key some servers read as "method"
+    RAW.replace(b'"arguments"', b'"Arguments"'),
 ])  # fmt: skip
 def test_organism_mcp_guard_never_relays_an_unparseable_frame(repo, evil):  # noqa: F811
     _tag(repo)

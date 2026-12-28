@@ -25,12 +25,12 @@ _LISTING = ("tools", "nextCursor")
 
 def ambiguous(value: dict[str, Any], names: tuple[str, ...]) -> bool:
     """Whether *value* holds one of *names* twice, or spelled in another case."""
-    folded = {name.lower(): name for name in names}
+    folded = {name.casefold(): name for name in names}
     if isinstance(value, _Dup):
-        keys = [key for key, _ in value.pairs if key.lower() in folded]
+        keys = [key for key, _ in value.pairs if key.casefold() in folded]
         if len(set(keys)) != len(keys):
             return True
-    return any(folded.get(key.lower(), key) != key for key in value)
+    return any(folded.get(key.casefold(), key) != key for key in value)
 
 
 class ToolWatch:

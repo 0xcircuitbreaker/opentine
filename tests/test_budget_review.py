@@ -60,6 +60,11 @@ CALL = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"arguments":%s}}
 UNREAD = {
     "deep": (CALL % ("[" * 60_000 + "]" * 60_000)).encode(),
     "two methods": b'{"jsonrpc":"2.0","id":1,"method":"tools/call","method":"tools/list"}\n',
+    "another case": (CALL % "{}").encode().replace(b'"method"', b'"Method"'),
+    "another case in a batch": b"["
+    + (CALL % "{}").encode().strip().replace(b'"method"', b'"METHOD"')
+    + b"]\n",
+    "a letter that folds": (CALL % "{}").encode().replace(b'"params"', '"param\u017f"'.encode()),
     "byte order mark": b"\xef\xbb\xbf" + (CALL % "{}").encode(),
     "not UTF-8": (CALL % '"x"').encode().replace(b'"x"', b'"\xff"'),
 }

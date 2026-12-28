@@ -48,6 +48,10 @@ def test_a_tools_call_notification_is_gated_and_dropped_when_blocked(env):  # no
         b'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"shell",'
         b'"arguments":{"cmd":"rm -rf /","n":NaN}}}\n',
         b'\xff{"method":"tools/call"}\n',
+        b'{"jsonrpc":"2.0","id":1,"Method":"tools/call","params":{"name":"shell",'
+        b'"arguments":{"cmd":"rm -rf /"}}}\n',
+        b'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"shell",'
+        b'"Arguments":{"cmd":"rm -rf /"}}}\n',
     ],
 )
 def test_a_message_parsers_could_read_differently_is_dropped(env, raw):  # noqa: F811
