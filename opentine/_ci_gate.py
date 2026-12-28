@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 
 SCHEMA = "tine-ci-gate/1"
 MARKER = "<!-- opentine-ci-gate -->"
@@ -45,7 +45,7 @@ def _json(path: str) -> Any:
     raw = Path(path).read_bytes()
     if len(raw) > MAX_INPUT:
         raise ValueError(f"{path} exceeds {MAX_INPUT} bytes")
-    return json.loads(raw.decode("utf-8"))
+    return _json_shallow.loads_file(raw.decode("utf-8"))
 
 
 def _tool_check(kind: str, path: str) -> dict[str, Any]:

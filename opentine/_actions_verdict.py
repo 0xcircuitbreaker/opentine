@@ -20,14 +20,13 @@ itself, which is untrusted text): ``<base>/<sha256(run id)>.json``.
 from __future__ import annotations
 
 import hashlib
-import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from opentine import _actions_manifest as manifest_mod
+from opentine import _json_shallow, _safe_write
 from opentine import _key_lifecycle_verify as lifecycle
-from opentine import _safe_write
 from opentine._agent_keys import scoped_allows
 from opentine._canon import atomic_write_text
 from opentine._key_lifecycle_verify import Windows
@@ -78,7 +77,7 @@ def load_manifest(base: Path | None, run_id: str) -> Any:
         if len(raw) > MAX_MANIFEST_BYTES:
             return False
         validate_json_shape(raw, max_tokens=2_000_000)
-        return json.loads(raw)
+        return _json_shallow.loads_file(raw)
     except (KernelError, ValueError, RecursionError):
         return False
 

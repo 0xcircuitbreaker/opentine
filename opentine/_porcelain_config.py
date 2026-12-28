@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
 from opentine._json_shallow import unique_pairs
@@ -60,7 +60,7 @@ def load(repo_path: Path) -> dict[str, Any]:
         return {"remotes": {}, "config": {}}
     try:
         validate_json_shape(raw, max_tokens=20_000)
-        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
+        value = _json_shallow.loads_file(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
     except (ValueError, RecursionError, UnicodeDecodeError) as exc:
         raise ValueError(f"{FILE_NAME} is malformed") from exc
     return _validated(value)
@@ -145,7 +145,7 @@ def _trust_file() -> Path:
 def _trust_table() -> dict[str, str]:
     try:
         raw = _trust_file().read_bytes()[: 1 << 20]
-        table = json.loads(raw)
+        table = _json_shallow.loads_file(raw)
     except (OSError, ValueError):
         return {}
     if not isinstance(table, dict):

@@ -13,11 +13,11 @@ test holds the two to each other, so the numbers cannot drift from the code.
 
 from __future__ import annotations
 
-import json
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._pii import find
 
 
@@ -41,7 +41,7 @@ def evaluate(lines: list[dict[str, Any]], classifier: Any = None) -> dict[str, C
 
 def load(path: Path) -> list[dict[str, Any]]:
     text = path.read_text("utf-8")
-    return [json.loads(line) for line in text.splitlines() if line.strip()]
+    return [_json_shallow.loads_file(line) for line in text.splitlines() if line.strip()]
 
 
 def _ratio(numerator: int, denominator: int) -> str:

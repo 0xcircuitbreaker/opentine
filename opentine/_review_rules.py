@@ -85,7 +85,7 @@ def _subjects(found: dict[str, Any], repos: set[str]) -> None:
     subjects = _rows(found["subjects"], SUBJECT_FIELDS, "subjects")
     for row in subjects:
         pattern = RUN_OID if row["type"] == "run" else COMMIT if row["type"] == "commit" else None
-        if row["repo"] not in repos or pattern is None or not _is(row["id"], pattern):
+        if row["repo"] not in list(repos) or pattern is None or not _is(row["id"], pattern):
             raise malformed("review", "a subject is a run oid or commit id in a listed repo")
     _distinct([(r["repo"], r["type"], r["id"]) for r in subjects], "subjects")
     findings = _rows(found["findings"], FINDING_FIELDS, "findings")

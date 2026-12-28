@@ -27,7 +27,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._holdout import HoldoutError, load, open_items, require_role, sign, signer
 from opentine._holdout_hold import access_target, keep
 from opentine._holdout_touch import CONTAINMENT, norm, run_flat, run_text, touched
@@ -55,7 +55,7 @@ def _raw_records(folder: Path, repo: Path | None, root_hex: str) -> list[bytes]:
 
 def _parse(raw: bytes) -> Any:
     try:
-        return json.loads(raw.decode("utf-8"))
+        return _json_shallow.loads_file(raw.decode("utf-8"))
     except ValueError:
         return None
 

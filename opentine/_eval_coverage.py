@@ -66,6 +66,8 @@ def expand(items: list[dict[str, Any]], outputs: dict[str, Any] | None, epochs: 
             run = given.get("run") or item.get("run") or default_run
             if not run:
                 raise DatasetError(f"item {vid!r} names no run: pass --run or --from-run items")
+            if not isinstance(run, str):
+                raise DatasetError(f"the run of item {vid!r} is not a name")
             rows.append((vid, item, {"output": given["output"], "run": run}))
     return rows
 

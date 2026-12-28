@@ -23,12 +23,12 @@ all of a rule's matchers must hold for an action to violate it. ``tine agent aud
 
 from __future__ import annotations
 
-import json
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._actions import Action
 from opentine._actions_db import ActionIndex
 from opentine._actions_query import ActionQuery, ActionQueryError, find, parse_time
@@ -105,7 +105,7 @@ def load_policy(path: str | Path) -> list[Rule]:
         raise ActionQueryError("policy file exceeds 1 MiB")
     try:
         text = data.decode("utf-8")
-        parsed = json.loads(text) if file.suffix == ".json" else tomllib.loads(text)
+        parsed = _json_shallow.loads_file(text) if file.suffix == ".json" else tomllib.loads(text)
     except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         raise ActionQueryError(f"policy file is not valid {file.suffix or 'TOML'}") from exc
     rules = parsed.get("rule", parsed.get("rules")) if isinstance(parsed, dict) else parsed

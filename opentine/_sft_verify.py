@@ -105,6 +105,12 @@ def verify(manifest: dict[str, Any], sft: bytes, *, holdouts: list[Path] = (),
             and all(k in claim for k in keys)):  # fmt: skip
         return {"ok": False, "findings": [*findings, _f("fail", "sft.manifest", "no manifest")],
                 "lines": 0, "excluded": 0, "recomputed": []}  # fmt: skip
+    rows_ok = all(isinstance(claim[k], list) and all(
+        isinstance(r, dict) and isinstance(r.get("run"), str | None) for r in claim[k])
+        for k in ("kept", "excluded"))  # fmt: skip
+    if not (rows_ok and isinstance(claim["proof"], dict)):
+        return {"ok": False, "findings": [*findings, _f("fail", "sft.manifest", "malformed rows")],
+                "lines": 0, "excluded": 0, "recomputed": []}  # fmt: skip
     findings += _lists(claim)
     rows = _parse(sft)
     lines = [raw + b"\n" for raw in sft.split(b"\n") if raw]

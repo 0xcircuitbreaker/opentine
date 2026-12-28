@@ -26,7 +26,7 @@ import shutil
 import time
 from pathlib import Path
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine.repository._paths import atomic_bytes, durable_directory, internal_path, linklike
 
 FORMAT = "opentine-worktree/1"
@@ -66,7 +66,7 @@ def _read(path: Path) -> dict:
         raw = handle.read(MAX_ENTRY + 1)
     if len(raw) > MAX_ENTRY:
         raise ValueError(f"{path.name} exceeds its size limit")
-    data = json.loads(raw)
+    data = _json_shallow.loads_file(raw)
     fields = {"format", "git", "name", "path", "ref", "repo", "run", "created"}
     if not isinstance(data, dict) or set(data) != fields or data["format"] != FORMAT:
         raise ValueError(f"{path.name} is not a worktree record")

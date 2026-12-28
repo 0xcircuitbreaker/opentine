@@ -32,6 +32,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
+
 SCORER_IDS = ("exact", "regex", "json-schema", "python", "llm-judge", "plugin")
 
 
@@ -185,7 +187,7 @@ def parse(spec: str, **judge: Any) -> Scorer:
                       lambda _i, out: (1.0 if pattern.search(str(out)) else 0.0, ""))  # fmt: skip
     if kind == "json-schema" and rest:
         text = Path(rest).read_text("utf-8")
-        schema = json.loads(text)
+        schema = _json_shallow.loads_file(text)
         return Scorer(
             "json-schema",
             _pin(json.dumps(schema, sort_keys=True)),

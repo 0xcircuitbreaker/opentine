@@ -141,7 +141,7 @@ def load(folder: Path) -> dict[str, Any]:
     folder = Path(folder)
     try:
         raw = (folder / "commitment.json").read_bytes()
-        doc = json.loads(raw.decode("utf-8"))
+        doc = _json_shallow.loads_file(raw.decode("utf-8"))
         leaves = [
             bytes.fromhex(h)
             for h in _json_shallow.loads_file((folder / "leaves.json").read_bytes())
@@ -202,7 +202,7 @@ def open_items(folder: Path, master: bytes, indices: list[int]) -> list[dict[str
             body = unseal_with(master, PURPOSE, claim["holdout"], f"{claim['root']}:{index}", blob)
         except Exception as exc:  # noqa: BLE001 - wrong key or a moved ciphertext
             raise HoldoutError("holdout.unseal", f"item {index} does not open") from exc
-        doc = json.loads(body.decode("utf-8"))
+        doc = _json_shallow.loads_file(body.decode("utf-8"))
         if leaf(bytes.fromhex(doc["salt"]), doc["item"]) != found["leaves"][index]:
             raise HoldoutError("holdout.commitment", f"item {index} does not match its leaf")
         out.append(doc["item"])

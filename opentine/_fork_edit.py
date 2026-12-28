@@ -15,7 +15,6 @@ import argparse
 import copy
 import dataclasses
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
@@ -67,7 +66,7 @@ def _digest(value: Any) -> str:
 
 def _value(text: str) -> Any:
     try:
-        return json.loads(text)
+        return _json_shallow.loads_file(text)
     except ValueError:
         return text
 

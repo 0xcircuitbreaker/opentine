@@ -36,7 +36,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from opentine import _safe_write
+from opentine import _json_shallow, _safe_write
 from opentine._alerts_loop import TRIGGERS as LOOP_TRIGGERS
 
 EVENT_TRIGGERS = ("verify.failed", "policy.denied", "cost.threshold", "witness.disagreement")
@@ -61,7 +61,7 @@ def load_rules(repo_path: Path) -> list[dict[str, Any]]:
         raw = (state_dir(repo_path) / RULES_FILE).read_text(encoding="utf-8")
     except FileNotFoundError:
         return []
-    document = json.loads(raw)
+    document = _json_shallow.loads_file(raw)
     rules = document.get("rules") if isinstance(document, dict) else None
     if not isinstance(rules, list) or not all(isinstance(rule, dict) for rule in rules):
         raise ValueError(f"{RULES_FILE}: 'rules' must be a list of objects")

@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 from typing import Any, NoReturn
 
+from opentine import _json_shallow
 from opentine._config_home import config_dir
 from opentine._json_shallow import unique_pairs
 
@@ -60,7 +61,7 @@ def load() -> dict[str, str]:
     try:
         if len(raw) > MAX_BYTES:
             raise ValueError(f"exceeds {MAX_BYTES} bytes")
-        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
+        value = _json_shallow.loads_file(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
         if not isinstance(value, dict) or value.get("version") != 1:
             raise ValueError('expected {"version": 1, "settings": {...}}')
         if set(value) - {"version", "settings"} or not isinstance(value.get("settings"), dict):

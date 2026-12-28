@@ -121,7 +121,7 @@ def _check_body(body: bytes, envelope: dict, signer_spki: bytes) -> None:
     logged = spec.get("signatures")
     if not isinstance(logged, list) or not logged:
         raise ValueError("logged entry carries no signatures")
-    sigs = {s.get("sig") for s in envelope.get("signatures") or [] if isinstance(s, dict)}
+    sigs = [s.get("sig") for s in envelope.get("signatures") or [] if isinstance(s, dict)]
     for item in logged:
         if not isinstance(item, dict) or item.get("signature") not in sigs:
             raise ValueError("logged entry carries a signature this envelope does not")

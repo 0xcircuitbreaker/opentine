@@ -42,7 +42,8 @@ def read_trajectories(paths: list[str]) -> list[dict[str, Any]]:
         else:
             found = [_json_shallow.loads(line) for line in text.split("\n") if line.strip()]
         for i, row in enumerate(found):
-            if not isinstance(row, dict) or not isinstance(row.get("steps"), list):
+            steps = row.get("steps") if isinstance(row, dict) else None
+            if not isinstance(steps, list) or not all(isinstance(s, dict) for s in steps):
                 raise ValueError(f"{Path(path).as_posix()}[{i}]: a trajectory has a steps list")
             rows.append(row)
     return rows

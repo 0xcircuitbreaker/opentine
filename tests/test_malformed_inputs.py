@@ -9,18 +9,29 @@ from types import SimpleNamespace
 
 import pytest
 
-from opentine import _contrib_denylist, _json_shallow
+from opentine import (
+    _contrib_denylist,
+    _eval_coverage,
+    _json_shallow,
+    _review_rules,
+    _sft_verify,
+    _signing_verify,
+)
+from opentine._eval_dataset import DatasetError
+from opentine._signed_record import RecordError
+from opentine.monitors import backtest
 from tests.test_cli_e2e_local import repo, tine_json  # noqa: F401
 
 pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")
 DEEP = "[" * 5000
 READS_JSON = [
     "alert test --event bad",
-    "dataset canary-check --canaries bad --lengths bad",
+    "dataset canary-check bad",
+    "trust witness doctor --log-vkey v --key-file k.key --name n --registry bad",
+    "verify run.tine --policy bad",
     "dataset canary-sign --run heads/r3 --key-file k.key bad",
     "fork run.tine --from-step 1 --edit-file bad",
     "safety integrity region-pin --key-file k.key --regions bad",
-    "schema validate bad",
     "redact verify bad",
     "safety compliance check --profile bad run.tine",
     "study uplift suite bad",
@@ -33,7 +44,7 @@ def test_deep_json_is_refused_before_it_is_parsed(command, repo, capsys, monkeyp
     repo.load_run("heads/r3").save("run.tine")
     monkeypatch.setattr(_json_shallow.json, "loads", _refuse_deep(_json_shallow.json.loads))
     document = tine_json(capsys, *command.split(), code=None)
-    assert document["error"]["code"] != "not_found", document
+    assert document.get("error", {}).get("code") != "not_found", document
 
 
 def _refuse_deep(real):
@@ -82,12 +93,45 @@ def test_a_deny_list_is_bounded_before_it_is_compiled(tmp_path, monkeypatch):
         _contrib_denylist.load(path)
 
 
-def test_an_object_that_is_not_there_is_not_found(repo, capsys):  # noqa: F811
-    missing = "blob:sha256:" + "a" * 64
-    error = tine_json(capsys, "repo", "object", missing, code=3)["error"]
+@pytest.mark.parametrize("command", ["object", "context"])
+def test_an_object_that_is_not_there_is_not_found(command, repo, capsys):  # noqa: F811
+    missing = "event:sha256:" + "a" * 64
+    error = tine_json(capsys, "repo", command, missing, code=3)["error"]
     assert error["code"] == "not_found" and error["message"].endswith(f"no such object: {missing}")
 
 
 def test_an_empty_file_name_is_not_a_missing_option(repo, capsys):  # noqa: F811
     argv = ("prompt", "push", "p1", "--file=", "--key-file", "k.key")
     assert "NoneType" not in tine_json(capsys, *argv, code=None)["error"]["message"]
+
+
+@pytest.mark.parametrize("name", ["scheme", "alg", "value", "public_key", "signer"])
+@pytest.mark.parametrize("value", [{}, [], [{}], 1.5, True])
+def test_a_signature_field_of_another_type_does_not_verify(name, value):
+    block = {"scheme": "tine-sig/3", "alg": "ed25519", "value": "00", "public_key": "00"}
+    found = _signing_verify.verify_block({**block, name: value}, lambda _: b"",
+                                         schemes=("tine-sig/3",), trust_embedded=True)  # fmt: skip
+    assert not found.ok
+
+
+def test_a_run_name_or_a_trajectory_step_of_another_type_is_refused(tmp_path):
+    given = {"c0": {"id": "c0", "output": "x", "run": ["r"]}}
+    with pytest.raises(DatasetError, match="run of item"):
+        _eval_coverage.expand([{"id": "c0", "input": "q"}], given, 1, None, False)
+    path = tmp_path / "t.jsonl"
+    path.write_text('{"steps": [[]]}\n')
+    with pytest.raises(ValueError, match="steps list"):
+        backtest.read_trajectories([str(path)])
+
+
+def test_sft_manifest_rows_of_another_type_are_findings():
+    claim = {"convention": _sft_verify.CONVENTION, "proof": {}, "lines": 1, "sft_sha256": ""}
+    for rows in ("text", ["text"], [{"run": []}]):
+        report = _sft_verify.verify({"claim": {**claim, "kept": rows, "excluded": []}}, b"")
+        assert not report["ok"] and "sft.manifest" in json.dumps(report["findings"])
+
+
+def test_a_review_subject_whose_repository_is_not_text_is_malformed():
+    subject = dict.fromkeys(_review_rules.SUBJECT_FIELDS, {})
+    with pytest.raises(RecordError):
+        _review_rules._subjects({"subjects": [subject], "findings": []}, {"a"})

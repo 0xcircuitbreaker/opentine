@@ -37,12 +37,12 @@ refused with ``canary.tampered`` (:mod:`opentine._canary`).
 
 from __future__ import annotations
 
-import json
 import math
 import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._canary import CanaryError
 
 BELOW = "dataset.canary-below-entropy"
@@ -75,7 +75,7 @@ def signed_lengths(root: Path, data: bytes, run: str | None = None) -> dict[str,
     from opentine._integrity_run import _signer
 
     try:
-        document = json.loads(data)
+        document = _json_shallow.loads_file(data)
     except ValueError as exc:
         raise CanaryError(f"the lengths file does not parse: {exc}") from exc
     claim = document.get("claim") if isinstance(document, dict) else None

@@ -15,13 +15,14 @@ key value -- so one key listed under two ids counts once.
 from __future__ import annotations
 
 import hashlib
-import json
 from datetime import UTC, datetime
 from typing import Any
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519
+
+from opentine import _json_shallow
 
 __all__ = [
     "TUFError",
@@ -95,7 +96,7 @@ def _expires(signed: dict) -> datetime:
 def parse(raw: bytes, role: str) -> dict:
     """``{"signed", "signatures"}`` of *role* with a well-formed header, unverified."""
     try:
-        meta = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+        meta = _json_shallow.loads_file(raw.decode("utf-8"), object_pairs_hook=_unique)
     except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         raise TUFError(f"{role} metadata is not JSON: {exc}") from None
     signed = meta.get("signed") if isinstance(meta, dict) else None

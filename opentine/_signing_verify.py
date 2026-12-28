@@ -197,7 +197,7 @@ def _block_verdict(
         return result(False, "error", "pass exactly one verification key")
     # A block is signed byte-for-byte as sign_block writes it. Unknown keys and
     # re-spelled hex verified anyway, so one signature minted many object ids.
-    if set(block) - _BLOCK_KEYS or (algorithm not in _EMBEDS_KEY and "public_key" in block):
+    if set(block) - _BLOCK_KEYS or (details[0] not in _EMBEDS_KEY and "public_key" in block):
         return result(False, "error", "malformed signature header")
     # Writers drop absent header fields; an explicit null is a second spelling of
     # the same signed header, so one signature would verify under two oids.

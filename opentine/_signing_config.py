@@ -17,9 +17,10 @@ there); this module never fetches.
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, datetime
 from typing import Any
+
+from opentine import _json_shallow
 
 MEDIA_TYPE = "application/vnd.dev.sigstore.signingconfig.v0.2+json"
 MAX_BYTES = 1 << 20
@@ -64,7 +65,7 @@ def parse(raw: bytes) -> dict[str, Any]:
     if len(raw) > MAX_BYTES:
         raise ValueError("signing config is too large")
     try:
-        doc = json.loads(raw.decode("utf-8"))
+        doc = _json_shallow.loads_file(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError, RecursionError):
         raise ValueError("signing config is not JSON") from None
     if not isinstance(doc, dict) or doc.get("mediaType") != MEDIA_TYPE:

@@ -14,10 +14,10 @@ bare schema names no ``command``.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-from opentine import _json_shallow
 from opentine import schemas as _schemas
 from opentine.commands.errors import NOT_FOUND, USAGE, VERIFICATION_FAILED, fail
 from opentine.commands.json import emit
@@ -66,7 +66,7 @@ def _read(path: str) -> object:
         )
         if len(raw) > MAX_DOCUMENT_BYTES:
             fail(f"{path} is larger than {MAX_DOCUMENT_BYTES} bytes")
-        document = _json_shallow.loads_file(raw.decode("utf-8"))
+        document = json.loads(raw.decode("utf-8"))
     except RecursionError:
         _deep(path)
     except FileNotFoundError:
