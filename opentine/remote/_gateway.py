@@ -12,7 +12,8 @@
 - ``GET /v1/tenants/{t}/usage``: the tenant's limits and use (``_limits``).
 
 Every tenant route is metered: response bytes count as egress, accepted pack
-bytes as storage. A request over a limit is refused (``429``/``507``) only
+bytes and the bodies of the other routes that keep what they are sent
+(:func:`stores`) as storage. A request over a limit is refused (``429``/``507``) only
 after its bearer authenticates for that tenant, so a quota never answers an
 outsider, and a refusal never deletes or changes anything.
 """
@@ -29,6 +30,18 @@ from opentine.remote._token_store import MAX_TTL, PREFIXES, TokenStore
 from opentine.remote.app import RemoteApp
 
 _STATUS = {429: "429 Too Many Requests", 507: "507 Insufficient Storage"}
+
+
+#: Resources beside packs whose ``POST``/``PUT``/``PATCH`` body the server keeps.
+_KEPT = ("coord", "feed", "feedback", "import", "project", "reviews", "social", "tombstones")
+
+
+def stores(resource: str, method: str) -> bool:
+    """Whether a request's body is stored (a ``POST packs`` body may be a declaration)."""
+    head = resource.partition("/")[0]
+    if head == "packs":
+        return method == "PATCH"
+    return head in _KEPT and method in ("POST", "PUT", "PATCH")
 
 
 class _Metered:
@@ -96,10 +109,9 @@ class GatewayApp(RemoteApp):
         if not path.startswith("/v1/tenants/"):
             return super().__call__(environ, start_response)
         tenant, _, resource = path[len("/v1/tenants/") :].partition("/")
-        upload = (resource == "packs" and method == "POST") or (
-            resource.startswith("packs/") and method == "PATCH"
-        )
-        raw_pack = method == "PATCH" or environ.get("CONTENT_TYPE", "").startswith(
+        kept = stores(resource, method)
+        upload = kept or (resource == "packs" and method == "POST")
+        raw_pack = kept or environ.get("CONTENT_TYPE", "").startswith(
             "application/vnd.opentine.pack"
         )
         try:

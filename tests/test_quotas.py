@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from opentine import _jsonschema
+from opentine.remote._gateway import stores
 from opentine.remote._limits import FAIR_USE, UNLIMITED, LimitExceeded, Limits
 from opentine.remote._openapi import build
 from tests._auth_helpers import call, local_run, make_app, push
@@ -97,3 +100,23 @@ def test_null_is_unlimited_and_bad_limit_files_are_refused(tmp_path):
         except ValueError:
             continue
         raise AssertionError(bad)  # pragma: no cover
+
+
+def test_every_route_that_keeps_its_body_counts_against_storage(tmp_path):
+    app = make_app(tmp_path / "remote", limits={"tenants": {"acme": {"storage_bytes": 3000}}})
+    tasks = [{"task": f"t{n}", "title": "t" * 1000} for n in range(4)]
+    statuses = [call(app, "POST", "/v1/tenants/acme/coord/tasks", task)[0] for task in tasks]
+    assert statuses[:2] == [201, 201] and statuses[-1] == 507
+    size = len(json.dumps(tasks[0]))
+    assert app.limits.used("acme", "storage_bytes") == statuses.count(201) * size
+    assert call(app, "GET", "/v1/tenants/acme/refs")[0] == 200  # reading goes on
+
+
+@pytest.mark.parametrize("resource,method,kept", [
+    ("packs/ab", "PATCH", True), ("packs", "POST", False), ("coord/tasks", "POST", True),
+    ("reviews/x/items", "POST", True), ("project", "PUT", True), ("feed", "PUT", True),
+    ("feedback", "POST", True), ("tombstones/x", "PUT", True), ("import", "POST", True),
+    ("negotiate", "POST", False), ("search", "POST", False), ("feed", "GET", False),
+])  # fmt: skip
+def test_which_requests_are_stored(resource, method, kept):
+    assert stores(resource, method) is kept

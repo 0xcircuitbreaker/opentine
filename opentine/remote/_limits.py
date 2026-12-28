@@ -6,7 +6,7 @@ fair-use limits. Four are metered per tenant:
 =====================  ==========  ===========================================
 limit                  window      exceeded
 =====================  ==========  ===========================================
-``storage_bytes``      total       ``507 Insufficient Storage`` on a pack upload
+``storage_bytes``      total       ``507 Insufficient Storage`` on a write
 ``egress_bytes``       UTC day     ``429`` with ``Retry-After`` (next UTC day)
 ``mirror_bytes``       total       ``507`` (enforced by the 0.54 code mirror)
 ``runner_minutes``     UTC month   ``429`` (enforced by the 0.54 hosted runner)
@@ -19,7 +19,8 @@ opts in with ``"base": "fair-use"`` (``serve --limits fair-use``), which applies
 the published :data:`FAIR_USE` numbers the hosted service uses. ``GET /v1/limits``
 publishes the effective defaults, the fair-use numbers and the policy,
 ``GET /v1/tenants/{tenant}/usage`` a tenant's limits and use. Storage
-is metered from the bytes of packs this server accepted since the ledger
+is metered from the bytes of packs, tasks, reviews, project records, feeds, feedback
+and tombstones this server accepted since the ledger
 (``<root>/usage.sqlite3``) was created: an upper bound, since deduplicated
 objects count again. ``--limits FILE`` overrides the defaults, for every
 tenant (``"defaults"``) or one (``"tenants": {"acme": {...}}``); ``null`` is
