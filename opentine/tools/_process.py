@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import signal
 import subprocess
+import sys
 import threading
 from dataclasses import dataclass
 from typing import Any
@@ -63,7 +64,7 @@ def _kill_process_group(pid: int) -> None:
             )
         except (OSError, subprocess.TimeoutExpired):
             pass
-    else:
+    elif sys.platform != "win32":  # what mypy reads; ``os.name`` decided above
         try:
             os.killpg(pid, signal.SIGKILL)
         except OSError:
@@ -85,7 +86,7 @@ def _group_flags() -> dict[str, Any]:
     in a kill-on-close job and only then resumes it, so nothing it spawns can be
     born outside the job. Every launcher must pair this with that call.
     """
-    if os.name != "nt":
+    if sys.platform != "win32" or os.name != "nt":  # mypy reads the first, tests fake it
         return {"start_new_session": True}
     from opentine.tools._winjob import CREATE_SUSPENDED
 

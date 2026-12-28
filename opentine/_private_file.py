@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import stat
+import sys
 from pathlib import Path
 
 from opentine._safe_write import confine
@@ -45,7 +46,7 @@ def write_new(path: str | Path, data: bytes) -> None:
     except FileExistsError as exc:
         raise PrivateFileError(f"{path} already exists; refusing to overwrite it") from exc
     try:
-        if os.name == "posix":
+        if sys.platform != "win32":
             os.fchmod(fd, 0o600)  # the umask cannot widen it, but be explicit
         view = memoryview(data)
         while view:

@@ -52,7 +52,7 @@ def _writable_retry(func, path, _exc) -> None:
 
 def _spawn(command: list[str], env: dict[str, str], errors) -> subprocess.Popen:
     """Start git in its own process group so a kill reaches ``index-pack`` and friends."""
-    if os.name == "nt":
+    if sys.platform == "win32":
         flags = subprocess.CREATE_NEW_PROCESS_GROUP
         return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                 stderr=errors, env=env, creationflags=flags)  # fmt: skip
@@ -62,7 +62,7 @@ def _spawn(command: list[str], env: dict[str, str], errors) -> subprocess.Popen:
 
 def _kill_tree(process: subprocess.Popen) -> None:
     """Kill *process* and every process it started, then reap it."""
-    if os.name == "nt":
+    if sys.platform == "win32":
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)],
                        capture_output=True, timeout=60, check=False)  # fmt: skip
     else:
@@ -73,12 +73,14 @@ def _kill_tree(process: subprocess.Popen) -> None:
                 raise
     process.kill()
     process.wait()
-    if os.name != "nt":
+    if sys.platform != "win32":
         _await_group_gone(process.pid)
 
 
 def _group_has_live_member(pgid: int) -> bool:
     """Whether a process of group *pgid* is still running (a zombie is not)."""
+    if sys.platform == "win32":  # no process groups: ``taskkill /T`` ended the tree
+        return False
     try:
         entries = os.listdir("/proc")
     except OSError:  # no procfs: a signal-0 probe (zombies count, so it is conservative)

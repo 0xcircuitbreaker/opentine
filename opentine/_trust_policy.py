@@ -25,6 +25,7 @@ import json
 import os
 import re
 import stat
+import sys
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -81,7 +82,7 @@ def _refuse_unsafe(path: Path, info: os.stat_result) -> None:
         raise PolicyError(f"{path} is a symlink; trust policies must be a regular file")
     if not stat.S_ISREG(info.st_mode):
         raise PolicyError(f"{path} is not a regular file")
-    if os.name == "posix":
+    if sys.platform != "win32":
         if info.st_mode & 0o022:
             raise PolicyError(f"{path} is group- or world-writable; chmod 600 it")
         if info.st_uid != os.geteuid():

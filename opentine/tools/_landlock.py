@@ -74,7 +74,7 @@ def read_only(readable: list[str]) -> None:
 
 def _apply(rules: list[tuple[str, int]], *, network: bool) -> None:
     version = abi()
-    if version < 1:
+    if sys.platform != "linux" or version < 1:
         raise OSError("landlock is not available on this kernel")
     libc = _libc()
     fs = _ABI_FS.get(version, (1 << 16) - 1)

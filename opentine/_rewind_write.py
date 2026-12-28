@@ -15,6 +15,7 @@ import os
 import secrets
 import shutil
 import stat
+import sys
 from pathlib import Path
 
 from opentine._rewind import RewindError
@@ -25,6 +26,8 @@ _SAFE = hasattr(os, "O_NOFOLLOW") and hasattr(os, "O_DIRECTORY") and os.open in 
 
 def _parent_fd(root: Path, path: Path, create: bool) -> tuple[int, str]:
     """An ``O_NOFOLLOW`` descriptor for *path*'s directory, and its last component."""
+    if sys.platform == "win32":  # ``_SAFE`` is false there: never reached
+        raise RewindError("no directory descriptors on this platform")
     parts = path.relative_to(root).parts
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
     fd = os.open(root, flags)
@@ -109,6 +112,8 @@ def remove_confined(root: Path, path: Path, *, recursive: bool = True) -> None:
 
 
 def _replace_at(dir_fd: int, name: str, data: bytes, want: int | None = None) -> None:
+    if sys.platform == "win32":  # ``_SAFE`` is false there: never reached
+        raise RewindError("no directory descriptors on this platform")
     try:
         info = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
     except FileNotFoundError:

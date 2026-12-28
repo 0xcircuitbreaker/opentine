@@ -6,6 +6,9 @@ import ctypes
 from ctypes import wintypes
 from typing import Any
 
+#: ``WinDLL``, ``WinError`` and ``get_last_error`` exist on Windows only.
+_win: Any = ctypes
+
 _KILL_ON_JOB_CLOSE = 0x00002000
 _EXTENDED_LIMIT_INFORMATION = 9
 
@@ -62,7 +65,7 @@ class KillJob:
     def close(self) -> None:
         handle, self._handle = self._handle, None
         if handle is not None and not self._kernel.CloseHandle(handle):
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise _win.WinError(_win.get_last_error())
 
     def __del__(self) -> None:
         try:
@@ -72,7 +75,7 @@ class KillJob:
 
 
 def _kernel32() -> Any:
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel = _win.WinDLL("kernel32", use_last_error=True)
     kernel.CreateJobObjectW.argtypes = (wintypes.LPVOID, wintypes.LPCWSTR)
     kernel.CreateJobObjectW.restype = wintypes.HANDLE
     kernel.SetInformationJobObject.argtypes = (
@@ -95,7 +98,7 @@ def _ntdll() -> Any:
     # NtResumeProcess: the process-wide resume psutil's Process.resume() uses.
     # subprocess.Popen closes the primary thread's handle, so ResumeThread is
     # not available to us.
-    ntdll = ctypes.WinDLL("ntdll")
+    ntdll = _win.WinDLL("ntdll")
     ntdll.NtResumeProcess.argtypes = (wintypes.HANDLE,)
     ntdll.NtResumeProcess.restype = ctypes.c_long
     return ntdll
@@ -108,7 +111,7 @@ def try_attach_kill_job(process: Any, *, kernel: Any = None) -> KillJob | None:
         kernel = kernel if kernel is not None else _kernel32()
         handle = kernel.CreateJobObjectW(None, None)
         if not handle:
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise _win.WinError(_win.get_last_error())
         information = _ExtendedLimitInformation()
         information.BasicLimitInformation.LimitFlags = _KILL_ON_JOB_CLOSE
         if not kernel.SetInformationJobObject(
@@ -117,9 +120,9 @@ def try_attach_kill_job(process: Any, *, kernel: Any = None) -> KillJob | None:
             ctypes.byref(information),
             ctypes.sizeof(information),
         ):
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise _win.WinError(_win.get_last_error())
         if not kernel.AssignProcessToJobObject(handle, wintypes.HANDLE(int(process._handle))):
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise _win.WinError(_win.get_last_error())
         return KillJob(kernel, handle)
     except (AttributeError, OSError, TypeError, ValueError):
         if kernel is not None and handle:

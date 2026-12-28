@@ -116,7 +116,7 @@ def finish(process: Any) -> bool:
     swept = any(line in (b"ok", b"unsupported") for line in lines)
     counts = [int(line[6:]) for line in lines if line.startswith(b"swept ") and line[6:].isdigit()]
     process.opentine_swept = sum(counts)  # type: ignore[attr-defined]  # outlived the command
-    if not swept:
+    if not swept and sys.platform != "win32":
         for line in lines:
             if line.startswith(b"pid ") and line[4:].isdigit():
                 try:

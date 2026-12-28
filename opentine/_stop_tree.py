@@ -80,6 +80,8 @@ def _kill_descendants() -> None:
     """The child's own halt is a tree kill: freeze every descendant (setsid ones and
     fan-out members in groups of their own too), kill them all, and wait until they
     are dead, so none outlives this process for the supervisor's sweep to count."""
+    if sys.platform == "win32":  # the supervisor's job object owns the tree
+        return
     from opentine._stop_supervise import _alive
 
     frozen: set[int] = set()
@@ -112,7 +114,7 @@ def _kill_descendants() -> None:
 def _halt_self(halt: Halt) -> None:  # pragma: no cover - the process is gone after it
     sys.stderr.write(f"stop: halted ({halt.code})\n")
     sys.stderr.flush()
-    if os.name != "nt":
+    if sys.platform != "win32":
         _kill_descendants()
         try:
             os.killpg(os.getpgrp(), signal.SIGKILL)
