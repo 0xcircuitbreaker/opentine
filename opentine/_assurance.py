@@ -99,14 +99,17 @@ def claimed_tier(run: Any) -> str:
     return "T0"
 
 
-def _witness(data: Any, keys: list[tuple[str, Any]]) -> tuple[str | None, str]:
+def _witness(
+    data: Any, keys: list[tuple[str, Any]], args: Any, times: dict[str, str]
+) -> tuple[str | None, str]:
+    from opentine._key_lifecycle_verify import enforce, settle, windows
     from opentine.core import Run
 
     if not keys:
         return None, "no trusted proxy key (run `tine trust proxy keygen`, or pass --proxy-pubkey)"
-    reason = "no signature"
+    reason, held = "no signature", windows(args)
     for fpr, public in keys:
-        verdict = Run.verify_signature(data, public_key=public)
+        verdict = enforce(settle(Run.verify_signature(data, public_key=public), held, times))
         if verdict.ok:
             return fpr, "signed by a trusted proxy key"
         reason = f"proxy signature did not verify ({verdict.state}: {verdict.reason})"
@@ -138,6 +141,7 @@ def _timestamped(path: Path, integrity: Any, args: Any) -> tuple[bool, str]:
 def assess(path: str | Path, args: Any = None) -> dict[str, Any]:
     """The run's ``assurance`` object: claimed and verified tier, and why."""
     from opentine._graph_serde import load_run_data
+    from opentine._verify_timestamp import signing_times, timestamp_checks
     from opentine.commands.verify_report import read_once
     from opentine.core import Run
 
@@ -155,7 +159,8 @@ def assess(path: str | Path, args: Any = None) -> dict[str, Any]:
         reasons.append("integrity failed: no tier above the claim's floor")
         verified = "T0"
     elif claimed in ("T2", "T3") and isinstance(source, dict):
-        witness, why = _witness(source, witnesses)
+        times = signing_times(timestamp_checks(args, Path(path), integrity)[1])
+        witness, why = _witness(source, witnesses, args, times)
         reasons.append(why)
         if witness:
             verified = "T2"

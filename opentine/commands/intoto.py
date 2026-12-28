@@ -8,7 +8,8 @@ statement is a claim anyone can write, so none is produced.
 Verify checks such a file against a run, fail-closed: the signature must verify
 under ``--pubkey``, a ``--pin``-ned fingerprint, or ``--trust-embedded-key``
 (trust-on-first-use of the ``did:key`` keyid, reported as ``verified-tofu``);
-and the run artifact's recomputed digest must equal the statement's subject.
+with both a key and pins, the key must be a pinned one; its recorded window
+(``tine key revoke``) must accept it; and the run's digest must be the subject.
 Anything else exits 1. HMAC keys are refused: DSSE here is Ed25519 only.
 """
 
@@ -18,6 +19,7 @@ import argparse
 from pathlib import Path
 from typing import NoReturn
 
+from opentine import _key_lifecycle_verify as lifecycle
 from opentine._signing_keys import SignatureError, ed25519_private_from_file
 from opentine.commands.common import BRAND, _find_run, _terminal, console
 from opentine.commands.errors import fail, note, run_not_found
@@ -47,11 +49,8 @@ def add_intoto_export_args(parser: argparse.ArgumentParser) -> None:
 
 
 def add_attestation_verify_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--attestation",
-        metavar="FILE",
-        help="Check an in-toto/DSSE .intoto.jsonl attestation for this run",
-    )
+    text = "Check an in-toto/DSSE .intoto.jsonl attestation for this run"
+    parser.add_argument("--attestation", metavar="FILE", help=text)
     add_sigstore_verify_args(parser)
 
 
@@ -157,7 +156,7 @@ def _trust(args: argparse.Namespace):
     trust_embedded = bool(getattr(args, "trust_embedded_key", False))
     if public is None and not pins and not trust_embedded:
         _fail("--attestation needs a trusted key: --pubkey, --pin or --trust-embedded-key.")
-    return public, (pins if public is None else frozenset()), trust_embedded
+    return public, pins, trust_embedded
 
 
 def _report(args, attestation, path, result, subject_error, receipt) -> None:
@@ -178,6 +177,7 @@ def _report(args, attestation, path, result, subject_error, receipt) -> None:
                     "reason": result.reason,
                     "keyid": result.keyid,
                     "key_fingerprint": result.key_fingerprint,
+                    **({"lifecycle": result.lifecycle} if result.lifecycle else {}),
                 },
                 "subject": {"ok": result.ok and subject_error is None, "reason": subject_error},
                 "receipt": receipt.as_json() if receipt is not None else None,
@@ -189,6 +189,7 @@ def _report(args, attestation, path, result, subject_error, receipt) -> None:
         logged = (
             f" logIndex={receipt.log_index}" if receipt and receipt.status == "verified" else ""
         )
+        logged += f" [yellow]({result.lifecycle['reason']})[/]" if result.lifecycle else ""
         console.print(
             f"[green]OK[/] {_terminal(attestation)} {result.status} "
             f"keyid={_terminal(result.keyid)} subject={_terminal(path)}{logged}"
@@ -215,15 +216,14 @@ def _check(args, document):
     if leaf is not None:
         return verify_keyless_cli(args, envelope, leaf, entries, material)
     refuse_unhonoured(
-        args,
-        KEYLESS_DESTS,
-        mode="for an attestation signed by a key",
+        args, KEYLESS_DESTS, mode="for an attestation signed by a key",
         hint="They check a keyless (Fulcio certificate) attestation.",
-    )
+    )  # fmt: skip
     public, pins, trust_embedded = _trust(args)
     result = verify_envelope(envelope, public_key=public, pins=pins, trust_embedded=trust_embedded)
     signer = public_from_did(result.keyid) if result.ok else None
-    return result, receipt_for(args, envelope, entries, signer)
+    receipt = receipt_for(args, envelope, entries, signer)
+    return lifecycle.envelope(result, receipt, args), receipt
 
 
 def cmd_verify_attestation(args: argparse.Namespace) -> None:

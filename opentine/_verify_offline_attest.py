@@ -112,7 +112,8 @@ def _envelope(args, result, path, check_subject, keyless: bool, trusted: bool = 
         basis = f"pinned key {result.key_fingerprint or '-'} (--pin)"
     if not result.ok:
         outcome = "unavailable-offline" if status == "no-key" else "fail"
-        return Check("attestation", outcome, f"attestation.{status}", result.reason, basis, True)
+        code = result.lifecycle["reason"] if result.lifecycle else f"attestation.{status}"
+        return Check("attestation", outcome, code, result.reason, basis, True)
     error = (
         check_subject(result.statement, path, result.key_fingerprint) if path else "run not found"
     )
@@ -124,6 +125,8 @@ def _envelope(args, result, path, check_subject, keyless: bool, trusted: bool = 
     detail = f"{status}; subject matches the run digest" + (
         f"; tine-attest/2 record {binding}" if binding else ""
     )
+    if result.lifecycle:
+        detail += f"; key window: {result.lifecycle['reason']}"
     authenticates = not tofu and trusted  # an unpinned keyless identity is a caveat only
     return Check("attestation", "pass", f"attestation.{status}", detail, basis, True, authenticates)
 

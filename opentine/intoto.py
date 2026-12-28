@@ -119,6 +119,8 @@ class EnvelopeResult:
     keyid: str | None = None
     key_fingerprint: str | None = None
     statement: dict[str, Any] | None = field(default=None, repr=False)
+    #: ``{outcome, reason, detail}`` of the key's window, when one names it.
+    lifecycle: dict[str, str] | None = None
 
 
 def _b64(value: Any, error: str = "not a base64 string") -> bytes:
@@ -175,6 +177,10 @@ def verify_envelope(
         if not isinstance(signatures, list) or not signatures:
             raise ValueError("envelope carries no signatures")
         trusted = coerce_ed25519_public(public_key) if public_key is not None else None
+        if trusted is not None and pins:  # both name a key: they must name the same one
+            given = key_fingerprint(trusted.public_bytes_raw())
+            if given not in pins:
+                return EnvelopeResult(False, "mismatch", f"{given} is not a pinned key")
         pairs = list(_candidates(signatures, trusted, pins, trust_embedded))
     except (SignatureError, ValueError, binascii.Error) as exc:
         return EnvelopeResult(False, "error", str(exc))
