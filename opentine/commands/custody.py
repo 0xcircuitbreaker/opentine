@@ -130,6 +130,9 @@ def cmd_custody(args: argparse.Namespace) -> None:
     if args.json:
         print(json.dumps(result, sort_keys=True))
         return
+    if not result["size"]:
+        console.print("no custody log: nothing was verified")
+        return
     console.print(f"[{BRAND}]# Verified[/] custody log of {result['size']} record(s)")
     console.print(f"  signatures: {result['basis']}")
     for rec in result["records"]:

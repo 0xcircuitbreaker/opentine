@@ -111,7 +111,7 @@ def operation(command: str | None) -> Iterator[None]:
             try:
                 if rows:
                     record(base, op, rows)
-            except (OSError, ValueError) as exc:  # the refs moved: undo will see a gap
+            except Exception as exc:  # noqa: BLE001 - the refs moved, so the verb succeeded: undo sees a gap
                 print(f"tine: warning: op log not written: {plain_text(exc)}", file=sys.stderr)
 
 
