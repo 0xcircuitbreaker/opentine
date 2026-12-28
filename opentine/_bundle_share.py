@@ -7,7 +7,7 @@ caller's key (a server never signs one). ``verify`` reports a bundle's
 tombstones (the oids whose content is unavailable) and, for a public copy, the
 record's check: under ``--key-file``/``--pubkey``, else an Ed25519 record on its
 embedded key (``verified-tofu``) and an HMAC one ``unchecked``. A record that
-fails makes ``verify`` exit 4.
+fails, or whose key's window refuses it (``tine key revoke``), makes ``verify`` exit 4.
 """
 
 from __future__ import annotations
@@ -85,8 +85,10 @@ def redaction_summary(counts: dict[str, dict[str, int]]) -> dict[str, Any]:
 
 
 def verified(checked: Any, args: argparse.Namespace) -> dict[str, Any]:
+    from opentine import _key_lifecycle_verify as lifecycle
     from opentine._signed_record import RecordError
     from opentine._signing_keys import ed25519_public_from_file, hmac_key_from_file
+    from opentine._signing_pins import used_key_fingerprint
     from opentine.redact import copy_out as _redacted_copy
 
     out: dict[str, Any] = {}
@@ -105,7 +107,13 @@ def verified(checked: Any, args: argparse.Namespace) -> dict[str, Any]:
         return out
     try:
         found = _redacted_copy.check(record, hmac_key=hmac, public_key=public, pack=body["pack"])
-        out["redacted_public"] = {**row, "state": found["state"], "reason": None}
+        block = record["signature"]
+        held = lifecycle.windows(args).judge(
+            used_key_fingerprint(block, public), claimed=block.get("signed_at")
+        )
+        good = lifecycle.refused(held) is None
+        out["redacted_public"] = {**row, "state": found["state"] if good else "failed",
+                                  "reason": None if good else held["reason"]}  # fmt: skip
     except RecordError as exc:
         out["redacted_public"] = {**row, "state": "failed", "reason": exc.code}
     return out

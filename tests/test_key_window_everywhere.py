@@ -181,6 +181,17 @@ def test_an_attestation_key_must_also_be_a_pinned_one(signed, room, monkeypatch,
     assert sign_statement and verify_envelope(line, public_key=public).ok
 
 
+def test_a_bundled_redacted_copy_is_held_to_its_keys_window(signed, monkeypatch, capsys):
+    argv = ("bundle", "create", "p.bundle", "heads/main", "--redacted-public", "--repo", "repo")
+    assert _tine(monkeypatch, *argv, "--ed25519-key-file", str(signed.path)) == 0
+    check = ("bundle", "verify", "p.bundle", "--pubkey", str(signed.pub), "--json")
+    assert _tine(monkeypatch, *check) == 0
+    save_registry({signed.fpr: {"revoked_at": stamp(NOW)}})
+    capsys.readouterr()
+    assert _tine(monkeypatch, *check) == 4
+    assert CODE in capsys.readouterr().out
+
+
 #: Modules that may look at a stored block without a verdict, to describe the file.
 DESCRIBES = {
     "_artifact_io.py", "_provenance_source.py", "_replay_prompt.py",
