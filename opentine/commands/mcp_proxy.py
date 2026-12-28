@@ -72,7 +72,7 @@ def add_mcp_proxy_parser(sub: Any) -> None:
 
 
 def _fail(message: str) -> NoReturn:
-    fail(message, prefix="mcp-proxy")
+    fail(message, prefix="mcp-proxy: ")
 
 
 def _address(listen: str, allow: bool) -> tuple[str, int]:

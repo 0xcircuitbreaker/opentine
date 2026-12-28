@@ -4019,11 +4019,15 @@ Load one plugin and check its interface
 
 #### `tine plugins export`
 
-Export the opentine Claude Code plugin
+Write the opentine Claude Code plugin into DIR. The bundle is machine-local: it embeds this interpreter's and the repository's absolute paths (your user name and directory layout), so export it per machine and do not share it.
 
 | Argument | Description |
 | --- | --- |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `{export}` | export writes the bundled agent plugin to DIR |
+| `DIR` | Directory to write the plugin into |
+| `--repo REPO (required)` | v3 repository the hooks record into |
+| `--force` | Overwrite the bundle's files in a non-empty DIR |
+| `--json` | Emit the files written (tine-cli-plugins-export-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine plugins list`

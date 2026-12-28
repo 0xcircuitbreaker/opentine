@@ -143,7 +143,7 @@ def _trust(args: argparse.Namespace) -> None:
     except (OSError, ValueError) as exc:
         _fail(str(exc))
         return
-    console.print(f"Trusted agents.toml ({digest[:16]}).")
+    _out(args, {"trusted": digest}, [f"Trusted agents.toml ({digest[:16]})."])
 
 
 def _keys(args: argparse.Namespace) -> None:

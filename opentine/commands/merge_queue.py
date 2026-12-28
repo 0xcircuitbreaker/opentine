@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow
+from opentine.commands.common import resolve_run
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 from opentine.commands.json import emit
 
@@ -154,7 +155,7 @@ def _act(args: argparse.Namespace) -> dict[str, Any]:
     if action == "init":
         return {"queue": q.init(repo, args.queue, args.target, _load(args.gates))}
     if action == "add":
-        return {"queue": q.enqueue(repo, args.queue, args.run, args.by)}
+        return {"queue": q.enqueue(repo, args.queue, resolve_run(repo, args.run), args.by)}
     if action == "claim":
         return {"queue": q.claim(repo, args.queue, args.holder, args.ttl)}
     if action == "heartbeat":

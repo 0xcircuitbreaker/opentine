@@ -228,6 +228,7 @@ def clone(
 ) -> Repo:
     from opentine.repository import Repo
 
+    _remote(remote, kwargs.get("tenant"))  # a bad address leaves no empty repository behind
     repo = Repo.init(path)
     # Cloning into a repository that already held refs re-pointed its heads/main
     # silently (the compare-and-swap was against the value just read).

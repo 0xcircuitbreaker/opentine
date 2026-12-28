@@ -101,10 +101,11 @@ SCHEMAS: dict[str, dict[str, Any]] = {
         "Every `tine prompt` action. `push`/`get`: `prompt` (the version's summary), its "
         "`labels` and the signed `record` (`get --var` adds `rendered`); `label`: `prompt` and "
         "`labels`; `list`: `prompts`; `verify`: `result`, the history check; `link`: `run` and "
-        "`prompt`. A refusal is the error envelope, exit 4 for a verification failure.",
+        "`prompt`; `sync`: `sent`, `received`, `conflicts` and `refused`. A refusal is the error "
+        "envelope, exit 4 for a verification failure.",
         open_(["command", "action", "ok"], {
             "command": {"const": "prompt"},
-            "action": {"enum": ["push", "label", "get", "list", "verify", "link"]},
+            "action": {"enum": ["push", "label", "get", "list", "verify", "link", "sync"]},
             "ok": BOOL, "prompt": _SUMMARY, "labels": _LABELS, "record": _PROMPT,
             "rendered": STR, "run": STR,
             "prompts": {"type": "array", "items": open_(["name", "version", "digest", "labels"],

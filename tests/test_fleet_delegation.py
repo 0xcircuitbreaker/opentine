@@ -177,6 +177,8 @@ def test_key_delegate_cli_round_trip(room, capsys):
         (room / f"{name}.pub").write_text(public + "\n", encoding="utf-8")
     assert _code("key", "delegate", "p.key", "--to", "a.pub", "--agent", "*", "--action",
                  "Bash", "--out", "c.json") == 0  # fmt: skip
+    assert _code("key", "delegate", "p.key", "--to", "a.pub", "--agent", "*",
+                 "--action", "Bash", "--out", "d.json", "--json") == 0  # fmt: skip
     assert _code("key", "delegation", "show", "c.json", "--json") == 0
     assert _code("key", "delegation", "verify", "c.json", "--signer", "a.pub") == 0
     assert _code("key", "delegation", "verify", "c.json", "--signer", "p.pub") == 4

@@ -139,7 +139,7 @@ def test_cli_graph_why_archive_index(capsys, dag):
     code, out = tine(capsys, "lineage", "graph", *where)
     assert code == 0 and out.startswith("digraph lineage {")
     assert f"{json.dumps(v[4])} -> {json.dumps(v[3])};" in out
-    for argv in (("graph", "--format", "json"), ("why", v[0], "--json"),
+    for argv in (("graph", "--format", "json"), ("graph", "--json"), ("why", v[0], "--json"),
                  ("archive", "--signed", "--json"), ("index", "--rebuild", "--json")):  # fmt: skip
         code, out = tine(capsys, "lineage", *argv, *where)
         document = json.loads(out)

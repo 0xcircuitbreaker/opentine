@@ -122,7 +122,7 @@ def cli_wrap(args: Any, guard: Any) -> Any:
     try:
         return wrap(getattr(args, "tool_defs", None), guard, bool(args.http_upstream))
     except ValueError as exc:
-        fail(str(exc), prefix="mcp-proxy")
+        fail(str(exc), prefix="mcp-proxy: ")
 
 
 __all__ = ["ERROR_CODE", "MODES", "ToolDefGuard", "cli_wrap", "wrap"]

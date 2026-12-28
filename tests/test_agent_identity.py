@@ -351,6 +351,7 @@ def test_agents_toml_is_inert_until_trusted(home, capsys):
     pins = home.parent / ".tine" / "agents.toml"
     pins.write_text(f'[agents.claude-code]\nkeys = ["{fpr}"]\n')
     assert _json(capsys, "agent", "actions", "run-a")["trust"] == "unknown-key"
+    assert _json(capsys, "agent", "trust")["trusted"]
     cli.main(["agent", "trust"])
     capsys.readouterr()
     assert _json(capsys, "agent", "actions", "run-a")["trust"] == "verified"

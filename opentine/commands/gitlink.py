@@ -14,19 +14,10 @@ from opentine._git_link import (
     commit_runs,
     pr_commits,
     resolve_commit,
-    top_level,
     trailer_runs,
     write_note,
 )
-from opentine._git_link_hook import (
-    add_trailers,
-    configured_source,
-    install_hook,
-    last_commit_time,
-    record_source,
-    runs_for_staged,
-    staged_paths,
-)
+from opentine._git_link_hook import install_hook, record_source
 from opentine._git_link_runs import RunCatalog, open_catalog, run_summary
 from opentine._git_share_hook import add_install_flags, extra_hooks
 from opentine._trailers import commit_links
@@ -37,6 +28,7 @@ from opentine.commands.blame import add_blame_parser, cmd_blame_lines, wants_lin
 from opentine.commands.common import RUNS_DIR, _runs_dir, _terminal, console
 from opentine.commands.errors import fail
 from opentine.commands.evidence import add_evidence_parser
+from opentine.commands.git_trailers import cmd_trailers
 from opentine.commands.rewind import add_rewind_parser
 from opentine.commands.view import add_view_parser
 from opentine.commands.who_render import emit_or_print
@@ -59,7 +51,7 @@ def cmd_git(args: argparse.Namespace) -> None:
         "install-hook": _install_hook,
         "note": _note,
         "log": _log,
-        "trailers": _trailers,
+        "trailers": cmd_trailers,
         **GIT_EXTRAS,
     }.get(args.git_command)
     if handler is None:
@@ -89,24 +81,6 @@ def _install_hook(args: argparse.Namespace) -> None:
         payload,
         lambda: console.print("Installed hooks: " + _terminal(", ".join(payload["hooks"]))),
     )
-
-
-def _trailers(args: argparse.Namespace) -> None:
-    """Called by the hook: append Tine-Run trailers for runs that wrote staged files."""
-    if args.source in ("merge", "squash"):
-        return
-    cwd = Path.cwd()
-    root = top_level(cwd)
-    repo, runs_dir = configured_source(cwd)
-    if not repo and not (runs_dir and Path(runs_dir).is_dir()):
-        return  # nothing configured: never fall back to the working tree's own runs
-    catalog = open_catalog(repo or None, Path(runs_dir))
-    runs = runs_for_staged(catalog.index, root, staged_paths(cwd), last_commit_time(cwd))
-    # Only well-formed run ids reach the commit message: a newline in an id must
-    # never add a forged trailer such as Signed-off-by.
-    names = [n for n in (catalog.canonical(run) for run in runs) if RUN_ID.fullmatch(n)]
-    if names:
-        add_trailers(cwd, Path(args.message_file), names)
 
 
 def _note(args: argparse.Namespace) -> None:

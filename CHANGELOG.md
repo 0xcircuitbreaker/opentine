@@ -127,6 +127,11 @@ Runs, bundles and attestations signed by older releases still verify.
   Python and the TypeScript reader alike. No writer produces one.
 - `tine gc` and `push` pack an event or a run that holds a whole float above 2^53 (such as
   `1e20`); they stopped with "canonical JSON integer exceeds 2**53-1".
+- `tine merge-queue add QUEUE RUN` takes a ref, as its help says, not only a run id.
+- `tine bisect reset`, `tine agent trust` and `tine git trailers` answer `--json` with an
+  object of their own, and the schema of `tine prompt --json` names the `sync` action.
+- `tine clone` with an address it cannot use no longer leaves an empty repository behind.
+- [CLI-REFERENCE](docs/CLI-REFERENCE.md) lists the arguments of `tine plugins export`.
 - The TypeScript verifier checks objects with more than about 100,000 links.
 - An op log that cannot be written is a warning after the command, not a traceback.
 - Malformed dataset, eval, review, monitor, scaffold and merge-history files are refused

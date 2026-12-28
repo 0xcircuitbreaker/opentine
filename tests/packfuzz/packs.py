@@ -54,8 +54,8 @@ def v3(rng: Rng) -> bytes:
     if rows and rng.random() < 0.2:
         row = rng.choice(rows)
         d = row["data"]
-        row["data"] = rng.choice([d.rstrip("="), d + "=", d + "\n", d[:-1] + "B", "=" + d,
-                                  d.replace("+", "-"), d[:4] + "====" + d[4:], d + "===="])  # fmt: skip
+        odd = [d + "=", d + "\n", "=" + d, d + "====", d[:4] + "====" + d[4:]]
+        row["data"] = rng.choice([*odd, d.rstrip("="), d[:-1] + "B", d.replace("+", "-")])
     body = canonical_json({"objects": rows, "shallow": [], "version": 1})
     if rng.random() < 0.5:
         body = change_json(rng, body)
@@ -99,8 +99,10 @@ def v4(rng: Rng) -> bytes:
         rows.sort()
     body = b"".join(raw for _, raw in rows)
     shallow = [] if rng.random() < 0.5 else ["event:sha256:" + "a" * 64]
-    header = canonical_json({"codec": rng.choice(["zlib", "zstd"]), "shallow": shallow,
-                             "objects": [[oid, len(raw)] for oid, raw in rows], "version": 1})  # fmt: skip
+    sizes = [[oid, len(raw)] for oid, raw in rows]
+    codec = rng.choice(["zlib", "zstd"])
+    header = {"codec": codec, "objects": sizes, "shallow": shallow, "version": 1}
+    header = canonical_json(header)
     if rng.random() < 0.5:
         header = change_json(rng, header)
     if rng.random() < 0.05:

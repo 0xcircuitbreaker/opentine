@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://opentine.com/schemas/tine-cli-prompt-1.schema.json",
   "title": "tine prompt ACTION --json",
-  "description": "Every `tine prompt` action. `push`/`get`: `prompt` (the version's summary), its `labels` and the signed `record` (`get --var` adds `rendered`); `label`: `prompt` and `labels`; `list`: `prompts`; `verify`: `result`, the history check; `link`: `run` and `prompt`. A refusal is the error envelope, exit 4 for a verification failure.",
+  "description": "Every `tine prompt` action. `push`/`get`: `prompt` (the version's summary), its `labels` and the signed `record` (`get --var` adds `rendered`); `label`: `prompt` and `labels`; `list`: `prompts`; `verify`: `result`, the history check; `link`: `run` and `prompt`; `sync`: `sent`, `received`, `conflicts` and `refused`. A refusal is the error envelope, exit 4 for a verification failure.",
   "type": "object",
   "required": [
     "command",
@@ -20,7 +20,8 @@
         "get",
         "list",
         "verify",
-        "link"
+        "link",
+        "sync"
       ]
     },
     "ok": {

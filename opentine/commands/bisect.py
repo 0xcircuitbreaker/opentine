@@ -150,9 +150,12 @@ def _dispatch(args: argparse.Namespace) -> None:
     path = _state_path(args)
     action = args.bisect_command
     if action == "reset":
+        cleared = path.exists()
         path.unlink(missing_ok=True)
-        console.print("Bisect state cleared.")
-        return
+        said = "Bisect state cleared."
+        return emit_or_print(
+            args, "bisect reset", {"cleared": cleared}, lambda: console.print(said)
+        )
     catalog = _catalog(args)
     if action == "start":
         if args.steps:

@@ -197,3 +197,5 @@ def test_scitt_cli_needs_experimental(tmp_path):
     stmt.write_bytes(_sign1(key, {1: -8}, b"hello"))
     assert _code(["trust", "scitt", "verify", str(stmt), "--key", str(pem)]) == 2
     assert _code(["trust", "scitt", "verify", str(stmt), "--key", str(pem), "--experimental"]) == 0
+    assert _code(["trust", "scitt", "verify", str(stmt), "--key", str(pem), "--experimental",
+                  "--json"]) == 0  # fmt: skip

@@ -37,6 +37,9 @@ def target(root, path: tuple[str, ...], parser: argparse.ArgumentParser):
     if len(path) == 2 and path[0] == "export" and path[1] in EXPORT_KINDS:
         old = EXPORT_KINDS[path[1]][0]
     found = find(root, old) if old and old != path else None
+    if found is None and old and len(old) > 1:  # `plugin export`: a choice, not a parser
+        verb = find(root, old[:-1])
+        found = verb if verb is not None and subparsers(verb) is None else None
     return found if found is not None else parser
 
 

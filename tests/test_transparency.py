@@ -242,6 +242,8 @@ def test_witness_cli_prints_its_vkey_and_cosigns(tmp_path, capsys):
     base = ["--key", str(key), "--name", "w.example"]
     assert _code(["trust", "witness", "vkey", *base]) == 0
     vkey = capsys.readouterr().out.strip()
+    assert _code(["trust", "witness", "vkey", *base, "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["vkey"] == vkey
     state = ["--state", str(tmp_path / "state")]
     cosign = [
         "trust",
@@ -256,6 +258,9 @@ def test_witness_cli_prints_its_vkey_and_cosigns(tmp_path, capsys):
     assert _code(cosign) == 0
     note = capsys.readouterr().out.encode()
     assert list(_tlog_cosign.cosigners(note, [vkey])) == ["w.example"]
+    assert _code([*cosign, "--json"]) == 0
+    again = json.loads(capsys.readouterr().out)["checkpoint"].encode()
+    assert list(_tlog_cosign.cosigners(again, [vkey])) == ["w.example"]
     (tmp_path / "cp").write_bytes(note.replace(b"\n3\n", b"\n2\n", 1))  # a forged rollback
     assert _code(cosign) == 4
 

@@ -56,7 +56,7 @@ def _scaffold(args: argparse.Namespace) -> None:
     record = None
     if args.record:
         if not (args.key and args.repo):
-            fail("--record needs --key-file and --repo", 2, prefix="agent scaffold")
+            fail("--record needs --key-file and --repo", 2, prefix="agent scaffold: ")
         from opentine._scaffold_record import record as file_record
         from opentine.repo import Repo
 
@@ -129,9 +129,9 @@ def run(args: argparse.Namespace) -> None:
     try:
         HANDLERS[args.agent_command](args)
     except ScaffoldError as exc:
-        fail(str(exc), 1, prefix=f"agent {args.agent_command}")
+        fail(str(exc), 1, prefix=f"agent {args.agent_command}: ")
     except (OSError, ValueError, KeyError) as exc:
-        fail(str(exc), 2, prefix=f"agent {args.agent_command}")
+        fail(str(exc), 2, prefix=f"agent {args.agent_command}: ")
 
 
 def add_parsers(verbs: Any) -> None:
