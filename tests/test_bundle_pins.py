@@ -67,8 +67,9 @@ def build(base: Path) -> dict:
         rows[name] = {"data": text, "ok": code is None, "code": code}
 
     refused = "bundle.signer-unpinned"
-    for name, signers, code in (("pinned", [good], None), ("other", [other], refused),
-                                ("both", [other, good], None), ("unsigned", [], refused)):  # fmt: skip
+    signed = (("pinned", [good], None), ("other", [other], refused),
+              ("both", [other, good], None), ("unsigned", [], refused))  # fmt: skip
+    for name, signers, code in signed:
         repo = Repo.init(base / name)
         root = _run(repo, name)
         if signers:

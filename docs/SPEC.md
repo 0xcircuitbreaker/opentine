@@ -2259,8 +2259,11 @@ signature holds under a key the operator names. A writer
 leaves a marked tombstone out of a push and a bundle, except one that copies a
 whole tenant. A reader that does not know the file ignores it. A remote purge (a `PUT` for a blob the
 tenant holds) is refused for any object a hold reaches, and a remote never
-stores a tombstoned blob again: a pushed pack that carries one is installed
-without it.
+stores a blob again that a caller with the `purge` permission tombstoned: a pushed pack
+that carries one is installed without it, and the answer names it (`tombstoned`). A
+tombstone from a caller without that permission resolves links, as above, and gives way to
+a pack that holds the blob. An Ed25519 tombstone that does not verify under the key it
+embeds is refused.
 
 <a id="s-4.15"></a>
 ## 4.15 `opentine.redacted-copy` — redacted public copies (0.46.0+)
@@ -4337,7 +4340,8 @@ new optional keys (§5.2: present when served), each pointing at its routes.
   published fair-use limits (`fair_use`), their windows and refusal statuses,
   and how a client may authenticate. `GET usage` gives a tenant's limits and use.
   Storage (`storage_bytes`) counts packs and every other body the server keeps
-  (tasks, reviews, project records, feeds, feedback, tombstones, imports).
+  (ref moves, tasks, reviews, project records, feeds, feedback, webhooks, tombstones, imports);
+  a request reserves its bytes before it runs and gets them back when nothing was stored.
   It and mirror size answer `507`, egress per UTC day
   and runner minutes per UTC month `429` with `Retry-After`. A refusal is given
   only to a caller authenticated for that tenant, and **no quota ever deletes,

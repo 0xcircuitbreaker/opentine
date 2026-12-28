@@ -751,6 +751,11 @@ components:
           type: "integer"
         pack_id:
           type: "string"
+        tombstoned:
+          items:
+            pattern: "^(blob|event|run|attestation|annotation):sha256:[0-9a-f]{64}$"
+            type: "string"
+          type: "array"
         upload_id:
           pattern: "^[0-9a-f]{32}$"
           type: "string"

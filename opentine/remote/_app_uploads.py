@@ -16,6 +16,7 @@ import hmac
 import re
 import uuid
 
+from opentine.remote._pack_ingest import installed
 from opentine.remote._uploads import TerminalUploadError
 
 
@@ -90,10 +91,11 @@ class UploadRoutes:
             data = self._uploads.materialize(tenant, paths, metadata)
             if hashlib.sha256(data).hexdigest() != metadata["sha256"]:
                 raise TerminalUploadError("resumable upload checksum mismatch")
+            dropped: list[str] = []
             try:
-                pack_id, count = self.service.install_pack(identity, tenant, data)
+                done = self.service.install_pack(identity, tenant, data, dropped)
             except ValueError as exc:
                 # A complete invalid pack cannot be repaired by appending bytes.
                 raise TerminalUploadError("completed upload is not a valid pack") from exc
-        result = {"objects": count, "offset": offset, "pack_id": pack_id}
+        result = {**installed(*done, dropped), "offset": offset}
         return self._json_response(start_response, "201 Created", result), True

@@ -12,6 +12,7 @@ from opentine.remote._admin_http import early_route
 from opentine.remote._app_uploads import UploadRoutes
 from opentine.remote._auth_throttle import AuthThrottle, internal_error
 from opentine.remote._events_http import extra_routes
+from opentine.remote._pack_ingest import installed
 from opentine.remote._quota import QuotaExceeded
 from opentine.remote._ref_txn import route as ref_txn_route
 from opentine.remote._request_audit import AuthorizationDenied, FailureAudit, hidden, request_action
@@ -228,10 +229,10 @@ class RemoteApp(UploadRoutes):
             content_type = self._headers(environ).get("content-type", "")
             if content_type.startswith("application/vnd.opentine.pack"):
                 self.service._authorize_scoped(identity, "upload", tenant)
-                data = self._body(environ)  # off the guard: a slow body must not hold it
+                data, dropped = self._body(environ), []  # a slow body must not hold the guard
                 with self._guarded(self._install_guard):
-                    pack_id, count = self.service.install_pack(identity, tenant, data)
-                body = {"objects": count, "pack_id": pack_id}
+                    done = self.service.install_pack(identity, tenant, data, dropped)
+                body = installed(*done, dropped)
                 return self._json_response(start_response, "201 Created", body)
             return self._start_upload(
                 identity, tenant, self._json(environ, "sha256", "size"), start_response

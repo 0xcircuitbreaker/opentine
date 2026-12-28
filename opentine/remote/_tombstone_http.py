@@ -5,7 +5,8 @@
 same ``404 not found`` whether the oid was never purged, never existed or is
 another tenant's (no oid-existence oracle). ``PUT`` stores a client-signed
 ``opentine.tombstone`` after its shape checks (the server holds no user key, so
-it cannot and does not vouch for the signature, and it never signs one). When
+it cannot vouch for whose signature it is, only refuse an Ed25519 one that does not hold
+under its own key, and it never signs one). When
 the tenant still holds the blob, the ``PUT`` is a purge: it needs ``purge``
 (admin-only under the reference role policy), refuses an object a hold reaches
 (not only a held root), writes the record first and then deletes the bytes and
@@ -23,7 +24,9 @@ from urllib.parse import unquote
 
 from opentine._signed_record import BLOB_OID
 from opentine._tombstone import FIELDS
+from opentine._tombstone import check as verify
 from opentine.remote import _tombstone_store
+from opentine.remote._limits import UNSTORED
 
 PREFIX = "tombstones/"
 
@@ -43,6 +46,13 @@ def _refuse_held(service: Any, tenant: str, oid: str) -> None:
 
     if oid in scan(service.objects, service.index, tenant).live(roots):
         raise PermissionError(f"{oid} is reachable from a hold")
+
+
+def _check_signature(record: dict[str, Any]) -> None:
+    """Refuse a block that does not hold under the Ed25519 key it embeds. An HMAC one needs
+    its owner's key, which the server never has."""
+    if isinstance(record.get("signature"), dict) and record["signature"].get("alg") == "ed25519":
+        verify(record)
 
 
 def _delete(service: Any, tenant: str, oid: str) -> None:
@@ -85,7 +95,11 @@ def tombstone_routes(app: Any, identity, tenant: str, resource: str, method: str
         raise ValueError("the tombstone names another oid")
     if held:
         _refuse_held(service, tenant, oid)
-    stored = _tombstone_store.write(root, tenant, record)
+    _check_signature(record)
+    # A caller who may not purge here cannot keep the blob out either (_tombstone_store).
+    declared = not service.authorization.authorize(identity, "purge", tenant)
+    stored = _tombstone_store.write(root, tenant, record, declared=declared)
+    environ[UNSTORED] = not stored  # sent again: it costs no storage quota
     purged = False
     if held:
         try:

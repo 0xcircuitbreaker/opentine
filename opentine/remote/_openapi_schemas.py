@@ -108,6 +108,7 @@ SCHEMAS: dict[str, Any] = {
         {
             "objects": _int,
             "pack_id": _str,
+            "tombstoned": _oids,
             "offset": _int,
             "upload_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
         },
