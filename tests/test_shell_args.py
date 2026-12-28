@@ -125,6 +125,32 @@ def test_symlink_out_of_workspace_is_refused(ws, tmp_path_factory):
     assert "escapes shell policy root" in out
 
 
+@pytest.mark.parametrize("command", [
+    "sort -olink/out a.txt", "sort -o link/out a.txt", "sort --output=link/out a.txt",
+    "tar -xf x.tar -Clink", "tar -xvClink -f x.tar", "tar xfC x.tar link/sub",
+    "cp -tlink a.txt", "cp a.txt link/new", "cp a.txt link/new/deeper",
+    "split a.txt link/part", "cat link/secret", "cat ./link/secret", "cat sub/../link/secret",
+    "dd if=a.txt of=link/new", "dd if=a.txt of=../new", "dd if=../secret", "dd if=/etc/passwd",
+    "dd if=~/x", "tar --index-file=link/new -tf x.tar",
+])  # fmt: skip
+def test_a_path_below_a_link_or_in_an_operand_stays_inside(ws, tmp_path_factory, command):
+    outside = tmp_path_factory.mktemp("outside")
+    (ws / "sub").mkdir()
+    (ws / "link").symlink_to(outside, target_is_directory=True)
+    reason = _shell_args.refusal(command.split(), root=ws.resolve(), cwd=ws.resolve())
+    assert reason and "escapes" in reason
+
+
+@pytest.mark.parametrize("command", [
+    "cat in/a.txt", "sort -oin/out a.txt", "dd if=a.txt of=in/new bs=1k", "sort -osub/out a.txt",
+    "grep a=b a.txt", "tar -Cin -xf x.tar",
+])  # fmt: skip
+def test_a_link_and_an_operand_inside_the_root_are_accepted(ws, command):
+    (ws / "sub").mkdir()
+    (ws / "in").symlink_to(ws / "sub", target_is_directory=True)
+    assert _shell_args.refusal(command.split(), root=ws.resolve(), cwd=ws.resolve()) is None
+
+
 @pytest.mark.skipif(shutil.which("sed") is None, reason="needs sed")
 def test_ordinary_use_still_works(ws):
     (ws / "sub").mkdir()
