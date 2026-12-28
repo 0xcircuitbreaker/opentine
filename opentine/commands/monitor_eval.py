@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from opentine import _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import error
 
@@ -95,7 +96,7 @@ def _row(args: argparse.Namespace) -> dict:
                     min_samples=args.min_samples)  # fmt: skip
     row["log"] = None
     if args.log:
-        with open(args.log, "ab") as handle:
+        with _safe_write.open_file(args.log, "ab") as handle:
             handle.write(canonical({**row, "schema": SCHEMA}) + b"\n")
         row["log"] = Path(args.log).as_posix()
     return row

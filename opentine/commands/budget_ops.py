@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _budget_ledger, _budget_policy, _budget_status
+from opentine import _budget_ledger, _budget_policy, _budget_status, _safe_write
 
 MAX_POLICY_BYTES = 64 * 1024
 
@@ -69,7 +69,9 @@ def _sign(args: argparse.Namespace, now_ms: int) -> tuple[dict[str, Any], list[s
                                model_path=_model_path(args))  # fmt: skip
     signed = _budget_policy.sign(doc, ed25519_private(args.key))
     path = Path(args.out)
-    path.write_bytes((json.dumps(signed, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    _safe_write.write_bytes(
+        path, (json.dumps(signed, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    )
     out = {"policy": {"subject": signed["subject"], "serial": signed["serial"],
                       "sha256": _budget_policy.digest(signed),
                       "signer": _budget_policy.signer(signed)}}  # fmt: skip

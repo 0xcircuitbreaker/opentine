@@ -12,6 +12,8 @@ from __future__ import annotations
 import io
 from typing import Any
 
+from opentine import _safe_write
+
 
 def run_fleet(repo: Any, review_id: str, fleet: Any, key: Any, key_id: str | None, text: str, *,
               extra_env: dict[str, str] | None = None,
@@ -29,8 +31,8 @@ def run_fleet(repo: Any, review_id: str, fleet: Any, key: Any, key_id: str | Non
         raise ValueError("the signing key is not a reviewer of the head version")
     state = _runner.create(fleet)
     work = state.directory / state.id
-    work.mkdir(parents=True, exist_ok=True)
-    (work / "review-context.diff").write_text(text, "utf-8")
+    _safe_write.make_dir(work)
+    _safe_write.write_text(work / "review-context.diff", text, "utf-8")
 
     def extra(member: str) -> dict[str, str]:
         return {**(extra_env or {}), "OPENTINE_REVIEW_ID": review_id,

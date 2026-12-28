@@ -29,7 +29,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from opentine import _json_shallow
+from opentine import _json_shallow, _safe_write
 from opentine.kernel import canonical_json
 
 CONVENTION = "opentine.lineage.variant"
@@ -57,9 +57,9 @@ def variant_id(artifacts: dict[str, str]) -> str:
 
 
 def _write(path: Path, raw: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     if not (path.is_file() and path.read_bytes() == raw):
-        path.write_bytes(raw)
+        _safe_write.write_bytes(path, raw)
 
 
 def _append_only(path: Path, claim: dict[str, Any]) -> None:

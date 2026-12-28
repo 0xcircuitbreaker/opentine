@@ -27,6 +27,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._integrity import blocking, check, parse
 
 LIST = Path(".tine") / "protected.toml"
@@ -61,8 +62,10 @@ def _sign(key: Any, claim: dict[str, Any], target: str, at: str) -> dict[str, An
 
 
 def _dump(path: Path, document: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes((json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    _safe_write.make_dir(path.parent)
+    _safe_write.write_bytes(
+        path, (json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    )
 
 
 def sign_list(root: Path, key: Any, at: str) -> dict[str, Any]:

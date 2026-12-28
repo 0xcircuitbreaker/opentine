@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from opentine import _safe_write
 from opentine._review_rules import ID
 from opentine.kernel import canonical_json
 
@@ -49,7 +50,7 @@ def _get(http: Any, path: str, timeout: float, **kwargs: Any) -> dict[str, Any] 
 def _write(path: Path, value: Any) -> None:
     from opentine.repository.store import _atomic_bytes
 
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     _atomic_bytes(path, canonical_json(value) + b"\n")
 
 
@@ -95,7 +96,7 @@ def export(
 
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise ValueError(f"{out.as_posix()} is not an empty folder; stale files would mix in")
-    out.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(out)
     prefix = f"/v1/tenants/{quote(tenant, safe='')}"
     with client(base, token, allow_insecure=allow_insecure, timeout=timeout) as http:
         caps = _get(http, "/v1/capabilities", timeout) or {}
@@ -134,7 +135,7 @@ def export(
             (carried.__setitem__(name, oid) if repo.has(oid) else skipped.append(name))
         if carried:
             data = _bundle.create_refs(repo, carried, received=True)
-            (out / BUNDLE).write_bytes(data)
+            _safe_write.write_bytes(out / BUNDLE, data)
     return {
         "command": "tenant-export",
         "tenant": tenant,

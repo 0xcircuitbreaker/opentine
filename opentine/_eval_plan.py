@@ -28,6 +28,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 PLAN = "opentine.eval-plan/1"
 REVEAL = "opentine.eval-plan-reveal/1"
 SEED_DOMAIN = "opentine.eval-plan-seed/1:"
@@ -199,7 +201,7 @@ def load(path: Path) -> Any:
 def dump(path: Path, doc: Any) -> None:
     from opentine._canon import atomic_write_text
 
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(Path(path).parent)
     atomic_write_text(Path(path), json.dumps(doc, indent=2, sort_keys=True) + "\n", newline="\n")
 
 

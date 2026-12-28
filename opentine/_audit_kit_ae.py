@@ -16,6 +16,8 @@ import shlex
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 VERIFY_KIT = '''"""Check this audit kit with the Python standard library alone (no network)."""
 import hashlib
 import subprocess
@@ -164,8 +166,8 @@ def write_ae(out: Path, summary: dict[str, Any]) -> None:
         "reproduce.sh": reproduce_sh(summary),
     }
     for name, text in texts.items():
-        (ae / name).write_bytes(text.encode("utf-8"))
-    (out / "README.md").write_bytes(kit_readme(summary).encode("utf-8"))
+        _safe_write.write_bytes(ae / name, text.encode("utf-8"))
+    _safe_write.write_bytes(out / "README.md", kit_readme(summary).encode("utf-8"))
 
 
 __all__ = ["VERIFY_KIT", "ae_readme", "kit_readme", "write_ae"]

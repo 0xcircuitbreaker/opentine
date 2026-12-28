@@ -18,7 +18,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine._utc import rfc3339_utc
+from opentine import _safe_write
+from opentine._utc import rfc3339_utc as _now
 from opentine.promotion.checks import APPROVAL, DECISION, LABEL_RE, RUN_RE, gate, refusal
 from opentine.promotion.plan import planned
 
@@ -30,10 +31,6 @@ class PromotionRefused(ValueError):
     def __init__(self, refusals: list[dict[str, str]]) -> None:
         super().__init__("; ".join(f"{r['code']}: {r['detail']}" for r in refusals))
         self.refusals = refusals
-
-
-def _now() -> str:
-    return rfc3339_utc()
 
 
 def _who(key: Any) -> str:
@@ -49,8 +46,9 @@ def _sha(document: Any) -> str:
 
 
 def _write(path: Path, document: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes((json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    _safe_write.make_dir(path.parent)
+    body = json.dumps(document, indent=2, sort_keys=True) + "\n"
+    _safe_write.write_bytes(path, body.encode("utf-8"))
 
 
 def read_state(state: Path, label: str) -> dict[str, Any]:

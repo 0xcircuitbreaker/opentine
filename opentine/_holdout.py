@@ -39,6 +39,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 COMMITMENT = "opentine.holdout.commitment/1"
 PURPOSE = "holdout-item"
 LEAF_DOMAIN = b"opentine.holdout.leaf.v1\0"
@@ -79,8 +81,8 @@ def seal_key(path: Path, *, create: bool) -> bytes:
     """The 32-byte seal key at *path*; created (random, mode 0600) when asked."""
     path = Path(path)
     if create and not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        _safe_write.make_dir(path.parent)
+        fd = os.open(_safe_write.confine(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "wb") as handle:
             handle.write(os.urandom(32))
     data = path.read_bytes()
@@ -111,8 +113,8 @@ def sign(key: Any, claim: dict[str, Any], target: str, at: str) -> dict[str, Any
 
 def dump(path: Path, document: Any) -> bytes:
     data = (json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    _safe_write.make_dir(path.parent)
+    _safe_write.write_bytes(path, data)
     return data
 
 
@@ -170,8 +172,8 @@ def seal(items: list[dict[str, Any]], out: Path, *, name: str, key: Any, master:
     for index, (salt, item) in enumerate(zip(salts, items, strict=True)):
         body = _jcs({"salt": salt.hex(), "item": item})
         blob = seal_with(master, PURPOSE, name, f"{root}:{index}", body)
-        (out / "items").mkdir(parents=True, exist_ok=True)
-        (out / "items" / f"{index:06d}.sealed").write_bytes(blob)
+        _safe_write.make_dir(out / "items")
+        _safe_write.write_bytes(out / "items" / f"{index:06d}.sealed", blob)
     dump(out / "leaves.json", [h.hex() for h in leaves])
     prev = previous["claim"] if previous else None
     claim = {"schema": COMMITMENT, "holdout": name, "root": root,

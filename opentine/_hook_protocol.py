@@ -14,11 +14,9 @@ Claude Code and Codex ``UserPromptSubmit``/``PostToolUse``/``Stop``/
 ``SessionEnd`` (see :data:`EVENTS`). So each agent's config is a thin shim
 that runs this one command.
 
-Every session is one run on ``heads/capture/<agent>/<digest of session id>``.
-Each event becomes one step and is **durable before the command returns**: the
-event object is written and the ref (fsynced) advanced to a run that lists it.
-A session killed mid-way therefore leaves a ``running`` run holding every step
-that finished. ``session_end`` marks it ``completed``.
+Every session is one run on ``heads/capture/<agent>/<digest of session id>``. Each event
+becomes one step, **durable before the command returns** (the event object and the ref are
+fsynced), so a session killed mid-way leaves a ``running`` run with every finished step.
 
 Capture is off unless the repository's *trusted* porcelain config sets
 ``hooks.capture`` (``tine enable`` does): an untrusted, cloned ``.tine`` never
@@ -40,6 +38,8 @@ import sys
 import time
 from pathlib import Path
 from typing import IO, Any
+
+from opentine import _safe_write
 
 PROTOCOL = "opentine-hook/1"
 MAX_PAYLOAD_BYTES = 8 * 1024 * 1024
@@ -112,7 +112,7 @@ class _Lock:
     """One writer per session ref: concurrent hooks append in turn, never lose one."""
 
     def __init__(self, path: Path):
-        self.path = path
+        self.path = _safe_write.confine(path)
 
     def __enter__(self) -> _Lock:
         deadline = time.monotonic() + LOCK_WAIT

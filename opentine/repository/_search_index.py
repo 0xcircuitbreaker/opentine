@@ -21,6 +21,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from opentine import _safe_write
 from opentine.kernel import KernelError
 from opentine.repository._blob_io import read_verified_blob_prefix
 
@@ -62,11 +63,11 @@ def fts5_available() -> bool:
 
 
 def index_path(repo: Repo) -> Path:
-    return Path(repo.path) / "index" / "search.sqlite"
+    return _safe_write.confine(Path(repo.path) / "index" / "search.sqlite")
 
 
 def connect(path: Path) -> sqlite3.Connection:
-    connection = sqlite3.connect(path, timeout=10)
+    connection = _safe_write.connect(path, timeout=10)
     connection.execute("PRAGMA journal_mode=WAL")
     return connection
 
@@ -171,12 +172,12 @@ def rebuild(repo: Repo, *, limit: int = 10_000_000) -> int:
     if not fts5_available():
         raise RuntimeError("this Python's sqlite3 was built without FTS5; search keeps scanning")
     path = index_path(repo)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     staged = path.with_name(path.name + ".tmp")
     for stale in (staged, Path(f"{staged}-wal"), Path(f"{staged}-shm")):
         stale.unlink(missing_ok=True)
     runs = [oid for oid in repo.iter_oids(limit=limit) if oid.startswith("run:")]
-    with closing(sqlite3.connect(staged)) as connection:
+    with closing(_safe_write.connect(staged)) as connection:
         for statement in _SCHEMA:
             connection.execute(statement)
         connection.execute("INSERT INTO meta VALUES ('format', ?)", (INDEX_FORMAT,))

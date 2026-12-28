@@ -45,6 +45,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _runner_sandbox as sandbox
+from opentine import _safe_write
 from opentine._eval_ci_source import Source, inside
 
 CONFIG = Path(".tine") / "runner.toml"
@@ -214,7 +215,7 @@ def run_push(repo: Any, review_id: str, fleet: Any, key: Any, event: dict[str, A
     passed = not critical and (evals is None or evals["ok"])
     subject = event.get("run") or "diff:sha256:" + hashlib.sha256(text.encode()).hexdigest()
     vsa = _vsa(key, event, subject, passed, evals is not None, digest)
-    out.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(out)
     result = "PASSED" if passed else "FAILED"
     found = {"findings": [r["finding_id"] for r in signed]}
     steps = [{"step": "review", "evidence": {"sandbox_policy": digest, **found}},

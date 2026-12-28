@@ -33,6 +33,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.repository._holds import DATASET_WITHDRAW as HOLD
 
 CONVENTION = "opentine-dataset/withdraw/1"
@@ -200,7 +201,7 @@ def write_tombstones(path: str | Path, rows: list[dict[str, str]]) -> list[dict[
         merged.setdefault(row["digest"], row)
     out = sorted(merged.values(), key=lambda r: r["digest"])
     data = json.dumps({"format": TOMBSTONES, "tombstones": out}, indent=2, sort_keys=True)
-    target.write_bytes((data + "\n").encode("utf-8"))
+    _safe_write.write_bytes(target, (data + "\n").encode("utf-8"))
     return out
 
 

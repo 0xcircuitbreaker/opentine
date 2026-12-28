@@ -29,6 +29,7 @@ import os
 import sys
 from pathlib import Path
 
+from opentine import _safe_write
 from opentine._owner_write import write_owner_only
 from opentine._version import __version__
 from opentine.commands.hook_agents import MARKER
@@ -140,7 +141,7 @@ def write(target: Path, repo: Path, *, force: bool = False) -> list[Path]:
             folder = resolved / parent
             if folder.is_symlink():
                 raise ValueError(f"{folder} is a symlink; refusing to write through it")
-        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        _safe_write.make_dir(path.parent, mode=0o700)
         if path.is_symlink():
             raise ValueError(f"{path} is a symlink; refusing to overwrite it")
         _write_private(path, text.encode("utf-8"))

@@ -35,6 +35,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from opentine import _safe_write
 from opentine._agent_identity import REF_RE
 from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
@@ -181,7 +182,7 @@ def trust(path: Path, digest: str) -> None:
     table = _table()
     table[str(path.resolve())] = digest
     target = _trust_file()
-    target.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(target.parent)
     atomic_write_text(target, json.dumps(table, indent=2, sort_keys=True) + "\n")
 
 

@@ -7,6 +7,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.json import emit
 from opentine.commands.json_agent import add_json, wants_json
@@ -103,7 +104,7 @@ def cmd_media(args: argparse.Namespace) -> None:
     written: list[Path] = []
     if args.media_kind == "image":
         directory = Path(args.out or ".")
-        directory.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(directory)
         for index, output in enumerate(result.outputs, start=1):
             suffix = _EXTENSIONS.get(output.content_type, "bin")
             target = directory / f"image-{index}.{suffix}"

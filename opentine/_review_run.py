@@ -24,7 +24,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _review, _review_finding
+from opentine import _json_shallow, _review, _review_finding, _safe_write
 from opentine._canon import atomic_write_text
 from opentine._review_rules import SEVERITIES
 from opentine._signed_record import RUN_OID, RecordError
@@ -73,7 +73,7 @@ def parse(raw: str) -> tuple[list[dict[str, Any]], int]:
         if not line.strip():
             continue
         try:
-            row = json.loads(line)
+            row = _json_shallow.loads(line)
         except ValueError:
             skipped += 1
             continue
@@ -101,7 +101,7 @@ def _store_path(repo: Any, review_id: str) -> Path:
 def load(repo: Any, review_id: str) -> list[dict[str, Any]]:
     """The stored signed findings of *review_id* (oldest first)."""
     try:
-        found = json.loads(_store_path(repo, review_id).read_text("utf-8"))
+        found = _json_shallow.loads(_store_path(repo, review_id).read_text("utf-8"))
     except FileNotFoundError:
         return []
     if not isinstance(found, list):
@@ -113,7 +113,7 @@ def save(repo: Any, review_id: str, records: list[dict[str, Any]]) -> None:
     for record in records:
         _review_finding.check(record)
     path = _store_path(repo, review_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     atomic_write_text(path, json.dumps(records, indent=1, sort_keys=True) + "\n")
 
 

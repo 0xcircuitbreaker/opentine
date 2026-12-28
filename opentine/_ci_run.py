@@ -28,7 +28,7 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from opentine import _ci_gate
+from opentine import _ci_gate, _safe_write
 
 _TINE = (sys.executable, "-I", "-c", "import sys; from opentine.cli import main; sys.exit(main())")
 
@@ -48,7 +48,7 @@ def _tine(env: Mapping[str, str]) -> list[str]:
 
 
 def _capture(command: list[str], target: Path) -> None:
-    with target.open("wb") as handle:
+    with _safe_write.open_file(target, "wb") as handle:
         subprocess.run(command, stdout=handle, stderr=subprocess.DEVNULL, check=False,
                        timeout=600)  # fmt: skip
 
@@ -56,7 +56,7 @@ def _capture(command: list[str], target: Path) -> None:
 def gate_args(env: Mapping[str, str]) -> list[str]:
     """Run the tools and return the ``_ci_gate`` arguments for their outputs."""
     out = Path(env.get("OUT") or "opentine-gate")
-    out.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(out)
     args = ["--summary", str(out / "summary.json"), "--comment", str(out / "comment.md")]
     tine, index = _tine(env), 0
     jobs = (
@@ -70,7 +70,9 @@ def gate_args(env: Mapping[str, str]) -> list[str]:
             if env.get(key):
                 _capture([*tine, *verb.split(), path, "--pubkey", env[key], "--json"], target)
             else:  # fail closed: without a pinned key a run's own embedded key is trusted
-                target.write_text(json.dumps({"ok": False, "unpinned": True, "path": path}))
+                _safe_write.write_text(
+                    target, json.dumps({"ok": False, "unpinned": True, "path": path})
+                )
             args += [flag, str(target)]
     if env.get("VSA"):
         args += ["--vsa", env["VSA"], "--vsa-key", env.get("VSA_KEY", ""),
@@ -90,7 +92,7 @@ def main(env: Mapping[str, str] | None = None) -> int:
     status = _ci_gate.main(args)
     output = env.get("GITHUB_OUTPUT")
     if output:
-        with open(output, "a", encoding="utf-8") as handle:
+        with _safe_write.open_file(output, "a", encoding="utf-8") as handle:
             handle.write(f"ok={'true' if status == 0 else 'false'}\nsummary={args[1]}\n")
     return status
 

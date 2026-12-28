@@ -138,22 +138,22 @@ DEFERRED_DIRS: ContextVar[set[Path] | None] = ContextVar("deferred_dirs", defaul
 
 
 def durable_directory(path: Path) -> None:
-    """Create missing parents and fsync each directory that gains a child."""
+    """Create missing parents, never through a link in a repository, and fsync them."""
+    from opentine._safe_write import confine
+
     missing: list[Path] = []
-    current = path
+    current = path = confine(path)
     while not current.exists():
         missing.append(current)
         current = current.parent
     for directory in reversed(missing):
-        # Private inside a repository, like its objects; a project directory
-        # created above one (``tine init new/dir``) keeps the umask's mode.
+        # Private inside a repository; a project directory above one keeps the umask's mode.
         directory.mkdir(mode=0o700 if ".tine" in directory.parts else 0o777, exist_ok=True)
         _sync_dir(directory.parent)
 
 
-#: Structural directories a v3 repository keeps. git and tar drop them while
-#: empty, so a repo committed to version control loses them; open() recreates
-#: them so the store survives a checkout or archive round trip.
+#: Structural directories a v3 repository keeps. git and tar drop them while empty, so
+#: open() recreates them: the store survives a checkout or archive round trip.
 LAYOUT_DIRS = ("objects", "refs/annotations", "refs/heads", "refs/tags", "logs", "packs", "indexes")
 
 
@@ -172,7 +172,7 @@ def _sync_dir(directory: Path) -> None:
 
 
 def atomic_bytes(path: Path, data: bytes) -> None:
-    """Atomically write bytes after the caller has confined ``path``."""
+    """Atomically write bytes; a path in a repository may not lead out of it."""
     for attempt in range(200):
         durable_directory(path.parent)
         try:

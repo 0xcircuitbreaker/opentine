@@ -16,6 +16,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow, _safe_write
+
 
 def add_runner_parsers(actions: Any) -> list[argparse.ArgumentParser]:
     from opentine._review_runner import MODES
@@ -44,7 +46,7 @@ def add_runner_parsers(actions: Any) -> list[argparse.ArgumentParser]:
 
 
 def _write(path: Path, value: Any) -> None:
-    path.write_text(json.dumps(value, indent=1, sort_keys=True) + "\n", "utf-8")
+    _safe_write.write_text(path, json.dumps(value, indent=1, sort_keys=True) + "\n", "utf-8")
 
 
 def act(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], str]:
@@ -64,7 +66,7 @@ def act(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], str]:
     if args.trust and not args.trust_tree and inside(Path(args.fleet), root):
         raise ValueError("--trust takes a fleet manifest from outside the pushed tree; add "
                          "--trust-tree when the tree is your own")  # fmt: skip
-    event = json.loads(Path(args.event).read_text("utf-8"))
+    event = _json_shallow.loads(Path(args.event).read_text("utf-8"))
     fleet = _manifest.load(Path(args.fleet), trust_now=args.trust)
     out = Path(args.out)
     report = runner.run_push(repo, args.review_id, fleet, key, event, config=config,

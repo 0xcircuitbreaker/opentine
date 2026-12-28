@@ -31,6 +31,7 @@ from collections import Counter, OrderedDict
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.repository._tlog_cosign import witness_vkey
 
 MAX_CLIENTS = 4096
@@ -93,7 +94,7 @@ class Operator:
 
     def writable(self) -> bool:
         try:
-            self.state.mkdir(parents=True, exist_ok=True)
+            _safe_write.make_dir(self.state)
         except OSError:
             return False
         return os.access(self.state, os.W_OK)

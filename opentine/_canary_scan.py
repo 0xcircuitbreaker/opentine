@@ -28,6 +28,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._canary_norm import VERSION, fold
 
 INDEX = Path(".tine") / "integrity" / "canary-index.sqlite"
@@ -92,8 +93,8 @@ def _open_index(root: Path) -> sqlite3.Connection:
     from opentine._actions_trust import check_location, connect
 
     path = Path(root) / INDEX
-    path.parent.mkdir(parents=True, exist_ok=True)
     try:
+        _safe_write.make_dir(path.parent)
         check_location(path)
         db = connect(path)
     except (ValueError, sqlite3.Error):

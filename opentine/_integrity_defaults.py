@@ -28,6 +28,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._integrity import MAX_PINS, normalize
 
 DEFAULTS = Path(".tine") / "integrity" / "defaults.json"
@@ -113,10 +114,10 @@ def pin(root: Path, path: str | Path, kind: str) -> str | None:
     pins = recorded(root)
     pins[rel] = {"kind": kind, "sha256": digest}
     target = root / DEFAULTS
-    target.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(target.parent)
     body = json.dumps({"version": 1, "pins": dict(sorted(pins.items()))}, indent=2,
                       sort_keys=True) + "\n"  # fmt: skip
-    target.write_bytes(body.encode("utf-8"))
+    _safe_write.write_bytes(target, body.encode("utf-8"))
     return rel
 
 

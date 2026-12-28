@@ -21,6 +21,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from opentine import _safe_write
 from opentine._lineage import MAX_BYTES, MAX_FILES
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import USAGE, error
@@ -87,8 +88,10 @@ def _sign_tracks(args: argparse.Namespace) -> dict:
     spec = _json_shallow.loads(Path(args.sign_tracks).read_bytes())
     record = sign(spec, ed25519_private_from_file(args.key, signer=False), at=args.at or _now())
     path = _tracks_path(args)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes((json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    _safe_write.make_dir(path.parent)
+    _safe_write.write_bytes(
+        path, (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    )
     return {"signed": path.as_posix(), "signer": record["signer"],
             "tracks": sorted(record["tracks"]), "baseline": record["baseline"]}  # fmt: skip
 
@@ -104,8 +107,10 @@ def _sign(args: argparse.Namespace) -> dict:
     record = sign(lengths, ed25519_private_from_file(args.key, signer=False), suite=args.suite,
                   dataset=args.dataset, at=args.at or _now())  # fmt: skip
     path = _lengths_path(args)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes((json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    _safe_write.make_dir(path.parent)
+    _safe_write.write_bytes(
+        path, (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    )
     return {"signed": path.as_posix(), "suite": record["suite"], "signer": record["signer"],
             "items": len(record["lengths"])}  # fmt: skip
 
@@ -191,7 +196,7 @@ def cmd_trends(args: argparse.Namespace) -> None:
         else:
             row, export = report(args)
             if args.export:
-                Path(args.export).write_bytes(export_bytes(export))
+                _safe_write.write_bytes(Path(args.export), export_bytes(export))
     except (PassphraseUnavailable, SignatureError, OSError, ValueError, KeyError) as exc:
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else exc
         raise error(message, prefix="trends: ") from exc

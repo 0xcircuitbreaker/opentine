@@ -23,10 +23,10 @@ attestation, no new kind:
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow, _safe_write
 from opentine._history_merge import FORMAT, merge
 from opentine.kernel import canonical_json
 
@@ -40,7 +40,7 @@ def _sha(raw: bytes) -> str:
 def _label_rows(state: Path) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for path in sorted(state.glob("*.json")) if state.is_dir() else []:
-        record = json.loads(path.read_bytes().decode("utf-8"))
+        record = _json_shallow.loads(path.read_bytes().decode("utf-8"))
         out[path.stem] = record
     return out
 
@@ -159,8 +159,8 @@ def apply(repo: Any, key: Any, base: Any, theirs: Any, *, state: Path, lineage: 
         *_label_files(merged, ours, theirs_state, Path(state)),
     ]  # all checked first
     for _, path, raw in files:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(raw)
+        _safe_write.make_dir(path.parent)
+        _safe_write.write_bytes(path, raw)
     record = sign(key, found, subject=subject, target=target, at=at)
     oid = repo.put("attestation", record)
     have = {tuple(h) for h in ours["holds"]}

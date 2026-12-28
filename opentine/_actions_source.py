@@ -16,6 +16,7 @@ from itertools import islice
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._actions_db import ActionIndex, Source, SyncReport
 from opentine.graph import Run
 from opentine.index import MAX_INDEX_RUNS, MAX_INDEX_SOURCE_BYTES
@@ -60,7 +61,7 @@ def repo_sources(repo: Any) -> Iterator[Source]:
 def open_runs_dir(runs_dir: Path, *, fresh: bool = False) -> tuple[ActionIndex, SyncReport]:
     """The runs directory's action index; *fresh* builds it in memory from the runs."""
     if not fresh:
-        runs_dir.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(runs_dir)
     index = ActionIndex(":memory:" if fresh else runs_dir / INDEX_NAME)
     return index, index.sync(runs_dir_sources(runs_dir))
 
@@ -73,7 +74,7 @@ def open_repo(repo: Any, *, fresh: bool = False) -> tuple[ActionIndex, SyncRepor
         index = ActionIndex(":memory:")
         return index, index.sync(repo_sources(repo))
     directory = internal_path(repo.path, "indexes")
-    directory.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(directory)
     index = ActionIndex(internal_path(repo.path, "indexes", INDEX_NAME))
     return index, index.sync(repo_sources(repo))
 

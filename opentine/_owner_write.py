@@ -10,6 +10,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from opentine._safe_write import confine
+
 
 def write_owner_only(path: str | Path, data: bytes, *, exclusive: bool) -> None:
     """Write *data* to *path* readable by the owner only.
@@ -19,7 +21,7 @@ def write_owner_only(path: str | Path, data: bytes, *, exclusive: bool) -> None:
     """
     flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
     flags |= os.O_EXCL if exclusive else os.O_TRUNC
-    fd = os.open(path, flags, 0o600)
+    fd = os.open(confine(path), flags, 0o600)
     with os.fdopen(fd, "wb") as handle:
         if hasattr(os, "fchmod"):
             os.fchmod(handle.fileno(), 0o600)

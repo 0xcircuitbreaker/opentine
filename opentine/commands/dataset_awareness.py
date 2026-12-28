@@ -12,6 +12,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 SCHEMA = "tine-cli-dataset-awareness/1"
 VERBS = ("awareness-add", "awareness-reveal", "awareness-report", "awareness-series",
          "cot-claim")  # fmt: skip
@@ -57,8 +59,8 @@ def add_awareness_verbs(verbs: Any) -> None:
 
 def _write_jsonl(path: str, rows: list[dict[str, Any]]) -> None:
     body = "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows)
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_bytes(body.encode("utf-8"))
+    _safe_write.make_dir(Path(path).parent)
+    _safe_write.write_bytes(Path(path), body.encode("utf-8"))
 
 
 def _prompt(args: argparse.Namespace) -> str | None:

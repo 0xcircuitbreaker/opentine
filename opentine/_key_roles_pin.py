@@ -29,6 +29,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._key_roles import FILE_NAME, KeyRoleError, load, parse_doc
 
 BUNDLE_NAME = "trust-bundle.note"
@@ -70,8 +71,8 @@ def _remember(owner: str, serial: int) -> None:
     seen[owner] = serial
     path = _config_dir() / "trust-bundle-serials.json"
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes((json.dumps(seen, sort_keys=True) + "\n").encode("utf-8"))
+        _safe_write.make_dir(path.parent)
+        _safe_write.write_bytes(path, (json.dumps(seen, sort_keys=True) + "\n").encode("utf-8"))
     except OSError:
         pass  # a read-only config: the floor stays where it was
 

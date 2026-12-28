@@ -17,6 +17,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
+from opentine._safe_write import confine
 from opentine._signing_keys import (
     coerce_ed25519_public,
     ed25519_private_from_file,
@@ -53,7 +54,7 @@ def _signer(root: Path, origin: str):
     if not key.exists():
         durable_directory(root)
         seed, public = generate_ed25519()
-        fd = os.open(key, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        fd = os.open(confine(key), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         with os.fdopen(fd, "w", encoding="ascii") as handle:
             handle.write(seed + "\n")
         atomic_bytes(root / "vkey", (vkey_for(origin, bytes.fromhex(public)) + "\n").encode())
@@ -101,10 +102,18 @@ def open_checkpoint(note: bytes, vkey: str) -> tuple[str, int, bytes]:
 
 
 def verify_log(root: Path, origin: str, vkey: str | None = None) -> list[bytes]:
-    """Every entry of a log whose tiles and signed checkpoint all agree, or LogError."""
+    """Every entry of a log whose tiles and signed checkpoint all agree, or LogError.
+
+    A log that was never written has no entries. A caller who pins *vkey* asks whether that
+    key signed this log, so for them a missing checkpoint is an error, not an empty log.
+    """
+    if vkey is not None:
+        parse_vkey(vkey)
     try:
         note = (root / "checkpoint").read_bytes()
     except FileNotFoundError:
+        if vkey is not None:
+            raise _tlog.LogError("no checkpoint: the pinned key signed no log here") from None
         return []
     _, size, tree_root = open_checkpoint(note, vkey or stored_vkey(root))
     if _origin_of(note) != origin:

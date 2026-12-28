@@ -21,6 +21,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._inspect_roles import SignerRefused
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import VERIFICATION_FAILED, error
@@ -137,7 +138,7 @@ def _export(args: argparse.Namespace) -> None:
     data = export.to_eval_bytes(log) if args.log_format == "eval" else export.to_json_bytes(log)
     if args.output:
         _require_output_slot(Path(args.output), args.force)
-        with open(args.output, "wb") as handle:
+        with _safe_write.open_file(args.output, "wb") as handle:
             handle.write(data)
         if args.json:
             from opentine.commands.json import emit

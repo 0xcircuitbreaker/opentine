@@ -25,6 +25,7 @@ import stat
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
 
@@ -101,7 +102,7 @@ def add(kind: str, name: str, distribution: str, version: str) -> dict[str, str]
     )
     entries = [e for e in load() if (e["kind"], e["name"]) != (kind, name)] + [entry]
     target = path()
-    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _safe_write.make_dir(target.parent, mode=0o700)
     body = {"schema": SCHEMA, "allow": sorted(entries, key=lambda e: (e["kind"], e["name"]))}
     atomic_write_text(target, json.dumps(body, indent=2, sort_keys=True) + "\n", mode=0o600)
     return entry

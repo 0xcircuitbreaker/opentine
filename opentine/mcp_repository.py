@@ -83,7 +83,7 @@ def register_repository_tools(
         evaluation; ``signed_only`` ignores unsigned ones. Signed is not
         verified -- check it with ``tine repo verify`` and a trusted key.
         """
-        own_database(repo.path, index_path(repo))
+        own_database(repo.path, lambda: index_path(repo))
         return visible(
             [
                 asdict(result)

@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _eval_verdict as verdicts
+from opentine import _safe_write
 from opentine._eval_dataset import dataset_digest, item_digest
 from opentine._eval_run import JUDGE, PINNED, SCHEMA, SUMMARY, VERDICTS, _tally, eval_id
 from opentine._inspect_import import slug
@@ -120,7 +121,7 @@ def write_verdicts(rows: list[dict[str, Any]], key: Any, out_dir: Path, *,
             )  # fmt: skip
             lines.append(json.dumps(verdict, sort_keys=True, ensure_ascii=False) + "\n")
         folder = Path(out_dir) / slug(name, 64)
-        folder.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(folder)
         body = "".join(lines)
         atomic_write_text(folder / VERDICTS, body, newline="\n")
         sha = hashlib.sha256(body.encode()).hexdigest()

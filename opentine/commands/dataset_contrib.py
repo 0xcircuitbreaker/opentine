@@ -17,6 +17,8 @@ import argparse
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 SCHEMA = "tine-cli-dataset-contrib/1"
 VERBS = ("contrib-redact", "check", "withdraw")
 
@@ -124,7 +126,7 @@ def _redact(args: argparse.Namespace) -> dict[str, Any]:
     if scan["hits"]:
         out.unlink(missing_ok=True)
         return {"ok": False, "out": None, "sha256": None, **summary, "leak_scan": scan}
-    out.write_bytes(data)
+    _safe_write.write_bytes(out, data)
     import hashlib
 
     return {

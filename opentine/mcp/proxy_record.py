@@ -20,6 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._assurance import proxy_marker, witness_save
 from opentine._v4_values import mark_lenient
 from opentine.core import Run, RunStatus, StepKind
@@ -188,7 +189,7 @@ class McpRecorder:
         return out
 
     def _save(self) -> None:
-        self.output.parent.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(self.output.parent)
         self.run.save(self.output)
         self._dirty, self._saved_at = False, time.monotonic()
 

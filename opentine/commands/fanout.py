@@ -2,12 +2,11 @@
 
 ``tine fan-out RUN [--from-step N] --vary model=a,b [--repeat K] -- CMD ...`` forks
 RUN once per member from one fork point (walked once), writes every
-``experiments/fanout/<id>/<n>`` ref in one transaction, records the fan-out on
-RUN, and runs CMD per member with ``{model}``/``{run}``/``{ref}``/``{index}``
-placeholders. Without CMD it only prepares the forks. ``tine run --parallel N``
-runs the same ``tine run`` invocation N times (times every ``--vary``
-combination). Both take ``--jobs``, ``--timeout``, ``--budget``, ``--env``,
-``--log-dir``, ``--json`` (NDJSON status) and ``--resume ID``.
+``experiments/fanout/<id>/<n>`` ref in one transaction, records it on RUN, and runs CMD
+per member with ``{model}``/``{run}``/``{ref}``/``{index}`` placeholders. Without CMD it
+only prepares the forks. ``tine run --parallel N`` runs one ``tine run`` N times (times
+every ``--vary`` combination). Both take ``--jobs``, ``--timeout``, ``--budget``,
+``--env``, ``--log-dir``, ``--json`` and ``--resume ID``.
 """
 
 from __future__ import annotations
@@ -16,6 +15,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from opentine import _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import USAGE, fail
 from opentine.commands.flags import AUTOSAVE_FLAGS, refuse_unhonoured
@@ -114,7 +114,7 @@ def _state(directory: Path, args, template: list[str], members, source: dict) ->
 def _drive(state: State, template: list[str], args, cwd_for=lambda member: None) -> None:
     log_dir = Path(args.log_dir) if args.log_dir else None
     if log_dir:  # member logs hold raw output (keys passed by --env included)
-        log_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        _safe_write.make_dir(log_dir, mode=0o700)
     reporter = Reporter(state.id, json_lines=args.json)
     jobs = args.jobs or len(state.data["members"])
     code = drive(

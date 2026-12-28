@@ -22,6 +22,7 @@ from typing import Any
 from opentine import _artifact_c2pa as c2pa
 from opentine import _artifact_provenance as ap
 from opentine import _artifact_trailer as trailer
+from opentine import _safe_write
 
 MAX_ARTIFACT = 512 * 1024 * 1024
 
@@ -89,11 +90,11 @@ def embed(repo: Any, artifact: Path, *, run: str, key: Any, subject: str = "arti
                             "digest": digest, "size": len(canonical)})  # fmt: skip
     oid = ap.record(repo, doc, key)
     if data != read_capped(artifact, MAX_ARTIFACT):
-        artifact.write_bytes(data)
+        _safe_write.write_bytes(artifact, data)
     out = sidecar_path(artifact, sidecar)
     from opentine.kernel import canonical_json
 
-    out.write_bytes(canonical_json(doc) + b"\n")
+    _safe_write.write_bytes(out, canonical_json(doc) + b"\n")
     return {"artifact": artifact.as_posix(), "sidecar": out.as_posix(), "record": oid,
             "digest": digest, "run": run, "pointer": slot, "c2pa": doc["c2pa"] is not None,
             "subject": subject, "signer": doc["signer"]}  # fmt: skip

@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
 from opentine.commands.json_agent import add_json
@@ -118,7 +119,7 @@ def store(path: Path, token: str) -> None:
     if not token or any(ch.isspace() for ch in token):
         raise ValueError("issuer returned an unusable token")
     token.encode("ascii")  # a non-ASCII token is refused, as before
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _safe_write.make_dir(path.parent, mode=0o700)
     atomic_write_text(path, token + "\n", mode=0o600)
 
 

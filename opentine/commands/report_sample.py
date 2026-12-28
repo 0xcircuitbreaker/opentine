@@ -15,6 +15,8 @@ import argparse
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 SCHEMA = "tine-cli-report-sample/1"
 
 
@@ -74,7 +76,7 @@ def _body(args: argparse.Namespace, repo: Any, now: int) -> tuple[dict[str, Any]
                                             _runs(args.runs))  # fmt: skip
         out = Path(args.seed_out)
         try:
-            with out.open("xb") as handle:  # a seed is never overwritten
+            with _safe_write.open_file(out, "xb") as handle:  # a seed is never overwritten
                 handle.write(seed.hex().encode("ascii") + b"\n")
         except FileExistsError:
             raise ValueError(f"{out}: exists; a seed is never overwritten") from None
@@ -90,7 +92,7 @@ def _body(args: argparse.Namespace, repo: Any, now: int) -> tuple[dict[str, Any]
         seed = bytes.fromhex(Path(args.seed).read_bytes().decode("ascii").strip())
         doc = _report_sample.draw(repo, args.id, seed, _runs(args.runs))
         if args.out:
-            Path(args.out).write_bytes(canonical_json(doc))
+            _safe_write.write_bytes(Path(args.out), canonical_json(doc))
         return ({"notice": NOTICE, "document": doc, "problems": []},
                 [NOTICE, *doc["selected"]], 0)  # fmt: skip
     raw = Path(args.document).read_bytes()

@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
 from opentine._json_shallow import unique_pairs
@@ -195,7 +196,7 @@ def trust(repo_path: Path) -> str:
     table = _trust_table()
     table[_key(repo_path)] = digest
     path = _trust_file()
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     atomic_write_text(path, json.dumps(table, indent=2, sort_keys=True) + "\n")
     return digest
 

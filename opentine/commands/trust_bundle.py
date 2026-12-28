@@ -12,9 +12,8 @@ named trust policy's portable fields or ``--pin`` fingerprints, an
 an older signed copy cannot be put back. 0.90: ``--monitors FILE`` (a JSON
 section) binds monitor ids to signer keys (:mod:`opentine.monitors.binding`).
 0.91: ``--tripwires FILE`` and ``--custody FILE`` pin those rules; 0.92: ``--data FILE``.
-``verify FILE --owner-vkey V [--min-serial N]`` checks one against the owner
-key pinned out of band and exits 4 when it does not hold. Both take ``--json``
-(``tine-cli-trust-bundle/1``).
+``verify FILE --owner-vkey V [--min-serial N]`` checks one against the owner key pinned out
+of band and exits 4 when it does not hold. Both take ``--json`` (``tine-cli-trust-bundle/1``).
 """
 
 from __future__ import annotations
@@ -25,6 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 
@@ -204,7 +204,7 @@ def _create(args: argparse.Namespace) -> None:
         fail(exc, prefix="trust bundle: ", cause=exc)
     owner = vkey_for(args.name, key.public_key().public_bytes_raw())
     if args.out:
-        Path(args.out).write_bytes(note)
+        _safe_write.write_bytes(Path(args.out), note)
     if args.json:
         from opentine.commands.json import emit
 

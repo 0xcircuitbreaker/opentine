@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._canon import atomic_write_text
 from opentine._key_lifecycle import load_registry, parse_time, stamp, update_registry
 from opentine._signing_pins import key_fingerprint, normalize_pin
@@ -28,7 +29,7 @@ SCHEMA = "tine-key-rotation/1"
 
 def _retired(path: Path, fpr: str, into: tuple[Path, str] | None = None) -> Path:
     if into is not None:  # the proxy key: ``proxy-keys/retired/<public hex>``, as migrate does
-        into[0].mkdir(parents=True, exist_ok=True, mode=0o700)
+        _safe_write.make_dir(into[0], mode=0o700)
         return into[0] / f"{into[1]}{path.suffix}"
     tag = fpr.split(":", 1)[1][:12]
     return path.with_name(f"{path.stem}-retired-{tag}{path.suffix}")

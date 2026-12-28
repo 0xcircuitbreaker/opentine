@@ -25,6 +25,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._canon_json import compact_sorted_ascii_line
 from opentine._hashio import sha256_file as sha256_file  # re-exported for _audit_kit
 
@@ -50,7 +51,7 @@ def write_crate(out: Path, run_file: Path) -> dict[str, str]:
         body = render("run-crate", room / run_file.name, Run.load(room / run_file.name))
     except (OSError, ValueError) as exc:
         return check(f"crate:{run_file.name}", False, f"cannot build the crate: {exc}")
-    (room / "ro-crate-metadata.json").write_bytes(body)
+    _safe_write.write_bytes(room / "ro-crate-metadata.json", body)
     errors = validate(json.loads(body))
     return check(f"crate:{run_file.name}", not errors, "; ".join(errors) or "valid run crate")
 
@@ -60,14 +61,14 @@ def replay_attestation(
 ) -> dict[str, str]:
     """Place (or make) the replay/v1 envelope and check it against the run's digest."""
     target = out / REPLAY_FILE
-    target.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(target.parent)
     if attest_key is not None:
         from opentine._signing_keys import ed25519_private_from_file
 
         key = ed25519_private_from_file(attest_key)
-        target.write_bytes(_attest_now(run_file, key))
+        _safe_write.write_bytes(target, _attest_now(run_file, key))
         public = key.public_key().public_bytes_raw().hex()
-        (out / REPLAY_KEY).write_text(public + "\n", encoding="utf-8")
+        _safe_write.write_text(out / REPLAY_KEY, public + "\n", encoding="utf-8")
     elif copy is not None:
         shutil.copyfile(copy, target)
         if pubkey is not None:
@@ -136,12 +137,14 @@ def write_witnesses(out: Path, vkeys: list[str], log_keys: list[Path], quorum: s
         raise ValueError(f"--quorum {quorum} names {need[1]} witnesses; {len(rows)} are pinned")
     names = []
     for path in log_keys:
-        (out / "trust" / "log-keys").mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(out / "trust" / "log-keys")
         shutil.copyfile(path, out / "trust" / "log-keys" / path.name)
         names.append(f"trust/log-keys/{path.name}")
-    (out / "trust").mkdir(exist_ok=True)
+    _safe_write.make_dir(out / "trust")
     doc = {"witnesses": rows, "quorum": quorum, "log_keys": sorted(names)}
-    (out / WITNESSES).write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", "utf-8")
+    _safe_write.write_text(
+        out / WITNESSES, json.dumps(doc, indent=2, sort_keys=True) + "\n", "utf-8"
+    )
     return check_witnesses(out)
 
 

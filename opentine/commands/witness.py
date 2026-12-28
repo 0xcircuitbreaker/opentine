@@ -34,6 +34,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.commands.common import BRAND, console
 from opentine.commands.errors import USAGE, VERIFICATION_FAILED, fail
 
@@ -138,7 +139,7 @@ def cmd_witness(args: argparse.Namespace) -> None:
     except (OSError, ValueError) as exc:
         fail(exc, VERIFICATION_FAILED, prefix="tine trust witness: ", cause=exc)
     if args.out:
-        Path(args.out).write_text(result["checkpoint"], encoding="utf-8")
+        _safe_write.write_text(Path(args.out), result["checkpoint"], encoding="utf-8")
     if args.json:
         print(json.dumps(result, sort_keys=True))
     elif args.out:
@@ -180,7 +181,7 @@ def _submit(args: argparse.Namespace) -> None:
     except (OSError, LogError) as exc:
         fail(exc, prefix="tine trust witness submit: ", cause=exc)
     if args.out:
-        Path(args.out).write_bytes(cosigned)
+        _safe_write.write_bytes(Path(args.out), cosigned)
     if args.json:
         print(json.dumps({"checkpoint": cosigned.decode(), "errors": errors}, sort_keys=True))
     elif not args.out:

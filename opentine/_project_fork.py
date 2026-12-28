@@ -20,7 +20,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _forge_claim, _project
+from opentine import _forge_claim, _project, _safe_write
 from opentine._signed_record import RecordError
 from opentine.kernel import canonical_json
 from opentine.repository._paths import atomic_bytes, internal_path
@@ -47,7 +47,7 @@ def write_claim(repo: Any, code_dir: str | Path) -> dict[str, Any]:
     head = versions[-1]
     claim = _forge_claim.build(head["project_id"], head["tenant"], _project.digest(versions[0]))
     path = Path(code_dir) / _forge_claim.PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     atomic_bytes(path, _forge_claim.encode(claim))
     return {"claim": claim, "path": _forge_claim.PATH, "branch": _primary_branch(head)}
 

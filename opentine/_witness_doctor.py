@@ -30,6 +30,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 MAX_REPLY = 1 << 16
 TIMEOUT = 10.0
 
@@ -128,7 +130,7 @@ def _served(url: str, vkeys: list[str], entry: Any, out: list[dict[str, Any]]) -
 
 def _writable(state: Path) -> bool:
     try:
-        state.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(state)
     except OSError:
         return False
     return os.access(state, os.W_OK)

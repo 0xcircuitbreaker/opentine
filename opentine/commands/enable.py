@@ -25,6 +25,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._canon import atomic_write_text
 from opentine._codec_io import atomic_write_bytes
 from opentine._config_home import config_dir
@@ -125,7 +126,7 @@ def _enable_one(name: str, repo: Path, dry_run: bool, *, quiet: bool = False) ->
     mode = path.stat().st_mode & 0o777 if original is not None else 0o600
     _write(path, new, mode)
     record["written_sha256"] = hashlib.sha256(new).hexdigest()
-    state.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(state.parent)
     atomic_write_text(state, json.dumps(record, indent=2, sort_keys=True) + "\n")
     if not quiet:  # tine init --auto reports the row itself (and must keep --json clean)
         console.print(f"  {name:<12} enabled        {_terminal(path)}")

@@ -25,6 +25,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine import _transcript_ann as ann
 from opentine import _transcript_embed as te
 from opentine._transcript_text import Caps, reader, transcript
@@ -42,7 +43,7 @@ _SCHEMA = (
 
 
 def index_path(store: Path) -> Path:
-    return Path(store) / "transcripts" / "index.sqlite"
+    return _safe_write.confine(Path(store) / "transcripts" / "index.sqlite")
 
 
 def run_oids(repo: Any) -> list[str]:
@@ -106,7 +107,7 @@ def _reusable(path: Path, wanted: dict[str, str]) -> dict[str, tuple]:
     if not path.is_file():
         return {}
     try:
-        with closing(sqlite3.connect(path)) as db:
+        with closing(_safe_write.connect(path)) as db:
             meta = dict(db.execute("SELECT key, value FROM meta"))
             if any(meta.get(k) != wanted[k] for k in ("format", "backend_digest", "caps", "ann")):
                 return {}
@@ -138,10 +139,10 @@ def build(repo: Any, backend: Any = None, caps: Caps = Caps(), *,
 
 def write(path: Path, chunks: Any, meta: dict[str, str]) -> int:
     """Stage rows (``embed_rows`` tuples, in chunks) and *meta*, move into place; truncated."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     staged = path.with_name(f"{path.name}.{os.getpid()}.staged")
     staged.unlink(missing_ok=True)
-    with closing(sqlite3.connect(staged)) as db:
+    with closing(_safe_write.connect(staged)) as db:
         db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + _SCHEMA)
         insert = "INSERT INTO transcripts VALUES (?, ?, ?, ?, ?, ?, ?)"
         for rows in chunks:

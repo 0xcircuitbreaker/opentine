@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _label_queue as q
+from opentine import _safe_write
 from opentine._label_queue import LabelError, digest, folder, read
 
 MAX_FILE = 64 << 20
@@ -37,12 +38,12 @@ def _json(raw: bytes, where: str) -> Any:
 
 
 def _write_new(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     if path.exists():
         if path.read_bytes() != data:
             raise LabelError("labels.chain", f"{path.name} exists with other content")
         return
-    path.write_bytes(data)
+    _safe_write.write_bytes(path, data)
 
 
 def init(repo: Path, name: str, rubric_file: Path, key: Any, at: str) -> dict[str, Any]:

@@ -24,6 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._agent_keys import _config_home, _raw, trusted
 from opentine._canon import atomic_write_text
 from opentine._signing_pins import normalize_pin
@@ -93,7 +94,7 @@ def save_registry(table: dict[str, dict[str, Any]]) -> None:
     path = registry_path()
     if path.is_symlink():
         raise ValueError(f"{path} is a symlink; refusing it")
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     document = {"schema": "tine-key-lifecycle/1", "keys": check_table(table)}
     atomic_write_text(path, json.dumps(document, indent=2, sort_keys=True) + "\n", mode=0o600)
 

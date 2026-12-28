@@ -27,6 +27,7 @@ from typing import Any
 
 from opentine import _actions_manifest as manifest_mod
 from opentine import _key_lifecycle_verify as lifecycle
+from opentine import _safe_write
 from opentine._agent_keys import scoped_allows
 from opentine._canon import atomic_write_text
 from opentine._key_lifecycle_verify import Windows
@@ -54,7 +55,7 @@ def manifest_path(base: Path, run_id: str) -> Path:
 
 def save_manifest(base: Path, manifest: dict[str, Any]) -> Path:
     path = manifest_path(base, manifest["body"]["run_id"])
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     atomic_write_text(path, canonical_json(manifest).decode("utf-8") + "\n")
     return path
 

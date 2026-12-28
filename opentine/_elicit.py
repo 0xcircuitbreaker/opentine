@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _experiment as _exp
+from opentine import _safe_write
 
 CONVENTION = "opentine.elicit-link/1"
 DOMAIN = b"opentine.elicit-link.v1:"
@@ -157,9 +158,9 @@ def file(doc: dict[str, Any], folder: Path) -> Path:
     """Write a signed record into *folder* under its digest; idempotent."""
     path = Path(folder) / f"{digest(doc)[7:]}.json"
     raw = _exp.dump(doc)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     if not (path.is_file() and path.read_bytes() == raw):
-        path.write_bytes(raw)
+        _safe_write.write_bytes(path, raw)
     return path
 
 

@@ -16,6 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import error
 
@@ -132,7 +133,7 @@ def _export(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
         return _uplift_export.load(args.from_export)
     export = _uplift_export.build(repo, args.suite)
     if args.export:
-        Path(args.export).write_bytes(_uplift_export.dump(export))
+        _safe_write.write_bytes(Path(args.export), _uplift_export.dump(export))
     return export
 
 

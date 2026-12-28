@@ -32,6 +32,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 QUERY = "opentine.holdout.query/1"
 MODES = ("advisory", "required")
 FLAG = "holdout.query-over-budget"
@@ -131,8 +133,8 @@ def record(folder: Path, key: Any, summary: dict[str, Any], *, repo: Path | None
     sha = hashlib.sha256(data).hexdigest()
     keep(repo, _prefix(claim["root"]) + sha, data)  # first: a lost file still counts
     path = Path(folder) / "queries" / f"{sha}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    _safe_write.make_dir(path.parent)
+    _safe_write.write_bytes(path, data)
     return {
         "holdout": claim["holdout"],
         "lineage": node,

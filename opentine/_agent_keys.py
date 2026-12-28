@@ -28,6 +28,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._agent_identity import agent_ref
 from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
@@ -139,7 +140,7 @@ def trust(base: Path) -> str:
     load_pins(base)  # refuse to trust a file that does not parse
     table = _table()
     table[str(Path(base).resolve())] = digest = _digest(base)
-    _trust_file().parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(_trust_file().parent)
     atomic_write_text(_trust_file(), json.dumps(table, indent=2, sort_keys=True) + "\n")
     return digest
 

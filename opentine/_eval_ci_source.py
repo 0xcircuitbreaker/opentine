@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._eval_scorers import Scorer, ScorerError, parse
 
 MAX_FILES = 2000
@@ -91,8 +92,8 @@ def at_commit(repo: Path, revision: str, config: str) -> Iterator[tuple[Path, Pa
         def fetch(name: str, what: str) -> Path:
             _eval_ci._relative(name, what)
             target = root / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(_git_link.git_raw(repo, "cat-file", "blob",
+            _safe_write.make_dir(target.parent)
+            _safe_write.write_bytes(target, _git_link.git_raw(repo, "cat-file", "blob",
                                                  f"{commit}:{prefix}{name}"))  # fmt: skip
             return target
 
