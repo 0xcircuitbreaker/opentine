@@ -28,6 +28,7 @@ from opentine.commands.common import (
     _step_label,
     console,
 )
+from opentine.commands.empty_options import refuse_empty
 from opentine.commands.eval import COMMANDS as EVAL_COMMANDS
 from opentine.commands.evidence import COMMANDS as EVIDENCE_COMMANDS
 from opentine.commands.execute import cmd_cost, cmd_price, cmd_run, cmd_run_harness, cmd_show
@@ -138,6 +139,7 @@ def parse(argv: list[str], parser=None) -> tuple[argparse.ArgumentParser, argpar
     apply_output_format(args, argv)  # as typed: output.format / OPENTINE_OUTPUT default --json
     args.member_command = tail
     args.tine_argv = argv  # `tine run --parallel` re-runs this invocation per member
+    refuse_empty(parser, args)  # `--pubkey "$UNSET"` must not mean "no key pinned"
     return parser, args
 
 

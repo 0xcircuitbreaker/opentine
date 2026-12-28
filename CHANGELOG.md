@@ -21,6 +21,8 @@ Runs, bundles and attestations signed by older releases still verify.
   Without a checked signature the report has no `signing_time`. An attestation's verified
   Rekor receipt dates it.
 - `tine verify --attestation` with both `--pubkey` and `--pin` requires both.
+- **An empty `--pubkey`, `--pin`, `--policy`, key or root option is a usage error** in every
+  command. `--pubkey "$KEY"` with `KEY` unset was read as "no key given".
 - `tine verify` reads a run once, so every check of a report describes the same bytes.
 - `opentine-verify --trust-bundle` applies its pins to a `tine bundle` file: every signed
   run in it needs a signature by a pinned key (`bundle.signer-unpinned` otherwise), and
