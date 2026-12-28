@@ -133,7 +133,7 @@ def restore_archive(archive: str | Path, destination: str | Path) -> dict[str, A
             raise KernelError("archive unadopted record does not fit")
         if read_unadopted(repo.path, strict=True) != frozenset(unadopted):
             raise KernelError("archive unadopted record did not restore intact")
-    from opentine.repository._gc import enable_storage
+    from opentine.repository._storage_version import enable_storage
 
     enable_storage(repo, repo._storage_codec or _codec.default_codec())
     refs = manifest.get("refs") or {}

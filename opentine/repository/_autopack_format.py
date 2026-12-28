@@ -50,7 +50,8 @@ def _wants_move(config: dict[str, Any]) -> bool:
 def adopt_current_format(repo: Repo) -> bool:
     """Move a version-2 repository to storage version 3; whether it moved."""
     from opentine.repository._config import STORAGE_V3
-    from opentine.repository._gc import gc_lock, set_storage_version
+    from opentine.repository._gc import gc_lock
+    from opentine.repository._storage_version import set_storage_version
 
     if os.environ.get(ENV, "").strip() == "1":
         return False

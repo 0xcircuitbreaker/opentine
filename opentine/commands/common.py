@@ -15,7 +15,7 @@ from rich.markup import escape
 from rich.text import Text
 
 from opentine import _safe_write
-from opentine._graph_analysis import retained_closure
+from opentine._graph_fork_slice import retained_closure
 from opentine.commands.text import displayable
 from opentine.core import Run, StepKind, short_id
 from opentine.harnesses import (

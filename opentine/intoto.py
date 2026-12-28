@@ -216,7 +216,7 @@ def check_subject(
         return f"run artifact fails integrity: {integrity.reason}"
     if statement["subject"][0]["digest"]["sha256"] != integrity.actual.rsplit(":", 1)[-1]:
         return "subject digest does not match the run artifact"
-    from opentine._signing_v4 import check_v4_attestation
+    from opentine._signing_v4_statement import check_v4_attestation
 
     return check_v4_attestation(statement, integrity.actual, envelope_key)
 

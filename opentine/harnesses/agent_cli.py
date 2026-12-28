@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from opentine.core import StepKind
+from opentine.harnesses._meters import duration_seconds, reported_meter
 from opentine.harnesses._stdout_trust import StdoutTrust
-from opentine.harnesses._types import duration_seconds, reported_meter
 from opentine.harnesses.base import HarnessStep, ProcessHarness
 
 

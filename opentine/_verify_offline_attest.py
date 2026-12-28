@@ -119,7 +119,7 @@ def _envelope(args, result, path, check_subject, keyless: bool, trusted: bool = 
     )
     if error:
         return Check("attestation", "fail", "attestation.subject-mismatch", error, basis, True)
-    from opentine._signing_v4 import attestation_binding
+    from opentine._signing_v4_statement import attestation_binding
 
     binding = attestation_binding(result.statement)
     detail = f"{status}; subject matches the run digest" + (

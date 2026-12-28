@@ -6,7 +6,8 @@ from collections.abc import Set
 from typing import TYPE_CHECKING, Any
 
 from opentine._canon import _redact
-from opentine._graph_analysis import _causal_transcript, _slice_pricing
+from opentine._graph_analysis import _slice_pricing
+from opentine._graph_fork_slice import _causal_transcript
 from opentine._jsonsafe import json_stored
 from opentine._unicode_text import assert_unicode_text
 from opentine.repository._run_blobs import (

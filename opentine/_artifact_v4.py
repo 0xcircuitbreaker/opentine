@@ -138,7 +138,7 @@ def _fork_source(run: Any, view: Any, repo: _BundleRepo) -> tuple[str, ...]:
 
     source = view.__dict__.pop("_v4_source", None)
     if isinstance(source, dict) and getattr(run, "_v3_fork_base", None) is None:
-        from opentine._graph_analysis import fork_base
+        from opentine._graph_fork_slice import fork_base
 
         view._v3_fork_base = fork_base(source["payload"])
         view._v3_source_run_id, view._v3_source_payload = source["root"], source["payload"]

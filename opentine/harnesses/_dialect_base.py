@@ -21,7 +21,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from opentine.core import StepKind
-from opentine.harnesses._types import MAX_COUNT, HarnessStep, bounded_number
+from opentine.harnesses._meters import MAX_COUNT, bounded_number
+from opentine.harnesses._types import HarnessStep
 
 MAX_RESULT_CHARS = 64_000
 

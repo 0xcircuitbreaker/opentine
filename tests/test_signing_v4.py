@@ -10,12 +10,8 @@ import pytest
 from opentine import Run, StepKind
 from opentine._artifact_io import artifact_signature, read_artifact_json
 from opentine._format_v4 import FORMAT_ENV
-from opentine._signing_v4 import (
-    SCHEME_ATTEST_V2,
-    SCHEME_V3,
-    check_v4_attestation,
-    statement_for,
-)
+from opentine._signing_v4 import SCHEME_ATTEST_V2, SCHEME_V3
+from opentine._signing_v4_statement import check_v4_attestation, statement_for
 from opentine._verify_dataset import merkle_root
 from opentine.attest_signing import sign_attestation, verify_attestation
 from opentine.graph import RunStatus

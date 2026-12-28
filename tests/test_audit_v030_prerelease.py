@@ -34,7 +34,8 @@ from opentine.billing.catalog import (
 )
 from opentine.commands.common import HARNESS_FACTORIES
 from opentine.harnesses import GeminiCLIHarness, GrokBuildHarness
-from opentine.harnesses._types import cost_from_text, duration_seconds
+from opentine.harnesses._meters import duration_seconds
+from opentine.harnesses._types import cost_from_text
 from opentine.kernel import KernelError
 from opentine.mcp_repository import _writable_ref, register_repository_tools
 from opentine.models.compat import (

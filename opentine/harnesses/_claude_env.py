@@ -27,7 +27,7 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urlsplit
 
-from opentine.harnesses._types import MAX_COUNT
+from opentine.harnesses._meters import MAX_COUNT
 
 LOCAL_PROVIDER = "local-anthropic-compatible"
 COMPATIBLE_PROVIDER = "anthropic-compatible"

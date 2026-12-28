@@ -7,8 +7,8 @@ from typing import Any
 from opentine.core import StepKind
 from opentine.harnesses._claude_env import new_traceparent, trace_id
 from opentine.harnesses._claude_stream import STREAM_EVENTS, ClaudeStream
+from opentine.harnesses._meters import reported_meter
 from opentine.harnesses._stdout_trust import StdoutTrust
-from opentine.harnesses._types import reported_meter
 from opentine.harnesses.base import HarnessStep, ProcessHarness
 
 

@@ -84,7 +84,7 @@ def pins(bundle_file: str | None) -> list[dict[str, str]]:
 def _sign(args: argparse.Namespace) -> None:
     from opentine._export_write import write_private
     from opentine._graph_serde import verify_integrity
-    from opentine._signing_v4 import statement_for
+    from opentine._signing_v4_statement import statement_for
     from opentine.commands.common import _find_run
     from opentine.commands.sigstore import sign_for_export
     from opentine.core import Run

@@ -26,7 +26,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from opentine.core import StepKind
-from opentine.harnesses._types import MAX_COUNT, HarnessStep
+from opentine.harnesses._meters import MAX_COUNT
+from opentine.harnesses._types import HarnessStep
 
 CODEX_EVENTS = frozenset(
     {

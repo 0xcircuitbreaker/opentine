@@ -30,7 +30,7 @@ from typing import Any
 
 from opentine import _codec
 from opentine.kernel import KernelError
-from opentine.repository._gc import GC_LEVEL, gc_lock, pack_format
+from opentine.repository._gc import GC_LEVEL, gc_lock
 from opentine.repository._gc_tidy import loose_entries
 from opentine.repository._pack_write import load_pack, write_pack
 from opentine.repository._packs import pack_set
@@ -38,6 +38,7 @@ from opentine.repository._paths import internal_path
 from opentine.repository._prune_quarantine import Quarantine, recover
 from opentine.repository._prune_roots import all_roots, reachable
 from opentine.repository._storage import _PACK_FRESHEN
+from opentine.repository._storage_version import pack_format
 from opentine.repository._types import Repo
 
 #: The floor on how young an unreachable object may be and still be pruned. A

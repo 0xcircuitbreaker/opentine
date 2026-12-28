@@ -35,8 +35,8 @@ from pathlib import Path
 import pytest
 
 from opentine import Run, RunStatus, StepKind, cli
-from opentine._graph_analysis import retained_closure
 from opentine._graph_diff import _drift, _fields, diff_runs
+from opentine._graph_fork_slice import retained_closure
 from opentine._graph_types import Step
 from opentine.commands.common import _run_context
 from opentine.commands.json_flow import ACCOUNTING_FIELDS
