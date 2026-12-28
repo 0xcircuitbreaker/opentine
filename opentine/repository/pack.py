@@ -189,11 +189,8 @@ def inspect_pack(
     validate_json_shape(body)
     try:
         payload = json.loads(body)
-    except (ValueError, RecursionError, UnicodeDecodeError) as exc:
-        raise KernelError("invalid pack manifest") from exc
-    try:
         canonical = canonical_json(payload)
-    except (KernelError, RecursionError) as exc:
+    except (ValueError, RecursionError) as exc:
         raise KernelError("invalid pack manifest") from exc
     if not isinstance(payload, dict) or canonical != body:
         raise KernelError("non-canonical or unsupported pack")
@@ -210,6 +207,8 @@ def inspect_pack(
         try:
             if not isinstance(entry, dict) or set(entry) != {"data", "id"}:
                 raise ValueError("invalid entry shape")
+            if type(entry["id"]) is not str:
+                raise ValueError("entry id is not a string")
             raw = base64.b64decode(entry["data"], validate=True)
             ObjectEnvelope.decode(raw, entry["id"])
         except (KeyError, TypeError, ValueError) as exc:

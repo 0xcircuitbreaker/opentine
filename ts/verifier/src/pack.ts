@@ -256,6 +256,10 @@ function inspectV4(data: Uint8Array, maxBody: number): InspectedPack {
   if (!isWrapped(body) || readUvarint(body, 8)[0] !== total) {
     fail("pack body does not match its manifest", "pack.truncated-or-trailing");
   }
+  // 0: a body that shrinks past the reader's ratio limit is stored as it is
+  if (![0, header.get("codec") === "zstd" ? 2 : 1].includes(body[7])) {
+    fail("invalid compressed pack: not in the codec its header names", "pack.invalid-compression");
+  }
   let raw: Uint8Array;
   try {
     raw = unwrap(body, total);

@@ -105,7 +105,9 @@ def _header(payload: bytes, keys: set[str] = _KEYS) -> tuple[dict[str, Any], int
         raise KernelError("invalid pack header") from exc
     if canonical != raw or not isinstance(header, dict):
         raise KernelError("non-canonical or unsupported pack")
-    if set(header) != keys or header["version"] != 1:
+    if set(header) != keys or type(header["version"]) is not int:
+        raise KernelError("non-canonical or unsupported pack")
+    if header["version"] != 1:
         raise KernelError("non-canonical or unsupported pack")
     if "codec" in keys and header["codec"] not in ("zlib", "zstd"):
         raise KernelError("unsupported pack codec")
@@ -147,6 +149,9 @@ def inspect(
     body = payload[offset:]
     if not _codec.is_wrapped(body) or _codec.declared_size(body) != total:
         raise KernelError("pack body does not match its manifest")
+    # a body that shrinks past the reader's ratio limit is stored (_codec.wrap)
+    if body[len(_codec.MAGIC)] not in (_codec.RAW, _codec.CODECS[header["codec"]]):
+        raise KernelError("invalid compressed pack: not in the codec its header names")
     try:
         raw = _codec.unwrap(body, limit=total)
     except _codec.CodecError as exc:

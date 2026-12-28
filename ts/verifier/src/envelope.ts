@@ -197,13 +197,13 @@ export function validateLinks(envelope: ObjectEnvelope, exists?: (oid: string) =
       if (!eventIds(values) || !unique(values)) {
         throw new TineError(`${field} must contain event ids; unique event ids are required`, "link.parent-ids-not-events");
       }
-      links.push(...values);
+      links = links.concat(values);
     }
     const parts = getOr(payload, "input_parts", new Map());
     const pairs: [string, JValue | undefined][] = ["input_blob", "output_blob", "artifact_blob", "tree"].map(
       (key) => [key, payload.get(key)],
     );
-    if (isObject(parts)) pairs.push(...parts.entries());
+    if (isObject(parts)) for (const pair of parts) pairs.push(pair);
     else pairs.push(["input_parts", "-"]);
     for (const [field, value] of pairs) {
       if (truthy(value) && parseOid(value)[0] !== "blob") {
@@ -219,16 +219,17 @@ export function validateLinks(envelope: ObjectEnvelope, exists?: (oid: string) =
     if (!eventIds(evs) || !unique(evs)) {
       throw new TineError("events must contain unique event ids", "link.run-events-invalid");
     }
-    const fieldValues: string[] = [];
+    let fieldValues: string[] = [];
+    const known = new Set<JValue>(evs);
     for (const field of ["roots", "tips"]) {
       const values = getOr(payload, field, []);
       if (!eventIds(values) || !unique(values)) {
         throw new TineError(`${field} must contain unique events from the run`, "link.run-roots-tips-invalid");
       }
-      if (!values.every((value) => evs.includes(value))) {
+      if (!values.every((value) => known.has(value))) {
         throw new TineError(`${field} must be a subset of events`, "link.run-roots-tips-not-subset");
       }
-      fieldValues.push(...values);
+      fieldValues = fieldValues.concat(values);
     }
     const blobs: JValue[] = [...manifests.values()];
     for (const [key, value] of payload) if (key.endsWith("_blob") && truthy(value)) blobs.push(value);
@@ -247,7 +248,7 @@ export function validateLinks(envelope: ObjectEnvelope, exists?: (oid: string) =
       links.push(previous);
     }
     const evidence = getOr(payload, "evidence_ids", []);
-    links.push(...(Array.isArray(evidence) ? evidence : [null]));
+    links = links.concat(Array.isArray(evidence) ? evidence : [null]);
     if (envelope.objectType === "attestation") {
       if (parseOid(getOr(payload, "target_id", ""))[0] !== "run") {
         throw new TineError("attestation target_id must contain a run id", "link.attestation-target-not-run");

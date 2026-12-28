@@ -191,7 +191,7 @@ export function mergeCompute(value: JObject): Record<string, unknown> {
   if (oursTree !== null && oursTree !== undefined && theirsTree !== null && theirsTree !== undefined) {
     const [flat, found] = mergeFlat(treeMap.get("base"), oursTree, theirsTree);
     tree = encodeTrees(flat);
-    conflicts.push(...found);
+    for (const conflict of found) conflicts.push(conflict);
   }
   const mine = (ours.get("manifests") as JObject | undefined) ?? new Map();
   const other = (theirs.get("manifests") as JObject | undefined) ?? new Map();
