@@ -100,6 +100,12 @@ and `.tine/lineage/index/lineage.sqlite` are caches rebuilt from the formats
 above; their tables may change in any release, and they add no object kind
 and no `tine verify` code (docs/QUERY.md).
 
+## Unreleased: the work of one HEC1 decode
+
+No format, vector or reason code changed. SPEC 2.8 adds the fixed bounds on the JSON tokens
+one decode parses and the holes it fills (`limit`), both from the pack's own size, and says
+that a cited blob is parsed once. Every published vector keeps its answer.
+
 ## 0.99.15: HEC in TypeScript
 
 No object kind, wire format or `tine verify` code is added or changed. The TS
