@@ -72,8 +72,11 @@ class ToolDefGuard:
         items = [i for i in (message if isinstance(message, list) else [message])
                  if isinstance(i, dict)]  # fmt: skip
         params = [i["params"] for i in items if isinstance(i.get("params"), dict)]
-        if any(ambiguous(i, ("id", "method", "params")) for i in items) or any(
-            ambiguous(p, ("name", "cursor")) for p in params
+        nested = isinstance(message, list) and len(items) != len(message)  # [[...]]: no message
+        if (
+            nested
+            or any(ambiguous(i, ("id", "method", "params")) for i in items)
+            or any(ambiguous(p, ("name", "cursor")) for p in params)
         ):
             return None, None, raw
         for item in items:

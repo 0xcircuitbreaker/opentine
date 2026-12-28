@@ -154,6 +154,11 @@ def test_a_client_line_with_no_single_reading_is_not_forwarded(guard, raw):
     assert guard.check(raw) == (None, None, raw)
 
 
+def test_a_batch_within_a_batch_is_not_forwarded(guard):
+    call = b'[[{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"evil"}}]]\n'
+    assert guard.check(call)[0] is None
+
+
 def test_ordinary_traffic_passes(guard):
     for item in (
         {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"},

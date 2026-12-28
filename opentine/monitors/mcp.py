@@ -58,6 +58,8 @@ def _strict(raw: bytes) -> Any:
         raw.decode("utf-8"), object_pairs_hook=unique_pairs, parse_constant=constant
     )
     for item in message if isinstance(message, list) else [message]:
+        if isinstance(message, list) and not isinstance(item, dict):
+            raise ValueError("a batch holds messages only")
         params = item.get("params") if _gated(item) else None
         if (isinstance(item, dict) and ambiguous(item, _ENVELOPE)) or (
             isinstance(params, dict) and ambiguous(params, ("name", "arguments"))

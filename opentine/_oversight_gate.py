@@ -70,8 +70,9 @@ def _why_not(row: dict[str, Any], state: dict[str, Any], bind: dict | None) -> s
 def tally(state: dict[str, Any], tiers: list[str], rows: list[dict[str, Any]],
           bind: dict | None = None) -> dict[str, Any]:  # fmt: skip
     """``{"tiers", "state", "approvers", "rejected_by", "uncounted"}`` for one item."""
-    from opentine._key_lifecycle_verify import withdrawn
+    from opentine._key_lifecycle_verify import refused, windows
 
+    held = windows()
     policy = state["policy"]
     counted: list[dict[str, Any]] = []
     uncounted = []
@@ -81,7 +82,7 @@ def tally(state: dict[str, Any], tiers: list[str], rows: list[dict[str, Any]],
         why = _why_not(row, state, bind)
         taken = _declared(policy, row) in set(policy["humans"].values())
         if why is None and row["decision"] == "approve":  # a rejection counts all the same
-            gone = withdrawn(row["signer"], row["decided_at"])
+            gone = refused(held.judge(row["signer"], claimed=row.get("decided_at")))
             why = "human-mismatch" if taken else "key-withdrawn" if gone else None
         if why is not None:
             uncounted.append({"decision": row["id"], "signer": row["signer"], "why": why})
