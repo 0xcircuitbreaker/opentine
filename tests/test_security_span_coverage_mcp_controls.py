@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import json
 import random
-import time
 import tracemalloc
 
 from opentine import Run
@@ -50,18 +49,25 @@ def test_coverage_search_memory_stays_a_small_multiple_of_its_input():
     assert peak < 10 * size, (peak, size)
 
 
-def test_coverage_search_time_grows_linearly():
-    def elapsed(scale: int) -> float:
-        needles, text = _adversarial(scale)
-        best = float("inf")
-        for _ in range(3):
-            started = time.perf_counter()
-            all_in(needles, text)
-            best = min(best, time.perf_counter() - started)
-        return best
+class _Scanned(str):
+    """A text that adds up the characters its substring searches may read."""
 
-    small, large = elapsed(1), elapsed(8)  # 8x: linear ~8x, quadratic ~64x
-    assert large < max(small, 0.01) * 24
+    read = 0
+
+    def __contains__(self, needle: str) -> bool:
+        self.read += len(self) + len(needle)
+        return super().__contains__(needle)
+
+
+def test_coverage_search_work_grows_linearly():
+    def work(scale: int) -> int:
+        needles, text = _adversarial(scale)
+        scanned = _Scanned(text)
+        all_in(needles, scanned)
+        return scanned.read
+
+    small, large = work(1), work(8)  # 8x: linear ~8x, quadratic ~64x
+    assert 0 < large < small * 12
 
 
 def test_an_unproven_coverage_keeps_the_structured_conversation():
