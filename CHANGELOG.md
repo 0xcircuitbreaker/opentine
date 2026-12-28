@@ -123,6 +123,10 @@ Runs, bundles and attestations signed by older releases still verify.
 - A TINEPACK3 entry id must be a string, a TINEPACK4 body must be in the codec its header
   names (or stored) with an integer version, and a TINEPACK5 shallow list must be a list;
   Python and TypeScript agree on each.
+- A TINEPACK5 or TINEPACK6 block table that cuts a zstd block in two is refused by the
+  Python and the TypeScript reader alike. No writer produces one.
+- `tine gc` and `push` pack an event or a run that holds a whole float above 2^53 (such as
+  `1e20`); they stopped with "canonical JSON integer exceeds 2**53-1".
 - The TypeScript verifier checks objects with more than about 100,000 links.
 - An op log that cannot be written is a warning after the command, not a traceback.
 - Malformed dataset, eval, review, monitor, scaffold and merge-history files are refused

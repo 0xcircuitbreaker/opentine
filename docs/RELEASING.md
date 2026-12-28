@@ -295,6 +295,13 @@ interrupted, so the run stops there).
   `.bin` under `tests/fuzz_regressions/<target>/`: the suite replays every
   file there and the fuzzer seeds from it.
 
+`scripts/fuzz.py` flips bytes, so most packs stop at a checksum. `python -m
+tests.packfuzz` instead builds a pack of any format, changes one field, stream or object
+and seals it again. The Python and the TypeScript reader must give the same answer, and
+each read is held to a bound on its work and memory that depends on the size of the pack,
+in counts, not seconds. The suite runs 800 packs, the parity job 10,000 and the nightly
+soak an hour. A pack that fails is kept in `fuzz-crashes/pack/` as above.
+
 ## Standing release gates (0.51)
 
 Every push to `main` produces evidence for each standing 1.0 gate:

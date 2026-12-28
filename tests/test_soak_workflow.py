@@ -42,13 +42,14 @@ def test_every_action_is_pinned_to_a_commit_and_checkout_keeps_no_token():
 def test_suite_parity_fuzz_and_bench_feed_one_summary():
     for job, needle in [("suite", "pytest -n auto"), ("parity", "check_parity.py --require-ts"),
                         ("parity", "verify_everywhere.py"), ("fuzz", "scripts/fuzz.py"),
+                        ("packfuzz", "tests.packfuzz --minutes 60"),
                         ("bench", "run_bench.py")]:  # fmt: skip
         assert needle in _job(job), (job, needle)
     summary = _job("summary")
-    assert "needs: [suite, parity, fuzz, bench]" in summary and "if: always()" in summary
+    assert "needs: [suite, parity, fuzz, packfuzz, bench]" in summary and "if: always()" in summary
     assert "scripts/nightly_summary.py" in summary and '--title "Nightly soak"' in summary
     assert "--iterations 200000" in _job("fuzz")  # ten times the per-PR 20,000
-    for job in ("suite", "parity", "fuzz", "bench"):
+    for job in ("suite", "parity", "fuzz", "packfuzz", "bench"):
         assert "upload-artifact@" in _job(job) and "name: soak-" in _job(job)
 
 

@@ -388,6 +388,19 @@ jobs:
       - name: Compare the reason code of every refusal
         run: uv run python scripts/check_parity.py --require-ts --reasons
 
+      # Packs changed in one field and sealed again: both readers agree, and each
+      # read costs work and memory by the size of the pack (tests/packfuzz).
+      - name: Fuzz the pack readers against each other
+        run: uv run python -m tests.packfuzz --count 10000 --seed "$GITHUB_RUN_ID" --require-ts
+
+      - name: Keep the packs a reader got wrong
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: packfuzz-crashes
+          path: fuzz-crashes
+          if-no-files-found: ignore
+
   leave-service:
     # 0.50 (ROADMAP "leave the hosted service"): export a tenant from one tine serve,
     # import it into a fresh one and into a local repository, and get the same
