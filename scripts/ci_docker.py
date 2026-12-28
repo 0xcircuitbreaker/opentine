@@ -64,6 +64,7 @@ uv sync --locked --all-extras
 uv run ruff check .
 uv run python scripts/check_architecture.py
 uv run python scripts/check_types.py
+uv run python scripts/check_dead_code.py
 uv run ruff format --check .
 uv run python scripts/check_copy.py
 uv run pytest tests -m "not live and not live_harness and not serial" -n auto --dist loadgroup \

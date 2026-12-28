@@ -33,7 +33,6 @@ from opentine._key_lifecycle_verify import Windows
 from opentine._signing_verify import verify_block
 from opentine.kernel import KernelError, canonical_json, validate_json_shape
 
-STATES = ("unsigned", "verified", "mismatch", "unknown-key")
 MAX_MANIFEST_BYTES = 16 << 20
 
 
@@ -145,4 +144,4 @@ def verify(
     return Trust("unknown-key", "valid signature by a key that is not pinned", fpr)
 
 
-__all__ = ["STATES", "Trust", "load_manifest", "manifest_path", "save_manifest", "verify"]
+__all__ = ["Trust", "load_manifest", "manifest_path", "save_manifest", "verify"]

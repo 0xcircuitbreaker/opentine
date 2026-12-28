@@ -36,7 +36,6 @@ from opentine.remote._feedback_http import MAX_NOTE, RATINGS, RUN_RE
 
 CLAIM = "opentine.feedback/1"
 HOLD = "dataset-record:feedback:"
-CLASSES = ("end-user", "operator", "agent")
 OPERATOR_ROLES = ("reviewer", "approver")
 
 
@@ -204,5 +203,5 @@ def summary(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-__all__ = ["CLAIM", "CLASSES", "HOLD", "OPERATOR_ROLES", "counted", "feedback", "import_rows",
+__all__ = ["CLAIM", "HOLD", "OPERATOR_ROLES", "counted", "feedback", "import_rows",
            "is_operator", "sign", "summary"]  # fmt: skip

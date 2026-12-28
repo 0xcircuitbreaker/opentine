@@ -43,9 +43,6 @@ CONVENTION = "opentine.eval-significance/1"
 MIN_N = 10
 LARGE_N = 1000
 MIN_CHANGED = 30
-REASONS = ("eval-not-verified", "no-shared-items", "not-comparable", "coverage-missing",
-           "clusters-differ", "items-differ", "sample-too-small", "interval-unresolved",
-           "not-significant")  # fmt: skip
 _PLACES = Decimal("0.000001")
 
 
@@ -214,5 +211,5 @@ def significance(left: list[dict[str, Any]], right: list[dict[str, Any]], *, ok:
     return out
 
 
-__all__ = ["CONVENTION", "LARGE_N", "MIN_CHANGED", "MIN_N", "REASONS", "mcnemar", "newcombe",
+__all__ = ["CONVENTION", "LARGE_N", "MIN_CHANGED", "MIN_N", "mcnemar", "newcombe",
            "paired_z", "significance"]  # fmt: skip

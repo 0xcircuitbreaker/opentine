@@ -63,12 +63,6 @@ def tiers_of(doc: Any) -> dict[str, int] | None:
     return dict(sorted(out.items()))
 
 
-def pinned_tiers(store: Path) -> dict[str, int] | None:
-    """Floors from a verified, owner-pinned bundle; ``None`` when none pins them."""
-    found = pinned(store)
-    return found["tiers"] if found is not None else None
-
-
 def pinned(store: Path) -> dict[str, Any] | None:
     """The verified, owner-pinned ``oversight`` section; ``None`` when none is pinned."""
     from opentine._key_roles_pin import _serials, bundle_path, owner_vkey
@@ -112,4 +106,4 @@ def apply(policy: dict[str, Any], floors: dict[str, Any]) -> str:
     return ""
 
 
-__all__ = ["apply", "pinned", "pinned_tiers", "section_of", "tiers_of"]
+__all__ = ["apply", "pinned", "section_of", "tiers_of"]

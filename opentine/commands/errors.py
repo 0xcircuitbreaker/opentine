@@ -34,7 +34,7 @@ from typing import NoReturn
 
 from rich.console import Console
 
-OK, ERROR, USAGE, NOT_FOUND, VERIFICATION_FAILED, BUDGET_EXHAUSTED, TRUST_REQUIRED = range(7)
+ERROR, USAGE, NOT_FOUND, VERIFICATION_FAILED, BUDGET_EXHAUSTED, TRUST_REQUIRED = range(1, 7)
 CODES = {
     ERROR: "error",
     USAGE: "usage",

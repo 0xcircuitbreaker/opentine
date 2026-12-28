@@ -55,7 +55,6 @@ DETECTORS: tuple[tuple[str, re.Pattern[str], Callable[[str], bool]], ...] = (
      lambda _: True),
     ("address", re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]? \d[ABD-HJLNP-UW-Z]{2}\b"), lambda _: True),
 )  # fmt: skip
-KINDS: tuple[str, ...] = tuple(dict.fromkeys(kind for kind, _, _ in DETECTORS))
 
 
 @dataclass(frozen=True, order=True)
@@ -106,4 +105,4 @@ def detectors_in(data: bytes, classifier: Any = None) -> set[str]:
     return {hit.kind for hit in find(data.decode("utf-8", "replace"), classifier)}
 
 
-__all__ = ["DETECTORS", "KINDS", "PII_RULESET", "Hit", "detectors_in", "find", "redact_text"]
+__all__ = ["DETECTORS", "PII_RULESET", "Hit", "detectors_in", "find", "redact_text"]

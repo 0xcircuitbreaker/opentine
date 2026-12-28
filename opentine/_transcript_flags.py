@@ -31,7 +31,6 @@ from typing import Any
 from opentine.repository._holds import TRANSCRIPT_FLAG as HOLD
 
 CONVENTION = "opentine.transcript-flag/1"
-STANDARD = ("reward-hacking", "test-deletion", "sabotage-side-task")
 LABELLER_ROLES = ("scorer", "curator")
 LABEL_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 _CLUSTER = re.compile(r"tc-[0-9a-f]{16}")
@@ -137,5 +136,5 @@ def flags(repo: Any, *, label: str | None = None, run: str | None = None) -> lis
     return out
 
 
-__all__ = ["CONVENTION", "HOLD", "LABELLER_ROLES", "LABEL_RE", "STANDARD", "check_claim", "flags",
+__all__ = ["CONVENTION", "HOLD", "LABELLER_ROLES", "LABEL_RE", "check_claim", "flags",
            "labeller_state", "record"]  # fmt: skip

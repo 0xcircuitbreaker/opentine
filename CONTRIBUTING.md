@@ -103,6 +103,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run python scripts/check_architecture.py
 uv run python scripts/check_types.py
+uv run python scripts/check_dead_code.py
 uv run pytest tests -m "not live and not live_harness" -q
 uv build --no-build-isolation --sdist --wheel --out-dir dist
 uv run python scripts/check_release_inventory.py dist
@@ -150,6 +151,13 @@ one, so fix a new error instead of listing it. `opentine/repository`,
 `opentine/schemas` and `opentine/promotion` are checked with strict flags and have no
 entry. A `type: ignore` names its error code and says why. Guard OS-specific code with
 `sys.platform` (mypy does not follow `os.name`).
+
+### Dead code
+
+`scripts/check_dead_code.py` runs vulture and fails on a name nothing uses. Delete the
+code. If something reaches it another way (a callback, a lookup by name, a field of
+`--json`), add the name and the reason to `ALLOWED` in that script. An entry that is no
+longer needed fails too.
 
 ### 2. A newer OpenTine must read older stored data
 

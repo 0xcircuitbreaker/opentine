@@ -113,6 +113,9 @@ jobs:
       - name: Check types on every target platform
         run: uv run python scripts/check_types.py
 
+      - name: Find dead code
+        run: uv run python scripts/check_dead_code.py
+
   package-os:
     # 0.54: the build and the release inventory still run on Windows and macOS
     # (a CRLF checkout must not break the inventory gate), once per OS and off the

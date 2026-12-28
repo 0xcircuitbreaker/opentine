@@ -44,7 +44,6 @@ from opentine.repository._holds import JUDGE_VALIDATION as HOLD
 CONVENTION = "opentine.judge-validation/1"
 KINDS = ("judge",)
 MIN_COVERAGE = Fraction(9, 10)  # a validation signed with a lower --min-coverage does not count
-FIELDS = ("convention", "subject", "rubric", "queue", "adversarial", "agreement", "at")
 
 
 class ValidationError(ValueError):

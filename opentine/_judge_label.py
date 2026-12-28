@@ -34,7 +34,6 @@ from typing import Any
 from opentine import _safe_write
 
 ABSTAIN = "ABSTAIN"
-STATUSES = ("label", "abstain", "error")
 LABEL_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 _LABEL_LINE = re.compile(r"^\s*LABEL:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
 _PROB_LINE = re.compile(r"^\s*PROBABILITY:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
@@ -146,4 +145,4 @@ def label_judge(spec: str, labels: list[str], *, prompt: str | None = None,
     return judge
 
 
-__all__ = ["ABSTAIN", "DEFAULT_PROMPT", "STATUSES", "check_labels", "label_judge", "parse"]
+__all__ = ["ABSTAIN", "DEFAULT_PROMPT", "check_labels", "label_judge", "parse"]

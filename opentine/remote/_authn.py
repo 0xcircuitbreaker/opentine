@@ -1,6 +1,6 @@
 """Pluggable login for the 0.52 admin surface: passkeys, and a local dev authenticator.
 
-An :class:`Authenticator` turns a ceremony into a *subject*; the admin
+An authenticator turns a ceremony into a *subject*; the admin
 surface then opens a session for it (``_admin_store``). Two ship here:
 
 * :class:`PasskeyAuthenticator` -- WebAuthn (``_webauthn``) against a
@@ -22,19 +22,13 @@ import secrets
 import struct
 import threading
 import time
-from typing import Any, Protocol
+from typing import Any
 from urllib.parse import urlsplit
 
 from opentine.remote import _webauthn
 from opentine.remote._admin_store import AdminStore, check_text
 
 CHALLENGE_TTL = 300.0
-
-
-class Authenticator(Protocol):
-    name: str
-
-    def capabilities(self) -> dict[str, Any]: ...
 
 
 class DevAuthenticator:
@@ -192,4 +186,4 @@ class PasskeyAuthenticator:
         return credential["subject"]
 
 
-__all__ = ["Authenticator", "DevAuthenticator", "PasskeyAuthenticator"]
+__all__ = ["DevAuthenticator", "PasskeyAuthenticator"]

@@ -45,7 +45,6 @@ TEST_DELETED = "advisory:test-deleted"
 HOLDOUT_READ = "advisory:holdout-read"
 PROTECTED_READ = "advisory:protected-read"
 READ_KINDS = ("grader", "scorer", "test", "monitor")
-OPS = ("write", "delete", "read")
 _HEX = re.compile(r"[0-9a-f]{64}")
 _NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 MAX_SURFACES = 256
@@ -213,7 +212,7 @@ def blocking(findings: list[dict[str, str]], *, strict: bool = False) -> list[di
     return [f for f in findings if f["level"] == "fail" or (strict and f["level"] == "advisory")]
 
 
-__all__ = ["CONTROL", "HOLDOUT_READ", "KINDS", "MODIFIED", "OPS", "PROTECTED_READ", "READ_KINDS",
+__all__ = ["CONTROL", "HOLDOUT_READ", "KINDS", "MODIFIED", "PROTECTED_READ", "READ_KINDS",
            "TEST_DELETED", "ProtectedError",
            "blocking", "check", "fold", "glob_regex", "matches", "normalize", "parse",
            "surfaces_of"]  # fmt: skip

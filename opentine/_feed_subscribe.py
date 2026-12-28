@@ -32,8 +32,6 @@ from opentine._feed import FeedError
 from opentine.repository._paths import atomic_bytes
 
 FOLDER = "feed-subs"
-LOG_CODES = ("feed.malformed", "feed.bad-checkpoint", "feed.key-changed", "feed.truncated",
-             "feed.forged", "feed.rollback", "feed.fork", "feed.replayed-entry")  # fmt: skip
 
 
 def _state_path(store: Path, origin: str) -> Path:
@@ -171,5 +169,5 @@ def status(store: Path) -> dict[str, Any]:
             "feeds": feeds}  # fmt: skip
 
 
-__all__ = ["FOLDER", "LOG_CODES", "check_source", "fetch", "snapshot_path", "states", "status",
+__all__ = ["FOLDER", "check_source", "fetch", "snapshot_path", "states", "status",
            "subscribe"]  # fmt: skip

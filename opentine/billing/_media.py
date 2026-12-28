@@ -30,12 +30,6 @@ TOKEN = "token"
 #: Every unit a rate-card dimension may be priced in.
 UNITS = frozenset({TOKEN, "image", "second", "minute", "character", "request"})
 
-#: Canonical media dimensions. Token dimensions split a modality out of the
-#: text buckets (``input``/``output``), so a modality the vendor prices like
-#: text needs a ``same_rate_as`` entry rather than a guessed rate.
-TOKEN_DIMENSIONS = frozenset(
-    f"{side}_{modality}" for side in ("input", "output") for modality in ("image", "audio", "video")
-)
 #: Per-unit dimensions (``units`` on the card). Variants carry a ``:`` qualifier,
 #: for example ``images:1024x1024:high`` or ``video_seconds:1080p``.
 UNIT_DIMENSIONS = {
@@ -195,7 +189,6 @@ def media_usage(
 
 __all__ = [
     "SCHEMA_V3",
-    "TOKEN_DIMENSIONS",
     "UNITS",
     "UNIT_DIMENSIONS",
     "check_schema_features",

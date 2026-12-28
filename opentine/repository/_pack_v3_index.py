@@ -60,7 +60,7 @@ def parse_index(data: bytes, digest: str, pack_size: int) -> tuple[list[Any], di
     """
     if len(data) < _HEAD.size + 32 or not data.startswith(INDEX_MAGIC):
         raise KernelError("pack index is malformed")
-    magic, packed, count, objects = _HEAD.unpack_from(data)
+    _, packed, count, objects = _HEAD.unpack_from(data)
     if count > MAX_PACK_OBJECTS or objects > MAX_PACK_OBJECTS:
         raise KernelError("pack index lists too many objects")
     if len(data) != _HEAD.size + count * _BLOCK.size + objects * _ENTRY.size + 32:
