@@ -50,10 +50,13 @@ def _emit(args: argparse.Namespace, row: dict[str, Any], lines: list[str]) -> No
 
 def _verify_document(args: argparse.Namespace, document: dict[str, Any]) -> int:
     from opentine._fleet_record import verify
+    from opentine._key_lifecycle_verify import withdrawn_block
     from opentine._signing_keys import ed25519_public_from_file
 
     key = ed25519_public_from_file(args.pubkey) if args.pubkey else None
     ok, detail = verify(document, key)
+    if ok and (why := withdrawn_block(document["signature"], key)):
+        ok, detail = False, why
     row = {"verified": ok, "detail": detail, "record": document.get("record"),
            "run_id": document.get("run_id"), "run_digest": document.get("run_digest")}  # fmt: skip
     state = "FLEET RECORD OK" if ok else "FLEET RECORD FAILED"

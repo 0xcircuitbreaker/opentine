@@ -87,6 +87,13 @@ def cmd_verify_report(args: argparse.Namespace) -> None:
         result = signed.check(doc, args, public_key)
     except (OSError, ValueError) as exc:
         fail(f"cannot check report: {exc}", cause=exc)
+    from opentine._key_lifecycle_verify import withdrawn_block
+
+    if result["ok"] and (
+        why := withdrawn_block(doc["signature"], public_key, result["signing_time"])
+    ):
+        result.update(ok=False, evidence=False, reason=why.partition(":")[0])
+        result["signature"].update(ok=False, state="mismatch", reason=why)
     passed = result["ok"] or (args.allow_unsigned and not result["signed"])
     if args.json:
         print(json.dumps({**result, "command": "verify-report check"}, sort_keys=True))

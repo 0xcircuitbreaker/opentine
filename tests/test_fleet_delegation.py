@@ -158,6 +158,8 @@ def test_fleet_record_sign_attest_and_verify(room, capsys):
     statement = verify_envelope(json.loads((room / "fleet.intoto.jsonl").read_text()), public)
     assert statement["predicate"]["delegation"] == [_digest(c) for c in chain]
     assert _code("fleet", "record", "rec.json", "--pubkey", "k.pub") == 0
+    assert _code("key", "revoke", "k.pub") == 0
+    assert _code("fleet", "record", "rec.json", "--pubkey", "k.pub") == 4
     document = json.loads((room / "rec.json").read_text())
     document["run_id"] = "elsewhere"
     (room / "moved.json").write_text(json.dumps(document), encoding="utf-8")

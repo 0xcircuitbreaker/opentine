@@ -138,6 +138,15 @@ def withdrawn(fingerprint: str | None, claimed: Any = None) -> str | None:
     return refused(windows().judge(fingerprint, claimed=claimed))
 
 
+def withdrawn_block(block: Any, public_key: Any = None, verified: str | None = None) -> str | None:
+    """:func:`withdrawn` for a document's own signature *block*, which verified."""
+    from opentine._signing_pins import used_key_fingerprint
+
+    claimed = block.get("signed_at") if isinstance(block, dict) else None
+    key = used_key_fingerprint(block, public_key)
+    return refused(windows().judge(key, verified=verified, claimed=claimed))
+
+
 def withdrawn_rows(rows: list[dict[str, Any]]) -> str | None:
     """:func:`withdrawn` for signed rows (eval verdicts): the first reason one gives."""
     held = windows()

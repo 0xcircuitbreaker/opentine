@@ -356,7 +356,7 @@ the signer's own `signed_at` can show a signature is too late, never that it is
 early enough. One rule applies the window to the key that verified in `tine
 verify` as text and `--json`, with and without `--offline`, `--attestation` (a
 verified Rekor receipt gives its signing time), `tine repo verify`, `tine trust
-verify-tag`, `tine repo migrate`, a bundle's redacted-copy record, proxy
+verify-tag`, `tine repo migrate`, `tine trust verify-report check`, `tine fleet record FILE`, a bundle's redacted-copy record, proxy
 witnesses (T2) and action manifests. If a lifecycle source cannot be read, no
 Ed25519 key passes. Rotation has the old key sign `opentine.key-rotation.v1:` + JCS
 of `{schema, old, new, new_public_key, at}`, so the chain from a pinned key to
@@ -365,9 +365,9 @@ trusted keys (`eval_signers`, `approvers`, a role pinned by the trust bundle tha
 something) never outlives a local revocation: `tine promote`, `tine lineage check`,
 oversight approvals and the pinned monitor, auditor, curator, policy and similar roles
 drop a revoked key. A role that only restricts (`optimizer`) keeps it. Not
-covered: other machines, for which the owner re-signs the trust bundle; the single-document
-checks (`tine trust verify-report check`, `tine custody verify`, `tine fleet
-record FILE`) check a signature but no window; revocation is local state, not distributed (there is no CRL or
+covered: other machines, for which the owner re-signs the trust bundle; records
+in a custody log (`tine custody verify`), whose old entries outlive the keys that signed
+them; revocation is local state, not distributed (there is no CRL or
 transparency log of revocations), and a token's `accuracy` does not yet widen
 the signing time used for the window.
 
