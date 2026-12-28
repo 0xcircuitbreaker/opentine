@@ -25,7 +25,7 @@ from concurrent import futures
 from pathlib import Path
 from typing import Any
 
-from opentine._otlp_collect import OtlpCollector
+from opentine._otlp_collect import Full, OtlpCollector
 from opentine._otlp_http import _Refused, decode_protobuf
 
 SERVICES = {
@@ -76,11 +76,13 @@ def _method(grpc: Any, collector: OtlpCollector, route: str, token: bytes | None
         except _Refused as exc:
             code = grpc.StatusCode.RESOURCE_EXHAUSTED if exc.status == 413 else None
             context.abort(code or grpc.StatusCode.INVALID_ARGUMENT, str(exc))
+        except Full as exc:  # the code OTLP clients retry
+            context.abort(grpc.StatusCode.UNAVAILABLE, str(exc))
         except (RecursionError, ValueError) as exc:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
         what = "log record(s) refused"
         if route == "add_spans":
-            what = "span(s) had no traceId or came while too many traces were open"
+            what = "span(s) had no traceId or were more than one request may hold"
         return response(rejected, f"{rejected} {what}" if rejected else "")
 
     return grpc.unary_unary_rpc_method_handler(export)

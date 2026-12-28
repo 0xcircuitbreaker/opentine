@@ -18,7 +18,8 @@ from __future__ import annotations
 import tempfile
 import threading
 import time
-from collections.abc import Callable
+from collections import OrderedDict, deque
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -31,13 +32,21 @@ from opentine.trace._otel_values import attributes as decoded_attributes
 from opentine.trace.importers import MAX_TRACE_EVENTS, otel_genai_events
 from opentine.trace.schema import TraceEvent
 
-#: Spans plus log records held across every open group; at it, all flush and no more fit.
+#: Spans plus log records held, written or not. A request that does not fit is refused
+#: whole (:class:`Full`), and the client sends it again.
 MAX_PENDING = 200_000
-#: Open traces and log sessions; a span of one more trace is rejected and reported.
+#: Closed groups waiting to be written before requests are refused.
+MAX_WAITING = 5000
+#: Open traces and log sessions; one more closes the one that has been quiet the longest.
 MAX_GROUPS = 1000
-#: Runs one request writes before it is answered; the idle sweep writes the rest.
+#: Runs one request writes before it is answered; later requests and the sweep write the rest.
 MAX_RUNS_PER_REQUEST = 32
+RETRY_AFTER = 5  # seconds a refused client waits
 SPANS, LOGS = "otel-json", "otel-logs"
+
+
+class Full(Exception):
+    """The collector holds all it may; nothing of the request was taken."""
 
 
 def _redacted(event: TraceEvent) -> TraceEvent:
@@ -89,92 +98,110 @@ class OtlpCollector:
         self._lock = threading.Lock()
         self._write_lock = threading.Lock()
         self._groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
-        self._seen: dict[tuple[str, str], float] = {}
+        self._seen: OrderedDict[tuple[str, str], float] = OrderedDict()  # quietest first
+        self._done: deque[tuple[str, list[dict[str, Any]]]] = deque()  # closed, not yet written
+        self._held = 0  # spans and records in _groups and _done
         self.saved: list[Any] = []
 
     def pending(self) -> int:
         with self._lock:
-            return sum(len(items) for items in self._groups.values())
+            return self._held
 
     def _add(self, key: tuple[str, str], item: dict[str, Any]) -> None:
-        self._groups.setdefault(key, []).append(item)
+        if key not in self._groups and len(self._groups) >= MAX_GROUPS:
+            self._close(next(iter(self._seen)))
+        group = self._groups.setdefault(key, [])
+        group.append(item)
         self._seen[key] = time.monotonic()
+        self._seen.move_to_end(key)
+        self._held += 1
+        if len(group) >= MAX_TRACE_EVENTS:
+            self._close(key)
 
-    def _take(self, keys: list[tuple[str, str]]) -> list[tuple[str, list[dict[str, Any]]]]:
-        taken = []
-        for key in dict.fromkeys(keys):
-            items = self._groups.pop(key, None)
-            self._seen.pop(key, None)
-            if items:
-                taken.append((key[0], items))
+    def _close(self, key: tuple[str, str]) -> None:
+        """No more joins *key*'s group: it waits to be written."""
+        self._seen.pop(key, None)
+        if items := self._groups.pop(key, None):
+            self._done.append((key[0], items))
+
+    def _take(self, count: int | None = None) -> list[tuple[str, list[dict[str, Any]]]]:
+        """The closed groups that waited longest, at most *count*, to be written now."""
+        some = len(self._done) if count is None else min(count, len(self._done))
+        taken = [self._done.popleft() for _ in range(some)]
+        self._held -= sum(len(items) for _, items in taken)
         return taken
 
-    def _overflow(self, ready: list[tuple[str, str]]) -> list[tuple[str, str]]:
-        total = sum(len(items) for items in self._groups.values())
-        if total >= MAX_PENDING:
-            return list(self._groups)
-        return ready + [
-            key for key, items in self._groups.items() if len(items) >= MAX_TRACE_EVENTS
-        ]
+    def _put(self, rows: Iterable[tuple[tuple[str, str] | None, dict[str, Any], bool]]) -> int:
+        """Buffer ``(key, item, last)`` rows and write some runs; how many had no place.
 
-    def _now(self, ready: list[tuple[str, str]]) -> list[tuple[str, str]]:
-        """The finished groups this request writes; the others are due at the next sweep."""
-        ready = list(dict.fromkeys(ready))
-        for key in ready[MAX_RUNS_PER_REQUEST:]:
-            if key in self._seen:
-                self._seen[key] = float("-inf")
-        return ready[:MAX_RUNS_PER_REQUEST]
+        A client drops what an answer calls rejected and repeats a request that is
+        refused, so only a row without a key, or past what an empty collector holds, is
+        rejected.
+        """
+        rows = list(rows)
+        kept = [row for row in rows if row[0] is not None][:MAX_PENDING]
+        with self._lock:
+            crowded = self._held + len(kept) > MAX_PENDING or len(self._done) >= MAX_WAITING
+            if self._held and crowded:
+                for key in list(self._groups):
+                    self._close(key)
+                kept, full = [], True
+            else:
+                full = False
+            for key, item, _ in kept:
+                self._add(key, item)
+            for key in dict.fromkeys(key for key, _, last in kept if last):
+                self._close(key)
+            batches = self._take(MAX_RUNS_PER_REQUEST)
+        self._write(batches)
+        if full:
+            raise Full("too many spans and log records are waiting to be written")
+        return len(rows) - len(kept)
 
     def add_spans(self, document: Any) -> int:
-        """Buffer a ``/v1/traces`` body; the count of spans rejected (no traceId, or
-        more than :data:`MAX_GROUPS` traces open)."""
-        rejected, ready = 0, []
-        with self._lock:
-            room = MAX_PENDING - sum(len(items) for items in self._groups.values())
+        """Buffer a ``/v1/traces`` body; the count of spans rejected (no traceId)."""
+
+        def rows() -> Iterator[tuple[tuple[str, str] | None, dict[str, Any], bool]]:
             for span in otel_spans(document):
                 trace = str(first(span, "traceId", "trace_id", default="") or "")
-                full = len(self._groups) >= MAX_GROUPS and (SPANS, trace) not in self._groups
-                if not trace or full or room <= 0:
-                    rejected += 1
-                    continue
-                self._add((SPANS, trace), span)
-                room -= 1
-                if not first(span, "parentSpanId", "parent_span_id", default=""):
-                    ready.append((SPANS, trace))  # the root ended: its run is done
-            batches = self._take(self._now(self._overflow(ready)))
-        self._write(batches)
-        return rejected
+                # Without a parent it is the root: it has ended, so its run is done.
+                root = not first(span, "parentSpanId", "parent_span_id", default="")
+                yield (SPANS, trace) if trace else None, span, root
+
+        return self._put(rows())
 
     def add_logs(self, document: Any) -> int:
         """Buffer a ``/v1/logs`` body, each record kept with its resource; how many were not."""
-        rejected = 0
-        with self._lock:
-            room = MAX_PENDING - sum(len(items) for items in self._groups.values())
+
+        def rows() -> Iterator[tuple[tuple[str, str] | None, dict[str, Any], bool]]:
             for resource in _resources(document):
                 for record in log_records({"resourceLogs": [resource]}):
                     wrapped = {**resource, "scopeLogs": [{"logRecords": [record]}]}
-                    key = (LOGS, _log_key(record))
-                    full = len(self._groups) >= MAX_GROUPS and key not in self._groups
-                    if full or room <= 0:
-                        rejected += 1
-                        continue
-                    self._add(key, {"resourceLogs": [wrapped]})
-                    room -= 1
-            batches = self._take(self._now(self._overflow([])))
-        self._write(batches)
-        return rejected
+                    yield (LOGS, _log_key(record)), {"resourceLogs": [wrapped]}, False
+
+        return self._put(rows())
 
     def flush_idle(self, now: float | None = None) -> None:
         now = time.monotonic() if now is None else now
         with self._lock:
-            stale = [key for key, seen in self._seen.items() if now - seen >= self.idle]
-            batches = self._take(stale)
-        self._write(batches)
+            for key in [key for key, seen in self._seen.items() if now - seen >= self.idle]:
+                self._close(key)
+        self._drain()
 
     def flush_all(self) -> None:
         with self._lock:
-            batches = self._take(list(self._groups))
-        self._write(batches)
+            for key in list(self._groups):
+                self._close(key)
+        self._drain()
+
+    def _drain(self) -> None:
+        """Write what is closed, a few at a time: its room is free as it is written."""
+        while batches := self._locked_take():
+            self._write(batches)
+
+    def _locked_take(self) -> list[tuple[str, list[dict[str, Any]]]]:
+        with self._lock:
+            return self._take(MAX_RUNS_PER_REQUEST or None)
 
     def _write(self, batches: list[tuple[str, list[dict[str, Any]]]]) -> None:
         for source_format, items in batches:
@@ -196,4 +223,4 @@ def _resources(document: Any) -> list[dict[str, Any]]:
     return [{"scopeLogs": [document]}] if isinstance(document, dict) else []
 
 
-__all__ = ["MAX_PENDING", "OtlpCollector", "write_run"]
+__all__ = ["MAX_PENDING", "RETRY_AFTER", "Full", "OtlpCollector", "write_run"]
