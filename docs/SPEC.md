@@ -3308,8 +3308,9 @@ required), `attestation`, `rekor-receipt`,
 `network` if the guard refused a connection). The verdict is `fail` when any
 check failed and, under `--strict`, also when a required check is
 `unavailable-offline`; otherwise `pass`. **A missing key or root is
-`unavailable-offline`, never a pass**, and a pass is only as strong as its
-`trust_basis` (`internal consistency only`, `supplied key …`, `pinned key …`,
+`unavailable-offline`, never a pass**. When the caller gives a key or a pin, a run
+it cannot be checked against (`signature.unsigned`, `signature.no-key`) is a `fail`.
+A pass is only as strong as its `trust_basis` (`internal consistency only`, `supplied key …`, `pinned key …`,
 `trusted_root.json sha256 …`).
 
 <a id="s-8.2"></a>
@@ -3335,7 +3336,8 @@ Reason codes are dotted `area.detail` strings matching
 
 The minimal verifier adds codes for what only it reports:
 `signature.crypto-unavailable` (Ed25519 needs the `cryptography` package and it
-is not importable — `unavailable-offline`, never a pass),
+is not importable — `unavailable-offline`, never a pass, and `fail` when
+`--pubkey` is given),
 `evidence.manifest-match`, `evidence.manifest-mismatch`,
 `evidence.manifest-unreadable`, `evidence.custody-linked`,
 `evidence.custody-manifest-mismatch`, `evidence.custody-unreadable`, and
@@ -4198,7 +4200,8 @@ kind or wire format:
   accepted before (rollback). A bundle is cacheable by the SHA-256 of its bytes.
 - **Pinning.** The `pin` fingerprints apply as `tine verify --pin` does
   (`_signing_pins`): a signature that verifies under a pinned Ed25519 key is `verified`,
-  one under any other key `mismatch`. With no pin, nothing changes. A viewer
+  one under any other key `mismatch`. An unsigned artifact does not pass under pins, nor
+  does a bundle with a ref to a run no pinned key signed. With no pin, nothing changes. A viewer
   without a bundle, or whose bundle does not open, pins nothing and says so.
 - **Where the anchor comes from.** The run viewer takes the bundle URL (same
   origin only) and the owner key from its host page's `<meta>` tags, so its

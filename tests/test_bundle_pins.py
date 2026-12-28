@@ -9,6 +9,7 @@ committed browser verifier here.
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import shutil
 import subprocess
@@ -67,7 +68,7 @@ def build(base: Path) -> dict:
 
     refused = "bundle.signer-unpinned"
     for name, signers, code in (("pinned", [good], None), ("other", [other], refused),
-                                ("both", [other, good], None), ("unsigned", [], None)):  # fmt: skip
+                                ("both", [other, good], None), ("unsigned", [], refused)):  # fmt: skip
         repo = Repo.init(base / name)
         root = _run(repo, name)
         if signers:
@@ -101,6 +102,19 @@ def test_the_fixture_is_well_formed_and_holds_every_answer(tmp_path) -> None:
         assert _bundle.verify(base64.b64decode(held["bundles"][name]["data"])).refs
 
 
+@pytest.mark.parametrize("name, code", [("pinned", 1), ("copy-pinned", 0), ("copy-other", 1)])
+def test_a_key_that_checks_nothing_in_a_bundle_fails(tmp_path, name, code) -> None:
+    from opentine import cli
+
+    row = json.loads(FIXTURE.read_bytes())["bundles"][name]
+    (tmp_path / "x.bundle").write_bytes(base64.b64decode(row["data"]))
+    (tmp_path / "key.pub").write_text(_key(42).public_key().public_bytes_raw().hex(), "ascii")
+    argv = ["bundle", "verify", str(tmp_path / "x.bundle")]
+    cli.main(argv)  # without a key: the bundle itself holds
+    with pytest.raises(SystemExit) if code else contextlib.nullcontext():
+        cli.main([*argv, "--pubkey", str(tmp_path / "key.pub")])
+
+
 @pytest.mark.skipif(NODE is None, reason="node is not installed")
 def test_the_browser_verifier_applies_pins_to_a_bundle_file() -> None:
     argv = [NODE, "--input-type=module", "-e", CHECK, FIXTURE.as_posix()]
@@ -111,7 +125,6 @@ def test_the_browser_verifier_applies_pins_to_a_bundle_file() -> None:
         n: (r["ok"], r["code"]) for n, r in held.items()
     }
     assert all(row["plain"] for row in found.values())  # without pins nothing changes
-    assert "pinned signers" in found["unsigned"]["unchecked"]  # said, never passed
 
 
 if __name__ == "__main__":

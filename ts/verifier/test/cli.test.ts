@@ -123,6 +123,20 @@ test("the CLI exits 0 on a verified file, 1 on a tampered one and 2 on misuse", 
   assert.equal(run(good, "--bogus").status, 2);
 });
 
+test("a file with no signature does not pass under a key or pins, and does without", () => {
+  const data = JSON.parse(Buffer.from(artifact("sig3.verdict.verified-ed25519")).toString("utf8"));
+  const raw = Buffer.from(JSON.stringify({ ...data, signatures: [] }));
+  assert.equal(verifyBytes(raw, "x.tine").verdict, "pass");
+  assert.equal(verifyBytes(raw, "x.tine", { trustEmbedded: true }).verdict, "pass");
+  const pins = new Set([`sha256:${"0".repeat(64)}`]);
+  for (const keys of [{ publicKey: new Uint8Array(32).fill(7) }, { hmacKey: hmacA }, { trustEmbedded: true, pins }]) {
+    const report = verifyBytes(raw, "x.tine", keys);
+    assert.deepEqual([report.verdict, report.integrity.ok, report.signature?.state], ["fail", true, "unsigned"]);
+  }
+  const signed = verifyBytes(artifact("sig3.verdict.verified-ed25519"), "x.tine", { hmacKey: hmacA });
+  assert.deepEqual([signed.verdict, signed.signature?.state], ["fail", "no-key"]);
+});
+
 test("the CLI verifies a tine eval verdicts.jsonl and refuses a tampered verdict", () => {
   const vectors = (JSON.parse(readFileSync(join(SUITE, "vectors", "58-eval-verdict.json"), "utf8")) as {
     cases: { id: string; input: { value: unknown } }[];

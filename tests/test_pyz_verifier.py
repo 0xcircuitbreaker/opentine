@@ -193,7 +193,10 @@ def _v4_jobs(room: Path) -> list[tuple[str, str | None, str | None]]:
     plain = _run(room, "plain")
     plain.save(room / "plain.tine")
     jobs: list[tuple[str, str | None, str | None]] = [(str(room / "plain.tine"), None, None)]
+    jobs += [(str(room / "plain.tine"), k, v) for k, v in (("pubkey", "ed.pub"),
+                                                           ("key-file", "hmac.key"))]  # fmt: skip
     plain.save(room / "hmac.tine", sign_key=HMAC_KEY)
+    jobs.append((str(room / "hmac.tine"), "pubkey", "ed.pub"))
     jobs += [(str(room / "hmac.tine"), k, v) for k, v in ((None, None), ("key-file", "hmac.key"))]
     seed, public = generate_ed25519()
     (room / "ed.pub").write_text(public + "\n", encoding="utf-8")
@@ -245,6 +248,12 @@ def test_pyz_verdicts_equal_tine_verify_offline(room, capsys):
     assert mismatched == []
     verdicts = {_verdicts(r)[0] for r in reports}
     assert verdicts == {"pass", "fail"}
+
+
+def test_an_unsigned_file_does_not_pass_under_a_key(room):
+    (room / "hmac.key").write_bytes(HMAC_KEY)
+    jobs = _v4_jobs(room)[:3]
+    assert [r["verdict"] for r in _pyz_reports(room, jobs)] == ["pass", "fail", "fail"]
 
 
 def test_pyz_verifies_a_v4_file_isolated_and_offline(room):

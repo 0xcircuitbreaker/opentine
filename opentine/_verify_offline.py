@@ -77,7 +77,9 @@ def signature_check(
     verdict, fpr = signature_result(args, path, times=times)
     state = verdict.state or "error"
     if not verdict.ok:
-        outcome = "unavailable-offline" if state in ("no-key", "unsigned") else "fail"
+        # A key or pin the caller names is a requirement, not an offer.
+        unmet = state in ("no-key", "unsigned") and not _keyed(args)
+        outcome = "unavailable-offline" if unmet else "fail"
         basis = _basis(args, fpr)
         why = str(verdict.reason)
         return Check("signature", outcome, f"signature.{state}", why, basis, required=True), None
@@ -95,6 +97,10 @@ def signature_check(
         authenticates=not tofu,
     )
     return check, verdict
+
+
+def _keyed(args: argparse.Namespace) -> bool:
+    return any(getattr(args, name, None) for name in ("key_env", "key_file", "pubkey", "pin"))
 
 
 def _basis(args: argparse.Namespace, fpr: str | None, *, tofu: bool = False) -> str:

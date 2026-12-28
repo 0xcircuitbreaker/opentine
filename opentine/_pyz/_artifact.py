@@ -200,8 +200,8 @@ def signature_check(
     ok, state, why = _sig.artifact_verdict(data, v4, hmac_key=hmac_key, public_key=public_key)
     if ok:
         return check("signature", "pass", f"signature.{state}", why, required=True)
-    outcome = "unavailable-offline" if state in ("no-key", "unsigned") else "fail"
-    return check("signature", outcome, f"signature.{state}", why, required=True)
+    # Unsigned included: a key the caller gives must check a signature.
+    return check("signature", "fail", f"signature.{state}", why, required=True)
 
 
 __all__ = ["check", "digest_check", "is_v4", "read_v4", "signature_check"]

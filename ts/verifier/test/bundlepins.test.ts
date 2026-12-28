@@ -33,5 +33,9 @@ for (const [name, row] of Object.entries(held.bundles)) {
     const report = JSON.parse(found.stdout);
     assert.deepEqual([report.ok, report.code], [row.ok, row.code]);
     assert.equal(run().status, 0); // no pins: any signer that holds
+    if (name === "pinned") {
+      const keyed = run("--pubkey", "07".repeat(32)); // it checks a record this bundle lacks
+      assert.deepEqual([keyed.status, JSON.parse(keyed.stdout).code], [1, "bundle.key-unused"]);
+    }
   });
 }

@@ -938,9 +938,10 @@ content="VKEY">`. The browser verifier then reads a signature by a pinned key as
 verified, and one by any other key as failed, exactly like `tine verify --pin`.
 It remembers the highest serial it accepted. The TS command line takes the same
 bundle: `opentine-verify FILE --trust-bundle bundle.note --owner-vkey VKEY`.
-FILE may be a `.tine` or a `tine bundle` file; every signed run in a bundle must
-then carry a block by a pinned key (`bundle.signer-unpinned` otherwise), and a
-run with no signature is listed as unchecked.
+FILE may be a `.tine` or a `tine bundle` file. A `.tine` must then carry a signature
+by a pinned key. So must every run a ref of a bundle names, and every signed run in it
+(`bundle.signer-unpinned` otherwise); a pinned key's redacted-copy record stands for the
+public run it names.
 
 ## Keyless run signing: `tine sign --keyless`, `tine trust keyless verify` (0.74)
 
@@ -1751,6 +1752,9 @@ tine bundle create FILE REF --redacted-public (--key-file K | --ed25519-key-file
                   [--key-id ID] [--pack-format TINEPACK3|TINEPACK5] [--repo R]
 tine bundle verify FILE [--key-file K | --pubkey K.pub]
 ```
+
+A key given to `tine bundle verify` checks the bundle's redacted-copy record; a bundle with
+no such record then exits 1, because the key checked nothing.
 
 `tine repo storage purge OID --reason TEXT` removes one blob's bytes and keeps its oid, so
 every event and run that links it still hashes the same. It writes a signed
