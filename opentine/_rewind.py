@@ -23,6 +23,8 @@ from opentine._blame import _arguments
 from opentine._file_originals import MARKER
 from opentine._rewind_exact import exact
 
+#: The largest file content (characters) an edit may grow to while it is replayed.
+MAX_CONTENT = 64 << 20
 Edits = list[tuple[str, str, bool]]
 _WHOLE = ("content", "file_text", "contents")
 
@@ -95,7 +97,16 @@ def _event(step: Any, seq: int, written: list[str]) -> Event:
     return event
 
 
+def _replace(state: str, old: str, new: str, count: int) -> str | None:
+    """*state* with *count* times *old* replaced, unless that grows it past the limit."""
+    size = len(state) + count * (len(new) - len(old))
+    if size > max(MAX_CONTENT, len(state)):
+        return None
+    return state.replace(old, new, count)
+
+
 def forward(state: str | None, event: Event) -> str | None:
+    """*state* after *event*; ``None`` when that is unknown, a guess or too large."""
     if event.kind == "skip":
         return state
     if event.kind == "write":
@@ -103,9 +114,11 @@ def forward(state: str | None, event: Event) -> str | None:
     if event.kind != "edit" or state is None:
         return None
     for old, new, every in event.payload:
-        if not old or old not in state or (not every and state.count(old) != 1):
+        count = state.count(old) if old else 0
+        if not count or (not every and count != 1):
             return None
-        state = state.replace(old, new) if every else state.replace(old, new, 1)
+        if (state := _replace(state, old, new, count)) is None:
+            return None
     return state
 
 

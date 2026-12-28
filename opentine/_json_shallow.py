@@ -14,7 +14,9 @@ import re
 from typing import Any
 
 MAX_NESTING = 200
-_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"?|[\[\]{}]')
+#: One bracket, or one string. Possessive: a string is skipped without a saved state per
+#: character, so a long one costs no memory.
+_TOKEN = re.compile(r'"[^"\\]*+(?:\\.[^"\\]*+)*+"?|[\[\]{}]', re.S)
 
 
 def nesting(text: str) -> int:

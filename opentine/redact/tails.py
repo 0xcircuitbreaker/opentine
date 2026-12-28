@@ -18,11 +18,13 @@ Tail = Callable[[re.Match[bytes]], "re.Pattern[bytes] | None"]
 
 _HEADER_RUN = re.compile(rb"[^\r\n'\"\\]*")
 # A bare pwd or CLI value: whole escape pairs, never a raw quote (see _redact_forms).
-_PWD_RUN = re.compile(rb"(?:[^\s,;\"'\\]|\\[^\s\"'])*")
-_CLI_RUN = re.compile(rb"(?:[^\s'\"\\]|\\[^\s\"'])*")
+_PWD_RUN = re.compile(rb"[^\s,;\"'\\]*+(?:\\[^\s\"'][^\s,;\"'\\]*+)*+")
+_CLI_RUN = re.compile(rb"[^\s'\"\\]*+(?:\\[^\s\"'][^\s'\"\\]*+)*+")
 # A ``\\"``-quoted value inside a JSON string whose closing ``\\"`` the bound cut off.
-_JSON_QUOTED_RUN = re.compile(rb"(?:[^\\\"\r\n]|\\(?!\")[^\"\r\n])*")
-_NETRC_JSON_RUN = re.compile(rb"(?:\\\\(?:\\\\|\\\")|[^\\\"\r\n]|\\(?!\")[^\"\r\n])*")
+_JSON_QUOTED_RUN = re.compile(rb"[^\\\"\r\n]*+(?:\\(?!\")[^\"\r\n][^\\\"\r\n]*+)*+")
+_NETRC_JSON_RUN = re.compile(
+    rb"[^\\\"\r\n]*+(?:(?:\\\\(?:\\\\|\\\")|\\(?!\")[^\"\r\n])[^\\\"\r\n]*+)*+"
+)
 _SINGLE_RUN = re.compile(rb"[^'\"\\\r\n]*")
 _NETRC_RUN = re.compile(rb"[^\s'\"\\]*")
 #: A bare netrc value may stop *before* a closer (``,;]}``) on purpose; only a value

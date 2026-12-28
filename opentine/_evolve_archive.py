@@ -9,7 +9,9 @@ disk and no member's code is run. Refused, before any member is parsed:
   ``..`` component (no traversal);
 * a symlink, hard link, device or FIFO member, and in a directory any symlink;
 * the same member path twice (an archive may not say two things at once);
-* more than :data:`MAX_MEMBERS` members or :data:`MAX_BYTES` bytes in all.
+* more than :data:`MAX_MEMBERS` members or :data:`MAX_BYTES` bytes in all; a compressed
+  tar is inflated only that far, and a header over 1 MiB is refused
+  (:mod:`opentine._evolve_tar`).
 
 :func:`load_json` reads a member's JSON through :mod:`opentine._json_shallow`,
 refusing a repeated key and ``NaN``/``Infinity``; numbers keep their exact
@@ -22,11 +24,13 @@ import os
 import stat
 import tarfile
 import zipfile
+import zlib
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow
+from opentine._evolve_tar import TarTooLarge, lzma_error, open_tar
 
 MAX_MEMBERS = 20_000
 MAX_BYTES = 256 << 20
@@ -106,7 +110,7 @@ def _zip(path: Path, out: _Budget) -> None:
 
 
 def _tar(path: Path, out: _Budget) -> None:
-    with tarfile.open(path, "r:*") as archive:
+    with open_tar(path, MAX_BYTES) as (archive, capped):
         for info in archive:
             if info.isdir():
                 out.entry(info.name)
@@ -114,7 +118,8 @@ def _tar(path: Path, out: _Budget) -> None:
             if not info.isreg():
                 raise ArchiveError(f"member {info.name!r} is not a regular file")
             handle = archive.extractfile(info)
-            out.add(info.name, info.size, handle.read)
+            with capped.body(MAX_BYTES):
+                out.add(info.name, info.size, handle.read)
 
 
 def read(path: Path | str) -> dict[str, bytes]:
@@ -128,11 +133,12 @@ def read(path: Path | str) -> dict[str, bytes]:
             _directory(path, out)
         elif zipfile.is_zipfile(path):
             _zip(path, out)
-        elif tarfile.is_tarfile(path):
-            _tar(path, out)
         else:
-            raise ArchiveError(f"{path} is not a directory, zip or tar archive")
-    except (OSError, zipfile.BadZipFile, tarfile.TarError, EOFError) as exc:
+            _tar(path, out)
+    except tarfile.ReadError as exc:
+        raise ArchiveError(f"{path} is not a directory, zip or tar archive: {exc}") from exc
+    except (OSError, zipfile.BadZipFile, tarfile.TarError, EOFError, TarTooLarge, RecursionError,
+            zlib.error, lzma_error()) as exc:  # fmt: skip
         raise ArchiveError(f"{path}: {exc}") from exc
     if not out.members:
         raise ArchiveError(f"{path} holds no files")

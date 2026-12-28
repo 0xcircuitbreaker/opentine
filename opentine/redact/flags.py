@@ -37,7 +37,7 @@ _HEAD = re.compile(
 )
 # Whole escape pairs, never a raw quote: a value ending in the ``\\`` of a JSON
 # ``\\"`` would take the backslash and leave a raw quote behind.
-_BARE = re.compile(rb"(?:[^\s\"'\\-]|\\[^\s\"'])(?:[^\s\"'\\]|\\[^\s\"'])*")
+_BARE = re.compile(rb"(?:[^\s\"'\\-]|\\[^\s\"'])[^\s\"'\\]*+(?:\\[^\s\"'][^\s\"'\\]*+)*+")
 
 
 def _escaped_end(value: bytes, begin: int, depth: int, quote: int) -> tuple[int, int]:
