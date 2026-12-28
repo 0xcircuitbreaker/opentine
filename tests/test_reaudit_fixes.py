@@ -465,6 +465,7 @@ def test_l3_ref_write_error_does_not_double_close_transferred_fd(monkeypatch, tm
     repo.update_ref("tags/main", old)
     real_close = store_module.os.close
     real_fdopen = store_module.os.fdopen
+    transferred: set[int] = set()
     closes: list[int] = []
 
     class BrokenFile:
@@ -489,14 +490,22 @@ def test_l3_ref_write_error_does_not_double_close_transferred_fd(monkeypatch, tm
     def broken_fdopen(fd, *args, **kwargs):
         if args and args[0] == "rb":
             return real_fdopen(fd, *args, **kwargs)
+        transferred.add(fd)
         return BrokenFile(fd)
 
+    def watched_close(fd):
+        # A descriptor no file object took over (the ref lock's) is its opener's to close.
+        if fd in transferred:
+            closes.append(fd)
+        else:
+            real_close(fd)
+
     monkeypatch.setattr(store_module.os, "fdopen", broken_fdopen)
-    monkeypatch.setattr(store_module.os, "close", closes.append)
+    monkeypatch.setattr(store_module.os, "close", watched_close)
     with pytest.raises(OSError, match="simulated"):
         repo.update_ref("tags/main", new, expected_old=old)
-    # The transferred fds were set to -1 before the failure, so commit_ref's
-    # finally must not os.close them a second time.
+    # The file object closed the fd it was given, so nothing may close it again.
+    assert transferred
     assert closes == []
 
 
