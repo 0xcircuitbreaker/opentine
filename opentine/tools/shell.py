@@ -12,6 +12,7 @@ from opentine.tools import _sandbox
 from opentine.tools._git_guard import git_env, is_git, is_git_family
 from opentine.tools._git_guard import hardened as hardened_git
 from opentine.tools._git_guard import refusal as git_refusal
+from opentine.tools._git_programs import GitConfigRefused
 from opentine.tools._process import clean_env, run_bounded
 from opentine.tools._shell_args import refusal as arg_refusal
 
@@ -110,8 +111,16 @@ def run(
         )
         if reason:
             return f"Error: {reason}"
-        parts = hardened_git(parts, network=pol.git_network)
-        env = git_env(env)
+        env = git_env(env, protocols="https:ssh" if pol.git_network else "")
+        bound = _bound_or_none(executable)
+        if bound is None:
+            return f"Error: '{executable}' was not found on PATH"
+        try:
+            parts = hardened_git(
+                [bound, *parts[1:]], cwd=Path.cwd(), env=env, network=pol.git_network
+            )
+        except GitConfigRefused as exc:
+            return f"Error: {exc}"
     elif reason := arg_refusal(parts, root=cwd_root, cwd=Path.cwd().resolve()):
         return f"Error: {reason}"
     windows_python = sys.platform == "win32" and executable in {"python", "python3"}

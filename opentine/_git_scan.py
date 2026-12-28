@@ -14,7 +14,12 @@ import threading
 from pathlib import Path
 
 from opentine._git_link import GitLinkError, git_binary
-from opentine.tools._git_guard import HARDENED_CONFIG, git_env
+from opentine.tools._git_programs import (
+    HARDENED_CONFIG,
+    GitConfigRefused,
+    git_env,
+    repository_overrides,
+)
 
 CHUNK = 1024 * 1024
 #: Carried from one chunk to the next: longer than any match, so none is cut in two.
@@ -26,13 +31,18 @@ def git_matches(
 ) -> set[bytes]:
     """Every distinct match of *pattern* (shorter than :data:`OVERLAP`) in git's stdout."""
     attributes = ("-c", f"core.attributesFile={os.devnull}")
-    command = [git_binary(), *HARDENED_CONFIG, *attributes, *args]
+    env, binary = git_env(os.environ), git_binary()
+    try:
+        own = repository_overrides(binary, cwd, env)
+    except GitConfigRefused as exc:
+        raise GitLinkError(f"git {args[0]} failed: {exc}") from None
+    command = [binary, *HARDENED_CONFIG, *own, *attributes, *args]
     found: set[bytes] = set()
     with tempfile.TemporaryFile() as errors:
         try:
             process = subprocess.Popen(
                 command, cwd=str(cwd), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                stderr=errors, env=dict(git_env(os.environ)),
+                stderr=errors, env=env,
             )  # fmt: skip
         except OSError as exc:
             raise GitLinkError(f"git {args[0]} failed: {exc}") from None

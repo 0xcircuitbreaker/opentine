@@ -51,7 +51,7 @@ def _git(cwd: Path, *args: str, stdin: bytes | None = None, timeout: float, limi
             cwd=str(cwd),
             input=stdin,
             capture_output=True,
-            env=git_env(os.environ),
+            env=git_env(os.environ, protocols="file:https:ssh"),
             timeout=timeout,
             check=False,
         )

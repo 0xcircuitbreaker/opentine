@@ -9,10 +9,10 @@ A commit says which runs produced it in two ways, both plain git:
 
 Every git call goes through :func:`git`: the binary bound with
 ``shutil.which``, the hardened ``-c`` configuration (no fsmonitor, hooks,
-pager, external diff or transports) and the scrubbed environment the shell
-tool uses, so a repository's own configuration cannot make a lookup run a
-program. Output is bounded and nothing read from git is trusted as a run id
-until it matches :data:`RUN_ID`.
+pager, external diff or transports, and none of the programs the repository's own
+configuration names) and the scrubbed environment the shell tool uses, so a
+repository's own configuration cannot make a lookup run a program. Output is
+bounded and nothing read from git is trusted as a run id until it matches :data:`RUN_ID`.
 """
 
 from __future__ import annotations
@@ -25,7 +25,12 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from opentine.tools._git_guard import HARDENED_CONFIG, git_env
+from opentine.tools._git_programs import (
+    HARDENED_CONFIG,
+    GitConfigRefused,
+    git_env,
+    repository_overrides,
+)
 
 TRAILER = "Tine-Run"
 NOTES_REF = "refs/notes/tine"
@@ -80,18 +85,22 @@ def git_raw(
     kept = {name: os.environ[name] for name in keep_env if name in os.environ}
     # No global attributes file either: attributes select clean/textconv programs.
     extra = ("-c", f"core.attributesFile={os.devnull}") if hardened else ()
-    command = [git_binary(), *(HARDENED_CONFIG if hardened else ()), *extra, *args]
+    env = {**env, **kept}
+    binary = git_binary()
     try:
+        if hardened:
+            extra = (*HARDENED_CONFIG, *repository_overrides(binary, cwd, env), *extra)
+        command = [binary, *extra, *args]
         result = subprocess.run(
             command,
             cwd=str(cwd),
             input=stdin,
             capture_output=True,
-            env={**env, **kept},
+            env=env,
             timeout=timeout,
             check=False,
         )
-    except (OSError, subprocess.TimeoutExpired) as exc:
+    except (OSError, subprocess.TimeoutExpired, GitConfigRefused) as exc:
         raise GitLinkError(f"git {args[0] if args else ''} failed: {exc}") from None
     if len(result.stdout) > MAX_OUTPUT:
         raise GitLinkError("git output exceeds the size limit")
@@ -195,6 +204,7 @@ def pr_commits(cwd: Path | str, number: int) -> list[str]:
         result = subprocess.run(
             [gh, "pr", "view", str(int(number)), "--json", "commits", "--jq", ".commits[].oid"],
             cwd=str(cwd),
+            env=git_env(os.environ),
             capture_output=True,
             timeout=60,
             check=False,

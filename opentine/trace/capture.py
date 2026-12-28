@@ -10,7 +10,12 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _tineignore as tineignore
-from opentine.tools._git_guard import HARDENED_CONFIG, git_env
+from opentine.tools._git_programs import (
+    HARDENED_CONFIG,
+    GitConfigRefused,
+    git_env,
+    repository_overrides,
+)
 from opentine.tools._process import run_bounded
 
 MAX_GIT_CAPTURE_BYTES = 16 * 1024 * 1024
@@ -19,10 +24,11 @@ MAX_STATUS_ENTRIES = 10_000
 
 def _git(cwd: Path, *arguments: str) -> tuple[str, str | None]:
     try:
+        env = git_env(os.environ)
         result = run_bounded(
-            ["git", *HARDENED_CONFIG, *arguments],
+            ["git", *HARDENED_CONFIG, *repository_overrides("git", cwd, env), *arguments],
             cwd=str(cwd),
-            env=git_env(os.environ),
+            env=env,
             timeout=30,
             max_chars=4_000,
             max_bytes=MAX_GIT_CAPTURE_BYTES,
@@ -36,7 +42,7 @@ def _git(cwd: Path, *arguments: str) -> tuple[str, str | None]:
         if result.stdout_truncated:
             return "", f"git output exceeds {MAX_GIT_CAPTURE_BYTES} bytes: {command}"
         return result.stdout.decode(errors="replace"), None
-    except (OSError, subprocess.SubprocessError) as exc:
+    except (OSError, subprocess.SubprocessError, GitConfigRefused) as exc:
         return "", f"{type(exc).__name__}: {exc}"
 
 

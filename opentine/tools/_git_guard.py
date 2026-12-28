@@ -26,59 +26,26 @@ arbitrary code execution by design; only git's arguments are checked.
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Mapping
 from pathlib import Path, PurePath
 
 from opentine.tools import _git_policy as policy
 from opentine.tools._git_paths import pathspec_refusal, whole_tree_refusal
+from opentine.tools._git_programs import (
+    HARDENED_CONFIG,
+    NETWORK_CONFIG,
+    git_env,
+    hardened_config,
+    repository_overrides,
+)
 
 _Where = tuple[Path, Path]
-
-#: Prepended to every git command line OpenTine starts (no network). An empty
-#: ``core.fsmonitor`` reads as "off" on every git version; ``safe.bareRepository``
-#: is ignored by git < 2.38; hooks resolve against the null device, so none run.
-HARDENED_CONFIG = (
-    "-c", "core.fsmonitor=",
-    "-c", "safe.bareRepository=explicit",
-    "-c", f"core.hooksPath={os.devnull}",
-    "-c", "core.pager=cat",
-    "-c", "diff.external=",
-    "-c", "protocol.allow=never",
-)  # fmt: skip
-
-#: Added when the shell policy opts in to network subcommands.
-NETWORK_CONFIG = ("-c", "protocol.https.allow=always", "-c", "protocol.ssh.allow=always")
-
-#: Environment git must never inherit, beyond every ``GIT_*`` name.
-_ENV_DROP = frozenset({"PAGER", "EDITOR", "VISUAL", "LESS", "LESSOPEN", "LESSCLOSE"})
-_ENV_PIN = {
-    "GIT_CONFIG_NOSYSTEM": "1",
-    "GIT_TERMINAL_PROMPT": "0",
-    "GIT_PAGER": "cat",
-    "GIT_EDITOR": "true",
-    "GIT_PROTOCOL_FROM_USER": "0",
-}
 
 _GIT_NAMES = frozenset({"git", "git.exe"})
 _FAMILY = re.compile(r"(?i)^(git-.+|scalar)(\.exe)?$")
 _REMOTE_URL = re.compile(r"^(https://|ssh://)[^\s]+$|^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^\s]+$")
 _REMOTE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
-
-
-def hardened_config(*, network: bool = False) -> tuple[str, ...]:
-    return HARDENED_CONFIG + (NETWORK_CONFIG if network else ())
-
-
-def git_env(base: Mapping[str, str]) -> dict[str, str]:
-    """*base* without ``GIT_*``, pager or editor variables, plus the pinned ones."""
-    kept = {
-        name: value
-        for name, value in base.items()
-        if not name.upper().startswith("GIT_") and name.upper() not in _ENV_DROP
-    }
-    return {**kept, **_ENV_PIN}
 
 
 def is_git(executable: str) -> bool:
@@ -245,6 +212,30 @@ def refusal(
     return reason or whole_tree_refusal(subcommand, rest, positionals, base)
 
 
-def hardened(parts: list[str], *, network: bool = False) -> list[str]:
-    """*parts* (a git command line) with :func:`hardened_config` in front."""
-    return [parts[0], *hardened_config(network=network), *parts[1:]]
+def hardened(
+    parts: list[str], *, cwd: str | Path, env: Mapping[str, str], network: bool = False
+) -> list[str]:
+    """*parts* (a git command line run in *cwd*) with its hardened configuration in front."""
+    where, index = Path(cwd), 1
+    while parts[index : index + 1] and parts[index].startswith("-"):
+        if parts[index] == "-C" and index + 1 < len(parts):
+            where, index = where / parts[index + 1], index + 1
+        index += 1
+    config = hardened_config(network=network)
+    config += repository_overrides(parts[0], where, env)
+    head, rest = parts[1 : index + 1], parts[index + 1 :]
+    if head[-1:] == ["diff"]:  # an emptied diff.X.command would fail, not fall back
+        head.append("--no-ext-diff")
+    return [parts[0], *config, *head, *rest]
+
+
+__all__ = [
+    "HARDENED_CONFIG",
+    "NETWORK_CONFIG",
+    "git_env",
+    "hardened",
+    "hardened_config",
+    "is_git",
+    "is_git_family",
+    "refusal",
+]

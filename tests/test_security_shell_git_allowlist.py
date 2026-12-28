@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from opentine.policies import FilesystemPolicy, ShellPolicy
-from opentine.tools import fs, shell
+from opentine.tools import _git_programs, fs, shell
 from opentine.tools._dotgit import is_dotgit
 from opentine.tools._git_guard import git_env, hardened_config, is_git_family, refusal
 
@@ -243,6 +243,7 @@ def test_shell_refuses_git_helpers_and_runs_the_resolved_program(tmp_path, monke
         enabled=True, executables=("git",), cwd_root=str(tmp_path), inherit_env=True
     )
     monkeypatch.setattr(shell.shutil, "which", lambda name: f"/opt/bin/{name}")
+    monkeypatch.setattr(_git_programs, "_own_keys", lambda binary, cwd, env: [])
     shell.run("git status", policy=policy)
     (argv,), kwargs = spawned[0]
     assert argv[0] == "/opt/bin/git" and "core.pager=cat" in argv
