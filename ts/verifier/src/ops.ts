@@ -177,7 +177,8 @@ function dictionaryArgs(args: Args): (idHex: string) => Uint8Array | null {
 }
 
 function verdict(result: SignatureResult): Output {
-  return { ...result };
+  const { ok, state, algorithm, key_id, signer, signed_at, reason } = result;
+  return { ok, state, algorithm, key_id, signer, signed_at, reason };
 }
 
 function keysFrom(args: Args, table: KeyTable): VerifyKeys {

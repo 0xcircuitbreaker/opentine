@@ -54,6 +54,8 @@ export interface SignatureResult {
   signer: string | null;
   signed_at: string | null;
   reason: string;
+  /** The Ed25519 key this block was checked under (`sha256:` + 64 hex): the one a pin must name. */
+  key_fingerprint?: string | null;
 }
 
 export interface VerifyKeys {
@@ -246,18 +248,21 @@ export function verifyBlock(
   keys: VerifyKeys,
 ): SignatureResult {
   const result = unpinnedVerdict(block, build, schemes, subject, keys);
+  if (isObject(block)) result.key_fingerprint = usedKeyFingerprint(block, keys.publicKey);
   if (!keys.pins?.size || !result.ok) return result;
-  const embedded = isObject(block) && block.get("alg") === "ed25519" ? block.get("public_key") : undefined;
-  let fingerprint: string | null = null;
-  if (keys.publicKey != null && isObject(block) && block.get("alg") === "ed25519") {
-    fingerprint = `sha256:${sha256Hex(keys.publicKey)}`;
-  } else if (typeof embedded === "string" && /^[0-9a-f]{64}$/.test(embedded)) {
-    fingerprint = `sha256:${sha256Hex(hex(embedded))}`;
-  }
+  const fingerprint = result.key_fingerprint ?? null;
   if (fingerprint === null || !keys.pins.has(fingerprint)) {
     return { ...result, ok: false, state: "mismatch", reason: `${fingerprint ?? "no Ed25519 key"} is not a pinned key` };
   }
   return { ...result, state: "verified", reason: "ok (pinned key)" };
+}
+
+/** The key a verdict on *block* rests on: the supplied one, else the block's own; null for other algorithms. */
+function usedKeyFingerprint(block: JObject, publicKey?: Uint8Array | null): string | null {
+  if (block.get("alg") !== "ed25519") return null;
+  if (publicKey != null) return publicKey.length === 32 ? `sha256:${sha256Hex(publicKey)}` : null;
+  const embedded = block.get("public_key");
+  return lowerHex(embedded, 64) ? `sha256:${sha256Hex(hex(embedded))}` : null;
 }
 
 function unpinnedVerdict(
