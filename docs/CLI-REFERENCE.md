@@ -3919,8 +3919,8 @@ Claim and land until the queue is empty
 | `--force` | Replace existing files, and migrate despite a failed integrity check |
 | `-o, --output OUTPUT` | --to v4: the file to write (default NAME.v4.tine) |
 | `--repo PATH` | --to v4: upgrade RUN from a v3 repo |
-| `--pubkey PUBKEY` | --to v4: trusted Ed25519 key for the source signature |
-| `--pin FINGERPRINT` | --to v4: pin the source's key |
+| `--pubkey PUBKEY` | --to v4: Ed25519 key that must have signed the source |
+| `--pin FINGERPRINT` | --to v4: a key that must have signed the source |
 | `--json` | Emit the versions, digest and file written (tine-cli-migrate-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5046,8 +5046,8 @@ Upgrade a .tine file to format v4 (the default)
 | `--force` | Replace existing files, and migrate despite a failed integrity check |
 | `-o, --output OUTPUT` | --to v4: the file to write (default NAME.v4.tine) |
 | `--repo PATH` | --to v4: upgrade RUN from a v3 repo |
-| `--pubkey PUBKEY` | --to v4: trusted Ed25519 key for the source signature |
-| `--pin FINGERPRINT` | --to v4: pin the source's key |
+| `--pubkey PUBKEY` | --to v4: Ed25519 key that must have signed the source |
+| `--pin FINGERPRINT` | --to v4: a key that must have signed the source |
 | `--json` | Emit the versions, digest and file written (tine-cli-migrate-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5342,6 +5342,7 @@ Mint a token; its secret is printed once
 | `--ttl TTL` | Lifetime: 900s, 12h, 30d (max 366d) |
 | `--label LABEL` | A note shown by list |
 | `--role {ingest,verdict,approve,feedback}` | 0.90: narrow the token to one role (implies write access) |
+| `--registered` | Mint for a tenant somebody has registered: its admins share its data |
 | `--agent AGENT` | The agent id a role token acts as |
 | `--root ROOT` | Remote state directory |
 | `--tenant TENANT` | Tenant namespace |
@@ -7071,6 +7072,7 @@ Mint a token; its secret is printed once
 | `--ttl TTL` | Lifetime: 900s, 12h, 30d (max 366d) |
 | `--label LABEL` | A note shown by list |
 | `--role {ingest,verdict,approve,feedback}` | 0.90: narrow the token to one role (implies write access) |
+| `--registered` | Mint for a tenant somebody has registered: its admins share its data |
 | `--agent AGENT` | The agent id a role token acts as |
 | `--root ROOT` | Remote state directory |
 | `--tenant TENANT` | Tenant namespace |

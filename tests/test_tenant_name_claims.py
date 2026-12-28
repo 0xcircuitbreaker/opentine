@@ -122,5 +122,12 @@ def test_minting_a_token_names_the_tenants_registered_admins(tmp_path, capsys):
     cli.main(mint)
     assert "registered" not in capsys.readouterr().out
     app.service.admin.store.create_tenant("team", "Team", "dev:visitor")
-    cli.main(mint)
+    for extra in ([], ["--json"]):
+        with pytest.raises(SystemExit) as refused:
+            cli.main([*mint, *extra])
+        said = "".join(capsys.readouterr()) + str(refused.value.code)
+        assert refused.value.code and "its admins: dev:visitor" in said
+    assert len(app.tokens.list("team")) == 1
+    capsys.readouterr()
+    cli.main([*mint, "--registered"])
     assert "its admins: dev:visitor" in capsys.readouterr().out
