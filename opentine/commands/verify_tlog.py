@@ -56,11 +56,8 @@ def _check(target: Path, args: argparse.Namespace, quorum: tuple[int, int]) -> d
         return {**result, "kind": "bundle"}
     if data.lstrip().startswith(b"{"):
         receipt = json.loads(data)
-        origin = str(receipt.get("checkpoint", "")).split("\n", 1)[0]
-        pinned = {_tlog_note.parse_vkey(v)[0]: v for v in vkeys}
-        result = _tlog_receipt.verify(
-            receipt, vkey=pinned.get(origin), witnesses=witnesses, quorum=quorum
-        )
+        vkey = _transparency.pinned_key(receipt, vkeys)
+        result = _tlog_receipt.verify(receipt, vkey=vkey, witnesses=witnesses, quorum=quorum)
         return {**result, "kind": "receipt"}
     if len(vkeys) != 1:
         raise ValueError("a bare checkpoint needs exactly one --log-vkey")
@@ -131,3 +128,5 @@ def cmd_verify_tlog(args: argparse.Namespace) -> None:
     for item in result.get("receipts", [result]):
         names = ", ".join(_terminal(n) for n in item.get("cosigned_by", ()))
         console.print(f"  {_terminal(item['origin'])} size {item['size']}: cosigned by {names}")
+        if item.get("basis"):
+            console.print(f"    [dim]log key:[/] {_terminal(item['basis'])}")

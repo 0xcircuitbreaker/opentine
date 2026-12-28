@@ -9,6 +9,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from opentine import _bundle, _transparency, _witness, cli
+from opentine.kernel import canonical_json
 from opentine.repository import (
     Repo,
     _oplog,
@@ -257,3 +258,36 @@ def test_witness_cli_prints_its_vkey_and_cosigns(tmp_path, capsys):
     assert list(_tlog_cosign.cosigners(note, [vkey])) == ["w.example"]
     (tmp_path / "cp").write_bytes(note.replace(b"\n3\n", b"\n2\n", 1))  # a forged rollback
     assert _code(cosign) == 4
+
+
+def test_a_pinned_log_key_refuses_a_receipt_from_another_log(tmp_path, capsys):
+    pinned, other = tmp_path / "pinned", tmp_path / "other"
+    entry = canonical_json({"format": "opentine-audit/1", "outcome": "ok", "name": "heads/main",
+                            "new": "run:sha256:" + "1" * 64})  # fmt: skip
+    for root, origin in ((pinned, "corp.example/log"), (other, "other.example/log")):
+        _tlog_note.append(root, origin, lambda _tree: entry)
+    vkey = _tlog_note.stored_vkey(pinned)
+    keys = {f"w{i}": Ed25519PrivateKey.from_private_bytes(bytes([i + 1]) * 32) for i in range(3)}
+    vkeys = [_tlog_cosign.witness_vkey(n, k.public_key().public_bytes_raw())
+             for n, k in keys.items()]  # fmt: skip
+    argv = ["verify", "", "--offline", "--witnesses", "2-of-3"]
+    argv += [x for v in vkeys for x in ("--witness-vkey", v)]
+    refs = {"heads/main": "run:sha256:" + "1" * 64}
+    for root, origin, code in ((pinned, "corp.example/log", 0), (other, "other.example/log", 4)):
+        receipt = _tlog_receipt.make(root, origin, 0)
+        note = receipt["checkpoint"].encode()
+        for name, key in keys.items():
+            note = _tlog_cosign.cosign(note, key, name)
+        receipt["checkpoint"] = note.decode()
+        path = tmp_path / f"{root.name}.json"
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        argv[1] = str(path)
+        assert _code([*argv, "--log-vkey", vkey]) == code
+        capsys.readouterr()
+        assert _code(argv) == 0  # no pin: the receipt's own key, and the output says so
+        assert "trust on first use" in " ".join(capsys.readouterr().out.split())
+        if code:
+            with pytest.raises(_tlog.LogError, match="no --log-vkey pins"):
+                _transparency.check([receipt], refs, vkeys=[vkey])
+        else:
+            assert _transparency.check([receipt], refs, vkeys=[vkey])["ok"]

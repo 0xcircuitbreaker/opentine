@@ -10,7 +10,8 @@ proving each bundled ``ref -> oid`` was logged:
 
 :func:`check` verifies them from the bundle bytes alone: no repository, no
 network. Log keys are pinned by origin (``--log-vkey``, the vkey's name is the
-origin) or else taken from the receipt (reported as trust on first use);
+origin); a receipt from any other log is then refused. With no pin the key is taken
+from the receipt (reported as trust on first use);
 ``quorum`` additionally requires witness cosignatures on every checkpoint.
 """
 
@@ -71,6 +72,22 @@ def receipts_for(base: Path, chosen: dict[str, str]) -> list[dict[str, Any]]:
     return out
 
 
+def pinned_key(receipt: Any, vkeys: list[str] | None) -> str | None:
+    """The pinned verifier key for *receipt*'s log; ``None`` when nothing is pinned.
+
+    ``LogError`` when keys are pinned and the receipt names another log: its own key
+    would then be all that vouches for it.
+    """
+    pinned = {_tlog_note.parse_vkey(v)[0]: v for v in vkeys or ()}
+    if not pinned:
+        return None
+    note = str(receipt.get("checkpoint", "") if isinstance(receipt, dict) else "")
+    origin = note.split("\n", 1)[0]
+    if origin not in pinned:
+        raise _tlog.LogError(f"receipt is from log {origin!r}, which no --log-vkey pins")
+    return pinned[origin]
+
+
 def check(
     receipts: Any,
     refs: dict[str, str],
@@ -82,14 +99,10 @@ def check(
     """Verify every receipt and that each covers a bundled ref; LogError otherwise."""
     if not isinstance(receipts, list) or len(receipts) > _tlog_receipt.MAX_RECEIPTS:
         raise _tlog.LogError("transparency receipts must be a bounded list")
-    pinned = {_tlog_note.parse_vkey(v)[0]: v for v in vkeys or ()}
     wanted, covered, results = set(refs.items()), set(), []
     for receipt in receipts:
-        origin = str(receipt.get("checkpoint", "") if isinstance(receipt, dict) else "")
-        origin = origin.split("\n", 1)[0]
-        result = _tlog_receipt.verify(
-            receipt, vkey=pinned.get(origin), witnesses=witnesses, quorum=quorum
-        )
+        vkey = pinned_key(receipt, vkeys)
+        result = _tlog_receipt.verify(receipt, vkey=vkey, witnesses=witnesses, quorum=quorum)
         hit = covers(receipt) & wanted
         if not hit:
             raise _tlog.LogError(f"receipt {result['origin']}#{result['index']} covers no ref")
