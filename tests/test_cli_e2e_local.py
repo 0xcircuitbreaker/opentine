@@ -15,6 +15,7 @@ from opentine.repository import Repo
 from opentine.signing import generate_ed25519
 
 pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")
+needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
 
 
 def tine(capsys, *argv: str, code: int | None = 0) -> str:
@@ -98,6 +99,7 @@ def test_unbundle_brings_every_ref_into_its_namespace(repo, capsys, tmp_path):
                             *where)  # fmt: skip
 
 
+@needs_git
 def test_a_bundle_travels_through_a_git_remote(repo, capsys, tmp_path):
     _git("init", "-q", "--bare", "remote.git")
     remote = (tmp_path / "remote.git").as_posix()
@@ -111,6 +113,7 @@ def test_a_bundle_travels_through_a_git_remote(repo, capsys, tmp_path):
     assert out["updated"]["remotes/friend/r2"] == repo.read_ref("heads/r2")
 
 
+@needs_git
 def test_the_trailers_hook_names_the_run_that_wrote_a_staged_file(repo, capsys):
     _git("init", "-q", ".")
     run = Run(id="wrote0001", model_info="m")
@@ -196,6 +199,7 @@ def test_a_review_exported_from_one_repository_imports_into_another(repo, capsys
     assert "review r1 v0" in tine(capsys, "review", "show", "r1", *where)
 
 
+@needs_git
 @pytest.mark.parametrize("command", [("install-hook",), ("trailers", "MSG")])
 def test_the_git_commands_need_a_git_repository(repo, capsys, command):
     Path("MSG").write_text("subject\n")

@@ -134,7 +134,7 @@ Runs, bundles and attestations signed by older releases still verify.
 - `tine merge-queue add QUEUE RUN` takes a ref, as its help says, not only a run id.
 - `tine bisect reset`, `tine agent trust` and `tine git trailers` answer `--json` with an
   object of their own, and the schema of `tine prompt --json` names the `sync` action.
-- `tine repo object` of an object that is not there exits 3 (`not_found`) and says so.
+- A `tine repo` command given an object that is not there exits 3 (`not_found`) and says so.
 - `tine clone` with an address it cannot use no longer leaves an empty repository behind.
 - [CLI-REFERENCE](docs/CLI-REFERENCE.md) lists the arguments of `tine plugins export`.
 - The TypeScript verifier checks objects with more than about 100,000 links.

@@ -307,6 +307,9 @@ BINARY_DEPENDENT_TEST_MODULES = {
     "tests/test_ci_isolated.py": "bash",
     "tests/test_eval_ci_config_from.py": "git",
     "tests/test_git_repository_programs.py": "git",
+    "tests/hostile/fixture.py": "git",
+    "tests/test_cli_e2e_local.py": "git",
+    "tests/packfuzz/compare.py": "node",
 }
 
 #: Modules that reason about a ``.git`` directory.  A ``.git`` that exists is not a

@@ -34,6 +34,32 @@ uv run pytest tests -m live --provider anthropic
 uv run pytest tests -m live_harness --agent-harness codex
 ```
 
+### A new command needs its tests
+
+`tests/test_cli_paths.py` walks the parser and fails when a command has no end-to-end test
+that succeeds, that fails, and that does each with `--json`. Write them, for example a row
+in `tests/cli_refusals.py` for the refusal, then record which test covers what:
+
+```bash
+mkdir trace
+OPENTINE_CLI_PATHS_TRACE=trace uv run pytest tests/test_your_command.py
+uv run python scripts/gen_cli_paths.py trace   # updates tests/data/cli_paths.json
+```
+
+The commands still without one are in `tests/cli_path_gaps.py`, which may only shrink.
+
+### Hostile input
+
+`tests/hostile` runs every command with odd arguments, malformed files and damaged or
+linked `.tine` folders, each in its own sandbox. It fails on a traceback, a hang, a write
+outside the working directory, control characters on a terminal, a leaked secret or
+`--json` output that is not JSON. The suite runs a seeded sample and the nightly soak
+everything. To rerun a flagged case, give its id:
+
+```bash
+uv run python -m tests.hostile --only 'merge-queue add\|queue=missing'
+```
+
 ### Stress tests and the compression bench
 
 `tests/stress/` holds the slow crash and concurrency tests: writers killed
