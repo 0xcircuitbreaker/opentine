@@ -127,21 +127,21 @@ def _print_list(rows: list[dict[str, Any]]) -> None:
 
 
 def _print_check(doc: dict[str, Any]) -> None:
-    from rich.markup import escape
-
-    from opentine.commands.common import console
+    from opentine.commands.common import _terminal, console
 
     colors = {"evidenced": "green", "missing": "red", "out-of-scope": "dim"}
-    console.print(f"[yellow]{escape(doc['notice'])}[/] (counsel review: {doc['counsel_review']})")
-    console.print(f"{escape(doc['title'])}  run {escape(doc['run'])}")
+    console.print(
+        f"[yellow]{_terminal(doc['notice'])}[/] (counsel review: {doc['counsel_review']})"
+    )
+    console.print(f"{_terminal(doc['title'])}  run {_terminal(doc['run'])}")
     for row in doc["requirements"]:
         color = colors[row["status"]]
         console.print(
-            f"[{color}]{row['status']:>12}[/]  {escape(row['cite'])}: {escape(row['id'])}"
+            f"[{color}]{row['status']:>12}[/]  {_terminal(row['cite'])}: {_terminal(row['id'])}"
         )
         for item in row["evidence"]:
             if item["status"] != "evidenced":
-                console.print(f"{'':>14}{item['fact']}: {escape(item['detail'])}")
+                console.print(f"{'':>14}{item['fact']}: {_terminal(item['detail'])}")
     s = doc["summary"]
     console.print(f"{s['evidenced']} evidenced, {s['missing']} missing, "
                   f"{s['out-of-scope']} out of scope")  # fmt: skip

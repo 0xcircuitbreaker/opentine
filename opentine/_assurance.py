@@ -178,16 +178,16 @@ def assess(path: str | Path, args: Any = None) -> dict[str, Any]:
 
 def line(assurance: dict[str, Any]) -> str:
     """One human line for a report."""
-    from rich.markup import escape
+    from opentine.commands.common import _terminal
 
     style = "green" if rank(assurance["verified"]) >= 2 else "yellow"
     why = "; ".join(assurance.get("reasons") or [])
     text = f"[{style}]assurance {assurance['verified']}[/] (claimed {assurance['claimed']})" + (
-        f" [dim]{escape(why)}[/]" if why else ""
+        f" [dim]{_terminal(why)}[/]" if why else ""
     )
     for factor in assurance.get("factors") or []:
-        mark = "[green]ok[/]" if factor["ok"] else f"[red]FAILED {escape(factor['reason'])}[/]"
-        text += f"\n{escape(factor['factor'])} {mark} [dim]{escape(factor['detail'])}[/]"
+        mark = "[green]ok[/]" if factor["ok"] else f"[red]FAILED {_terminal(factor['reason'])}[/]"
+        text += f"\n{_terminal(factor['factor'])} {mark} [dim]{_terminal(factor['detail'])}[/]"
     return text
 
 

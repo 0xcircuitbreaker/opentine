@@ -19,6 +19,7 @@ from typing import Any
 
 from opentine.commands.common import console
 from opentine.commands.errors import VERIFICATION_FAILED, fail
+from opentine.commands.text import plain_text
 
 # CLI layout batch 2 (0.99.10): ``tine hub verdicts|delist-verdict|export`` is rewritten
 # onto this parser's ``hub|report|export``. Those ``tine feed`` spellings were removed in
@@ -216,7 +217,7 @@ def cmd_feed(args: argparse.Namespace) -> None:
         emit(row)
     else:
         for line in text(row):
-            console.print(line, markup=False, highlight=False)
+            console.print(plain_text(line), markup=False, highlight=False)
     if not row.get("ok", True):
         sys.exit(VERIFICATION_FAILED)
 

@@ -12,10 +12,9 @@ import json
 import shutil
 import sys
 
-from rich.markup import escape
 from rich.table import Table
 
-from opentine.commands.common import HARNESS_FACTORIES, console
+from opentine.commands.common import HARNESS_FACTORIES, _terminal, console
 from opentine.commands.errors import NOT_FOUND, report
 from opentine.harnesses._harness_catalog import FIDELITY
 
@@ -87,10 +86,10 @@ def cmd_harnesses(args: argparse.Namespace) -> None:
     for row in rows:
         command = " ".join(row["command"]) or "--harness-command CMD"  # type: ignore[arg-type]
         table.add_row(
-            escape(str(row["name"])),
-            escape(command),
+            _terminal(str(row["name"])),
+            _terminal(command),
             "yes" if row["installed"] else "-",
-            *(escape(str(row[column])) for column in FIDELITY),
+            *(_terminal(str(row[column])) for column in FIDELITY),
         )
     console.print(table)
     console.print(

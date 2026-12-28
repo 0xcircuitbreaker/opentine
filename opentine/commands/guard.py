@@ -62,6 +62,8 @@ def guarded_dispatch(run: Callable[[], None]) -> None:
         if isinstance(exc.code, str) and _cli_errors.json_mode():
             print(json.dumps(_cli_errors.error_payload(exc.code), sort_keys=True))
             raise SystemExit(1) from exc
+        if isinstance(exc.code, str):  # Python prints it as it is
+            raise SystemExit(plain_text(exc.code, keep="\n\t")) from exc
         raise
     except Exception as exc:  # KeyboardInterrupt passes through
         if os.environ.get(DEBUG_ENV):

@@ -18,6 +18,7 @@ from typing import Any
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 from opentine.commands.json import emit
 from opentine.commands.remote_target import add_remote_args
+from opentine.commands.text import plain_text
 
 TEAM_FILE = "memory-team.json"
 ACTIONS = ("add", "list", "recall", "trust", "sync", "quarantine", "served")
@@ -204,7 +205,7 @@ def cmd_memory(args: argparse.Namespace) -> None:
     if args.json:
         emit({"command": "memory", "action": args.memory_action, "ok": True, **body})
     else:
-        print(text)
+        print(plain_text(text, keep="\n\t"))
 
 
 __all__ = ["ACTIONS", "TEAM_FILE", "add_memory_parser", "cmd_memory", "recall_notes",
