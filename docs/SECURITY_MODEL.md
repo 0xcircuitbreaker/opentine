@@ -755,7 +755,21 @@ one side only produces files that save cleanly and then fail every later load.
   prints it, so a recorded model response cannot repaint, reorder or hide text
   on your terminal. That includes error lines: an uncaught exception prints one
   sanitized `tine: <message>` line (`OPENTINE_DEBUG=1` restores the traceback),
-  and MCP tool output and errors are cleaned the same way.
+  and MCP tool output and errors are cleaned the same way. When output goes to a
+  terminal, one filter around every verb passes only text, line breaks, tabs and
+  colour, whatever the verb itself did; `tine run`, `replay` and `resume` are left
+  out of that filter, because a script of yours may draw on the terminal. `tine
+  prompt get` into a pipe or a file writes the template exactly as it was signed.
+- **Writes under `.tine`.** A `.tine` folder can arrive with a clone or an archive.
+  Every state file, cache, index, log and lock below it (or below a bare repository)
+  is written only when no part of its path in the folder is a link, a special file
+  or a hard-linked file; a cache behind a link is not read either. Files are replaced
+  atomically. A path you name outside a repository is written as you name it.
+- **Checkpoint archives.** `tine lineage import|snapshot|resume-check` inflates a
+  compressed tar only up to its byte limit, and refuses a long-name or PAX header
+  over 1 MiB before reading it. The nesting check in front of the JSON decoder keeps
+  no state per character of a string. `tine rewind` does not replay an edit that
+  grows a file past 64 Mi characters, and rebuilds at most 256 Mi characters at once.
 - **Imports.** `tine import` applies the `.tine` reader's structural-token budget
   to every whole document and every JSONL line before `json.loads`, and enforces
   its byte cap by bounded reads for every source — pipes, FIFOs, devices and

@@ -80,6 +80,23 @@ Runs, bundles and attestations signed by older releases still verify.
 - `tine serve --otlp` writes at most 32 runs before it answers a request and holds at most
   1000 open traces; the rest is written by the idle sweep or reported as rejected.
 - `tine serve --dev-login` answers JSON requests from the local machine only.
+- **Nothing under `.tine` is written through a link.** A command whose state file, cache,
+  index, log or lock lies behind a symbolic link in the repository stops and names it. If
+  you moved part of `.tine` to another disk by a link, use a bind mount, or link the
+  project folder above it.
+- State files a command writes in place inside a repository are now replaced atomically.
+- `tine repo op verify --vkey` and `tine trust custody verify --vkey` fail when there is no
+  log, and always read the key. Without a key they say that there is no log.
+- When output goes to a terminal, only text, line breaks, tabs and colour reach it.
+  `tine run`, `replay` and `resume` leave it alone: they may run your script. `tine prompt
+  get` cleans the template on a terminal and writes it exactly into a pipe or a file.
+- Decoding a TINEPACK6 parses at most 4 Mi JSON tokens and fills at most 4 Mi holes, plus
+  32 of each per byte of its HEC section, whatever output it declares ([SPEC](docs/SPEC.md),
+  "Work of one decode"), and parses a blob that many events cite once. The writer stays
+  within the fixed part. The TypeScript verifier has the same rule.
+- `tine lineage import`, `snapshot` and `resume-check` inflate a compressed tar only to the
+  archive limit and refuse a header over 1 MiB. `tine rewind` does not replay an edit that
+  grows a file past 64 Mi characters.
 
 ### Added
 
@@ -99,6 +116,17 @@ Runs, bundles and attestations signed by older releases still verify.
 - Asking for passkey challenges cannot use up a limit: the server stores none.
 - Webhook and mirror targets in `fec0::/10` are refused.
 - The VS Code blame hover shows a commit's author and subject as text.
+- `tine merge`, `tine memory list` and `recall`, `tine feed`, and error lines that repeat an
+  argument remove control, bidi and invisible characters.
+- Long strings in untrusted JSON no longer cost memory per character in the nesting check
+  (`mcp-proxy`, dataset, eval and judge commands), or in the redaction of long values.
+- A TINEPACK3 entry id must be a string, a TINEPACK4 body must be in the codec its header
+  names (or stored) with an integer version, and a TINEPACK5 shallow list must be a list;
+  Python and TypeScript agree on each.
+- The TypeScript verifier checks objects with more than about 100,000 links.
+- An op log that cannot be written is a warning after the command, not a traceback.
+- Malformed dataset, eval, review, monitor, scaffold and merge-history files are refused
+  with a message about the file, and deeply nested JSON before it is parsed.
 
 ## 0.99.19 — Safer imports and eval results (2026-12-27)
 

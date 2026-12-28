@@ -557,7 +557,9 @@ verifier key is in `.tine/log/op/vkey`.
 * `tine repo op log [-n N] [--json]` lists ops, newest first.
 * `tine repo op verify [--vkey KEY] [--json]` recomputes every tile, the Merkle root,
   the hash chain and the checkpoint signature from local files only (it never
-  touches the network). `--vkey` pins a key obtained out of band.
+  touches the network). `--vkey` pins a key obtained out of band, and fails when there
+  is no log. The log's own key is stored beside it in `.tine/log/op`, so a pinned key
+  shows that a copied log is whole, not that someone who can write `.tine` left it alone.
 * `tine undo [OP] [--force] [--json]` puts back the refs `OP` (id, id prefix or
   index; default the latest) moved, as a new forward ref transaction that is
   itself logged (`undoes`), so `tine undo` twice redoes. It refuses (exit 1) when
