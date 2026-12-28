@@ -110,9 +110,10 @@ def test_the_gitlab_script_judges_with_the_installed_modules(checkout):
 @posix
 def test_preserve_notes_runs_the_installed_module(checkout):
     work, env, loaded = checkout
-    subprocess.run(["git", "init", "-q", str(work)], check=True)
+    git = shutil.which("git") or pytest.skip("git is required")
+    subprocess.run([git, "init", "-q", str(work)], check=True)
     env |= {"BASE": "0" * 40, "HEAD": "1" * 40, "MERGED": "2" * 40, "PUSH": "false"}
-    done = subprocess.run(["sh", str(ROOT / "actions/preserve-notes.sh")], cwd=work, env=env,
+    done = subprocess.run(["bash", str(ROOT / "actions/preserve-notes.sh")], cwd=work, env=env,
                           capture_output=True, text=True, timeout=300)  # fmt: skip
     assert not loaded.exists(), loaded.read_text("utf-8")
     assert done.returncode == 1 and "preserve-notes:" in done.stderr

@@ -145,8 +145,9 @@ def test_the_gate_step_reads_the_evals_from_the_base(checkout, tmp_path):
            "EVAL_KEY_FILE": str(tmp_path / "k.key")}  # fmt: skip
 
     def gate(ref: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(["bash", "-c", step["run"]], cwd=root, env={**env, "EVALS_REF": ref},
-                              capture_output=True, text=True, timeout=300)  # fmt: skip
+        return subprocess.run([shutil.which("bash"), "-c", step["run"]], cwd=root,
+                              env={**env, "EVALS_REF": ref}, capture_output=True,
+                              text=True, timeout=300)  # fmt: skip
 
     for ref in ("", "0" * 40):
         assert gate(ref).returncode == 2 and not (tmp_path / "output").exists()
