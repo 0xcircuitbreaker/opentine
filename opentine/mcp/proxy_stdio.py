@@ -110,25 +110,37 @@ def gated_pump(
 
 def observed_pump(source: IO[bytes], sink: IO[bytes], recorder: McpRecorder, lock: Any,
                   observe: Any) -> None:  # fmt: skip
-    """The server direction with *observe*: each whole line is observed, then relayed."""
-    line = bytearray()
+    """The server direction with *observe*: each whole line is observed, then relayed.
+
+    A line *observe* gives a reason for, or one too long to hold, is not relayed.
+    """
+    line, oversize = bytearray(), False
+
+    def deliver(raw: bytes) -> None:
+        recorder.feed(SERVER, raw)
+        if reason := observe(raw):
+            recorder._report(f"mcp-proxy: a server message was dropped: {reason}")
+            return
+        with lock:
+            sink.write(raw)
+            sink.flush()
+
     try:
         while chunk := source.readline(CHUNK):
-            line += chunk
-            if not chunk.endswith(b"\n") and len(line) <= MAX_MESSAGE:
+            if not oversize:
+                line += chunk
+                if len(line) > MAX_MESSAGE:
+                    oversize, line = True, bytearray()
+            if not chunk.endswith(b"\n"):
                 continue
-            raw, line = bytes(line), bytearray()
-            if raw.endswith(b"\n"):
-                observe(raw)
-            recorder.feed(SERVER, raw if len(raw) <= MAX_MESSAGE else b"", len(raw) > MAX_MESSAGE)
-            with lock:
-                sink.write(raw)
-                sink.flush()
-        if line:
-            with lock:
-                sink.write(bytes(line))
-                sink.flush()
-            recorder.feed(SERVER, bytes(line))
+            if oversize:
+                recorder.feed(SERVER, b"", True)
+                recorder._report("mcp-proxy: an oversize server message was dropped (tool-defs)")
+            elif line.strip():
+                deliver(bytes(line))
+            line, oversize = bytearray(), False
+        if line.strip() and not oversize:
+            deliver(bytes(line))
     except (BrokenPipeError, OSError, ValueError):
         return
 
