@@ -13,6 +13,10 @@ import math
 import threading
 from dataclasses import dataclass, field
 from decimal import Decimal
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from opentine.graph import Run
 
 _DIMENSIONS = ("max_cost", "max_steps", "max_duration", "max_usage")
 
@@ -20,7 +24,7 @@ _DIMENSIONS = ("max_cost", "max_steps", "max_duration", "max_usage")
 class BudgetExceeded(RuntimeError):
     """Raised when an ``on_breach="raise"`` budget is exceeded."""
 
-    def __init__(self, breach: BudgetBreach, run=None):
+    def __init__(self, breach: BudgetBreach, run: Run | None = None):
         self.breach = breach
         self.run = run  # the partially-recorded run, so callers can still save it
         super().__init__(str(breach))
