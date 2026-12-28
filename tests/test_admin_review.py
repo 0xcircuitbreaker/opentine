@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import io
+import json
 import struct
 
 import pytest
 
 from opentine.remote import _authn
-from opentine.remote._authn import PasskeyAuthenticator, _origin_ok
-from opentine.remote._webauthn import b64url
+from opentine.remote._authn import PasskeyAuthenticator, _Challenges, _origin_ok
+from opentine.remote._webauthn import WebAuthnError, b64url, unb64url
 from tests.test_admin_api import RP, SoftKey, _register_acme, call
 from tests.test_admin_api import app as _app_fixture
 
@@ -52,12 +54,64 @@ def test_a_passkey_without_user_verification_is_refused(app):
     assert status == 400 and "verification" in body["error"]
 
 
-def test_challenge_flooding_answers_429_not_an_error(app, monkeypatch):
-    monkeypatch.setattr(_authn, "MAX_CHALLENGES", 2)
-    for _ in range(2):
+def test_asking_for_challenges_keeps_nobody_from_logging_in(app):
+    key = _registered(app)
+    challenges = app.service.admin.passkey.challenges
+    first = call(app, "POST", "/v1/auth/passkey/assertion/options", {})[1]
+    before = len(challenges._used)
+    for _ in range(300):
         assert call(app, "POST", "/v1/auth/passkey/assertion/options", {})[0] == 200
-    status, body = call(app, "POST", "/v1/auth/passkey/assertion/options", {})
-    assert status == 429 and body["code"] == "auth.challenge.limit"
+    assert len(challenges._used) == before  # nothing is kept per request
+    assert call(app, "POST", "/v1/auth/passkey/assertion", key.get(first))[0] == 201
+    assert len(challenges._used) == before + 1
+
+
+def test_a_challenge_is_bound_to_its_purpose_subject_time_and_server():
+    now = [0.0]
+    mine, other = _Challenges(lambda: now[0]), _Challenges(lambda: now[0])
+    token = mine.issue("register", "user:é")
+    assert mine.peek(token, "register") == "user:é"
+    edited = b64url(unb64url(token, "challenge")[:-1] + b"x")
+    for store, value, purpose in ((mine, token, "login"), (other, token, "register"),
+                                  (mine, edited, "register"), (mine, "", "register"),
+                                  (mine, None, "register"), (mine, "!", "register")):  # fmt: skip
+        with pytest.raises(WebAuthnError):
+            store.peek(value, purpose)
+    mine.use(token, "register")
+    with pytest.raises(WebAuthnError):
+        mine.use(token, "register")
+    late = mine.issue("login", "")
+    now[0] = _authn.CHALLENGE_TTL + 1
+    with pytest.raises(WebAuthnError):
+        mine.peek(late, "login")
+    mine.use(mine.issue("login", ""), "login")
+    assert len(mine._used) == 1  # the expired one is forgotten
+
+
+@pytest.mark.parametrize("headers,ok", [
+    ({}, True),
+    ({"HTTP_HOST": "127.0.0.1:8080", "HTTP_ORIGIN": "http://localhost:3000"}, True),
+    ({"HTTP_HOST": "[::1]:8080"}, True),
+    ({"HTTP_HOST": "tine.example"}, False),
+    ({"HTTP_HOST": "127.0.0.1", "HTTP_ORIGIN": "http://site.example"}, False),
+    ({"HTTP_HOST": "127.0.0.1", "HTTP_ORIGIN": "null"}, False),
+    ({"CONTENT_TYPE": "text/plain"}, False),
+])  # fmt: skip
+def test_development_login_answers_local_json_requests_only(app, headers, ok):
+    body = json.dumps({"subject": "me"}).encode()
+    environ = {"CONTENT_LENGTH": str(len(body)), "CONTENT_TYPE": "application/json",
+               "PATH_INFO": "/v1/auth/dev/login", "REQUEST_METHOD": "POST",
+               "wsgi.input": io.BytesIO(body), "REMOTE_ADDR": "10.0.0.1", **headers}  # fmt: skip
+    status: list[str] = []
+    b"".join(app(environ, lambda line, _headers: status.append(line)))
+    assert status[0].startswith("201" if ok else "403")
+
+
+def test_development_login_with_any_host_still_refuses_other_origins():
+    dev = _authn.DevAuthenticator(any_host=True)
+    base = {"content-type": "application/json", "host": "tine:8080"}
+    assert dev.allows(base) and dev.allows({**base, "origin": "http://tine:8080"})
+    assert not dev.allows({**base, "origin": "http://site.example"})
 
 
 @pytest.mark.parametrize(

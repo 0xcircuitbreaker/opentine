@@ -4207,7 +4207,8 @@ still travel only through the protocol routes, client-signed.
   (`userVerification: "required"`: the passkey is the only factor), the signature over
   `authenticatorData || SHA-256(clientDataJSON)` and a non-decreasing
   signature counter, recorded atomically so two logins cannot reuse one
-  counter value. Outstanding challenges are capped (`429 auth.challenge.limit`).
+  counter value. Issuing a challenge stores nothing on the server, so
+  requests for one cannot use up a limit.
   Attestation is requested as `none` and not evaluated: a
   passkey proves possession of a key, not which hardware holds it. The server
   stores credential *public* keys only; it never sees, holds or uses a user
@@ -4302,7 +4303,9 @@ new optional keys (§5.2: present when served), each pointing at its routes.
   unlimited unless its operator opts in, `serve --limits fair-use`), the
   published fair-use limits (`fair_use`), their windows and refusal statuses,
   and how a client may authenticate. `GET usage` gives a tenant's limits and use.
-  Storage (`storage_bytes`) and mirror size answer `507`, egress per UTC day
+  Storage (`storage_bytes`) counts packs and every other body the server keeps
+  (tasks, reviews, project records, feeds, feedback, tombstones, imports).
+  It and mirror size answer `507`, egress per UTC day
   and runner minutes per UTC month `429` with `Retry-After`. A refusal is given
   only to a caller authenticated for that tenant, and **no quota ever deletes,
   expires or rewrites anything**. Every feature and all verification stay free;

@@ -15,7 +15,14 @@ from opentine.remote._webhooks import blocked, resolve
 
 @pytest.mark.parametrize(
     "text",
-    ["64:ff9b::7f00:1", "64:ff9b::a00:1", "2002:7f00:1::", "::ffff:10.0.0.1", "169.254.169.254"],
+    [
+        "fec0::1",
+        "64:ff9b::7f00:1",
+        "64:ff9b::a00:1",
+        "2002:7f00:1::",
+        "::ffff:10.0.0.1",
+        "169.254.169.254",
+    ],
 )
 def test_embedded_private_ipv4_is_blocked(text):
     assert blocked(ipaddress.ip_address(text))
@@ -30,9 +37,9 @@ def test_public_addresses_pass():
 
 def test_stream_slot_is_released_when_closed_before_iteration():
     hub = _events.EventHub(max_streams=1)
-    assert hub.streams.acquire(blocking=False)
+    assert hub.open_stream("t")
     frames = _events_http._stream(hub, "t", 0, False, 0, 1)
-    body = _events_http._Released(hub.streams, frames)
+    body = _events_http._Released(lambda: hub.close_stream("t"), frames)
     body.close()
     body.close()
     assert hub.streams.acquire(blocking=False)

@@ -17,17 +17,18 @@ signing key or vouch for a signature. ``tine serve`` implements none.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import secrets
+import struct
 import threading
 import time
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 from opentine.remote import _webauthn
-from opentine.remote._admin_store import AdminStore, Conflict, check_text
+from opentine.remote._admin_store import AdminStore, check_text
 
 CHALLENGE_TTL = 300.0
-MAX_CHALLENGES = 10_000
 
 
 class Authenticator(Protocol):
@@ -37,7 +38,20 @@ class Authenticator(Protocol):
 
 
 class DevAuthenticator:
+    """No proof, so only local callers: a page on another site must not reach it by name
+    (DNS rebinding) or by a form post. *any_host* is ``--insecure-dev-any-host``."""
+
     name = "dev"
+
+    def __init__(self, *, any_host: bool = False):
+        self.any_host = any_host
+
+    def allows(self, headers: dict[str, str]) -> bool:
+        kind = headers.get("content-type", "").partition(";")[0].strip().lower()
+        host, origin = headers.get("host", ""), headers.get("origin", "")
+        if kind != "application/json" or (host and not self.any_host and not _local(f"//{host}")):
+            return False
+        return not origin or _local(origin) or (self.any_host and origin.endswith(f"://{host}"))
 
     def capabilities(self) -> dict[str, Any]:
         return {"path": "auth/dev/login", "proof": "none (development only)"}
@@ -47,36 +61,60 @@ class DevAuthenticator:
 
 
 class _Challenges:
+    """Challenges the server recognises without remembering them.
+
+    A challenge is ``HMAC(key, purpose, rest) || rest`` with ``rest`` an expiry, a nonce
+    and the subject it was issued for. Asking for one stores nothing, so no number of
+    requests keeps another user from getting one. Only the challenge of a ceremony that
+    *succeeded* is remembered, until it expires: each works once. The key lives as long
+    as the process.
+    """
+
     def __init__(self, clock=time.monotonic):
         self.clock = clock
-        self._rows: dict[str, tuple[str, str, float]] = {}
+        self._key = secrets.token_bytes(32)
+        self._used: dict[bytes, float] = {}
         self._lock = threading.Lock()
 
+    def _mac(self, purpose: str, rest: bytes) -> bytes:
+        return hmac.new(self._key, purpose.encode() + b"\0" + rest, hashlib.sha256).digest()
+
     def issue(self, purpose: str, subject: str) -> str:
-        challenge = _webauthn.b64url(secrets.token_bytes(32))
-        now = self.clock()
-        with self._lock:
-            self._rows = {k: v for k, v in self._rows.items() if v[2] > now}
-            if len(self._rows) >= MAX_CHALLENGES:
-                raise Conflict("too many outstanding challenges", "auth.challenge.limit")
-            self._rows[challenge] = (purpose, subject, now + CHALLENGE_TTL)
-        return challenge
+        expires = struct.pack(">d", self.clock() + CHALLENGE_TTL)
+        rest = expires + secrets.token_bytes(16) + subject.encode("utf-8")
+        return _webauthn.b64url(self._mac(purpose, rest) + rest)
+
+    def _open(self, challenge: Any, purpose: str) -> tuple[bytes, float, str]:
+        raw = _webauthn.unb64url(challenge, "challenge") if isinstance(challenge, str) else b""
+        mac, rest = raw[:32], raw[32:]
+        if len(rest) >= 24 and hmac.compare_digest(mac, self._mac(purpose, rest)):
+            expires = struct.unpack(">d", rest[:8])[0]
+            with self._lock:
+                live = expires > self.clock() and mac not in self._used
+            if live:
+                return mac, expires, rest[24:].decode("utf-8")
+        raise _webauthn.WebAuthnError("unknown or expired challenge")
 
     def peek(self, challenge: Any, purpose: str) -> str:
-        """The subject a live *challenge* was issued for, leaving it unused."""
-        with self._lock:
-            row = self._rows.get(challenge) if isinstance(challenge, str) else None
-        if row is None or row[0] != purpose or row[2] <= self.clock():
-            raise _webauthn.WebAuthnError("unknown or expired challenge")
-        return row[1]
+        """The subject a live, unused *challenge* was issued for."""
+        return self._open(challenge, purpose)[2]
 
-    def take(self, challenge: Any, purpose: str) -> str:
-        """The subject a live, unused *challenge* was issued for (single use)."""
+    def use(self, challenge: Any, purpose: str) -> None:
+        """Spend *challenge* once its ceremony verified; refuse a second use."""
+        mac, expires, _ = self._open(challenge, purpose)
         with self._lock:
-            row = self._rows.pop(challenge, None) if isinstance(challenge, str) else None
-        if row is None or row[0] != purpose or row[2] <= self.clock():
-            raise _webauthn.WebAuthnError("unknown or expired challenge")
-        return row[1]
+            now = self.clock()
+            self._used = {k: v for k, v in self._used.items() if v > now}
+            if mac in self._used:
+                raise _webauthn.WebAuthnError("unknown or expired challenge")
+            self._used[mac] = expires
+
+
+def _local(url: str) -> bool:
+    try:
+        return urlsplit(url).hostname in ("localhost", "127.0.0.1", "::1")
+    except ValueError:
+        return False
 
 
 def _origin_ok(origin: str) -> bool:
@@ -121,12 +159,13 @@ class PasskeyAuthenticator:
         }  # fmt: skip
 
     def register(self, subject: str, request: dict[str, Any]) -> dict[str, Any]:
-        owner = self.challenges.take(request.get("challenge"), "register")
+        owner = self.challenges.peek(request.get("challenge"), "register")
         if owner != subject:
             raise _webauthn.WebAuthnError("challenge was issued to another subject")
         row = _webauthn.verify_registration(
             request, request["challenge"], rp_id=self.rp_id, origin=self.origin
         )
+        self.challenges.use(request["challenge"], "register")
         credential_id = row.pop("credential_id")
         self.store.add_credential(credential_id, {**row, "subject": subject})
         return {"credential_id": credential_id, "subject": subject, "alg": row["alg"]}
@@ -137,7 +176,7 @@ class PasskeyAuthenticator:
                 "timeout": int(CHALLENGE_TTL * 1000)}  # fmt: skip
 
     def login(self, request: dict[str, Any]) -> str:
-        self.challenges.take(request.get("challenge"), "login")
+        self.challenges.peek(request.get("challenge"), "login")
         credential_id = request.get("credential_id")
         credential = self.store.credential(credential_id) if isinstance(credential_id, str) else 0
         if not credential:
@@ -145,6 +184,7 @@ class PasskeyAuthenticator:
         counter = _webauthn.verify_assertion(
             request, credential, request["challenge"], rp_id=self.rp_id, origin=self.origin
         )
+        self.challenges.use(request["challenge"], "login")
         try:
             self.store.bump_counter(credential_id, counter)
         except ValueError as exc:

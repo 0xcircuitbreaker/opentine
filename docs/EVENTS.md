@@ -24,8 +24,8 @@ Needs `read_ref` in the tenant (the permission that lists refs). The response is
 server's request deadline) so the client reconnects with `Last-Event-ID`. The
 server keeps the last 1024 events per tenant; a `Last-Event-ID` from another
 server process, or older than the buffer, gets an `event: reset` frame first:
-re-list refs, then carry on. At most four streams are open at once; a fifth
-gets `503` with `Retry-After`. Advertised as `caps.events_sse`.
+re-list refs, then carry on. One tenant has at most four
+streams open and the server eight; one more gets `503` with `Retry-After`. Advertised as `caps.events_sse`.
 
 For the events of runs themselves (each step as it becomes durable, with its
 verification status) see `GET tail` and `tine log -f` in [LIVE.md](LIVE.md).
@@ -64,7 +64,10 @@ DELETE /v1/tenants/<tenant>/webhooks/<id>
 
 A 2xx answers a delivery. 408, 429, 5xx and connection errors are retried after
 1, 2, 4 and 8 s (five attempts), re-signing `t` each time; any other status
-gives up. Redirects are not followed.
+gives up. Redirects are not followed. An attempt has 20 s in all, from connect to the
+answer. Four deliveries run at once, at most one per tenant, and tenants take turns, so
+one slow receiver delays its own tenant's events only. A tenant has at most 1000
+deliveries waiting; more are dropped and logged as `dropped`.
 
 **SSRF.** A target must be `https://` and every address its name resolves to
 must be global: loopback, private, link-local (including cloud metadata),

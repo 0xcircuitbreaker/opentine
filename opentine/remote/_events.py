@@ -10,15 +10,16 @@ with a ``reset`` (the client re-lists refs) instead of a silent gap.
 
 Bounded: :data:`MAX_BUFFER` events per tenant, :data:`MAX_TENANTS` tenant
 buffers (least recently written evicted), :data:`MAX_STREAMS` concurrent SSE
-streams. Listeners (the webhook dispatcher) are called outside the lock and
-their failures never reach the request that caused the event.
+streams, :data:`MAX_STREAMS_PER_TENANT` of them for one tenant. Listeners (the
+webhook dispatcher) are called outside the lock and their failures never reach the
+request that caused the event.
 """
 
 from __future__ import annotations
 
 import secrets
 import threading
-from collections import OrderedDict, deque
+from collections import Counter, OrderedDict, deque
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -28,7 +29,8 @@ FORMAT = "tine-event/1"
 KINDS = ("ref.updated", "run.created", "log.checkpoint")
 MAX_BUFFER = 1024
 MAX_TENANTS = 1024
-MAX_STREAMS = 4
+MAX_STREAMS = 8
+MAX_STREAMS_PER_TENANT = 4
 MAX_RUNS_PER_EVENT = 100
 
 Listener = Callable[[dict[str, Any]], None]
@@ -45,7 +47,24 @@ class EventHub:
         self._dropped_tenants = 0  # newest seq of any evicted tenant buffer
         self._listeners: list[Listener] = []
         self.streams = threading.BoundedSemaphore(max_streams)
+        self._streaming: Counter[str] = Counter()
         self._checkpoints: dict[str, int] = {}
+
+    def open_stream(self, tenant: str) -> bool:
+        """Take a stream slot for *tenant*; ``False`` when it or the server has none left."""
+        with self._cond:
+            if self._streaming[tenant] >= MAX_STREAMS_PER_TENANT:
+                return False
+            if not self.streams.acquire(blocking=False):
+                return False
+            self._streaming[tenant] += 1
+            return True
+
+    def close_stream(self, tenant: str) -> None:
+        with self._cond:
+            self._streaming[tenant] -= 1
+            self._streaming += Counter()  # forget tenants with none open
+        self.streams.release()
 
     def subscribe(self, listener: Listener) -> None:
         self._listeners.append(listener)

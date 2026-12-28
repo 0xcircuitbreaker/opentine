@@ -48,11 +48,12 @@ class AdminSurface:
         *,
         passkey: PasskeyAuthenticator | None = None,
         dev_login: bool = False,
+        dev_any_host: bool = False,
         open_signup: bool = False,
     ):
         self.store = store
         self.passkey = passkey
-        self.dev = DevAuthenticator() if dev_login else None
+        self.dev = DevAuthenticator(any_host=dev_any_host) if dev_login else None
         #: Whether any session may create a tenant nobody has (tine serve: --open-signup).
         self.open_signup = open_signup
 
@@ -136,6 +137,7 @@ class MembershipAuthorization:
 def attach_admin(
     service: Any, state: Any, *, passkey_rp_id: str | None = None,
     passkey_origin: str | None = None, dev_login: bool = False, open_signup: bool = False,
+    dev_any_host: bool = False,
 ) -> AdminSurface:  # fmt: skip
     """Give *service* the admin surface; sessions then reach the data routes too."""
     store = AdminStore(state)
@@ -145,7 +147,8 @@ def attach_admin(
         passkey = PasskeyAuthenticator(store, rp_id=rp_id, origin=origin)
     # Signup gives out names nobody has; that cannot be told when any token may name a tenant.
     open_signup = open_signup and not names_any(service.identities)
-    surface = AdminSurface(store, passkey=passkey, dev_login=dev_login, open_signup=open_signup)
+    surface = AdminSurface(store, passkey=passkey, dev_login=dev_login, open_signup=open_signup,
+                           dev_any_host=dev_any_host)  # fmt: skip
     service.identities = SessionIdentities(service.identities, store)
     service.authorization = MembershipAuthorization(service.authorization, store)
     service.admin = surface
@@ -170,7 +173,8 @@ def admin_options(args: Any) -> dict[str, Any]:
     if bool(args.passkey_rp_id) != bool(args.passkey_origin):
         raise SystemExit("--passkey-rp-id and --passkey-origin go together")
     return {"passkey_rp_id": args.passkey_rp_id, "passkey_origin": args.passkey_origin,
-            "dev_login": args.dev_login, "open_signup": args.open_signup}  # fmt: skip
+            "dev_login": args.dev_login, "open_signup": args.open_signup,
+            "dev_any_host": bool(getattr(args, "insecure_dev_any_host", False))}  # fmt: skip
 
 
 __all__ = [

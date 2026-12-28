@@ -161,6 +161,9 @@ def _auth(app, surface, rest, method, environ, sr, client):
     if method != "POST":
         raise KeyError(rest)
     if rest == "dev/login" and surface.dev is not None:
+        if not surface.dev.allows(app._headers(environ)):
+            raise Refused("403 Forbidden", "development login answers local JSON requests only",
+                          "auth.dev_local")  # fmt: skip
         subject = surface.dev.login(app._json(environ, "subject"))
         return ok(sr, "201 Created", surface.store.open_session(subject, "dev"))
     passkey = surface.passkey
