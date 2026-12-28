@@ -147,12 +147,12 @@ def inspect(
     if total > max_body:
         raise KernelError("pack exceeds maximum decompressed size")
     body = payload[offset:]
-    if not _codec.is_wrapped(body) or _codec.declared_size(body) != total:
-        raise KernelError("pack body does not match its manifest")
-    # a body that shrinks past the reader's ratio limit is stored (_codec.wrap)
-    if body[len(_codec.MAGIC)] not in (_codec.RAW, _codec.CODECS[header["codec"]]):
-        raise KernelError("invalid compressed pack: not in the codec its header names")
     try:
+        if not _codec.is_wrapped(body) or _codec.declared_size(body) != total:
+            raise KernelError("pack body does not match its manifest")
+        # a body that shrinks past the reader's ratio limit is stored (_codec.wrap)
+        if body[len(_codec.MAGIC)] not in (_codec.RAW, _codec.CODECS[header["codec"]]):
+            raise KernelError("invalid compressed pack: not in the codec its header names")
         raw = _codec.unwrap(body, limit=total)
     except _codec.CodecError as exc:
         raise KernelError("invalid compressed pack") from exc

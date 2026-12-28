@@ -1116,7 +1116,9 @@ block 1+ = the objects' stored bytes in pack order, cut every 4 MiB
 - **Window cap (X17).** A reader MUST cap the decoder window at 2^27. It
   refuses a frame that asks for more before allocating anything for it.
 - **Block order.** Blocks inflate in order, and each MUST produce exactly its
-  declared `raw` size.
+  declared `raw` size. Each MUST end where a zstd block of the frame ends (the last
+  one where the frame ends), as the flush leaves it: a reader refuses a table that
+  cuts a zstd block in two.
 - **Checks before the body inflates.** The reader checks the checksum and the
   canonical header. It checks that the declared sizes cover the payload and
   stay within `MAX_PACK_BODY_BYTES`, and that the manifest (block 0, at most
