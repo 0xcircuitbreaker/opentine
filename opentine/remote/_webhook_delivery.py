@@ -2,7 +2,8 @@
 
 :data:`WORKERS` daemon threads drain one time-ordered queue per tenant, taking tenants in
 turn and never two deliveries of one tenant at once, and an attempt has 20 seconds in all
-(:mod:`opentine.remote._pinned_post`): a slow receiver holds up its own tenant only. A
+(:mod:`opentine.remote._pinned_post`): a slow receiver holds up its own tenant only, and
+tenants whose receivers do not answer share :data:`SLOW_WORKERS` of the threads. A
 delivery is answered by any 2xx; 408, 429 and 5xx (and connection errors) are retried
 after ``base * 2**attempt`` seconds (1, 2, 4, 8 s by default) for :data:`ATTEMPTS`
 attempts in all, re-signing the timestamp each time; any other status gives
@@ -32,6 +33,7 @@ MAX_QUEUE = 1000
 MAX_TOTAL = 20_000
 MAX_LOGS = 1024  # tenants whose outcomes are kept
 WORKERS = 4
+SLOW_WORKERS = 2  # of them, for tenants whose receiver last gave no answer
 MAX_LOG = 100
 RETRY = frozenset({408, 429})
 
@@ -50,6 +52,7 @@ class Dispatcher:
         self._logs: OrderedDict[str, deque[dict[str, Any]]] = OrderedDict()
         self._queues: OrderedDict[str, list[tuple[float, int, dict[str, Any]]]] = OrderedDict()
         self._busy: set[str] = set()
+        self._slow: set[str] = set()  # tenants whose last attempt got no answer
         self._order = itertools.count()
         self._cond = threading.Condition()  # reentrant: _push logs under it
         self._threads = 0
@@ -100,8 +103,9 @@ class Dispatcher:
         with self._cond:
             while True:
                 now, soonest = time.monotonic(), None
+                crowded = len(self._busy & self._slow) >= SLOW_WORKERS
                 for tenant, queue in self._queues.items():
-                    if tenant in self._busy or not queue:
+                    if tenant in self._busy or not queue or (crowded and tenant in self._slow):
                         continue
                     due = queue[0][0] - now
                     if due <= 0:
@@ -142,6 +146,11 @@ class Dispatcher:
         ok = isinstance(status, int) and 200 <= status < 300
         retry = not ok and (not isinstance(status, int) or status in RETRY or status >= 500)
         attempt = job["attempt"] + 1
+        with self._cond:
+            if isinstance(status, int):
+                self._slow.discard(payload["event"]["tenant"])
+            elif len(self._slow) < MAX_LOGS:
+                self._slow.add(payload["event"]["tenant"])
         outcome = "delivered" if ok else "retrying" if retry and attempt < ATTEMPTS else "failed"
         self._logged(
             payload["event"]["tenant"],

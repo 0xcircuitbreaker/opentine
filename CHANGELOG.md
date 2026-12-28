@@ -99,7 +99,7 @@ Runs, bundles and attestations signed by older releases still verify.
   (`dd of=../f`), and the options of `sort`, `split`, `rg` and `cpio` that start a program.
 - Webhook deliveries run on four threads, one at a time per tenant, with 20 seconds for
   an attempt, name lookup and answer included, and a queue per tenant. Alerts keep the
-  same limit. A dropped delivery is listed in `GET webhooks`.
+  same limit. Tenants whose receivers do not answer share two of the threads. A dropped delivery is listed in `GET webhooks`.
 - One tenant can have four event streams open and the server eight (it was four in all).
   When all are taken, a tenant with none gets one of the tenant with the most. One tenant
   can have half of the tail streams.

@@ -83,6 +83,35 @@ def test_tenants_take_turns(monkeypatch):
     assert "".join(order) == "abcaba"
 
 
+def test_receivers_that_do_not_answer_never_take_every_thread(monkeypatch):
+    monkeypatch.setattr(_webhook_delivery, "WORKERS", 0)
+    status: dict[str, object] = {}
+
+    def sender(url, *_args):
+        found = status.get(url, 204)
+        if isinstance(found, Exception):
+            raise found
+        return found
+
+    dispatcher = Dispatcher(Hooks(), sender=sender, base_delay=0.0)
+    slow = [f"s{n}" for n in range(6)]
+    status.update({f"https://{tenant}/": TimeoutError() for tenant in slow})
+    for tenant in slow:
+        dispatcher(_event(tenant))
+    for _ in slow:  # the first attempt of each shows it is slow; its retry is queued
+        tenant, job = dispatcher._next()
+        dispatcher.deliver(job)
+        dispatcher._done(tenant)
+    taken = [dispatcher._next() for _ in range(_webhook_delivery.SLOW_WORKERS)]
+    dispatcher(_event("acme"))
+    assert dispatcher._next()[0] == "acme"  # though four slow ones wait longer
+    tenant, job = taken[0]
+    status[f"https://{tenant}/"] = 204
+    dispatcher.deliver(job)
+    dispatcher._done(tenant)
+    assert dispatcher._next()[0] in slow and tenant not in dispatcher._slow
+
+
 def test_an_outcome_log_is_kept_per_tenant(monkeypatch):
     monkeypatch.setattr(_webhook_delivery, "WORKERS", 0)
     dispatcher = Dispatcher(Hooks(), sender=lambda *_: 204)
