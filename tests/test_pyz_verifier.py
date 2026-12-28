@@ -319,3 +319,18 @@ def test_publish_workflow_ships_the_pyz_under_sums_and_provenance():
     subjects = text.split("subject-path: |", 1)[1].split("- name:", 1)[0]
     assert "dist/tine-verify.pyz" in subjects
     assert "dist/tine-verify.pyz" in text.split("gh release create", 1)[1]
+
+
+@pytest.mark.parametrize("option", ["--pubkey", "--key-file"])
+def test_an_empty_key_option_is_an_error_not_a_check_without_a_key(option, tmp_path):
+    seed, _ = generate_ed25519()
+    run = Run(id="signed01", model_info="m")
+    run.add_step(StepKind.done, {"text": "done"})
+    run.status = RunStatus.completed
+    run.save(tmp_path / "ed.tine", sign_key=seed, sign_algorithm="ed25519")
+    pyz = tmp_path / "tine-verify.pyz"
+    pyz.write_bytes(build_bytes())
+    done = subprocess.run(
+        [sys.executable, "-I", "-S", str(pyz), str(tmp_path / "ed.tine"), option, ""],
+        capture_output=True, text=True)  # fmt: skip
+    assert done.returncode == 2 and "cannot read the key" in done.stderr

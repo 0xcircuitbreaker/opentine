@@ -115,8 +115,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        pubkey = public_key(args.pubkey) if args.pubkey else None
-        secret = _key_bytes(args.key_file) if args.key_file else None
+        pubkey = public_key(args.pubkey) if args.pubkey is not None else None
+        secret = _key_bytes(args.key_file) if args.key_file is not None else None
     except (OSError, ValueError) as exc:
         parser.error(f"cannot read the key: {exc}")
     path = Path(args.path)
