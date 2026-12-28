@@ -12,7 +12,9 @@
   `Repo.fetch` return, among others.
 - `import opentine` and `tine --version` load only what they need: 4 OpenTine modules
   instead of 214, and 5 instead of 816. Public names and the command modules are
-  imported when first used. A test holds the module lists.
+  imported when first used. A test holds the module lists. `from opentine.cli import *`
+  now brings in only `main`, `parse`, `resolve` and `CONSOLE_COMMANDS`; the other names
+  it listed can still be imported by name.
 - One module reads the clock and writes record times (`opentine._utc`). `--at`,
   `--now` and `SOURCE_DATE_EPOCH` work where they did before, and nowhere else.
 - The repository's object, pack, ref, reflog and prune writers share their
@@ -27,6 +29,7 @@
   record the same way.
 - An unsigned `coverage.json` no longer counts as signed when a verdict row beside it
   names no signer.
+- A failed write whose staging file is already gone reports the write's own error.
 - When opening a file object fails partway through a ref or object write, the
   descriptor is closed. An update of several refs could leave its own lock behind.
 

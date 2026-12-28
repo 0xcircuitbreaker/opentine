@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any, Self
 
-from opentine import _codec
+from opentine import _codec, _hints
 from opentine._format_v4 import v4_requested
 from opentine._hash_tag import parse_oid
 from opentine._v3_guards import guarded_redaction
@@ -26,10 +26,6 @@ from opentine.repository._run_graph import validate_event_metrics, validate_run_
 from opentine.repository._shallow import Fingerprint, read_shallow, shallow_fingerprint
 from opentine.repository._storage import object_exists, read_object
 from opentine.repository._write_batch import flush as flush_batch
-
-if TYPE_CHECKING:
-    from opentine.repository.ops import LogEntry, SemanticDiff
-    from opentine.repository.verify import FsckResult
 
 _UNSET = object()
 
@@ -226,19 +222,19 @@ class Repo:
     def list_refs(self) -> dict[str, str]:
         return list_all_refs(self.path)
 
-    def fsck(self, *, deep: bool = True, **budget: Any) -> FsckResult:
+    def fsck(self, *, deep: bool = True, **budget: Any) -> _hints.FsckResult:
         from opentine.repository.verify import fsck
 
         return fsck(self, deep=deep, **budget)
 
     verify = fsck
 
-    def log(self, ref: str = "heads/main", *, limit: int | None = None) -> list[LogEntry]:
+    def log(self, ref: str = "heads/main", *, limit: int | None = None) -> list[_hints.LogEntry]:
         from opentine.repository.ops import log
 
         return log(self, ref, limit=limit)
 
-    def diff(self, left: str, right: str) -> SemanticDiff:
+    def diff(self, left: str, right: str) -> _hints.SemanticDiff:
         from opentine.repository.ops import semantic_diff
 
         return semantic_diff(self, left, right)

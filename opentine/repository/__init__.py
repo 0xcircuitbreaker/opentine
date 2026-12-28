@@ -2,27 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
+from opentine import _hints
 from opentine.repository.ops import SemanticDiff
 from opentine.repository.store import Repo as ObjectDatabase
 from opentine.repository.verify import FsckResult
 
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    from opentine.attest_signing import SignatureResult
-    from opentine.graph import Run
-    from opentine.repository.client import TransferResult
-    from opentine.repository.ops import LogEntry
-    from opentine.repository.pack import PackResult
-    from opentine.repository.runs import RunObjectResult
-    from opentine.repository.search import SearchResult
-
 
 class Repo(ObjectDatabase):
-    def import_pack(self, data: bytes) -> PackResult:
+    def import_pack(self, data: bytes) -> _hints.PackResult:
         from opentine.repository._search_index import update
         from opentine.repository.pack import install_pack
 
@@ -30,7 +21,7 @@ class Repo(ObjectDatabase):
         update(self, result.objects)  # the derived search index, when present
         return result
 
-    def put_run(self, run: Run, *, ref: str | None = None) -> RunObjectResult:
+    def put_run(self, run: _hints.Run, *, ref: str | None = None) -> _hints.RunObjectResult:
         from opentine.repository._protected_refs import refuse_protected
         from opentine.repository._search_index import update
         from opentine.repository.runs import put_run
@@ -40,12 +31,12 @@ class Repo(ObjectDatabase):
         update(self, [result.run_id])
         return result
 
-    def load_run(self, oid_or_ref: str) -> Run:
+    def load_run(self, oid_or_ref: str) -> _hints.Run:
         from opentine.repository.runs import load_run
 
         return load_run(self, oid_or_ref)
 
-    def migrate_v2(self, path: str | Path, **kwargs: Any) -> RunObjectResult:
+    def migrate_v2(self, path: str | Path, **kwargs: Any) -> _hints.RunObjectResult:
         from opentine.repository._migration import migrate_v2
         from opentine.repository._protected_refs import refuse_protected
 
@@ -66,7 +57,7 @@ class Repo(ObjectDatabase):
         refuse_protected(ref)
         return fork_run(self, run, from_event, overrides=overrides, ref=ref)
 
-    def context_slice(self, event_id: str, *, depth: int = 8) -> list[LogEntry]:
+    def context_slice(self, event_id: str, *, depth: int = 8) -> list[_hints.LogEntry]:
         from opentine.repository.ops import context_slice
 
         return context_slice(self, event_id, depth=depth)
@@ -112,7 +103,7 @@ class Repo(ObjectDatabase):
         hmac_key: bytes | None = None,
         public_key: Any | None = None,
         trust_embedded: bool = False,
-    ) -> SignatureResult:
+    ) -> _hints.SignatureResult:
         """Verify one attestation's signature, returning a ``SignatureResult``.
 
         Fail-closed and never raising a verdict: ``unsigned`` when the object
@@ -152,17 +143,17 @@ class Repo(ObjectDatabase):
 
         return update_ref_rebase(self, name, rebase, actor=actor)
 
-    def fetch(self, remote: str, **kwargs: Any) -> TransferResult:
+    def fetch(self, remote: str, **kwargs: Any) -> _hints.TransferResult:
         from opentine.repository.client import fetch
 
         return fetch(self, remote, **kwargs)
 
-    def push(self, remote: str, **kwargs: Any) -> TransferResult:
+    def push(self, remote: str, **kwargs: Any) -> _hints.TransferResult:
         from opentine.repository.client import push
 
         return push(self, remote, **kwargs)
 
-    def search(self, query: str = "", **kwargs: Any) -> list[SearchResult]:
+    def search(self, query: str = "", **kwargs: Any) -> list[_hints.SearchResult]:
         from opentine.repository.search import search
 
         return search(self, query, **kwargs)

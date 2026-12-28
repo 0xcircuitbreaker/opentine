@@ -25,14 +25,13 @@ def __getattr__(name: str) -> Any:
 
 
 def _here() -> Any:
-    """This module, to read a name a caller may have replaced on it (``cli.RUNS_DIR = ...``)."""
+    """This module, to read a name a caller may have replaced on it (``cli.console = ...``)."""
     return sys.modules[__name__]
 
 
 def _with_console(handler: str, namespace: argparse.Namespace) -> None:
-    from opentine import _cli_app
-
-    getattr(_cli_app, handler)(namespace, _cli_app.console)
+    cli = _here()
+    getattr(cli, handler)(namespace, cli.console)
 
 
 #: Handlers that take the console. Lambdas of this module: the alias tables name them so.
@@ -88,7 +87,6 @@ def resolve(parser, args) -> tuple[Callable | None, argparse.Namespace, bool]:
     *via_repo* handlers take ``(args, console)`` through ``cmd_repo``. A None handler
     means a bare ``tine`` (or, for a non-None command, an unrouted choice).
     """
-    from opentine._cli_app import FILE_COMMANDS, REPO_COMMANDS
     from opentine._user_settings import cmd_user_config, is_user_config
     from opentine.commands.git_refs import cmd_tag_v3
     from opentine.commands.unify import tag_is_v3, v3_argv
@@ -108,23 +106,23 @@ def resolve(parser, args) -> tuple[Callable | None, argparse.Namespace, bool]:
         parser.error(f"unrecognized arguments: {args.setting_value}")
     if owned := getattr(args, "group_handler", None):  # `tine trust policy ...`
         return owned, args, False
-    if args.command in FILE_COMMANDS:
-        return FILE_COMMANDS[args.command], args, False
-    if args.command in REPO_COMMANDS:
-        return REPO_COMMANDS[args.command], args, True
+    cli = _here()
+    if args.command in cli.FILE_COMMANDS:
+        return cli.FILE_COMMANDS[args.command], args, False
+    if args.command in cli.REPO_COMMANDS:
+        return cli.REPO_COMMANDS[args.command], args, True
     return None, args, False
 
 
 def _dispatch(parser, args) -> None:
-    from opentine._cli_app import BRAND, cmd_repo, console
-
+    cli = _here()
     handler, args, via_repo = resolve(parser, args)
     if handler is not None and via_repo:
-        cmd_repo(args, console, handler)
+        cli.cmd_repo(args, cli.console, handler)
     elif handler is not None:
         handler(args)
     elif args.command is None:
-        console.print(f"\n  [{BRAND}]opentine[/] — git for agent runs\n")
+        cli.console.print(f"\n  [{cli.BRAND}]opentine[/] — git for agent runs\n")
         parser.print_help()
     else:
         # An unrouted parser choice is a packaging bug: fail loudly, not with help.

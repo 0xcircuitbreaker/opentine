@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import copy
 from decimal import Decimal
-from typing import TYPE_CHECKING, Self
+from typing import Self
 
+from opentine import _hints
 from opentine._fork_identity import fork_id, fork_record
 from opentine._graph_fork_slice import _causal_transcript, fork_base, retained_closure
 from opentine._graph_pricing import _slice_pricing
@@ -13,10 +14,6 @@ from opentine._graph_run import _step_cost_decimal
 from opentine._graph_types import Graph, RunStatus
 from opentine.billing._context import billing_context
 from opentine.budget import Budget, CostBreakdown
-
-if TYPE_CHECKING:
-    from opentine._graph_diff import RunDiff
-    from opentine.graph import Run
 
 
 class RunAnalysisMixin:
@@ -177,7 +174,7 @@ class RunAnalysisMixin:
             forked._v4_source = self._v4_origin  # a v4 file: write_v4 reuses its envelopes
         return forked
 
-    def diff(self, other: Run) -> RunDiff:
+    def diff(self, other: _hints.Run) -> _hints.RunDiff:
         from opentine._graph_diff import diff_runs
 
         return diff_runs(self, other)

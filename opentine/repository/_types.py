@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Protocol, TypeAlias
+from typing import TYPE_CHECKING, Any, ForwardRef, Protocol, TypeAlias
 
+# Internal annotations only. At run time these are references, so importing them imports
+# nothing, and ``typing.get_type_hints`` does not fail on them. It may return the
+# reference, not the class: a public method names its types through ``opentine._hints``.
 if TYPE_CHECKING:
-    from opentine import repository
-    from opentine.repository import _gc, store
-
-# String aliases, for annotations: naming them here imports none of the modules.
-GcResult: TypeAlias = "_gc.GcResult"
-Repo: TypeAlias = "store.Repo"
-#: The class callers hold (``opentine.Repo``), with the run and transfer methods.
-PublicRepo: TypeAlias = "repository.Repo"
+    from opentine.repository._gc import GcResult as GcResult
+    from opentine.repository.store import Repo as Repo
+else:
+    GcResult = ForwardRef("GcResult", module="opentine.repository._gc")
+    Repo = ForwardRef("Repo", module="opentine.repository.store")
 
 #: A JSON object, such as a decoded payload or ``config.json``.
 Json: TypeAlias = dict[str, Any]

@@ -4,14 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Self
+from typing import Any, Self
 
+from opentine import _hints
 from opentine._artifact_io import read_artifact_json
 from opentine._graph_types import RunStatus
-
-if TYPE_CHECKING:
-    from opentine._graph_serde import IntegrityResult
-    from opentine._signing_verify import SignatureResult
 
 
 class RunPersistenceMixin:
@@ -30,7 +27,7 @@ class RunPersistenceMixin:
         public_key: Any | None = None,
         trust_embedded: bool = False,
         pins: frozenset[str] = frozenset(),
-    ) -> SignatureResult:
+    ) -> _hints.SignatureResult:
         from opentine.signing import SignatureResult, verify_artifact
 
         try:
@@ -58,7 +55,7 @@ class RunPersistenceMixin:
         )
 
     @staticmethod
-    def verify_integrity(path_or_data: str | Path | dict[str, Any]) -> IntegrityResult:
+    def verify_integrity(path_or_data: str | Path | dict[str, Any]) -> _hints.IntegrityResult:
         from opentine._graph_serde import verify_integrity
 
         return verify_integrity(path_or_data)
