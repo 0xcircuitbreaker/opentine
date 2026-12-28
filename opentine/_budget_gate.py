@@ -112,11 +112,23 @@ class BudgetMcpGuard:
     def _pass(self, raw: bytes) -> tuple[bytes | None, bytes | None, bytes | None]:
         return self.inner.check(raw) if self.inner is not None else (raw, None, None)
 
-    def check(self, raw: bytes) -> tuple[bytes | None, bytes | None, bytes | None]:
-        try:
-            message = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError, RecursionError):
+    def _unreadable(self, raw: bytes) -> tuple[bytes | None, bytes | None, bytes | None]:
+        """A frame that may be a call to a server that reads it: not relayed without budget."""
+        if not raw.strip() or decide(self.repo, self.subject, self.key, self.now())[
+            "decision"] == "allow":  # fmt: skip
             return self._pass(raw)
+        self.denied += 1
+        error = {"code": ERROR_CODE, "message": "refused by budget: the frame cannot be read"}
+        reply = compact_sorted_ascii({"jsonrpc": "2.0", "id": None, "error": error})
+        return None, reply + (b"\n" if raw.endswith(b"\n") else b""), raw
+
+    def check(self, raw: bytes) -> tuple[bytes | None, bytes | None, bytes | None]:
+        from opentine.monitors.mcp import _strict
+
+        try:
+            message = _strict(raw)
+        except (ValueError, RecursionError):
+            return self._unreadable(raw)
         items = message if isinstance(message, list) else [message]
         calls = [i for i in items if isinstance(i, dict) and i.get("method") == "tools/call"]
         if not calls:
