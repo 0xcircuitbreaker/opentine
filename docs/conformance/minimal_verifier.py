@@ -15,7 +15,8 @@ on a fail and 2 on a usage error. Check names, outcomes and reason codes are
 the ``tine-verify-report/1`` ones where the two overlap. Ed25519 signatures
 are checked only when the ``cryptography`` package happens to be importable;
 otherwise that check is ``unavailable-offline`` with reason
-``signature.crypto-unavailable`` -- never a pass, and a failure when ``--pubkey`` is given. zstd-compressed artifacts
+``signature.crypto-unavailable`` -- never a pass, and a failure when
+``--pubkey`` is given. zstd-compressed artifacts
 need ``compression.zstd`` (Python 3.14+); zlib and uncompressed ones always
 work. Repositories (``.tine/`` directories) are out of scope.
 

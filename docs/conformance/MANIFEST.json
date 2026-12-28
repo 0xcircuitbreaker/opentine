@@ -1045,7 +1045,7 @@
     "frames/bca7cf35d45163e85c12dfc9a12bd68eba2e38ed64e9c9fdc53a491c4d1963a1.pack": "bca7cf35d45163e85c12dfc9a12bd68eba2e38ed64e9c9fdc53a491c4d1963a1",
     "frames/ec48562a5ea8c3f044ffb43bc04a38fd86e63703d884a12d4347c8e144dac57d.pack": "ec48562a5ea8c3f044ffb43bc04a38fd86e63703d884a12d4347c8e144dac57d",
     "keys.json": "0f29ffcb7a6bc672539ef1586b986c088bfd345f98cf3b61534418683c17c471",
-    "minimal_verifier.py": "d2713c0ab7dce533e39e80c32d20af12b45f5983ffb1b7c42d43afdfe8b41983",
+    "minimal_verifier.py": "180c6328f7e25f49f045bfbdc11d6309c2a734ebcde8a1cf54dc20b9c6addc5d",
     "report.schema.json": "f2440b4314f7b2e308b952342cd180528d275120cf8106619aa235a5707e1e70",
     "run_conformance.py": "f6a61589c4a02c6121b7fd86edaf54009778ca7186fc042eda0fd7ffad67c47d",
     "tests/fixtures/compat/v0_10_0/artifact.tine": "47d962db470d63358233c0dbe4147ad06f6a7b4d29e49159747fe821b058d8b5",
