@@ -17,6 +17,7 @@ from opentine.commands.common import (
     BRAND_DIM,
     _cost_str,
     _display_value,
+    _hex12,
     _runs_dir,
     _step_label,
     _terminal,
@@ -230,7 +231,7 @@ def print_replay_verify(verdict) -> None:
         )
     digest = verdict.integrity.actual or verdict.integrity.expected or ""
     state = "verified" if verdict.integrity.ok else f"FAILED: {verdict.integrity.reason}"
-    console.print(f"round trip sha256:{_terminal(digest[:12])} {_terminal(state)}")
+    console.print(f"round trip sha256:{_hex12(digest)} {_terminal(state)}")
     if not verdict.identity_ok:
         note(f"[red]identity drift:[/] {_terminal(short_id(verdict.second_id))}")
     if verdict.slice_ok is False:

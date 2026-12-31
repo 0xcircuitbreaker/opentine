@@ -12,7 +12,7 @@ from opentine._key_lifecycle_verify import enforce, refused, settle, windows
 from opentine._repo_cli_keys import verification_armed
 from opentine._signing_pins import normalize_pins
 from opentine._trust_policy import apply as apply_trust_policy
-from opentine.commands.common import BRAND, _find_run, _terminal, console
+from opentine.commands.common import BRAND, _find_run, _hex12, _terminal, console
 from opentine.commands.errors import USAGE, VERIFICATION_FAILED, fail, note, run_not_found
 from opentine.commands.flags import KEY_MATERIAL_FLAGS, refuse_conflict, refuse_unhonoured
 from opentine.commands.intoto import cmd_verify_attestation
@@ -93,7 +93,7 @@ def _verify_file(args: argparse.Namespace, path: Path, as_json: bool) -> None:
         raise SystemExit(1)
     digest = result.actual or result.expected or ""
     draft = " [yellow](draft / autosave checkpoint)[/]" if result.draft else ""
-    console.print(f"[green]OK[/] {_terminal(path)} sha256:{_terminal(digest[:12])}{draft}")
+    console.print(f"[green]OK[/] {_terminal(path)} sha256:{_hex12(digest)}{draft}")
     if not signature_requested(args) and (unchecked := unchecked_signature(path)) is not None:
         # An OK beside a signed artifact read as "authentic" though nothing was checked.
         console.print(

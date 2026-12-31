@@ -64,7 +64,7 @@ The full list is in [docs/README.md](https://github.com/0xcircuitbreaker/opentin
 
 ## Install
 
-OpenTine 0.9.x supports Python 3.11 through 3.14.
+OpenTine supports Python 3.11 through 3.14.
 
 ```bash
 pip install opentine
@@ -895,7 +895,7 @@ claude --plugin-dir ./opentine-plugin
 
 The plugin bundles the session-end import, `SubagentStart`/`SubagentStop`
 hooks that journal subagent ids for `tine import --fleet`, read-only skills, and
-a `.mcp.json` that starts opentine's MCP server with `--read-only`. It is never
+a `.mcp.json` that starts opentine's read-only MCP server on the same repository. It is never
 written into `~/.claude`. The bundle is machine-local: its hooks name this
 Python interpreter and the repository by absolute path (your user name and
 directory layout included), and its files are written 0600. Export it on each

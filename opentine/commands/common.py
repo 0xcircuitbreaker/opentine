@@ -9,6 +9,7 @@ import shlex
 import sys
 from itertools import islice
 from pathlib import Path
+from typing import Any
 
 from rich.console import Console
 from rich.markup import escape
@@ -38,11 +39,20 @@ STEP_ICONS = {
     StepKind.done: ("[bold green]+[/]", "green"),
     StepKind.error: ("[bold red]x[/]", "red"),
 }
-# Auto-detect the terminal: colorize for interactive TTYs, but emit clean output when
-# piped/redirected/captured (and honor NO_COLOR) so machine-readable JSON is not corrupted.
-# emoji=False: markup escaping leaves ":warning:"-style shortcodes in artifact text live,
-# and no OpenTine output uses one.
-console = Console(emoji=False)
+
+
+class _Console(Console):
+    """Wraps at the edge of a terminal only: a file or pipe gets whole lines."""
+
+    def print(self, *objects: Any, **options: Any) -> None:
+        if not self.is_terminal and all(isinstance(item, (str, Text)) for item in objects):
+            options.setdefault("soft_wrap", True)
+        super().print(*objects, **options)
+
+
+# Colour on a terminal only (and honor NO_COLOR). emoji=False: escaping leaves ":warning:"-style
+# shortcodes in artifact text live.
+console: Console = _Console(emoji=False)
 RUNS_DIR = Path(".tine_runs")
 MAX_CLI_SCAN_RUNS = 5_000
 #: Every ``--harness`` name: the two dedicated parsers, ``generic`` (any command),
@@ -233,3 +243,8 @@ def _step_label(step) -> Text:
 
 def _cost_str(cost: float) -> str:
     return f"${cost:.4f}" if cost < 0.01 else f"${cost:.3f}"
+
+
+def _hex12(digest: str) -> str:
+    """The first 12 hex digits of ``HEX`` or ``run:sha256:HEX``."""
+    return _terminal(digest.rpartition(":")[2][:12])

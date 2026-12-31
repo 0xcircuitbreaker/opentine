@@ -51,7 +51,7 @@ def find_repository(path: str | Path = ".") -> Path:
             except OSError:
                 pass
             return tine
-    raise NoRepository(f"no .tine repository from {path}")
+    raise NoRepository(f"no .tine repository from {path} (`tine init` creates one)")
 
 
 def _is_bare_repo(path: Path) -> bool:

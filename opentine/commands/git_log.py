@@ -15,7 +15,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from opentine._not_found import RefNotFound
+from opentine._not_found import NoRepository, RefNotFound
 from opentine._repo_cli_json import emit_repo_log
 from opentine._repo_cli_plumbing import cmd_repo_log
 from opentine._repo_cli_render import _short_oid
@@ -126,7 +126,13 @@ def cmd_log(args: argparse.Namespace, console) -> None:
 
         follow(args, console)
         return
-    repo = Repo.open(args.repo)
+    try:
+        repo = Repo.open(args.repo)
+    except NoRepository as exc:
+        if args.repo != "." or not any(Path(".tine_runs").glob("*.tine")):
+            raise
+        # `tine run` and `tine record` save here before there is a repository.
+        raise NoRepository(f"{exc}; `tine log --legacy` lists the runs in .tine_runs") from exc
     graph = args.graph or args.all or args.oneline
     # An unborn default branch (a fresh `tine init`) has no history yet: an empty
     # log, exit 0. A ref the caller named and that does not exist is not_found.

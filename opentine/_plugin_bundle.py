@@ -14,8 +14,8 @@ and ``.mcp.json`` at the plugin root.
 * ``SessionEnd`` imports the newest Claude Code session into the repository;
   ``SubagentStart``/``SubagentStop`` append ids to its journal for
   ``tine import --fleet`` (:mod:`opentine._hook_journal`).
-* ``.mcp.json`` starts ``opentine.mcp_server --read-only``: allowlisted read
-  tools only (:mod:`opentine.mcp.readonly`).
+* ``.mcp.json`` starts ``tine mcp serve --repo`` on the same repository, whatever
+  project Claude Code is in: read tools only (:mod:`opentine.mcp.readonly`).
 * The bundle is **machine-local**: it names this interpreter and the
   repository by absolute path (so the user name and directory layout too).
   Export it on each machine; do not publish or share it. Files are written
@@ -87,14 +87,9 @@ def files(repo: Path) -> dict[str, str]:
         "license": "Apache-2.0",
         "keywords": ["opentine", "tracing", "agents"],
     }
-    mcp = {
-        "mcpServers": {
-            PLUGIN_NAME: {
-                "command": sys.executable,
-                "args": ["-I", "-m", "opentine.mcp_server", "--read-only"],
-            }
-        }
-    }
+    python, *rest = _python()
+    server = {"command": python, "args": [*rest, "mcp", "serve", "--repo", str(repo)]}
+    mcp = {"mcpServers": {PLUGIN_NAME: server}}
     out = {
         ".claude-plugin/plugin.json": manifest,
         "hooks/hooks.json": hooks(repo),

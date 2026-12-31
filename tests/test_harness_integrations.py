@@ -181,7 +181,7 @@ def test_plugin_export_writes_a_valid_bundle(tmp_path, repo):
         assert entry["type"] == "command" and entry["command"] == sys.executable
         assert entry["args"][:3] == ["-I", "-m", "opentine.cli"]  # exec form, no shell
     mcp = json.loads((target / ".mcp.json").read_text())["mcpServers"]["opentine"]
-    assert mcp["args"][-1] == "--read-only"
+    assert mcp["args"] == ["-I", "-m", "opentine.cli", "mcp", "serve", "--repo", str(repo.path)]
     for skill in target.glob("skills/*/SKILL.md"):
         assert skill.read_text().startswith(f"---\nname: {skill.parent.name}\n")
     with pytest.raises(SystemExit):  # not empty, no --force
