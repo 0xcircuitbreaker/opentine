@@ -24,7 +24,7 @@ from pathlib import Path
 from opentine import cli
 from tests.hostile.cases import Case
 from tests.hostile.runner import Runner
-from tests.hostile.text import SECRETS
+from tests.hostile.text import PLANTED
 
 def bad(argv):
     if argv[0] == "escape":

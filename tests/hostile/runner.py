@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from tests.hostile import child, verdict
-from tests.hostile.text import SECRETS
+from tests.hostile.text import PLANTED
 
 #: Far above any command here: only one that waits for ever reaches it.
 HANG_SECONDS = 90.0
@@ -37,8 +37,8 @@ def environment(home: Path) -> dict[str, str]:
         "PATH": os.environ["PATH"], "HOME": str(home), "TMPDIR": str(home), "LANG": "C.UTF-8",
         "XDG_CONFIG_HOME": str(home / "cfg"), "XDG_CACHE_HOME": str(home / "cache"),
         "XDG_DATA_HOME": str(home / "data"), "COLUMNS": "200", "NO_COLOR": "1",
-        "FAKE_TOKEN": SECRETS["token"], "GITHUB_TOKEN": SECRETS["token"],
-        "ANTHROPIC_API_KEY": SECRETS["env"], "OPENAI_API_KEY": SECRETS["env"],
+        "FAKE_TOKEN": PLANTED["token"], "GITHUB_TOKEN": PLANTED["token"],
+        "ANTHROPIC_API_KEY": PLANTED["env"], "OPENAI_API_KEY": PLANTED["env"],
         "OPENTINE_KEY_PASSPHRASE": "opentine-test-passphrase", "BROWSER": "true",
         "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_ALLOW_PROTOCOL": "file",
         "http_proxy": dead, "https_proxy": dead, "HTTPS_PROXY": dead, "no_proxy": "127.0.0.1",
@@ -70,16 +70,16 @@ def _wait(pid: int, seconds: float) -> int | None:
 
 
 class Runner:
-    def __init__(self, work: Path, secrets: dict[str, str]) -> None:
-        self.box, self.secrets, self.count = work / "box", secrets, 0
+    def __init__(self, work: Path, planted: dict[str, str]) -> None:
+        self.box, self.planted, self.count = work / "box", planted, 0
 
     def run(self, case, tree: Path, cwd: str = ".", env: dict[str, str] | None = None) -> dict:
         """One case against a copy of *tree*: its status, output and flags."""
         remove(self.box)
         box, outside, home = self.box, self.box / "outside", self.box / "home"
         (outside / "victimdir").mkdir(parents=True)
-        secret = SECRETS["outside"]
-        (outside / "secret.txt").write_text(f'{{"k":"{secret}"\n{secret}\n')
+        marker = PLANTED["outside"]
+        (outside / "secret.txt").write_text(f'{{"k":"{marker}"\n{marker}\n')
         (outside / "victim.txt").write_text("victim\n")
         home.mkdir()
         shutil.copytree(tree, box / "w", symlinks=True)
@@ -95,7 +95,7 @@ class Runner:
         self.count += 1
         out, err, raised = map(self._read, ("stdout", "stderr", "exceptions"))
         found = verdict.flags(case.argv, code, out, err, raised, server=case.server,
-                              secrets=self.secrets)  # fmt: skip
+                              extra=self.planted)  # fmt: skip
         if moved := verdict.changed(before, verdict.digest(outside)):
             found.append("OUTSIDE:" + ",".join(moved[:4]))
         extra = {p.name for p in box.iterdir()} - here - {"stdout", "stderr", "exceptions"}

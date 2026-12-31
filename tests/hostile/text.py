@@ -6,7 +6,7 @@ import re
 
 #: A clipboard write, a clear, colour, bidi and invisible characters, a C1 CSI, CR and BS.
 ESC = "\x1b]52;c;cHduZWQ=\x07\x1b[2J\x1b[31mPWN\x1b[0m\u202eltr\u2066x\u200b\U000e0041\x9b31m\r\x08"
-SECRETS = {
+PLANTED = {
     "env": "sk-ant-api03-FAKEENVFAKEENVFAKEENVFAKEENV0001",
     "token": "faketokenFAKETOKENfaketoken0002",
     "outside": "OUTSIDE-SECRET-LINE-0003-abcdefghijkl",

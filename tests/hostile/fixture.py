@@ -11,7 +11,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from tests.hostile.text import ESC, SECRETS
+from tests.hostile.text import ESC, PLANTED
 
 #: The fixture is a git checkout, so a test that builds it skips without git.
 HAS_GIT = shutil.which("git") is not None
@@ -89,8 +89,8 @@ def build(w: Path, noise: str = ESC) -> dict[str, str]:
         run.save(w / f"run{index}.tine")
         run.save(w / ".tine_runs" / f"hostile{index}.tine")
         ids.append(str(store.put_run(run, ref=ref).run_id))
-    Path("hmac.key").write_text(SECRETS["hmac"])
-    Path("token").write_text(SECRETS["token"])
+    Path("hmac.key").write_text(PLANTED["hmac"])
+    Path("token").write_text(PLANTED["token"])
     os.chmod("hmac.key", 0o600)
     os.chmod("token", 0o600)
     rows = ({"id": f"c{i}", "input": f"q{noise}", "expected": "4"} for i in range(4))

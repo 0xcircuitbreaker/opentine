@@ -38,11 +38,11 @@ def _plan(opts: argparse.Namespace, work: Path):
     index, total = map(int, opts.shard.split("/"))
     ids = fixture.build(work / "template")
     os.chdir(work)
-    secrets = {"edkey": ids["edkey"]}
+    planted = {"edkey": ids["edkey"]}
     if opts.corpus:
         box = work / "box" / "w"
         plan = corpus.plan(opts.corpus, box, opts.seed, opts.mutations, index, total)
-        return (row for row in plan if re.search(opts.only, row[0].id)), secrets
+        return (row for row in plan if re.search(opts.only, row[0].id)), planted
     from tests._cli_paths import leaves
 
     chosen = [c for c in cases.every(leaves(), ids) if re.search(opts.only, c.id)]
@@ -51,7 +51,7 @@ def _plan(opts: argparse.Namespace, work: Path):
     chosen = cases.shard(chosen, index, total)
     if opts.sample is not None:
         chosen = cases.sample(chosen, opts.sample, opts.seed)
-    return ((case, work / "template", ".", {}) for case in chosen), secrets
+    return ((case, work / "template", ".", {}) for case in chosen), planted
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -63,8 +63,8 @@ def main(argv: list[str] | None = None) -> int:
         (work / "home").mkdir()
         _quiet_environment(work / "home")
         runner.warm()
-        plan, secrets = _plan(opts, work)
-        run, flagged = runner.Runner(work, secrets), []
+        plan, planted = _plan(opts, work)
+        run, flagged = runner.Runner(work, planted), []
         try:
             for case, tree, cwd, env in plan:
                 result = run.run(case, tree, cwd, env)

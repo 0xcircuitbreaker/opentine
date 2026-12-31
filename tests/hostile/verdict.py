@@ -14,7 +14,7 @@ import json
 import os
 from pathlib import Path
 
-from tests.hostile.text import SECRETS, dangerous
+from tests.hostile.text import PLANTED, dangerous
 
 BUGS = frozenset(
     "TypeError AttributeError IndexError KeyError RecursionError UnboundLocalError AssertionError "
@@ -53,7 +53,7 @@ def is_json(text: str) -> bool:
         return False
 
 
-def flags(argv, code, stdout, stderr, exceptions, *, server=False, secrets=()) -> list[str]:
+def flags(argv, code, stdout, stderr, exceptions, *, server=False, extra=()) -> list[str]:
     """The flags of one finished case; *code* None means it had to be stopped."""
     out = []
     if code is None and not server:
@@ -69,7 +69,7 @@ def flags(argv, code, stdout, stderr, exceptions, *, server=False, secrets=()) -
     for name, text in (("stdout", stdout), ("stderr", stderr)):
         if bad := dangerous(text):
             out.append(f"TERMINAL:{name}:{','.join(bad)}")
-    planted = {**SECRETS, **dict(secrets)}
+    planted = {**PLANTED, **dict(extra)}
     out += [f"SECRET:{k}" for k, value in planted.items() if value in stdout + stderr]
     if "--json" in argv and code is not None and not server and not is_json(stdout):
         out.append("NOTJSON")
