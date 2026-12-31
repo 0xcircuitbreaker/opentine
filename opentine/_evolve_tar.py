@@ -4,8 +4,8 @@
 whole, at the size it declares, before any member is yielded, and a compressed tar is
 inflated without a limit. So the container is inflated here first, in pieces, to a
 temporary file that may hold :data:`MAX_TAR` bytes, and ``tarfile`` reads that through
-:class:`_Capped`, which refuses one read larger than :data:`MAX_HEADER` while headers are
-parsed.
+:class:`_Capped`, which refuses to read more than :data:`MAX_HEADER` of one header, in one
+read or (as Python 3.15 does) in several.
 """
 
 from __future__ import annotations
@@ -78,25 +78,27 @@ def _pieces(path: Path) -> Iterator[bytes]:
 
 
 class _Capped:
-    """A seekable file whose single reads are capped until :meth:`body` lifts the cap."""
+    """A seekable file whose headers are capped until :meth:`body` lifts the cap."""
 
     def __init__(self, handle: IO[bytes]) -> None:
         self._handle = handle
         self._limit = MAX_HEADER
+        self._header = 0  # bytes read since the last header block
         self.seek, self.tell = handle.seek, handle.tell
 
     def read(self, size: int = -1) -> bytes:
-        if not 0 <= size <= self._limit:
+        self._header = 0 if size == tarfile.BLOCKSIZE else self._header + size
+        if size < 0 or self._header > self._limit:
             raise TarTooLarge(f"a tar header is over {MAX_HEADER} bytes")
         return self._handle.read(size)
 
     @contextlib.contextmanager
     def body(self, limit: int) -> Iterator[None]:
-        held, self._limit = self._limit, max(limit, MAX_HEADER)
+        held, self._limit, self._header = self._limit, max(limit, MAX_HEADER), 0
         try:
             yield
         finally:
-            self._limit = held
+            self._limit, self._header = held, 0
 
 
 @contextlib.contextmanager

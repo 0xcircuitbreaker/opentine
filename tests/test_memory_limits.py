@@ -80,6 +80,14 @@ def test_a_long_tar_header_is_refused_before_it_is_read(tmp_path, kind, pack):
     assert _peak(read) < 40 * MIB  # the spooled 16 MiB and pieces, never the header
 
 
+def test_many_empty_members_are_not_one_long_header(tmp_path):
+    names = [tarfile.TarInfo(f"d{i}") for i in range(3 * MIB // tarfile.BLOCKSIZE)]
+    path = tmp_path / "x.tar"
+    path.write_bytes(b"".join(info.tobuf() for info in names) + b"\0" * 1024)
+    with _evolve_tar.open_tar(path, MIB) as (archive, _capped):
+        assert len(list(archive)) == len(names)
+
+
 @pytest.mark.parametrize("pack", [gzip.compress, bz2.compress, lzma.compress])
 def test_a_compressed_tar_is_inflated_only_to_the_limit(tmp_path, monkeypatch, pack):
     monkeypatch.setattr(_evolve_archive, "MAX_BYTES", MIB)
