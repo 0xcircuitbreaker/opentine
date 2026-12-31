@@ -11,9 +11,8 @@ refused by the audit hook only (``network: audit``); it empties and watches
 refuses sockets, processes, ``ctypes``, writes, frame lookups by the scorer, and
 reads outside the interpreter, the import paths and the inputs. On Linux with
 Landlock the kernel refuses those file accesses too (``files``). A breach is sent to
-the parent when it happens. It prints ``nonce`` + JSON lines: each
-``breach``, then ``scores`` (``null``
-for an item whose scorer raised, when tolerated), ``modules`` and
+the parent when it happens. It prints ``nonce`` + JSON lines: each ``breach``, then
+``scores`` (``null`` for an item whose scorer raised, when tolerated), ``modules`` and
 ``data``: the scorer's word; the parent pins the scorer's whole directory itself.
 """
 
@@ -64,12 +63,19 @@ def _scorer_on_stack(frame):
     return False
 
 
+def _caller():
+    """Who made the audited call: a ``sys._getframe`` event names the frame it returns."""
+    try:
+        raise LookupError
+    except LookupError as exc:
+        return exc.__traceback__.tb_frame.f_back.f_back
+
+
 def _importer(frame):
     """True when the scorer's code is anywhere below this import (stdlib imports included)."""
-    here = _norm(__file__)
     while frame is not None:
         name = frame.f_code.co_filename
-        if not name.startswith("<") and not _stdlib(name) and _norm(name) != here:
+        if not name.startswith("<") and not _stdlib(name) and _norm(name) != _norm(__file__):
             return True
         frame = frame.f_back
     return False
@@ -125,9 +131,8 @@ def main():
     network = "namespace" if confine.unshare() else "audit"
     # Bytecode is read only from an empty prefix, so a planted .pyc never runs.
     sys.pycache_prefix = os.path.join(os.getcwd(), "pycache")
-    allowed = tuple(_norm(p) for p in [*_STD, *_SITE, *request["paths"], *request["inputs"],
-                                       sys.pycache_prefix])  # fmt: skip
-    own = tuple(_norm(p) for p in request["paths"])
+    own = [_norm(p) for p in request["paths"]]
+    allowed = [*own, *(_norm(p) for p in [*_STD, *_SITE, *request["inputs"], sys.pycache_prefix])]
     sys.stdout.flush()
     out = os.fdopen(os.dup(1), "w", encoding="utf-8")
     sys.stdout = sys.stderr
@@ -143,8 +148,8 @@ def main():
             if _importer(sys._getframe(1)):  # the child's own imports are not breaches
                 record("process", f"import {args[0]}")
             raise ImportError(f"isolated scorer: importing {args[0]} is refused")
-        if event == "sys._getframe" and args:
-            caller = _norm(args[0].f_code.co_filename)
+        if event == "sys._getframe":
+            caller = _norm(_caller().f_code.co_filename)
             if _under(caller, own) and not _under(caller, _SITES) and not _stdlib(caller):
                 record("process", event)
                 raise PermissionError(f"isolated scorer: {event} is refused")
@@ -195,8 +200,8 @@ def main():
         if name in before or not isinstance(where, str) or _stdlib(where):
             continue
         modules[name] = os.path.realpath(where)
-    result = {"scores": scores, "error": error, "modules": modules,
-              "data": sorted(data - set(modules.values())), "network": network,
+    result = {"scores": scores, "error": error, "modules": modules, "network": network,
+              "data": sorted(data - {*modules.values()}),
               "limits": contained, "files": kernel}  # fmt: skip
     out.write(nonce + json.dumps(result, sort_keys=True) + "\n")
     out.flush()

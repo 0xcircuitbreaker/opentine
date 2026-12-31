@@ -95,9 +95,10 @@ def test_a_breach_is_kept_whatever_the_child_reports_after_it(capsys, room):
     assert "/nowhere/else" in out["refusals"][0]["detail"] and not (room / "e1").exists()
 
 
-def test_a_frame_lookup_by_the_scorer_is_a_breach_but_the_library_may(room):
+@pytest.mark.parametrize("depth", [0, 1, 2])
+def test_a_frame_lookup_by_the_scorer_is_a_breach_but_the_library_may(room, depth):
     asks = scorer(room, "asks", "import sys\n\ndef score(output, item):\n"
-                  "    return bool(sys._getframe())\n")  # fmt: skip
+                  f"    return 'nonce' in sys._getframe({depth}).f_locals\n")  # fmt: skip
     with pytest.raises(ScorerRefused, match="_getframe"):
         run_child(asks, [({"id": "a"}, "x")], inputs=[], limits=LIMITS)
     library = scorer(

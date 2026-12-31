@@ -151,6 +151,8 @@ Runs, bundles and attestations signed by older releases still verify.
 
 ### Fixed
 
+- An isolated scorer that calls `sys._getframe(1)` is refused, not only `sys._getframe()`,
+  and one whose library looks up a frame is not blamed for it on Python 3.11.
 - An object in a TINEPACK3 pack has one base64 spelling. Python before 3.13 also read
   one with extra padding, which newer versions and the TypeScript reader refuse.
 - A coordination task whose lease the trust policy refuses stays open.
