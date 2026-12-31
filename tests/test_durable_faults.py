@@ -17,8 +17,10 @@ from typing import NamedTuple
 import pytest
 
 from opentine import Run
+from opentine._safe_write import write_bytes
+from opentine.kernel import KernelError
 from opentine.repository import Repo, _reflog
-from opentine.repository._durable import put_back
+from opentine.repository._durable import move_into_place, open_new, put_back, staged
 from opentine.repository._paths import atomic_bytes
 from opentine.repository._ref_txn import recover
 from opentine.repository._write_batch import publish_pack
@@ -44,6 +46,14 @@ def _file(tmp: Path) -> Case:
     target.write_bytes(b"old")
     return Case(lambda: atomic_bytes(target, b"new"), lambda: _files(target.parent),
                 ({"file": b"old"}, {"file": b"new"}))  # fmt: skip
+
+
+def _state(tmp: Path) -> Case:
+    target = tmp / ".tine" / "state.json"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"old")
+    return Case(lambda: write_bytes(target, b"new"), lambda: _files(target.parent),
+                ({"state.json": b"old"}, {"state.json": b"new"}))  # fmt: skip
 
 
 def _pack(tmp: Path) -> Case:
@@ -96,7 +106,8 @@ def _rotation(tmp: Path) -> Case:
                 ({"a": b"row 1\nrow 2\n"}, {"a": b"row 1\nrow 2\nrow 3\n"}))  # fmt: skip
 
 
-CASES = {"file": _file, "pack": _pack, "ref": _one_ref, "refs": _two_refs, "rotation": _rotation}
+CASES = {"file": _file, "state": _state, "pack": _pack, "ref": _one_ref, "refs": _two_refs,
+         "rotation": _rotation}  # fmt: skip
 
 
 class Faults:
@@ -198,3 +209,26 @@ def test_a_staging_file_already_gone_does_not_hide_the_failure(tmp_path, monkeyp
         write(target, b"y\n")
     assert failed.value.errno == errno.ENOSPC
     assert _files(tmp_path) == {"a": b"x\n" * 3}
+
+
+def test_every_step_refuses_a_folder_that_is_a_link(tmp_path):
+    outside, folder = tmp_path / "outside", tmp_path / "r" / ".tine" / "logs"
+    outside.mkdir()
+    folder.parent.mkdir(parents=True)
+    try:
+        folder.symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("this account cannot create links")
+    source = tmp_path / "staged"
+
+    for step in (
+        lambda: open_new(folder / "a"),
+        lambda: staged(folder, "a", b"x"),
+        lambda: put_back(source, folder / "a"),
+        lambda: move_into_place(str(source), folder / "a"),  # last: it removes the staged file
+        lambda: write_bytes(folder / "a", b"x"),
+    ):
+        source.write_bytes(b"x")
+        with pytest.raises(KernelError, match="symlink"):
+            step()
+        assert _files(outside) == {}

@@ -5,6 +5,8 @@ story: a pack renames its body before its index, a ref transaction writes its
 journal before any ref. What is shared is only what they all did alike: bytes
 that are synced before the file takes its real name, a temporary file that does
 not outlive a failure, and putting a file back without replacing a newer one.
+Each step that names a file also refuses a folder that a link in a repository leads
+elsewhere (:func:`opentine._safe_write.confine`), whatever its caller has checked.
 
 *sync* is ``os.fsync`` for refs, reflogs and journals, and ``full_fsync`` (which
 reaches the platter on macOS) for objects and packs.
@@ -18,6 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from opentine._canon import full_fsync
+from opentine._safe_write import confine
 from opentine.repository import _winretry
 
 
@@ -37,6 +40,7 @@ def write_synced(fd: int, data: bytes, *, full: bool = False) -> None:
 
 def open_new(path: Path) -> int:
     """A descriptor for a new owner-only file; ``FileExistsError`` if *path* is there."""
+    confine(path.parent)
     return os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
 
 
@@ -51,7 +55,7 @@ def fill(fd: int, temporary: str, data: bytes, *, full: bool = False) -> None:
 
 def staged(directory: Path, name: str, data: bytes, *, full: bool = False) -> str:
     """The path of a synced temporary file beside where *name* will go."""
-    fd, temporary = tempfile.mkstemp(dir=directory, prefix=f".{name}.")
+    fd, temporary = tempfile.mkstemp(dir=confine(directory), prefix=f".{name}.")
     fill(fd, temporary, data, full=full)
     return temporary
 
@@ -70,6 +74,7 @@ def move_into_place(temporary: str, path: Path) -> None:
     The caller syncs the directory: some defer it, one per batch.
     """
     try:
+        confine(path.parent)
         _winretry.replace(temporary, path)  # Windows: a reader may hold the target
     finally:
         discard(temporary)
@@ -81,6 +86,7 @@ def put_back(aside: Path, path: Path) -> None:
     Only for content-addressed files, where both copies hold the same bytes. A
     lock is not one: ``_lockfile`` keeps what it cannot put back, and says so.
     """
+    confine(path.parent)
     try:
         os.link(aside, path)
     except FileExistsError:

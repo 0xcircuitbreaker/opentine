@@ -56,27 +56,28 @@ def make_dir(path: str | Path, mode: int = 0o777) -> Path:
     return path
 
 
-def _replace(source: Path, target: Path) -> None:
-    from opentine.repository import _winretry
-
-    _winretry.replace(source, target)
-
-
 def write_bytes(path: str | Path, data: bytes) -> None:
-    """Replace *path* atomically inside a repository; write it in place anywhere else."""
+    """Replace *path* atomically inside a repository; write it in place anywhere else.
+
+    A repository's file goes through the steps of :mod:`opentine.repository._durable`: it is
+    synced before it takes its name, and a failure leaves the old file and no other.
+    """
     path = confine(path)
     if _root(path) is None:
         path.write_bytes(data)
         return
-    staged = path.with_name(f".{path.name}.{secrets.token_hex(8)}.tmp")
+    from opentine.repository._durable import discard, fill, move_into_place
+
+    staged = f"{path.parent / f'.{path.name}.{secrets.token_hex(8)}.tmp'}"
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    fill(_nofollow(staged, flags), staged, data)
     try:
-        with open(staged, "xb") as handle:
-            handle.write(data)
         if path.exists():
             os.chmod(staged, stat.S_IMODE(path.stat().st_mode))
-        _replace(staged, path)
-    finally:
-        staged.unlink(missing_ok=True)
+    except BaseException:
+        discard(staged)
+        raise
+    move_into_place(staged, path)
 
 
 def write_text(

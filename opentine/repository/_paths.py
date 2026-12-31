@@ -12,6 +12,7 @@ from contextvars import ContextVar
 from pathlib import Path
 
 from opentine._canon import _fsync_dir
+from opentine._safe_write import confine
 from opentine.kernel import KernelError
 from opentine.repository import _winretry
 from opentine.repository._durable import fill, move_into_place
@@ -140,8 +141,6 @@ DEFERRED_DIRS: ContextVar[set[Path] | None] = ContextVar("deferred_dirs", defaul
 
 def durable_directory(path: Path) -> None:
     """Create missing parents, never through a link in a repository, and fsync them."""
-    from opentine._safe_write import confine
-
     missing: list[Path] = []
     current = path = confine(path)
     while not current.exists():

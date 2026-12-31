@@ -18,7 +18,9 @@
 - One module reads the clock and writes record times (`opentine._utc`). `--at`,
   `--now` and `SOURCE_DATE_EPOCH` work where they did before, and nowhere else.
 - The repository's object, pack, ref, reflog and prune writers share their
-  synced-write, staging and put-back steps. Fault injection covers every step.
+  synced-write, staging and put-back steps. Fault injection covers every step, and
+  each refuses a folder that a link in the repository leads elsewhere. State files
+  under `.tine` are written the same way, so they are synced before they are renamed.
 - Unused code is gone, and CI fails on new unused names (`scripts/check_dead_code.py`,
   vulture).
 
