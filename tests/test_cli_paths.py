@@ -60,13 +60,14 @@ def test_every_named_test_and_command_exists():
 
 def test_the_recorder_tells_paths_apart(monkeypatch, tmp_path, capsys):
     from opentine import cli
+    from opentine.commands import json_fallback
 
     monkeypatch.chdir(tmp_path)
     recorder = Recorder()
     monkeypatch.setattr("tests._cli_paths.argparse._SubParsersAction.__call__",
                         argparse._SubParsersAction.__call__)  # fmt: skip
-    for name in ("resolve", "dispatch"):
-        monkeypatch.setattr(cli, name, getattr(cli, name))
+    monkeypatch.setattr(cli, "resolve", cli.resolve)
+    monkeypatch.setattr(json_fallback, "dispatch", json_fallback.dispatch)
     recorder.install()
     recorder.on = True
     for argv in (["schema", "list", "--json"], ["show", "nothing"], ["ls", "--help"],
