@@ -69,7 +69,9 @@ def _tine(capsys, argv: list[str]) -> tuple[int, str, str]:
 
 
 def _plain(text: str) -> str:
-    return " ".join(text.split())
+    """One line, with Windows' own words for a missing file put as Python's."""
+    missing = "[WinError 2] The system cannot find the file specified"
+    return " ".join(text.split()).replace(missing, "[Errno 2] No such file or directory")
 
 
 def _files(tree: Path) -> dict[str, str]:
@@ -79,6 +81,8 @@ def _files(tree: Path) -> dict[str, str]:
 @pytest.mark.parametrize("leaf, as_json", CASES)
 def test_a_refusal_names_the_problem_and_changes_nothing(leaf, as_json, box, capsys):
     refusal = REFUSALS[leaf]
+    if os.name == "nt" and "readable by group" in refusal.says:
+        pytest.skip("Windows files have no group and others modes")
     if refusal.newer:
         config = json.loads((box / ".tine" / "config.json").read_text())
         (box / ".tine" / "config.json").write_text(json.dumps({**config, "version": 9}))
