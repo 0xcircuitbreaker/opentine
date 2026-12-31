@@ -87,6 +87,7 @@ def _confine():
 
     where = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_scorer_confine.py")
     spec = importlib.util.spec_from_file_location("_scorer_confine", where)
+    assert spec is not None and spec.loader is not None  # a .py path always has a loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

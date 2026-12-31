@@ -111,9 +111,9 @@ def verified(checked: Any, args: argparse.Namespace) -> dict[str, Any]:
         held = lifecycle.windows(args).judge(
             used_key_fingerprint(block, public), claimed=block.get("signed_at")
         )
-        good = lifecycle.refused(held) is None
-        out["redacted_public"] = {**row, "state": found["state"] if good else "failed",
-                                  "reason": None if good else held["reason"]}  # fmt: skip
+        why = held["reason"] if held and lifecycle.refused(held) else None
+        out["redacted_public"] = {**row, "state": "failed" if why else found["state"],
+                                  "reason": why}  # fmt: skip
     except RecordError as exc:
         out["redacted_public"] = {**row, "state": "failed", "reason": exc.code}
     return out

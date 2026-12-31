@@ -77,7 +77,8 @@ class Ctx:
         """Forget a derivation the decoder never runs, so both meters stay equal."""
         self.work, self.tokens, self.forms = mark
         for o, key in self.fresh:
-            del o.memo[key]
+            if o.memo is not None:
+                del o.memo[key]
         self.fresh = []
 
 

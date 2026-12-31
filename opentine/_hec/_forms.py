@@ -38,6 +38,10 @@ class Form:
         self.has = frozenset(k for k in SPLIT_KEYS if k in tree)
         self.only = next(iter(tree)) if len(tree) == 1 else None
 
+    def _tree(self) -> dict:
+        assert self.tree is not None, "a form keeps its tree until it has a text"
+        return self.tree
+
     def _spell(self, tree: dict, write, add) -> None:
         at, todo, seen = 0, list(SPLIT_KEYS), 0
 
@@ -77,9 +81,9 @@ class Form:
                 raise _NoRoom
             out.extend(piece)
 
-        pieces = sj.Pieces(fit)
+        tree, pieces = self._tree(), sj.Pieces(fit)
         try:
-            self._spell(self.tree, sj.write_v2, pieces.add)
+            self._spell(tree, sj.write_v2, pieces.add)
             pieces.flush()
         except _NoRoom:
             self.at.clear()
@@ -95,20 +99,20 @@ class Form:
             return
         sj.write_v2(key, add_text)
         add_text(":")
-        sj.write_v2(self.tree[key], add_text, 1)
+        sj.write_v2(self._tree()[key], add_text, 1)
 
     def feed(self, parts: dict[str, Form], add_text, add_bytes) -> None:
         """The form with the members of *parts* merged in, in v2 key order."""
         if self.text is None:
-            sep = "{"
-            for key in sorted([*self.tree, *parts]):
+            sep, tree = "{", self._tree()
+            for key in sorted([*tree, *parts]):
                 add_text(sep)
                 if key in parts:
                     parts[key].member(key, add_text, add_bytes)
                 else:
                     sj.write_v2(key, add_text)
                     add_text(":")
-                    sj.write_v2(self.tree[key], add_text, 1)
+                    sj.write_v2(tree[key], add_text, 1)
                 sep = ","
             add_text("}" if sep == "," else "{}")
             return

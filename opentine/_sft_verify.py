@@ -135,8 +135,9 @@ def verify(manifest: dict[str, Any], sft: bytes, *, holdouts: list[Path] = (),
         if {r["canary_sha256"] for r in rows_c} - set(given.get("canary_set") or []):
             findings.append(_f("fail", "sft.proof-input", "a canary the export did not look for"))
     claimed = given.get("threshold")
-    ok = isinstance(claimed, float | int) and not isinstance(claimed, bool)
-    if not (ok and 0.0 < claimed <= threshold):
+    number = isinstance(claimed, float | int) and not isinstance(claimed, bool)
+    limit: float = claimed if number and claimed else 0.0
+    if not 0.0 < limit <= threshold:
         findings.append(
             _f(
                 "fail",
@@ -145,7 +146,7 @@ def verify(manifest: dict[str, Any], sft: bytes, *, holdouts: list[Path] = (),
             )
         )
     else:
-        threshold = float(claimed)
+        threshold = float(limit)
     found = proof.decide(items, taint=None, canaries=rows_c, holdouts=refs if holdouts else None,
                          probes=probe_refs if probes else None, threshold=threshold)  # fmt: skip
     done = sorted(found["hits"])

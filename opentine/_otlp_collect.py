@@ -139,7 +139,7 @@ class OtlpCollector:
         rejected.
         """
         rows = list(rows)
-        kept = [row for row in rows if row[0] is not None][:MAX_PENDING]
+        kept = [(key, item, last) for key, item, last in rows if key is not None][:MAX_PENDING]
         with self._lock:
             crowded = self._held + len(kept) > MAX_PENDING or len(self._done) >= MAX_WAITING
             if self._held and crowded:

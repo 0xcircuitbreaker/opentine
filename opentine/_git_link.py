@@ -84,7 +84,7 @@ def git_raw(
     env: Mapping[str, str] = git_env(os.environ)
     kept = {name: os.environ[name] for name in keep_env if name in os.environ}
     # No global attributes file either: attributes select clean/textconv programs.
-    extra = ("-c", f"core.attributesFile={os.devnull}") if hardened else ()
+    extra: tuple[str, ...] = ("-c", f"core.attributesFile={os.devnull}") if hardened else ()
     env = {**env, **kept}
     binary = git_binary()
     try:

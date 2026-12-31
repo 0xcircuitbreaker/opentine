@@ -58,6 +58,7 @@ class RemoteService:
         self.authorship: Any = None  # 0.90: ``(tenant, run oids, agent)``, ``_token_roles``
         self.authors_of: Any = None  # 0.90: ``(tenant, oid) -> set of agent ids``
         self.webhooks: Any = None
+        self.admin: Any = None  # 0.52: an ``_admin_surface.AdminSurface``
         if not callable(getattr(self.audit, "append", None)):
             raise TypeError("remote service requires an AuditSink")
 

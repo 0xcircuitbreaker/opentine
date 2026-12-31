@@ -134,7 +134,8 @@ class Pieces:
     __slots__ = ("at", "parts", "room", "to")
 
     def __init__(self, to) -> None:
-        self.to, self.parts, self.room, self.at = to, [], 1 << 16, 0
+        self.parts: list[str] = []
+        self.to, self.room, self.at = to, 1 << 16, 0
 
     def add(self, text: str) -> None:
         self.parts.append(text)

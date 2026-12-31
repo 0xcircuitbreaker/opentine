@@ -177,8 +177,8 @@ def envelope(result: Any, receipt: Any, args: argparse.Namespace) -> Any:
     if not result.ok or result.status not in ("verified", "verified-tofu"):
         return result
     logged = getattr(receipt, "integrated_time", None)
-    good = getattr(receipt, "status", None) == "verified" and logged
-    when = stamp(datetime.fromtimestamp(logged, tz=UTC)) if good else None
+    good = getattr(receipt, "status", None) == "verified"
+    when = stamp(datetime.fromtimestamp(logged, tz=UTC)) if good and logged else None
     state = windows(args).judge(result.key_fingerprint, verified=when)
     why = refused(state)
     if why:

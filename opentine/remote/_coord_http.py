@@ -91,6 +91,8 @@ def _write(app: Any, repo: CoordRepo, task: str | None, action: str, environ) ->
         request = app._json(environ, "task", "title")
         value = tasks.add(repo, str(request.get("task")), str(request.get("title") or ""))
         return "201 Created", value
+    if task is None:  # the route always names one
+        raise ValueError("no task named")
     request = app._json(environ, "fencing", "holder", "ttl")
     holder, ttl = request.get("holder"), request.get("ttl", 60)
     if not isinstance(ttl, int | float) or isinstance(ttl, bool):

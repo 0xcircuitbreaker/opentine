@@ -17,7 +17,7 @@ import tarfile
 import tempfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, cast
 
 #: Room above the member bytes for headers, padding and end blocks.
 OVERHEAD = 64 << 20
@@ -113,7 +113,7 @@ def open_tar(path: Path, max_bytes: int) -> Iterator[tuple[tarfile.TarFile, _Cap
             flat.write(piece)
         flat.seek(0)
         capped = _Capped(flat)
-        with tarfile.open(fileobj=capped, mode="r:") as archive:  # type: ignore[arg-type]
+        with tarfile.open(fileobj=cast(IO[bytes], capped), mode="r:") as archive:
             yield archive, capped
 
 

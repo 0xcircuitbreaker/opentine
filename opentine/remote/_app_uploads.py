@@ -93,9 +93,9 @@ class UploadRoutes:
                 raise TerminalUploadError("resumable upload checksum mismatch")
             dropped: list[str] = []
             try:
-                done = self.service.install_pack(identity, tenant, data, dropped)
+                pack_id, count = self.service.install_pack(identity, tenant, data, dropped)
             except ValueError as exc:
                 # A complete invalid pack cannot be repaired by appending bytes.
                 raise TerminalUploadError("completed upload is not a valid pack") from exc
-        result = {**installed(*done, dropped), "offset": offset}
+        result = {**installed(pack_id, count, dropped), "offset": offset}
         return self._json_response(start_response, "201 Created", result), True

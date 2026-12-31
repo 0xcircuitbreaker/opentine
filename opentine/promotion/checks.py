@@ -247,5 +247,4 @@ def gate(policy: dict[str, Any], *, candidate: str, label: str, current: str | N
     return evidence, out
 
 
-__all__ = ["APPROVAL", "DECISION", "LABEL_RE", "RUN_RE", "gate", "load_policy",
-           "refusal"]  # fmt: skip
+__all__ = ["APPROVAL", "DECISION", "LABEL_RE", "RUN_RE", "gate", "load_policy", "refusal"]

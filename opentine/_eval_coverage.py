@@ -52,7 +52,7 @@ def expand(items: list[dict[str, Any]], outputs: dict[str, Any] | None, epochs: 
     """``(verdict item id, dataset item, {output, run} | None)`` per item and epoch."""
     from opentine._eval_dataset import DatasetError
 
-    rows = []
+    rows: list[tuple[Any, ...]] = []
     for item in items:
         for epoch in range(epochs):
             vid = unit_id(item["id"], epoch, epochs)

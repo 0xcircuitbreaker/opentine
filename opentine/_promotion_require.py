@@ -163,8 +163,10 @@ def signed_evals(
             continue
         if not _meets(claim, minimum or {}):
             continue
+        if not isinstance(block, dict):
+            continue
         try:
-            key = normalize_key(block.get("public_key") if isinstance(block, dict) else None)
+            key = normalize_key(block.get("public_key"))
         except KeyRoleError:
             continue
         if withdrawn(key, block.get("signed_at")):

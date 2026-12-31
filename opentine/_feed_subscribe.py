@@ -143,8 +143,8 @@ def subscribe(store: Path, sources: list[str], *, log_vkeys: dict[str, str] | No
     rows = []
     for source in sources:
         try:
-            where = _feed_origin.origin(source) if _feed_origin.is_url(source) else None
-            raw = fetch(source, held.get(where, ""), opener)
+            token = held.get(_feed_origin.origin(source), "") if _feed_origin.is_url(source) else ""
+            raw = fetch(source, token, opener)
             row = check_source(store, raw, log_vkeys=log_vkeys or {},
                                witness_vkeys=witness_vkeys or [], quorum=quorum)  # fmt: skip
         except FeedError as exc:
