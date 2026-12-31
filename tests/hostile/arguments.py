@@ -89,7 +89,8 @@ def base_argv(
             argv.append(action.option_strings[-1])
         if takes_value(action):
             slots.append((len(argv), action))
-            argv.append(good_value(action, fixture))
+            count = action.nargs if isinstance(action.nargs, int) else 1
+            argv += [good_value(action, fixture)] * count
     dests = {a.dest for a in parser._actions if not a.required}
     if "key_file" in dests and "--key-file" not in argv:
         argv += ["--key-file", "ed.key"]

@@ -30,8 +30,10 @@ def test_no_command_takes_an_empty_trust_option(leaf, capsys):
     for option in _options(leaf):
         assert not _empty(option.default), "an empty default would always be refused"
         given = [i for i, action in slots if action is option]
+        given += [i for i, word in enumerate(argv, 1) if word in option.option_strings]
+        verb = len(leaf.split()) - 1  # right after it: a wrapped command takes what follows it
         words = [*argv[: given[0]], "", *argv[given[0] + 1 :]] if given else [
-            *argv, option.option_strings[-1], ""]  # fmt: skip
+            *argv[:verb], option.option_strings[-1], "", *argv[verb:]]  # fmt: skip
         with pytest.raises(SystemExit) as stop:
             cli.parse(words)
         said = capsys.readouterr().err
