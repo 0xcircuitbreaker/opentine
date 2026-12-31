@@ -19,7 +19,7 @@ import pytest
 from opentine import Run
 from opentine._safe_write import write_bytes
 from opentine.kernel import KernelError
-from opentine.repository import Repo, _reflog
+from opentine.repository import Repo, _durable, _reflog
 from opentine.repository._durable import move_into_place, open_new, put_back, staged
 from opentine.repository._paths import atomic_bytes
 from opentine.repository._ref_txn import recover
@@ -110,6 +110,11 @@ CASES = {"file": _file, "state": _state, "pack": _pack, "ref": _one_ref, "refs":
          "rotation": _rotation}  # fmt: skip
 
 
+def _watch_full_syncs(patch: pytest.MonkeyPatch) -> None:
+    """Send full syncs through ``os.fsync``, which the tests replace; macOS has its own call."""
+    patch.setattr(_durable, "full_fsync", lambda fd: os.fsync(fd))
+
+
 class Faults:
     """Counts each call in :data:`STEPS`; fails the *at*-th call of *step*."""
 
@@ -125,6 +130,7 @@ class Faults:
                 self.unowned.remove(fd)
 
         patch.setattr(os, "close", close)
+        _watch_full_syncs(patch)
         for name in STEPS:
             real = getattr(os, name)
 
@@ -204,6 +210,7 @@ def test_a_staging_file_already_gone_does_not_hide_the_failure(tmp_path, monkeyp
         raise OSError(errno.ENOSPC, "no space left on device")
 
     monkeypatch.setattr(os, "fsync", full)
+    _watch_full_syncs(monkeypatch)
     monkeypatch.setattr(os, "unlink", gone)  # Windows cannot remove the open file itself
     with pytest.raises(OSError) as failed:
         write(target, b"y\n")
