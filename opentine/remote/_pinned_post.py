@@ -67,7 +67,9 @@ class _Pinned(_Plain):
 
     def connect(self) -> None:
         super().connect()
-        wrapped = ssl.create_default_context().wrap_socket(
+        context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        wrapped = context.wrap_socket(
             self.sock, server_hostname=self.host, do_handshake_on_connect=False
         )
         self.sock = self._held.keep(wrapped)
