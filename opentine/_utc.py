@@ -45,7 +45,10 @@ def rfc3339_ms(ms: int) -> str:
 
 def parse_ms(text: str) -> int:
     """Milliseconds since the epoch for ``YYYY-MM-DDTHH:MM:SSZ``, or ``ValueError``."""
-    return int(datetime.strptime(text, "%Y-%m-%dT%H:%M:%S%z").timestamp() * 1000)
+    when = datetime.strptime(text, "%Y-%m-%dT%H:%M:%S%z")
+    if when.tzinfo is None:  # Python 3.15 lets ``%z`` match nothing, which would be local time
+        raise ValueError(f"{text!r} has no UTC offset")
+    return int(when.timestamp() * 1000)
 
 
 __all__ = ["FORMAT", "build_time", "now", "now_ms", "parse_ms", "rfc3339_ms", "rfc3339_utc"]
