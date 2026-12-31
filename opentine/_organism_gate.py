@@ -25,13 +25,13 @@ import sys
 from typing import IO, Any
 
 from opentine._canon_json import compact_sorted_ascii
-from opentine._organism import now
 from opentine._organism_registry import (
     RegistryUnreadable,
     approval_for,
     log_access,
     registry,
 )
+from opentine._utc import now
 from opentine.monitors.mcp import _strict
 
 ERROR_CODE = -32003

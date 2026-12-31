@@ -32,8 +32,6 @@ from opentine._feed import FeedError
 from opentine.repository._paths import atomic_bytes
 
 FOLDER = "feed-subs"
-LOG_CODES = ("feed.malformed", "feed.bad-checkpoint", "feed.key-changed", "feed.truncated",
-             "feed.forged", "feed.rollback", "feed.fork", "feed.replayed-entry")  # fmt: skip
 
 
 def _state_path(store: Path, origin: str) -> Path:
@@ -145,8 +143,8 @@ def subscribe(store: Path, sources: list[str], *, log_vkeys: dict[str, str] | No
     rows = []
     for source in sources:
         try:
-            where = _feed_origin.origin(source) if _feed_origin.is_url(source) else None
-            raw = fetch(source, held.get(where, ""), opener)
+            token = held.get(_feed_origin.origin(source), "") if _feed_origin.is_url(source) else ""
+            raw = fetch(source, token, opener)
             row = check_source(store, raw, log_vkeys=log_vkeys or {},
                                witness_vkeys=witness_vkeys or [], quorum=quorum)  # fmt: skip
         except FeedError as exc:
@@ -171,5 +169,5 @@ def status(store: Path) -> dict[str, Any]:
             "feeds": feeds}  # fmt: skip
 
 
-__all__ = ["FOLDER", "LOG_CODES", "check_source", "fetch", "snapshot_path", "states", "status",
+__all__ = ["FOLDER", "check_source", "fetch", "snapshot_path", "states", "status",
            "subscribe"]  # fmt: skip

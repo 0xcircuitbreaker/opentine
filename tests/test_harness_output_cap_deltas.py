@@ -22,7 +22,8 @@ import pytest
 from opentine.harnesses import CodexCLIHarness, GenericHarness, OpentineHarness
 from opentine.harnesses._codex_events import _count
 from opentine.harnesses._key_mask import PLACEHOLDER, KeyLines
-from opentine.harnesses._types import MAX_COUNT, parse_json_event
+from opentine.harnesses._meters import MAX_COUNT
+from opentine.harnesses._types import parse_json_event
 from tests.test_harness_core import _printer, _record, _stored_bytes
 from tests.test_harness_key_deltas import _gemini, _harness, _hermes, _split, _stream_lines
 

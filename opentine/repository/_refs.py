@@ -1,8 +1,12 @@
 """Repository-level type rules for Git-shaped references."""
 
+from __future__ import annotations
+
 import errno
 import functools
 import re
+from collections.abc import Callable
+from typing import ParamSpec, TypeVar
 
 from opentine.kernel import parse_oid
 
@@ -50,13 +54,17 @@ def normalize_ref(name: str) -> str:
     return normalized
 
 
+P = ParamSpec("P")
+T = TypeVar("T")
+
+
 class RefNameTooLong(ValueError):
     """A ref's file (or its lock) is a longer name than this filesystem allows."""
 
     reason = "ref-name-too-long"
 
 
-def refuses_long_names(write):
+def refuses_long_names(write: Callable[P, T]) -> Callable[P, T]:
     """Turn ENAMETOOLONG from a ref write into :class:`RefNameTooLong` (SEC-4).
 
     Every legal component fits the 255-byte name limit with its ``.lock`` or
@@ -65,7 +73,7 @@ def refuses_long_names(write):
     """
 
     @functools.wraps(write)
-    def guarded(*args, **kwargs):
+    def guarded(*args: P.args, **kwargs: P.kwargs) -> T:
         try:
             return write(*args, **kwargs)
         except OSError as exc:

@@ -35,6 +35,8 @@ def migration_keys(args: argparse.Namespace) -> dict[str, Any]:
     # here, not "trust whatever key is embedded", so a file swapped in between cannot
     # be imported under someone else's signature.
     if pins and keys["public_key"] is None:
+        if result.block is None:
+            raise SignatureError("refusing to migrate: no signature block was checked")
         keys = {**keys, "public_key": result.block["public_key"], "trust_embedded": False}
     return keys
 

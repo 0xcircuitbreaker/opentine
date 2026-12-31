@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import re
 import secrets
-import time
 from typing import Any
 
 from opentine import _containment_records as records
@@ -100,7 +99,7 @@ def approve(repo: Any, key: Any, *, operation: str, digest: str, checkpoint: str
     claim = {"convention": APPROVAL, "operation": operation, "digest": digest,
              "checkpoint": checkpoint, "requester": requester, "artifact": artifact,
              "destination": destination,
-             "at": records.rfc3339(time.time() if now is None else now)}  # fmt: skip
+             "at": records.rfc3339(now)}  # fmt: skip
     anchor = records.anchor(repo, "custody-approval", f"{operation} {digest}")
     hold = f"{HOLD}approval:{digest[7:]}:{secrets.token_hex(8)}"
     return records.record(repo, anchor, claim, key, hold)
@@ -117,7 +116,7 @@ def revoke(repo: Any, approval: str, key: Any, *, now: float | None = None) -> s
     if signer != row["signer"] and signer not in granting(repo.path, "policy")[0]:
         raise QuorumError("custody.revoker", "only the approver or a pinned policy key revokes")
     claim = {"convention": REVOCATION, "approval": approval,
-             "at": records.rfc3339(time.time() if now is None else now)}  # fmt: skip
+             "at": records.rfc3339(now)}  # fmt: skip
     return records.record(repo, row["target"], claim, key, f"{HOLD}revocation:{approval[-64:]}")
 
 

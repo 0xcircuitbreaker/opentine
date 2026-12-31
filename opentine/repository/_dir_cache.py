@@ -46,7 +46,8 @@ def cached(path: Path, scan: Callable[[], T]) -> T:
     before = fingerprint(path)
     hit = _CACHE.get(key)
     if before is not None and hit is not None and hit[0] == before:
-        return hit[1]
+        kept: T = hit[1]
+        return kept
     SCANS[0] += 1
     result = scan()
     after = fingerprint(path)

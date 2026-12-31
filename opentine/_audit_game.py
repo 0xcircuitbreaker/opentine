@@ -27,7 +27,7 @@ import re
 import secrets
 from typing import Any
 
-from opentine._utc import rfc3339_utc
+from opentine._utc import now
 from opentine.kernel import canonical_json
 
 CONVENTION = "opentine.audit-game/1"
@@ -35,10 +35,6 @@ STEPS = ("seal", "findings", "reveal")
 VERDICTS = ("concern", "no-concern")
 GAME_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
-
-
-def now() -> str:
-    return rfc3339_utc()
 
 
 def secret(target: str, objective: str = "", nonce: str | None = None) -> dict[str, str]:

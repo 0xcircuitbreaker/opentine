@@ -12,10 +12,11 @@ diverges from the local one is reported in ``conflicts``, never merged.
 
 from __future__ import annotations
 
-import json
+from importlib import import_module
 from typing import Any
 
 from opentine import _memory, _prompt
+from opentine._json_object import load_object
 from opentine._signed_record import RecordError
 from opentine.repository import _registry_refs as refs
 
@@ -28,11 +29,11 @@ def _ours(name: str, prefixes: tuple[str, ...] = PREFIXES) -> bool:
 
 
 def _load(repo: Any, oid: str) -> dict[str, Any]:
-    return json.loads(repo.get(oid).payload())
+    return load_object(repo.get(oid).payload(), f"the record in {oid}")
 
 
 def _remote_refs(remote: str, **kw: Any) -> dict[str, str]:
-    from opentine.repository import client as rc
+    rc: Any = import_module("opentine.repository.client")  # its helpers, as patched
 
     timeout = kw.get("timeout", 120)
     base, namespace = rc._remote(remote, kw.get("tenant"))
@@ -40,7 +41,8 @@ def _remote_refs(remote: str, **kw: Any) -> dict[str, str]:
                     timeout=timeout) as http:  # fmt: skip
         _, listing = rc._request_json(http, "GET", rc._prefix(namespace) + "/refs",
                                       max_seconds=timeout)  # fmt: skip
-    return rc._refs(listing)
+    refs: dict[str, str] = rc._refs(listing)
+    return refs
 
 
 def _fetch_blob(repo: Any, remote: str, oid: str, **kw: Any) -> dict[str, Any]:
@@ -54,7 +56,8 @@ def _fetch_blob(repo: Any, remote: str, oid: str, **kw: Any) -> dict[str, Any]:
 def _adopt_prompt(repo: Any, remote: str, name: str, oid: str, **kw: Any) -> bool:
     """Fetch the remote head's history back to the local head; adopt it if it chains."""
     local = repo.read_ref(f"prompts/{name}/head")
-    chain, current = [], oid
+    chain: list[dict[str, Any]] = []
+    current: str | None = oid
     while current is not None and current != local and len(chain) < MAX_FETCH:
         record = _fetch_blob(repo, remote, current, **kw)
         chain.append(record)

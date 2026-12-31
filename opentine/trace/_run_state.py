@@ -100,13 +100,3 @@ def place_ref(repo: Any, ref: str | None, run_id: str) -> None:
         return
     refuse_protected(ref)
     repo.update_ref(ref, run_id, expected_old=repo.read_ref(ref))
-
-
-def publish_run(repo: Any, ref: str, run_id: str) -> None:
-    """Move *ref* to a finished *run_id* in one CAS, re-reading on a race.
-
-    Concurrent publishers each land whole runs (SEC-1); none sees a partial tip.
-    """
-    refuse_protected(ref)
-    flush(repo)
-    repo.update_ref_rebase(ref, lambda _current: run_id)

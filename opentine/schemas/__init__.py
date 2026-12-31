@@ -199,8 +199,8 @@ def detect(document: Any) -> str:
         command = document.get("command")
         kind = document.get("kind")
         if command is None and isinstance(kind, str) and kind in KIND_SCHEMAS:
-            versioned = (kind, document.get("report_version"))
-            return KIND_VERSION_SCHEMAS.get(versioned, KIND_SCHEMAS[kind])  # type: ignore[arg-type]
+            version: Any = document.get("report_version")
+            return KIND_VERSION_SCHEMAS.get((kind, version), KIND_SCHEMAS[kind])
         if tagged and isinstance(command, str):
             # It names a format of its own that is not published (yet): hold it
             # to the envelope, not to the schema of another shape of `command`.

@@ -26,9 +26,10 @@ import re
 import shutil
 import subprocess
 import sys
-import time
 from pathlib import Path
 from typing import Any
+
+from opentine._utc import now_ms
 
 RESUMERS = {
     "codex": ("codex", "exec", "resume", "{session}", "{message}"),
@@ -67,7 +68,7 @@ def record(repo_path: str, agent: str, session: str, message: str) -> str | None
         except ValueError:
             return None
         recorder = Recorder.resume(repo, ref, ref=ref)
-        mail = {"id": 0, "from": "resume", "sent_ms": int(time.time() * 1000), "text": message}
+        mail = {"id": 0, "from": "resume", "sent_ms": now_ms(), "text": message}
         for step in steer_steps(session, [mail]):
             recorder.append(step)
     return ref

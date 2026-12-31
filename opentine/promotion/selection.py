@@ -37,6 +37,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from opentine.promotion._types import Rows
 from opentine.promotion.checks import refusal
 
 
@@ -48,7 +49,7 @@ def check_policy(policy: dict[str, Any]) -> None:
     policy["require_selection"] = want
 
 
-def _rules(claim: dict[str, Any]) -> tuple:
+def _rules(claim: dict[str, Any]) -> tuple[Any, ...]:
     stages = tuple(sorted((s["name"], s["metric"], s["comparator"], s["threshold"])
                           for s in claim["stages"]))  # fmt: skip
     return stages, claim["selector_artifact"]
@@ -87,12 +88,13 @@ def _variants(files: dict[str, bytes], run: str) -> dict[str, str | None]:
             continue
         claim = doc.get("claim") if isinstance(doc, dict) else None
         if isinstance(claim, dict) and claim.get("mutation_run") == run and _lineage.signed(doc):
-            arts = claim.get("artifacts") if isinstance(claim.get("artifacts"), dict) else {}
-            out[claim.get("variant")] = arts.get("selector")
+            arts = claim.get("artifacts")
+            variant: Any = claim.get("variant")
+            out[variant] = arts.get("selector") if isinstance(arts, dict) else None
     return out
 
 
-def count(files: dict[str, bytes], plan_sha256: str) -> tuple[int | None, list[dict]]:
+def count(files: dict[str, bytes], plan_sha256: str) -> tuple[int | None, list[dict[str, Any]]]:
     """``(candidates under the plan or None, the records citing it)``."""
     from opentine._lineage_selection import opened
 
@@ -109,7 +111,7 @@ def count(files: dict[str, bytes], plan_sha256: str) -> tuple[int | None, list[d
 
 
 def check(policy: dict[str, Any], *, plan: dict[str, Any], candidate: str,
-          lineage: Path | None, store: Path | None) -> tuple[int | None, list, list]:  # fmt: skip
+          lineage: Path | None, store: Path | None) -> tuple[int | None, Rows, Rows]:  # fmt: skip
     """``(selection count, refusals, advisories)`` for *candidate* under *plan*."""
     from opentine._lineage import read_folder
     from opentine._lineage_selection import in_log_order, opened

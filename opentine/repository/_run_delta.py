@@ -133,7 +133,7 @@ def run_delta(
         return None
     if header != base_header:
         return None
-    append: dict[str, list] = {}
+    append: dict[str, list[Any]] = {}
     changed: dict[str, Any] = {}
     for key, value in target.items():
         old = base.get(key, _MISSING)
@@ -174,7 +174,9 @@ def parse_delta(stored: bytes) -> dict[str, Any]:
     return delta
 
 
-def apply_delta(base_raw: bytes, delta: dict[str, Any], base: dict | None = None) -> bytes:
+def apply_delta(
+    base_raw: bytes, delta: dict[str, Any], base: dict[str, Any] | None = None
+) -> bytes:
     """*base_raw* with *delta* applied; *base* is its body already parsed (kept as is)."""
     header, body = split(base_raw)
     value = _object(body) if base is None else dict(base)

@@ -21,11 +21,13 @@ from pathlib import Path
 
 from opentine import _codec
 from opentine.kernel import parse_oid
+from opentine.repository._durable import put_back
 from opentine.repository._gc_tidy import remove_empty_dir
-from opentine.repository._packs import MAX_OBJECT_BYTES
+from opentine.repository._pack_index import MAX_OBJECT_BYTES
 from opentine.repository._paths import atomic_bytes, durable_directory, internal_path
 from opentine.repository._prune_roots import reachable
 from opentine.repository._storage import write_object
+from opentine.repository._types import Repo
 
 QUARANTINE = "prune-quarantine"
 
@@ -43,7 +45,7 @@ def _oid(name: str) -> str:
 
 
 class Quarantine:
-    def __init__(self, repo, directory: Path | None = None):
+    def __init__(self, repo: Repo, directory: Path | None = None) -> None:
         self.repo = repo
         base = internal_path(repo.path, QUARANTINE)
         self.dir = directory or base / secrets.token_hex(8)
@@ -102,11 +104,7 @@ class Quarantine:
         if loose.exists():
             target = self.repo._object_path(oid)
             target.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                os.link(loose, target)  # never replaces a copy a writer just stored
-            except FileExistsError:
-                pass
-            loose.unlink()
+            put_back(loose, target)  # never replaces a copy a writer just stored
         raw = self.dir / "raw" / _name(oid)
         if raw.exists():
             write_object(self.repo, oid, raw.read_bytes())
@@ -124,7 +122,7 @@ class Quarantine:
         self.finish(self.oids())
 
 
-def recover(repo) -> int:
+def recover(repo: Repo) -> int:
     """Restore everything a crashed prune left in quarantine; return the count."""
     base = internal_path(repo.path, QUARANTINE)
     count = 0
@@ -139,7 +137,7 @@ def recover(repo) -> int:
 class _View:
     """``repo.raw``/``repo.has`` that also see quarantined objects."""
 
-    def __init__(self, repo, quarantine: Quarantine):
+    def __init__(self, repo: Repo, quarantine: Quarantine) -> None:
         self.repo, self.quarantine = repo, quarantine
 
     def raw(self, oid: str) -> bytes:

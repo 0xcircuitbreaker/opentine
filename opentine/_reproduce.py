@@ -32,6 +32,7 @@ from typing import Any
 
 from opentine import _experiment as exp
 from opentine import _json_shallow, _signed_doc
+from opentine._utc import now
 
 CONVENTION = "opentine.reproduce-report/1"
 DOMAIN = b"opentine.reproduce-report.v1:"
@@ -173,7 +174,7 @@ def report(manifest: dict[str, Any], runner_spec: str, runner: Runner, k: int, *
         "manifest": exp.digest(manifest), "runner": runner_spec, "selection": selection,
         "tolerance": str(tol), "repeats": repeats,
         **rerun(manifest, runner, selection, tolerance=tol, repeats=repeats),
-        "created_at": at or exp.now(),
+        "created_at": at or now(),
     }  # fmt: skip
     private = load_ed25519_private(key)
     doc["signer"] = key_fingerprint(private.public_key().public_bytes_raw())

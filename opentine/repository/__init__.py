@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine import _hints
 from opentine.repository.ops import SemanticDiff
 from opentine.repository.store import Repo as ObjectDatabase
 from opentine.repository.verify import FsckResult
 
 
 class Repo(ObjectDatabase):
-    def import_pack(self, data: bytes):
+    def import_pack(self, data: bytes) -> _hints.PackResult:
         from opentine.repository._search_index import update
         from opentine.repository.pack import install_pack
 
@@ -19,7 +21,7 @@ class Repo(ObjectDatabase):
         update(self, result.objects)  # the derived search index, when present
         return result
 
-    def put_run(self, run, *, ref: str | None = None):
+    def put_run(self, run: _hints.Run, *, ref: str | None = None) -> _hints.RunObjectResult:
         from opentine.repository._protected_refs import refuse_protected
         from opentine.repository._search_index import update
         from opentine.repository.runs import put_run
@@ -29,12 +31,12 @@ class Repo(ObjectDatabase):
         update(self, [result.run_id])
         return result
 
-    def load_run(self, oid_or_ref: str):
+    def load_run(self, oid_or_ref: str) -> _hints.Run:
         from opentine.repository.runs import load_run
 
         return load_run(self, oid_or_ref)
 
-    def migrate_v2(self, path: str | Path, **kwargs: Any):
+    def migrate_v2(self, path: str | Path, **kwargs: Any) -> _hints.RunObjectResult:
         from opentine.repository._migration import migrate_v2
         from opentine.repository._protected_refs import refuse_protected
 
@@ -55,7 +57,7 @@ class Repo(ObjectDatabase):
         refuse_protected(ref)
         return fork_run(self, run, from_event, overrides=overrides, ref=ref)
 
-    def context_slice(self, event_id: str, *, depth: int = 8):
+    def context_slice(self, event_id: str, *, depth: int = 8) -> list[_hints.LogEntry]:
         from opentine.repository.ops import context_slice
 
         return context_slice(self, event_id, depth=depth)
@@ -101,7 +103,7 @@ class Repo(ObjectDatabase):
         hmac_key: bytes | None = None,
         public_key: Any | None = None,
         trust_embedded: bool = False,
-    ):
+    ) -> _hints.SignatureResult:
         """Verify one attestation's signature, returning a ``SignatureResult``.
 
         Fail-closed and never raising a verdict: ``unsigned`` when the object
@@ -124,12 +126,14 @@ class Repo(ObjectDatabase):
 
         return attestations_for(self, run_id)
 
-    def promote(self, run_id: str, name: str, *, expected_old: str | None = None) -> dict:
+    def promote(self, run_id: str, name: str, *, expected_old: str | None = None) -> dict[str, Any]:
         from opentine.repository.ops import promote
 
         return promote(self, run_id, name, expected_old=expected_old)
 
-    def update_ref_rebase(self, name: str, rebase, *, actor: str = "local") -> str:
+    def update_ref_rebase(
+        self, name: str, rebase: Callable[[str | None], str], *, actor: str = "local"
+    ) -> str:
         """Move *name* to ``rebase(current)``; on a CAS mismatch re-read and retry.
 
         Opt-in for append-style updates only: ``update_ref`` never retries a
@@ -139,22 +143,22 @@ class Repo(ObjectDatabase):
 
         return update_ref_rebase(self, name, rebase, actor=actor)
 
-    def fetch(self, remote: str, **kwargs: Any):
+    def fetch(self, remote: str, **kwargs: Any) -> _hints.TransferResult:
         from opentine.repository.client import fetch
 
         return fetch(self, remote, **kwargs)
 
-    def push(self, remote: str, **kwargs: Any):
+    def push(self, remote: str, **kwargs: Any) -> _hints.TransferResult:
         from opentine.repository.client import push
 
         return push(self, remote, **kwargs)
 
-    def search(self, query: str = "", **kwargs: Any):
+    def search(self, query: str = "", **kwargs: Any) -> list[_hints.SearchResult]:
         from opentine.repository.search import search
 
         return search(self, query, **kwargs)
 
-    def inspect(self, oid: str, *, resolve_blobs: bool = False):
+    def inspect(self, oid: str, *, resolve_blobs: bool = False) -> dict[str, Any]:
         from opentine.repository.search import inspect
 
         return inspect(self, oid, resolve_blobs=resolve_blobs)

@@ -76,10 +76,10 @@ def _snapshot(payload: dict[str, Any], events: int) -> Snapshot:
     name = payload.get("source_run_id")
     recording = _digest([name, payload.get("created_at")]) if isinstance(name, str) else content
     finished = payload.get("finished_at")
-    number = isinstance(finished, int | float) and not isinstance(finished, bool)
+    number = finished if isinstance(finished, int | float) else 0
     return (recording, content, events,
             int(payload.get("status") in ("completed", "failed")),
-            float(finished) if number else 0.0)  # fmt: skip
+            0.0 if isinstance(finished, bool) else float(number))  # fmt: skip
 
 
 def facts(repo: Any, oid: str) -> tuple[bytes, Snapshot | None]:

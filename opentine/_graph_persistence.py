@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
+from opentine import _hints
 from opentine._artifact_io import read_artifact_json
 from opentine._graph_types import RunStatus
 
@@ -26,7 +27,7 @@ class RunPersistenceMixin:
         public_key: Any | None = None,
         trust_embedded: bool = False,
         pins: frozenset[str] = frozenset(),
-    ):
+    ) -> _hints.SignatureResult:
         from opentine.signing import SignatureResult, verify_artifact
 
         try:
@@ -54,13 +55,13 @@ class RunPersistenceMixin:
         )
 
     @staticmethod
-    def verify_integrity(path_or_data: str | Path | dict[str, Any]):
+    def verify_integrity(path_or_data: str | Path | dict[str, Any]) -> _hints.IntegrityResult:
         from opentine._graph_serde import verify_integrity
 
         return verify_integrity(path_or_data)
 
     @classmethod
-    def load(cls, path: str | Path):
+    def load(cls, path: str | Path) -> Self:
         from opentine._graph_serde import load_run
 
         return load_run(path, cls)
@@ -70,7 +71,7 @@ class RunPersistenceMixin:
         return self.save(path)
 
     @classmethod
-    def resume(cls, path: str | Path):
+    def resume(cls, path: str | Path) -> Self:
         run = cls.load(path)
         run.status = RunStatus.running
         return run

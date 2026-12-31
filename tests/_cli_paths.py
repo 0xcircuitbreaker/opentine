@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 from opentine import cli
+from opentine.commands import json_fallback
 from opentine.commands.surface import kinds, subparsers, target, typable
 
 PATHS = ("success", "failure", "json", "json-failure")
@@ -71,7 +72,7 @@ class Recorder:
 
     def install(self) -> None:
         choose = argparse._SubParsersAction.__call__
-        resolve, dispatch = cli.resolve, cli.dispatch
+        resolve, dispatch = cli.resolve, json_fallback.dispatch
         state = {"prog": ""}
 
         @functools.wraps(choose)
@@ -108,7 +109,7 @@ class Recorder:
                         self.reached.add((call["leaf"], "json-failure" if code else "json"))
 
         argparse._SubParsersAction.__call__ = chosen
-        cli.resolve, cli.dispatch = resolved, dispatched
+        cli.resolve, json_fallback.dispatch = resolved, dispatched
 
 
 RECORDER = Recorder()

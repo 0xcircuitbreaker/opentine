@@ -78,8 +78,8 @@ def _key(path: str) -> Any:
 
 
 def _created(log: dict[str, Any], given: str | None) -> str:
-    from opentine._eval_run import now
     from opentine._eval_verdict import TIME_RE
+    from opentine._utc import now
 
     if given:
         return given

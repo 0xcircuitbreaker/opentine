@@ -18,6 +18,7 @@ import os
 import re
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from opentine import _codec, _codec_dict
 from opentine.kernel import KernelError, canonical_json
@@ -41,7 +42,7 @@ def _samples(stored: list[bytes]) -> list[bytes]:
     return [data[:MAX_SAMPLE_BYTES] for data in stored[::step][:MAX_SAMPLES]]
 
 
-def trainer(root: Path) -> Callable[[list], dict[str, bytes]]:
+def trainer(root: Path) -> Callable[[list[Any]], dict[str, bytes]]:
     """Train one dictionary per kind with enough stored data, else reuse the last.
 
     The trainer takes ``_pack_v3.stored_forms`` rows: (oid, stored bytes, ...).
@@ -50,7 +51,7 @@ def trainer(root: Path) -> Callable[[list], dict[str, bytes]]:
     kind (``kinds.json``, a writer's hint only: readers find dictionaries by id).
     """
 
-    def train(rows: list) -> dict[str, bytes]:
+    def train(rows: list[Any]) -> dict[str, bytes]:
         by_kind: dict[str, list[bytes]] = {}
         for row in rows:
             by_kind.setdefault(row[0].split(":", 1)[0], []).append(row[1])

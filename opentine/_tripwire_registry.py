@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import math
 import re
-import time
 from typing import Any
 
 from opentine import _containment_records as records
@@ -215,7 +214,7 @@ def write(repo: Any, wires: list[dict[str, Any]], key: Any, *,
     serial = (state["serial"] or 0) + 1
     claim = {"convention": CONVENTION, "serial": serial, "previous": state["head"],
              "tripwires": sorted((wire(w) for w in wires), key=lambda w: w["id"]),
-             "at": records.rfc3339(time.time() if now is None else now)}  # fmt: skip
+             "at": records.rfc3339(now)}  # fmt: skip
     if len({w["id"] for w in claim["tripwires"]}) != len(wires) or len(wires) > MAX_WIRES:
         raise TripwireError("tripwire.invalid", f"ids are unique; at most {MAX_WIRES}")
     anchor = records.anchor(repo, "tripwire-registry", "tripwire registry")

@@ -19,6 +19,7 @@ from __future__ import annotations
 import os
 import signal
 import subprocess
+import sys
 import threading
 from collections.abc import Callable
 from typing import Any
@@ -31,6 +32,8 @@ def _alive(pid: int) -> bool:
 
     A process a kill has already reached is not a survivor of it, however long a
     loaded scheduler takes to run its exit (0.91 review)."""
+    if sys.platform == "win32":  # no /proc: the job object owns the tree
+        return False
     try:
         with open(f"/proc/{pid}/stat") as handle:
             fields = handle.read().rsplit(")", 1)[1].split()
@@ -54,7 +57,7 @@ def _pgrp(pid: int) -> int | None:
 
 def residual(group: int, token: str | None) -> tuple[int, str]:
     """``(live processes of the tree, method)`` after a halt."""
-    if os.name == "nt":
+    if sys.platform == "win32":
         return 0, "job-object"
     if os.path.isdir("/proc/self"):
         from opentine.tools._subreaper_sweep import SCOPE_ENV, _environ, _pids

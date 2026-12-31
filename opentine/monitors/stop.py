@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import re
 import secrets
-import time
 from typing import Any
 
 from opentine._utc import rfc3339_utc
@@ -29,10 +28,6 @@ from opentine._utc import rfc3339_utc
 CONVENTION = "opentine.monitor-stop/1"
 SCOPE = re.compile(r"^(\*|agent:[A-Za-z0-9._-]{1,64}|session:[A-Za-z0-9._:-]{1,128})$")
 MAX_REASON = 1024
-
-
-def _rfc3339(seconds: float) -> str:
-    return rfc3339_utc(seconds)
 
 
 def scopes(agent: str | None, session: str | None) -> list[str]:
@@ -56,7 +51,7 @@ def stop(repo: Any, scope: str, key: Any, *, reason: str = "", now: float | None
         raise ValueError(f"invalid stop scope {scope!r}: *, agent:NAME or session:ID")
     if not isinstance(reason, str) or len(reason.encode("utf-8")) > MAX_REASON:
         raise ValueError(f"a stop reason is text of at most {MAX_REASON} bytes")
-    at = _rfc3339(time.time() if now is None else now)
+    at = rfc3339_utc(now)
     run = Run(id=f"monitor-stop-{secrets.token_hex(8)}", model_info="opentine/monitor-stop",
               user_prompt=f"stop {scope}", policies=PolicySet().to_dict())  # fmt: skip
     run.add_step(StepKind.done, {"text": reason or f"{scope} stopped"})

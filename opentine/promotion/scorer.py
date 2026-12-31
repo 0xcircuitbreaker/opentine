@@ -16,6 +16,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from opentine.promotion._types import Findings
+
 IN_PROCESS = ("python", "plugin")
 MODES = ("advisory", "required")
 PROFILES = ("rsi",)
@@ -73,7 +75,7 @@ def in_process(folder: Path) -> bool:
                for r in rows)  # fmt: skip
 
 
-def isolation(policy: dict[str, Any], folders: dict[str, Path]) -> tuple[list, list]:
+def isolation(policy: dict[str, Any], folders: dict[str, Path]) -> Findings:
     """``(refusals, advisories)`` for the eval folders the gate read, by side."""
     from opentine.promotion.checks import refusal
 

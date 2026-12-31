@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from opentine import _json_shallow
+from opentine._utc import now
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import error
 
@@ -140,7 +141,6 @@ def _tool_input(raw: bytes) -> Any:
 def _log_refusals(repo: Any, raw: bytes, decision: dict[str, Any]) -> None:
     """Hold each refused artifact for the oversight queue (0.72); the denial stands
     whether or not the log can be written."""
-    from opentine import _oversight
     from opentine._weight_custody_review import log_refusal
 
     if decision["decision"] != "block":
@@ -150,7 +150,7 @@ def _log_refusals(repo: Any, raw: bytes, decision: dict[str, Any]) -> None:
         tool = payload.get("tool_name") or (payload.get("tool") or {}).get("name")
         for artifact in decision["artifacts"]:
             log_refusal(repo, artifact, decision["reason"],
-                        tool if isinstance(tool, str) else None, _oversight.now())  # fmt: skip
+                        tool if isinstance(tool, str) else None, now())  # fmt: skip
     except Exception:  # noqa: BLE001 - a log failure never turns a denial into an allow
         return
 

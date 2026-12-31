@@ -14,6 +14,7 @@ class CachedEnvelope(ObjectEnvelope):
     """Immutable envelope whose decoded JSON payload is retained per operation."""
 
     __slots__ = ("_decoded_payload",)
+    _decoded_payload: Any
 
     def __init__(self, envelope: ObjectEnvelope):
         super().__init__(
@@ -138,7 +139,7 @@ class SemanticView:
         if not isinstance(payload, dict):
             return
         if envelope.object_type == "event":
-            summary = (
+            summary: tuple[Any, ...] = (
                 "event",
                 tuple(payload.get("parent_ids") or ()),
                 tuple(payload.get("causal_ids") or ()),

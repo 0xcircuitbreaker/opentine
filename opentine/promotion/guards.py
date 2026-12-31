@@ -25,8 +25,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from opentine.promotion.checks import refusal
+from opentine.repository._types import ObjectReader
 
 
 def key_separation(repo_path: Path | None, signer: str) -> list[dict[str, str]]:
@@ -50,8 +52,10 @@ def loop_stopped(repo_path: Path | None, loop: str | None,
                  candidate: str | None = None) -> list[dict[str, str]]:  # fmt: skip
     from opentine.promotion.pins import run_loops
 
-    if loop and repo_path is None:
-        raise ValueError("--loop needs a repository")
+    if repo_path is None:
+        if loop:
+            raise ValueError("--loop needs a repository")
+        return []
     loops = ({loop} if loop else set()) | run_loops(repo_path, candidate or "")
     if not loops:
         return []
@@ -80,7 +84,7 @@ def experimental(repo_path: Path | None, candidate: str | None,
     return _experimental.refusals(repo, candidate, set(signers))
 
 
-def _unbound(repo: object, folder: Path) -> tuple[str, bool] | None:
+def _unbound(repo: ObjectReader, folder: Path) -> tuple[str, bool] | None:
     """Why nothing ties *folder*'s outputs to the runs of it that *repo* holds, and
     whether its own result says so; ``None`` when something does."""
     from opentine._eval_result import load_claim
@@ -107,7 +111,9 @@ def bound(repo_path: Path | None, folders: Sequence[Path], advisories: list[dict
 
     repo = open_store(repo_path) if repo_path is not None else None
     out: list[dict[str, str]] = []
-    for at, folder in enumerate(folders if repo is not None else ()):
+    if repo is None:
+        return out
+    for at, folder in enumerate(folders):
         if found := _unbound(repo, Path(folder)):
             detail = f"{Path(folder).as_posix()} {found[0]}; run `tine eval run --repo` here"
             if at % 2 and (found[1] or required):
@@ -118,7 +124,7 @@ def bound(repo_path: Path | None, folders: Sequence[Path], advisories: list[dict
 
 
 def guards(repo_path: Path | None, signer: str, loop: str | None, candidate: str | None = None,
-           policy: dict | None = None, folders: Sequence[Path] = (),
+           policy: dict[str, Any] | None = None, folders: Sequence[Path] = (),
            advisories: list[dict[str, str]] | None = None) -> list[dict[str, str]]:  # fmt: skip
     policy, notes = policy or {}, [] if advisories is None else advisories
     return (key_separation(repo_path, signer) + loop_stopped(repo_path, loop, candidate)
@@ -126,7 +132,7 @@ def guards(repo_path: Path | None, signer: str, loop: str | None, candidate: str
             + bound(repo_path, folders, notes, bool(policy.get("require_result"))))  # fmt: skip
 
 
-def late(repo_path: Path | None, candidate: str, label: str, record: dict,
+def late(repo_path: Path | None, candidate: str, label: str, record: dict[str, Any],
          evals: Path | None) -> list[dict[str, str]]:  # fmt: skip
     """Quarantined memory (0.61) and the k-of-n oversight gate (0.64)."""
     if repo_path is None:

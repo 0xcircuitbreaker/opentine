@@ -33,14 +33,9 @@ from collections.abc import Callable
 from typing import Any
 
 from opentine import _model_path
+from opentine._utc import now_ms as clock_ms
 
 UNGATED = ("GET", "HEAD", "OPTIONS", "DELETE")
-
-
-def clock_ms() -> int:
-    from opentine._budget_gate import clock_ms as now
-
-    return now()
 
 
 def role_of(values: list[str]) -> str:

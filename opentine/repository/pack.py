@@ -7,7 +7,6 @@ import hashlib
 import json
 import zlib
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 from opentine.kernel import (
     KernelError,
@@ -23,9 +22,7 @@ from opentine.repository._pack_walk import include_associations, walk
 from opentine.repository._semantic_view import semantic_view
 from opentine.repository._tips import MAX_TIPS, checked_ids, met_tips
 from opentine.repository._traversal import MAX_TRAVERSAL_OBJECTS
-
-if TYPE_CHECKING:
-    from opentine.repository.store import Repo
+from opentine.repository._types import ObjectReader, _Repo
 
 MAGIC = b"TINEPACK3\0"
 #: Caps for the compressed transfer and decompressed manifest. The manifest stores
@@ -77,7 +74,7 @@ class PackResult:
 
 
 def reachable(
-    repo: Repo,
+    repo: ObjectReader,
     wants: list[str],
     *,
     depth: int | None = None,
@@ -100,20 +97,20 @@ def reachable(
         raise KernelError("invalid or excessive pack negotiation request")
     for oid in wants:
         parse_oid(oid)
-    repo = semantic_view(repo, max_source_bytes=MAX_PACK_BODY_BYTES)
+    view = semantic_view(repo, max_source_bytes=MAX_PACK_BODY_BYTES)
     links: dict[str, tuple[str, ...]] = {}
-    seen, runs = walk(repo, wants, set(stop), depth, MAX_PACK_OBJECTS, links_out=links)
+    seen, runs = walk(view, wants, set(stop), depth, MAX_PACK_OBJECTS, links_out=links)
     if include_associated:
         seen |= stop  # held by the receiver: counted, never sent
         runs += met_tips(stop, wants, links)
         include_associations(
-            repo, runs, seen, depth, MAX_PACK_OBJECTS, omitted, MAX_PACK_BODY_BYTES, links
+            view, runs, seen, depth, MAX_PACK_OBJECTS, omitted, MAX_PACK_BODY_BYTES, links
         )
     return sorted(seen - stop)
 
 
 def negotiate(
-    repo: Repo,
+    repo: ObjectReader,
     wants: list[str],
     haves: list[str],
     *,
@@ -127,17 +124,19 @@ def negotiate(
     return sorted(available - set(haves))
 
 
-def create_pack(repo: Repo, oids: list[str], *, max_body: int = MAX_PACK_BODY_BYTES) -> bytes:
+def create_pack(
+    repo: ObjectReader, oids: list[str], *, max_body: int = MAX_PACK_BODY_BYTES
+) -> bytes:
     if not isinstance(oids, list) or not all(isinstance(oid, str) for oid in oids):
         raise KernelError("pack objects must be a list of object ids")
     if type(max_body) is not int or max_body < 1 or len(oids) > MAX_PACK_OBJECTS:
         raise KernelError("invalid or excessive pack creation request")
-    repo = semantic_view(repo, max_source_bytes=max_body)
+    view = semantic_view(repo, max_source_bytes=max_body)
     unique = sorted(set(oids))
     selected = set(unique)
     shallow_set: set[str] = set()
     for oid in unique:
-        for link in validate_links(repo.get(oid)):
+        for link in validate_links(view.get(oid)):
             if link in selected:
                 continue
             shallow_set.add(link)
@@ -147,7 +146,7 @@ def create_pack(repo: Repo, oids: list[str], *, max_body: int = MAX_PACK_BODY_BY
     estimated = 128 + sum(len(oid) + 4 for oid in shallow)
     entries = []
     for oid in unique:
-        encoded = base64.b64encode(repo.raw(oid)).decode("ascii")
+        encoded = base64.b64encode(view.raw(oid)).decode("ascii")
         estimated += len(encoded) + len(oid) + 32
         if estimated > max_body:
             raise KernelError("pack exceeds maximum decompressed size")
@@ -229,7 +228,7 @@ def inspect_pack(
 
 
 def install_pack(
-    repo: Repo,
+    repo: _Repo,
     data: bytes,
     *,
     max_body: int = MAX_PACK_BODY_BYTES,

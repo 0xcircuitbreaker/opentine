@@ -13,13 +13,13 @@ from opentine.autosave import Autosaver
 from opentine.budget import BudgetExceeded
 from opentine.core import Run, RunStatus, StepKind
 from opentine.harnesses._identity_meta import harness_metadata
+from opentine.harnesses._meters import _meter
 from opentine.harnesses._record_depth import _recordable, escaped_text
 from opentine.harnesses._types import (
     HarnessAdapter,
     HarnessStep,
     _coerce_kind,
     _jsonable,
-    _meter,
     _short_id,
 )
 

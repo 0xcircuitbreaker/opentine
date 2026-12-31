@@ -20,7 +20,7 @@ from opentine.commands.common import HARNESS_FACTORIES
 from opentine.harnesses import ClaudeCodeHarness, GenericHarness, OpentineHarness
 from opentine.harnesses._dialect_base import count, money
 from opentine.harnesses._key_mask import PLACEHOLDER, KeyLines, buffered
-from opentine.harnesses._types import duration_seconds, reported_meter
+from opentine.harnesses._meters import duration_seconds, reported_meter
 from opentine.redaction import redact_text
 from tests.test_harness_core import KEY_BODY, _printer, _record, _stored_bytes
 

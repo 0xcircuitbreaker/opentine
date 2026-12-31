@@ -16,9 +16,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from opentine.promotion._types import Findings
+
 
 def training_findings(policy: dict[str, Any], repo_path: Path | None,
-                      paths: list[Path]) -> tuple[list, list]:  # fmt: skip
+                      paths: list[Path]) -> Findings:  # fmt: skip
     """``(refusals, advisories)`` of training on the datasets at *paths*."""
     from opentine._data_fingerprint import FingerprintError, describe_file
     from opentine._data_rules import cot, rules, training

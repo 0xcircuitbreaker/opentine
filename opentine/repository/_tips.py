@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import Any
 
 from opentine.kernel import KernelError, parse_oid
+from opentine.repository._types import Repo
 
 CAPABILITY = "tips"
 #: Tips sent at most; more refs only means a larger (redundant) transfer.
@@ -50,7 +51,7 @@ def met_tips(
     return sorted(oid for oid in met if oid.startswith("run:"))
 
 
-def local_tips(repo) -> list[str] | None:
+def local_tips(repo: Repo) -> list[str] | None:
     """The tips this repository can promise, or ``None`` when it must send haves."""
     if repo.shallow_oids():
         return None  # some history is missing: a tip is no promise of its ancestors
@@ -58,7 +59,9 @@ def local_tips(repo) -> list[str] | None:
     return held[:MAX_TIPS]
 
 
-def negotiation_fields(repo, capabilities: dict[str, Any], haves_limit: int) -> dict[str, list]:
+def negotiation_fields(
+    repo: Repo, capabilities: dict[str, Any], haves_limit: int
+) -> dict[str, list[Any]]:
     """The fetch request's negotiation: ``tips`` when the server takes them, else haves."""
     offered = capabilities.get("negotiation")
     if isinstance(offered, list) and CAPABILITY in offered:

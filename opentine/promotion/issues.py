@@ -25,6 +25,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from opentine.promotion._types import Findings
+
 CODE = "promote.eval-overlaps-issue"
 
 
@@ -95,7 +97,7 @@ def overlaps(repo: Any, ident: str, digests: dict[str, str | None]) -> list[str]
 
 
 def findings(policy: dict[str, Any], repo_path: Path | None, candidate: str,
-             folders: dict[str, Path]) -> tuple[list, list]:  # fmt: skip
+             folders: dict[str, Path]) -> Findings:  # fmt: skip
     """``(refusals, advisories)`` of the disjoint-eval check for *candidate*."""
     from opentine._data_rules import rules
     from opentine._issue_addresses import addressed

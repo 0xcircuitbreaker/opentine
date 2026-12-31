@@ -21,6 +21,7 @@ import re
 import stat
 from collections import OrderedDict
 from pathlib import Path
+from typing import Any
 
 from opentine import _codec
 from opentine.kernel import KernelError, object_id
@@ -58,7 +59,8 @@ def oid_of(raw: bytes) -> str:
         raise KernelError("malformed object envelope") from exc
     if not isinstance(header, dict):
         raise KernelError("malformed object envelope")
-    return object_id(str(header.get("type")), header.get("schema"), body)
+    schema: Any = header.get("schema")  # object_id refuses anything but an int
+    return object_id(str(header.get("type")), schema, body)
 
 
 def _read_file(path: Path, offset: int = 0, length: int | None = None, *, limit: int) -> bytes:
@@ -82,15 +84,15 @@ class PackSet(LazyIndexes):
 
     def __init__(self, root: Path):
         self.root = root
-        self.fingerprint: tuple | None = None
+        self.fingerprint: tuple[Any, ...] | None = None
         self.indexes: dict[str, LegacyIndex | MappedIndex] = {}  # in name order
-        self.blocks: dict[str, list] = {}
+        self.blocks: dict[str, list[Any]] = {}
         self._where = self._v3 = None  # built lazily (``_pack_lazy``)
         self._recent: OrderedDict[tuple[str, int], bytes] = OrderedDict()
         self._ends: dict[str, dict[tuple[int, int], str]] = {}
         self._rebuilt: tuple[str, dict[str, tuple[bytes, int]]] = ("", {})
 
-    def _scan(self) -> tuple:
+    def _scan(self) -> tuple[Any, ...]:
         return scan_packs(internal_path(self.root, "packs"))
 
     def refresh(self) -> None:
@@ -201,7 +203,10 @@ class PackSet(LazyIndexes):
         return data[start : start + length]
 
     def _stored3(self, digest: str, oid: str) -> tuple[bytes, int, int, str | None]:
-        number, start, length, size, encoding = self._entry(digest, oid)
+        entry = self._entry(digest, oid)
+        if entry is None:  # a delta names a base its pack lacks (``resolve`` says so)
+            raise TypeError(f"no such entry in pack {digest}: {oid}")
+        number, start, length, size, encoding = entry
         before = None
         if encoding == 1 and start:  # RUN_DELTA: its base is the object stored before it
             if digest not in self._ends:
@@ -223,7 +228,7 @@ class PackSet(LazyIndexes):
         return sorted(o for o in self.where if not object_types or o.split(":")[0] in object_types)
 
 
-def load_index(root: Path, digest: str) -> tuple[list, dict, int]:
+def load_index(root: Path, digest: str) -> tuple[list[Any], dict[str, Any], int]:
     """(block table, entries, pack version) of one pack, whichever its format."""
     tpk = internal_path(root, "packs", f"{digest}.tpk")
     data = _read_file(internal_path(root, "packs", f"{digest}.tidx"), limit=MAX_INDEX_BYTES)

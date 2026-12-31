@@ -34,11 +34,11 @@ becomes its decimal string.
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 from typing import Any
 
 from opentine._policy_lang import number_ok
+from opentine._utc import now_ms as _now_ms
 
 MAX_LINEAGE = 1000
 _INF = float("inf")
@@ -227,7 +227,7 @@ def build(repo: Any, root: Path, run: str, *, eval_dirs: list[str] | None = None
                                     for r in decisions], "approvers": approvers},
         "lineage": {"variants": variants},
         "integrity": _integrity(root, run),
-        "budget": _budget(repo, budget, time.time_ns() // 1_000_000 if now_ms is None
+        "budget": _budget(repo, budget, _now_ms() if now_ms is None
                           else now_ms),
         "sandbox": [{"policy_digest": r["policy_digest"], "signer": r["signer"],
                      "roles": who(r["signer"])} for r in mine("sandbox_policies", "target", run)],

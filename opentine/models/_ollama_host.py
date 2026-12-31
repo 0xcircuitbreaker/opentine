@@ -17,7 +17,6 @@ from typing import Any
 from urllib.parse import urlsplit
 
 DEFAULT_HOST = "http://localhost:11434"
-CLOUD_PROVIDER = "ollama-cloud"
 
 
 def normalize_host(raw: str | None) -> str:
@@ -53,4 +52,4 @@ def served_by_cloud(host: str, model: str, data: dict[str, Any]) -> bool:
     )
 
 
-__all__ = ["CLOUD_PROVIDER", "cloud_host", "cloud_model", "normalize_host", "served_by_cloud"]
+__all__ = ["cloud_host", "cloud_model", "normalize_host", "served_by_cloud"]

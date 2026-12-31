@@ -63,11 +63,11 @@ def _row(args: argparse.Namespace) -> tuple[dict[str, Any], list[str], int]:
     if args.dataset_command == "export-sft":
         from opentine._key_hygiene import ed25519_private
         from opentine._sft_export import export
-        from opentine.promotion import _now
+        from opentine._utc import now
         from opentine.repo import Repo
 
         row = export(Repo.open(args.repo), args.record, Path(args.out), Path(args.manifest),
-                     ed25519_private(args.key), args.at or _now(),
+                     ed25519_private(args.key), args.at or now(),
                      holdouts=[Path(p) for p in args.holdout],
                      probes=[Path(p) for p in args.probe_set],
                      threshold=args.threshold)  # fmt: skip

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from opentine.kernel import KernelError, ObjectEnvelope, validate_links
 from opentine.repository._blob_io import read_verified_blob_prefix, stored_object_size
@@ -13,9 +13,7 @@ from opentine.repository._run_graph import validate_event_metrics
 from opentine.repository._search_query import indexed_search
 from opentine.repository._search_scores import best_score, collect_scores
 from opentine.repository._semantic_view import CachedEnvelope
-
-if TYPE_CHECKING:
-    from opentine.repository.store import Repo
+from opentine.repository._types import Json, _Repo
 
 MAX_SEARCH_OBJECTS = 100_000
 MAX_SEARCH_CANDIDATES = 10_000
@@ -31,7 +29,7 @@ MAX_SEARCH_STRUCTURED_SOURCE_BYTES = 32 * 1024 * 1024
 
 
 def _get_search_object(
-    repo: Repo,
+    repo: _Repo,
     oid: str,
     cache: dict[str, ObjectEnvelope],
     remaining: list[int],
@@ -74,7 +72,7 @@ def _finite(value: Any, default: float | None = None) -> float | None:
 
 
 def _blob_text(
-    repo: Repo,
+    repo: _Repo,
     oid: str,
     cache: dict[str, tuple[str, int]],
     remaining_source: list[int],
@@ -94,7 +92,7 @@ def _blob_text(
 
 
 def _search_event_text(
-    repo: Repo,
+    repo: _Repo,
     events: list[dict[str, Any]],
     needle: str,
     cache: dict[str, tuple[str, int]],
@@ -130,7 +128,7 @@ def _search_event_text(
 
 
 def search(
-    repo: Repo,
+    repo: _Repo,
     query: str = "",
     *,
     successful_only: bool = True,
@@ -147,8 +145,8 @@ def search(
     if type(limit) is not int or not 1 <= limit <= 1000:
         raise ValueError("search limit must be between 1 and 1000")
     if use_index:  # the derived FTS5 index (_search_query); None: scan as before
-        filters = dict(min_score=min_score, model=model, limit=limit, signed_only=signed_only)
-        found = indexed_search(repo, query, successful_only=successful_only, **filters)
+        found = indexed_search(repo, query, successful_only=successful_only, min_score=min_score,
+                               model=model, limit=limit, signed_only=signed_only)  # fmt: skip
         if found is not None:
             return found
     oids = repo.iter_oids(limit=MAX_SEARCH_OBJECTS)
@@ -157,7 +155,9 @@ def search(
 
     def attestation_payload(oid: str) -> dict[str, Any] | None:
         try:
-            return _get_search_object(repo, oid, object_cache, structured_remaining).payload()
+            found = _get_search_object(repo, oid, object_cache, structured_remaining)
+            payload: Json = found.payload()
+            return payload
         except (KernelError, KeyError, OSError):
             return None
 

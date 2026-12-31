@@ -28,7 +28,6 @@ from typing import Any
 from opentine import _json_shallow
 from opentine._export_dsse import ExportError
 
-FORMATS = ("hf-eval-results", "eee")
 METRIC = "pass_rate"
 _PLACES = Decimal("0.000001")
 HOW = "tine eval verify EVAL_DIR && tine export {fmt} --verify FILE --eval EVAL_DIR"
@@ -155,4 +154,4 @@ def verify(fmt: str, data: bytes, evals: list[Path], trust: dict | None) -> dict
     return {"verified": True, "results": len(rows)}
 
 
-__all__ = ["FORMATS", "METRIC", "build", "encode", "score", "verify"]
+__all__ = ["METRIC", "build", "encode", "score", "verify"]

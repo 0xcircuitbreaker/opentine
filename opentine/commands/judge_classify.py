@@ -82,9 +82,9 @@ def _signing(args: argparse.Namespace) -> Any:
 
 
 def _write(args: argparse.Namespace, pin: str, found: dict, out_rows: list) -> None:
-    from opentine._audit_game import now
     from opentine._judge_outcomes import sign
     from opentine._label_queue import digest
+    from opentine._utc import now
 
     at = args.at or now()
     docs = [sign(args.signing_key, pin, digest(found[r["item"]]), r["outcome"], at)

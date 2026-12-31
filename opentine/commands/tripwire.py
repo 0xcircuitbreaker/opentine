@@ -18,9 +18,10 @@ See :mod:`opentine._tripwire_registry` and :mod:`opentine._tripwire_check`;
 from __future__ import annotations
 
 import argparse
-import time
 from collections.abc import Callable
 from typing import Any
+
+from opentine._utc import now_ms as clock_ms
 
 SCHEMA = "tine-cli-tripwire/1"
 VERBS = ("add", "remove", "list", "check", "trips")
@@ -97,7 +98,7 @@ def _check(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[st
     from opentine import _tripwire_check as tc
     from opentine._key_hygiene import ed25519_private
 
-    now_ms = args.now_ms if args.now_ms is not None else int(time.time() * 1000)
+    now_ms = args.now_ms if args.now_ms is not None else clock_ms()
     result = tc.evaluate(repo, now_ms=now_ms)
     written = tc.record(repo, result, ed25519_private(args.key),
                         now=now_ms / 1000) if args.key else []  # fmt: skip

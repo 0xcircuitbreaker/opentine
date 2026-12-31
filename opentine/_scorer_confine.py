@@ -15,6 +15,8 @@ _LIBRARIES = ("/lib", "/lib64", "/usr/lib", "/usr/lib64", "/usr/local/lib", "/et
 
 
 def limits(wanted):
+    if sys.platform == "win32":  # no ``resource`` module
+        return False
     try:
         import resource
     except ImportError:
@@ -49,6 +51,8 @@ def files(readable):
     where = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "_landlock.py")
     try:
         spec = importlib.util.spec_from_file_location("_landlock", where)
+        if spec is None or spec.loader is None:
+            return False
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         module.read_only([*readable, *_LIBRARIES, os.path.join(sys.base_prefix, "lib")])

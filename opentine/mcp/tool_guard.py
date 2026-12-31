@@ -59,9 +59,10 @@ class ToolDefGuard:
         return None
 
     def _refusal(self, item: dict[str, Any]) -> str | None:
-        params = item.get("params") if isinstance(item.get("params"), dict) else {}
-        digest, code = self.pins.call(params.get("name"))
-        code = code or self.watch.refusal(params.get("name"))
+        params = item.get("params")
+        name = params.get("name") if isinstance(params, dict) else None
+        digest, code = self.pins.call(name)
+        code = code or self.watch.refusal(name)
         return code or (UNPINNED if digest is None else None)
 
     def check(self, raw: bytes) -> tuple[bytes | None, bytes | None, bytes | None]:

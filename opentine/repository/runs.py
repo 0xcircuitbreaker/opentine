@@ -26,11 +26,11 @@ from opentine.repository._run_blobs import (
 )
 from opentine.repository._run_graph import _meter, compatibility_float
 from opentine.repository._shallow_read import require_deep
+from opentine.repository._types import Json, _Repo
 from opentine.repository._write_batch import batched, flush
 
 if TYPE_CHECKING:
     from opentine.graph import Run
-    from opentine.repository.store import Repo
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ class RunObjectResult:
 
 
 def _put_run(
-    repo: Repo,
+    repo: _Repo,
     run: Run,
     *,
     ref: str | None = None,
@@ -79,7 +79,7 @@ def _put_run(
         # The step's own edges are the fallback: a repository run exported to
         # .tine and reloaded carries them there, with no _v3_causal_ids map.
         causal = causal_map.get(step.id) or step.causal_ids
-        payload = {
+        payload: dict[str, Any] = {
             "billing": _redact(step.billing),
             "causal_ids": [event_map[item] for item in causal],
             "cost": step.cost,
@@ -117,7 +117,7 @@ def _put_run(
     manifests["run"] = put_run_manifest(repo, run.manifest, event_map)
     manifests["transcript"] = put_transcript(repo, run.transcript, event_map)
     migration_map_blob = json_blob(repo, event_map) if legacy_blob else None
-    payload: dict[str, Any] = {
+    payload = {
         **base,
         "created_at": run.created_at,
         "events": events,
@@ -143,20 +143,20 @@ def _put_run(
 
 
 def put_run(
-    repo: Repo,
+    repo: _Repo,
     run: Run,
     *,
     ref: str | None = None,
     legacy_blob: str | None = None,
     legacy_verification: dict[str, Any] | None = None,
 ) -> RunObjectResult:
-    conversion = dict(ref=ref, legacy_blob=legacy_blob, legacy_verification=legacy_verification)
+    kept: Json = dict(ref=ref, legacy_blob=legacy_blob, legacy_verification=legacy_verification)
     with run_redaction(run.policies), batched(repo):  # extra_secret_keys; one pack (P2)
-        preflight_run(repo, run, **conversion)
-        return _put_run(repo, run, **conversion)
+        preflight_run(repo, run, **kept)
+        return _put_run(repo, run, **kept)
 
 
-def _blob(repo: Repo, cache: dict[str, dict[str, Any]], oid: Any) -> dict[str, Any]:
+def _blob(repo: _Repo, cache: dict[str, dict[str, Any]], oid: Any) -> dict[str, Any]:
     """Decode a content blob once per load, not once per event that references it.
 
     Events routinely share a blob — the same prompt or tool output referenced as
@@ -172,7 +172,7 @@ def _blob(repo: Repo, cache: dict[str, dict[str, Any]], oid: Any) -> dict[str, A
     return dict(cache[oid])
 
 
-def load_run(repo: Repo, oid_or_ref: str) -> Run:
+def load_run(repo: _Repo, oid_or_ref: str) -> Run:
     from opentine.graph import Graph, Run, RunStatus, Step, StepKind
 
     oid = repo.read_ref(oid_or_ref) if not oid_or_ref.startswith("run:") else oid_or_ref
@@ -244,7 +244,7 @@ def load_run(repo: Repo, oid_or_ref: str) -> Run:
     run.metadata, tags = load_run_annotation(repo, oid)
     for tag in tags:
         run.add_tag(tag)
-    run._v3_causal_ids = causal_ids
-    run._v3_payload = dict(payload)
-    run._v3_run_id, run._v3_repo = oid, repo  # _v3_repo: write_v4 reuses its envelopes
+    # Set only on a run read from a repository (_v3_repo: write_v4 reuses its envelopes).
+    origin = {"causal_ids": causal_ids, "payload": dict(payload), "run_id": oid, "repo": repo}
+    vars(run).update({f"_v3_{name}": value for name, value in origin.items()})
     return run

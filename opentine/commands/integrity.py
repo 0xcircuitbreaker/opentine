@@ -108,7 +108,7 @@ def _detected(path: str) -> list[dict[str, str]]:
 
 def _row(args: argparse.Namespace) -> dict:
     from opentine import _integrity_run as run
-    from opentine.promotion import _now
+    from opentine._utc import now
 
     root = Path(args.repo)
     command = args.integrity_command
@@ -125,11 +125,11 @@ def _row(args: argparse.Namespace) -> dict:
             return regions.check(root)
         if not args.key:
             raise error("integrity region-pin needs --key-file", USAGE, prefix="integrity: ")
-        return regions.pin(root, args.glob, _key(args), args.at or _now())
+        return regions.pin(root, args.glob, _key(args), args.at or now())
     if command == "sign":
         if not args.key:
             raise error("integrity sign needs --key-file", USAGE, prefix="integrity: ")
-        return {"ok": True, **run.sign_list(root, _key(args), args.at or _now())}
+        return {"ok": True, **run.sign_list(root, _key(args), args.at or now())}
     row = run.check_run(root, args.run, strict=args.strict)
     if args.record:
         row["findings"] += _detected(args.record)
@@ -143,7 +143,7 @@ def _row(args: argparse.Namespace) -> dict:
         hard = blocking(row["findings"], strict=args.strict)
         row["ok"], row["blocking"] = not hard, len(hard)
     if args.key and any(f["level"] == "fail" for f in row["findings"]):
-        row["taint"] = run.taint(root, _key(args), row, args.at or _now())
+        row["taint"] = run.taint(root, _key(args), row, args.at or now())
     return row
 
 

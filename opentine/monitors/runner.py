@@ -21,12 +21,11 @@ against a wall-clock deadline, so its coverage does not depend on machine load.
 from __future__ import annotations
 
 import threading
-import time
 from collections.abc import Callable
 from typing import Any
 
 from opentine import _ingest_batch, _ingest_holds
-from opentine._utc import rfc3339_utc
+from opentine._utc import now_ms, rfc3339_ms
 from opentine.monitors import heartbeat as _monitor_heartbeat
 from opentine.monitors import ledger as _monitor_ledger
 from opentine.monitors.gate import score_offline
@@ -69,7 +68,7 @@ def _subject(event: Any) -> dict[str, str]:
 
 class Runner:
     def __init__(self, repo: Any, config: dict[str, Any], stream: str, key: Any, *,
-                 clock_ms: Callable[[], int] = lambda: int(time.time() * 1000),
+                 clock_ms: Callable[[], int] = now_ms,
                  runner: Callable[..., tuple[bool, Any, Any]] | None = None,
                  interval_s: int = _monitor_heartbeat.INTERVAL_S) -> None:  # fmt: skip
         from opentine._ingest_policy import stream_name
@@ -142,12 +141,12 @@ class Runner:
         for line in lines:
             row, request = self._event(line, batch_ms)
             if row["a"] not in ("allow", "error"):
-                self._verdict(row, request, rfc3339_utc(self.clock_ms() / 1000))
+                self._verdict(row, request, rfc3339_ms(self.clock_ms()))
             rows.append(row)
         record = _monitor_ledger.append(self.repo, self.identity, self.stream,
                                         {"id": batch["id"], **claim}, rows, self.key,
                                         threshold=self.config["threshold"],
-                                        at=rfc3339_utc(self.clock_ms() / 1000))  # fmt: skip
+                                        at=rfc3339_ms(self.clock_ms()))  # fmt: skip
         self.counts["batches"] += 1
         self.counts["evaluated"] += len(rows)
         return record

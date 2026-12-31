@@ -15,7 +15,6 @@ Agreement over a queue is ``tine eval judge agreement --queue NAME``. See
 from __future__ import annotations
 
 import argparse
-import time
 from pathlib import Path
 from typing import Any
 
@@ -32,9 +31,9 @@ def _key(path: str) -> Any:
 
 
 def _at(args: argparse.Namespace) -> str:
-    from opentine._utc import rfc3339_utc
+    from opentine._utc import now
 
-    return args.at or rfc3339_utc(time.time())
+    return args.at or now()
 
 
 def _run(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:

@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import json
+import sqlite3
+import threading
 import time
+from contextlib import AbstractContextManager
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from opentine.remote._audit import (
     FIELDS,
@@ -27,6 +32,20 @@ def _row(record) -> dict[str, str]:
 
 
 class SQLiteAuditMixin:
+    # Set by SQLiteBackend, which this is mixed into.
+    _anchor_path: Path
+    _audit_key: bytes
+    _audit_lock: threading.Lock
+    _audit_lock_path: Path
+    _verify_lock: threading.Lock
+    _verified_point: tuple[int, str, float] | None
+    if TYPE_CHECKING:
+
+        def _connect(self) -> AbstractContextManager[sqlite3.Connection]: ...
+
+        @staticmethod
+        def validate_tenant(tenant: str) -> str: ...
+
     def append(self, event: AuditEvent) -> None:
         row = {
             "action": event.action,

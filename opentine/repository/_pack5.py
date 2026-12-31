@@ -90,7 +90,7 @@ def _ints(value: object, width: int) -> list[list[int]]:
     return value
 
 
-def _manifest(raw: bytes) -> tuple[list[list[int]], list]:
+def _manifest(raw: bytes) -> tuple[list[list[int]], list[str]]:
     try:
         _shape(raw)
         manifest = json.loads(raw, parse_int=_parse_int)
@@ -166,16 +166,16 @@ def inspect(
         if depth > forms.MAX_DELTA_DEPTH:
             raise KernelError("packed run delta chain is too deep")
         try:
-            raw = _rebuild(chunk, encoding, base)
-            oid = oid_of(raw)
+            full = _rebuild(chunk, encoding, base)
+            oid = oid_of(full)
             kind = {forms.RUN_DELTA: "run:", forms.EVENT_SLIM: "event:"}.get(encoding, "")
-            if len(raw) != size or not oid.startswith(kind):
+            if len(full) != size or not oid.startswith(kind):
                 raise ValueError("stored form does not match its object")
-            ObjectEnvelope.decode(raw, oid)
+            ObjectEnvelope.decode(full, oid)
         except (KeyError, TypeError, ValueError, KernelError) as exc:
             raise KernelError("invalid packed object") from exc
-        objects.append((oid, raw))
-        base = raw if oid.startswith("run:") else None
+        objects.append((oid, full))
+        base = full if oid.startswith("run:") else None
     return f"sha256:{actual.hex()}", _pack4.check_ids(objects, shallow), shallow
 
 

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from opentine._json_shallow import unique_pairs
 from opentine.kernel import canonical_json, validate_json_shape
+from opentine.repository._types import Repo
 
 MAX_CONFIG_BYTES = 64 * 1024
 
@@ -168,7 +169,7 @@ def _to_v4(config: dict[str, object]) -> bool:
     return True
 
 
-def mark_v4(repo) -> None:
+def mark_v4(repo: Repo) -> None:
     """Make *repo*'s descriptor object format 4, before its first v4 object.
 
     Descriptor first, object after (the order ``tine gc --upgrade`` uses): a

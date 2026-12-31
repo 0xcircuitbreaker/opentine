@@ -31,6 +31,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from opentine._utc import parse_ms
+from opentine._utc import rfc3339_ms as rfc3339
+
 STOP = "opentine.fleet-stop/1"
 CONTINUE = "opentine.stop-continue/1"
 AUTHORITY_ROLES = ("stopper", "policy")
@@ -128,20 +131,12 @@ def well_formed_continue(claim: dict[str, Any]) -> bool:
 
 def parse_at(text: Any) -> int | None:
     """Milliseconds since the epoch for ``YYYY-MM-DDTHH:MM:SSZ``, or ``None``."""
-    from datetime import datetime
-
     if not isinstance(text, str):
         return None
     try:
-        return int(datetime.strptime(text, "%Y-%m-%dT%H:%M:%S%z").timestamp() * 1000)
+        return parse_ms(text)
     except ValueError:
         return None
-
-
-def rfc3339(ms: int) -> str:
-    from opentine._utc import rfc3339_utc
-
-    return rfc3339_utc(ms / 1000)
 
 
 __all__ = ["AUTHORITY_ROLES", "CONTINUE", "STOP", "authorities", "check", "continue_claim",

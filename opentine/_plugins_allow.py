@@ -22,6 +22,7 @@ import json
 import os
 import re
 import stat
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -67,7 +68,7 @@ def _writable_by_others(target: Path) -> bool:
     create the file in it, so who owns the file matters, and ownership is
     checked too (``ssh`` refuses a config owned by another user).
     """
-    if os.name != "posix":
+    if sys.platform == "win32":
         return False
     info = target.stat()
     if info.st_uid not in (os.getuid(), 0):

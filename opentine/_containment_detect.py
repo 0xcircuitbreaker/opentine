@@ -111,7 +111,6 @@ _FILE = {
     "safetensors",
     "csv",
 }
-CATEGORIES = ("egress", *PATTERNS)
 
 
 def _leaves(value: Any) -> list[str]:
@@ -226,5 +225,5 @@ def recorded(repo: Any, run: str | None = None) -> list[dict[str, Any]]:
     return out
 
 
-__all__ = ["CATEGORIES", "CONVENTION", "HOLD", "claim_for", "hosts", "mark", "record", "recorded",
+__all__ = ["CONVENTION", "HOLD", "claim_for", "hosts", "mark", "record", "recorded",
            "scan_run", "scan_text", "text_of"]  # fmt: skip

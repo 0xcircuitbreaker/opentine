@@ -20,6 +20,7 @@ from typing import Any
 
 from opentine import _json_shallow
 from opentine._owner_write import write_owner_only
+from opentine._utc import now
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import error
 
@@ -116,7 +117,7 @@ def _sign(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str
     from opentine._key_hygiene import ed25519_private
 
     verb = args.auditor_command
-    at = args.at or _audit_game.now()
+    at = args.at or now()
     claim: dict[str, Any] = {"convention": _audit_game.CONVENTION, "game": args.game,
                              "step": verb, "at": at}  # fmt: skip
     rows = _audit_game.records(repo, args.game).get(args.game, [])

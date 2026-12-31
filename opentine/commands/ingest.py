@@ -75,13 +75,12 @@ def add_ingest_parser(subparsers: argparse._SubParsersAction) -> None:
 
 
 def _now(args: argparse.Namespace) -> int:
-    import time
-    from datetime import datetime
+    from opentine._utc import now_ms, parse_ms
 
     if not getattr(args, "at", None):
-        return int(time.time() * 1000)
+        return now_ms()
     try:
-        return int(datetime.strptime(args.at, "%Y-%m-%dT%H:%M:%S%z").timestamp() * 1000)
+        return parse_ms(args.at)
     except ValueError:
         raise ValueError(f"--at {args.at!r} is not YYYY-MM-DDTHH:MM:SSZ") from None
 

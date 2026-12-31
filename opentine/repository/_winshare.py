@@ -19,7 +19,12 @@ Off Windows both fall back to the plain POSIX calls.
 
 from __future__ import annotations
 
+import ctypes
+import importlib
 import os
+import sys
+from ctypes import wintypes
+from typing import Any
 
 WINDOWS = os.name == "nt"
 _os_open = os.open  # bound once, so tests that watch os.open see only plain opens
@@ -31,11 +36,12 @@ _FILE_ATTRIBUTE_NORMAL = 0x80
 _LOCKFILE_EXCLUSIVE_LOCK = 0x2
 
 
-def _kernel32():  # pragma: no cover - Windows only
-    import ctypes
-    from ctypes import wintypes
+#: ``WinDLL``, ``WinError`` and ``get_last_error`` exist on Windows only.
+_win: Any = ctypes
 
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+def _kernel32() -> Any:  # pragma: no cover - Windows only
+    kernel32 = _win.WinDLL("kernel32", use_last_error=True)
     kernel32.CreateFileW.restype = wintypes.HANDLE
     kernel32.CreateFileW.argtypes = [
         wintypes.LPCWSTR,
@@ -53,24 +59,26 @@ def _kernel32():  # pragma: no cover - Windows only
     kernel32.LockFileEx.argtypes = [wintypes.HANDLE, dword, dword, dword, dword, ctypes.c_void_p]
     kernel32.UnlockFileEx.restype = wintypes.BOOL
     kernel32.UnlockFileEx.argtypes = [wintypes.HANDLE, dword, dword, dword, ctypes.c_void_p]
-    return ctypes, wintypes, kernel32
+    return kernel32
 
 
-def open_read_fd(path: os.PathLike | str, flags: int = 0) -> int:
+def _msvcrt() -> Any:  # pragma: no cover - Windows only
+    return importlib.import_module("msvcrt")
+
+
+def open_read_fd(path: os.PathLike[str] | str, flags: int = 0) -> int:
     """A read-only descriptor for ``path`` that never blocks its replace or unlink."""
     return _shared_open(path, os.O_RDONLY | flags)
 
 
-def _platform_open(path: os.PathLike | str, flags: int) -> int:
+def _platform_open(path: os.PathLike[str] | str, flags: int) -> int:
     if not WINDOWS:
         return _os_open(path, flags)
     return _windows_open(path, flags)  # pragma: no cover - Windows only
 
 
-def _windows_open(path: os.PathLike | str, flags: int) -> int:  # pragma: no cover
-    import msvcrt
-
-    ctypes, wintypes, kernel32 = _kernel32()
+def _windows_open(path: os.PathLike[str] | str, flags: int) -> int:  # pragma: no cover
+    kernel32 = _kernel32()
     handle = kernel32.CreateFileW(
         os.fspath(path),
         _GENERIC_READ,
@@ -81,11 +89,12 @@ def _windows_open(path: os.PathLike | str, flags: int) -> int:  # pragma: no cov
         None,
     )
     if handle is None or handle == wintypes.HANDLE(-1).value:
-        error = ctypes.get_last_error()
-        raise ctypes.WinError(error)  # 2/3 -> FileNotFoundError, 5/32 -> PermissionError
+        error = _win.get_last_error()
+        raise _win.WinError(error)  # 2/3 -> FileNotFoundError, 5/32 -> PermissionError
     try:
         mode = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0)
-        return msvcrt.open_osfhandle(handle, mode | flags)
+        fd: int = _msvcrt().open_osfhandle(handle, mode | flags)
+        return fd
     except BaseException:
         kernel32.CloseHandle(handle)
         raise
@@ -96,7 +105,7 @@ def _windows_open(path: os.PathLike | str, flags: int) -> int:  # pragma: no cov
 _shared_open = _platform_open
 
 
-def _overlapped(ctypes, wintypes):  # pragma: no cover - Windows only
+def _overlapped() -> ctypes.Structure:  # pragma: no cover - Windows only
     class Overlapped(ctypes.Structure):
         _fields_ = [
             ("Internal", ctypes.c_size_t),
@@ -111,35 +120,31 @@ def _overlapped(ctypes, wintypes):  # pragma: no cover - Windows only
 
 def lock_exclusive(fd: int) -> None:
     """Block until this process holds the exclusive lock on ``fd``'s first byte."""
-    if not WINDOWS:
+    if sys.platform != "win32" and not WINDOWS:
         import fcntl
 
         fcntl.flock(fd, fcntl.LOCK_EX)
         return
-    import msvcrt  # pragma: no cover - Windows only
-
-    ctypes, wintypes, kernel32 = _kernel32()  # pragma: no cover
-    handle = msvcrt.get_osfhandle(fd)  # pragma: no cover
-    overlapped = _overlapped(ctypes, wintypes)  # pragma: no cover
+    kernel32 = _kernel32()  # pragma: no cover
+    handle = _msvcrt().get_osfhandle(fd)  # pragma: no cover
+    overlapped = _overlapped()  # pragma: no cover
     # No LOCKFILE_FAIL_IMMEDIATELY: the kernel queues this waiter. Locking a byte
     # past end of file is allowed, so the lock file never needs content.
     ok = kernel32.LockFileEx(  # pragma: no cover
         handle, _LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, ctypes.byref(overlapped)
     )
     if not ok:  # pragma: no cover
-        raise ctypes.WinError(ctypes.get_last_error())
+        raise _win.WinError(_win.get_last_error())
 
 
 def unlock(fd: int) -> None:
-    if not WINDOWS:
+    if sys.platform != "win32" and not WINDOWS:
         import fcntl
 
         fcntl.flock(fd, fcntl.LOCK_UN)
         return
-    import msvcrt  # pragma: no cover - Windows only
-
-    ctypes, wintypes, kernel32 = _kernel32()  # pragma: no cover
-    overlapped = _overlapped(ctypes, wintypes)  # pragma: no cover
-    handle = msvcrt.get_osfhandle(fd)  # pragma: no cover
+    kernel32 = _kernel32()  # pragma: no cover
+    overlapped = _overlapped()  # pragma: no cover
+    handle = _msvcrt().get_osfhandle(fd)  # pragma: no cover
     if not kernel32.UnlockFileEx(handle, 0, 1, 0, ctypes.byref(overlapped)):  # pragma: no cover
-        raise ctypes.WinError(ctypes.get_last_error())
+        raise _win.WinError(_win.get_last_error())

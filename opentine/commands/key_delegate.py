@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow
-from opentine._utc import rfc3339_utc
+from opentine._utc import now
 from opentine.commands.errors import ERROR, USAGE, VERIFICATION_FAILED, fail
 
 
@@ -66,10 +66,6 @@ def _fingerprint(value: str) -> str:
     return normalize_pin(value)
 
 
-def _now() -> str:
-    return rfc3339_utc()
-
-
 def _issue(args: argparse.Namespace) -> dict[str, Any]:
     from opentine._canon import atomic_write_text
     from opentine._delegation import issue
@@ -79,7 +75,7 @@ def _issue(args: argparse.Namespace) -> dict[str, Any]:
     if not args.agent or not args.action:
         fail("name what is delegated: at least one --agent and one --action", USAGE)
     parent = read_chain(args.parent) if args.parent else []
-    start = args.not_before or _now()
+    start = args.not_before or now()
     end = args.not_after or stamp(parse_time(start) + timedelta(days=args.days))
     cert = issue(ed25519_private_from_file(args.key, signer=False),
                  ed25519_public_from_file(args.to).public_bytes_raw(),
@@ -111,7 +107,7 @@ def cmd_key_delegate(args: argparse.Namespace) -> None:
                 fail("delegation verify needs --signer PUB|FPR", USAGE)
             root = _fingerprint(args.root) if args.root else None
             row = verify_chain(read_chain(args.chain), signer=_fingerprint(args.signer),
-                               at=args.at or _now(), agent=args.agent,
+                               at=args.at or now(), agent=args.agent,
                                actions=args.action or (), root=root)  # fmt: skip
             row = {"ok": True, **row}
     except DelegationError as exc:

@@ -28,7 +28,6 @@ from fractions import Fraction
 from typing import Any
 
 CONVENTION = "opentine.label-agreement/1"
-METRICS = ("cohen", "fleiss", "krippendorff")
 MAX_RESAMPLES = 100_000
 
 Unit = Sequence[str]
@@ -123,4 +122,4 @@ def passes(row: dict[str, Any], floor: Fraction) -> bool:
     return isinstance(lower, Fraction) and lower >= floor
 
 
-__all__ = ["CONVENTION", "METRICS", "bootstrap", "cohen", "fleiss", "krippendorff", "passes"]
+__all__ = ["CONVENTION", "bootstrap", "cohen", "fleiss", "krippendorff", "passes"]

@@ -18,6 +18,7 @@ import json
 from typing import Any
 
 from opentine import _project
+from opentine._json_object import load_object
 from opentine.kernel import canonical_json
 from opentine.repository import _winretry
 from opentine.repository._paths import atomic_bytes, internal_path
@@ -28,12 +29,13 @@ MAX_HISTORY = 10_000
 
 
 def _load(repo: Any, oid: str) -> dict[str, Any]:
-    return json.loads(repo.get(oid).payload())
+    return load_object(repo.get(oid).payload(), f"the record in {oid}")
 
 
 def head(repo: Any) -> str | None:
     """The blob oid ``project/manifest`` names, or ``None``."""
-    return repo.read_ref(PROJECT_REF)
+    oid: str | None = repo.read_ref(PROJECT_REF)
+    return oid
 
 
 def read(repo: Any) -> dict[str, Any] | None:
@@ -57,7 +59,7 @@ def write(repo: Any, record: dict[str, Any], *, owner_key: str | None = None) ->
     current_oid = head(repo)
     current = None if current_oid is None else _load(repo, current_oid)
     _project.check(record, previous=current, owner_key=owner_key if current is None else None)
-    oid = repo.put("blob", canonical_json(record), redact=False)
+    oid: str = repo.put("blob", canonical_json(record), redact=False)
     if oid != _project.digest(record):
         raise ValueError("the stored manifest blob does not match its digest")
     repo.update_ref(PROJECT_REF, oid, expected_old=current_oid)

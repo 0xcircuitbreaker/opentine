@@ -15,6 +15,7 @@ from __future__ import annotations
 import errno
 import os
 import stat
+import sys
 from itertools import islice
 from pathlib import Path
 
@@ -44,7 +45,7 @@ def open_file(root: Path, resolved: Path, *, write: bool = False) -> int:
             raise PermissionError(f"Writing a hard-linked file is denied by policy: {resolved}")
         if write:
             os.ftruncate(fd, 0)
-        if _NONBLOCK:
+        if sys.platform != "win32" and _NONBLOCK:
             os.set_blocking(fd, True)
     except BaseException:
         os.close(fd)

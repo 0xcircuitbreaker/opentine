@@ -8,6 +8,7 @@ import uuid
 from collections import defaultdict, deque
 from typing import Any
 
+from opentine import _hints
 from opentine._import_billing import distrust_source_billing
 from opentine._unicode_text import assert_unicode_text
 from opentine.repository._autopack import after_write, settle
@@ -22,10 +23,9 @@ MAX_RECORDED_EVENTS = 3_000
 
 
 class Recorder:
-    def __init__(self, repo, run_id: str, ref: str | None, span_map: SpanMap | None = None):
-        self.repo = repo
-        self.run_id = run_id
-        self.ref = ref
+    def __init__(self, repo: _hints.Repo, run_id: str, ref: str | None,
+                 span_map: SpanMap | None = None):  # fmt: skip
+        self.repo, self.run_id, self.ref = repo, run_id, ref
         envelope = repo.get(run_id)
         decoded = envelope.payload()
         if envelope.object_type != "run" or not isinstance(decoded, dict):
@@ -37,7 +37,7 @@ class Recorder:
     @classmethod
     def start(
         cls,
-        repo,
+        repo: _hints.Repo,
         *,
         ref: str | None = "heads/main",
         prompt: str = "",
@@ -82,7 +82,7 @@ class Recorder:
         return cls(repo, run_id, ref)
 
     @classmethod
-    def resume(cls, repo, run_or_ref: str, *, ref: str | None = None) -> Recorder:
+    def resume(cls, repo: _hints.Repo, run_or_ref: str, *, ref: str | None = None) -> Recorder:
         try:
             resolved_ref = repo.read_ref(run_or_ref)
         except ValueError:

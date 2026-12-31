@@ -89,8 +89,8 @@ def _run_id(repo: Any, run: str) -> str:
 
 def _suite(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
     from opentine import _uplift
-    from opentine._audit_game import now
     from opentine._key_hygiene import ed25519_private
+    from opentine._utc import now
 
     body = _json_shallow.loads_file(Path(args.file).read_bytes())
     problems = _uplift.check_suite(body)
@@ -110,8 +110,8 @@ def _suite(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[st
 
 def _record(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
     from opentine import _uplift
-    from opentine._audit_game import now
     from opentine._key_hygiene import ed25519_private
+    from opentine._utc import now
 
     claim = {"convention": _uplift.RECORD, "record": args.record_type, "suite": args.suite,
              "task": args.task, "subject": args.subject, "condition": args.condition,

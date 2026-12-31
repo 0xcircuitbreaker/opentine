@@ -165,6 +165,6 @@ class log_lock:  # noqa: N801 - a context manager used like a function
                     raise LogError(f"log is locked by a concurrent writer ({self.path})")
                 time.sleep(0.005)
 
-    def __exit__(self, *_exc) -> None:
+    def __exit__(self, *_exc: object) -> None:
         _winretry.unlink(self.path)
         _fsync_dir(self.path.parent)

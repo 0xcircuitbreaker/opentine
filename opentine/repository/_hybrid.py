@@ -71,7 +71,7 @@ def hybrid_search(
     snippets: dict[str, str] = {}
     if query.strip():
         rows = ranked_rows(repo, query, successful_only=successful_only, limit=CANDIDATES)
-        for row in rows or ():
+        for row in rows if rows is not None else ():
             lexical.append(row[0])
             snippets[row[0]] = row[5]
         semantic = _embed_index.nearest(repo, query, embedder, set(runs), CANDIDATES)
@@ -79,8 +79,10 @@ def hybrid_search(
     else:
         order = sorted(runs)
     fused = (runs[run_id] + (snippets.get(run_id, ""),) for run_id in order if run_id in runs)
-    filters = dict(min_score=min_score, model=model, limit=limit, signed_only=signed_only)
-    found = indexed_search(repo, query, successful_only=successful_only, rows=fused, **filters)
+    found = indexed_search(
+        repo, query, successful_only=successful_only, rows=fused,
+        min_score=min_score, model=model, limit=limit, signed_only=signed_only,
+    )  # fmt: skip
     return found or []
 
 

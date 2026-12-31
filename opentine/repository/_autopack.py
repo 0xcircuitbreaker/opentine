@@ -34,10 +34,12 @@ from __future__ import annotations
 
 import os
 import time
+from pathlib import Path
 
 from opentine.repository._config import STORAGE_VERSIONS, read_config
 from opentine.repository._gc_tidy import loose_entries
 from opentine.repository._paths import internal_path
+from opentine.repository._types import GcResult, Json, Repo
 
 #: Cold loose objects that trigger a pack.
 DEFAULT_THRESHOLD = 256
@@ -55,7 +57,7 @@ RESCAN_INTERVAL = MIN_AGE / 4
 _OFF = {"0", "off", "false", "no"}
 
 
-def threshold(repo) -> int | None:
+def threshold(repo: Repo) -> int | None:
     """The configured trigger, or ``None`` when auto-pack is off for *repo*."""
     value = os.environ.get("OPENTINE_AUTO_PACK", "").strip().lower()
     if value in _OFF:
@@ -78,7 +80,7 @@ def threshold(repo) -> int | None:
     return DEFAULT_THRESHOLD
 
 
-def level_kwargs(repo) -> dict:
+def level_kwargs(repo: Repo) -> Json:
     """``{"level": L}`` from ``config.json``'s ``auto_pack.level``, else ``{}``."""
     try:
         setting = read_config(internal_path(repo.path, "config.json")).get("auto_pack")
@@ -88,7 +90,7 @@ def level_kwargs(repo) -> dict:
     return {"level": level} if type(level) is int and 1 <= level <= 22 else {}
 
 
-def byte_threshold(repo) -> int:
+def byte_threshold(repo: Repo) -> int:
     """The disk-bytes trigger: env, then ``auto_pack.bytes``, then the default."""
     value = os.environ.get("OPENTINE_AUTO_PACK_BYTES", "").strip()
     if value.isdigit() and int(value) > 0:
@@ -103,13 +105,14 @@ def byte_threshold(repo) -> int:
 
 def disk_bytes(info: os.stat_result) -> int:
     """What a loose file occupies on disk: its blocks, or its size in 4 KiB blocks."""
-    blocks = getattr(info, "st_blocks", None)
+    blocks: int | None = getattr(info, "st_blocks", None)
     if blocks:
         return blocks * 512
     return -(-info.st_size // DISK_BLOCK) * DISK_BLOCK
 
 
-def due(root, min_age: float, objects: int, size: int, own: frozenset[str] = frozenset()) -> bool:
+def due(root: Path, min_age: float, objects: int, size: int,
+        own: frozenset[str] = frozenset()) -> bool:  # fmt: skip
     """Whether cold (or *own*) loose objects reach *objects* in count or *size* on disk."""
     cutoff = time.time() - min_age
     count = total = 0
@@ -141,7 +144,7 @@ def merge_candidates(sizes: dict[str, int]) -> list[str]:
     return chosen if len(chosen) > 1 else []
 
 
-def pack_sizes(root) -> dict[str, int]:
+def pack_sizes(root: Path) -> dict[str, int]:
     sizes: dict[str, int] = {}
     directory = internal_path(root, "packs")
     try:
@@ -157,7 +160,18 @@ def pack_sizes(root) -> dict[str, int]:
     return sizes
 
 
-def maybe_autopack(repo, *, min_age: float = MIN_AGE, own: frozenset[str] = frozenset()):
+def _pack(repo: Repo, min_age: float, merge: list[str], own: frozenset[str]) -> GcResult:
+    from opentine.repository._autopack_format import adopt_current_format
+    from opentine.repository._gc import gc
+
+    adopt_current_format(repo)  # 0.58: pack in the current local format
+    return gc(repo, min_age=min_age, merge_packs=merge, keep_transfer_packs=True, own=own,
+              **level_kwargs(repo))  # fmt: skip
+
+
+def maybe_autopack(
+    repo: Repo, *, min_age: float = MIN_AGE, own: frozenset[str] = frozenset()
+) -> GcResult | None:
     """Pack cold loose objects if the threshold is reached; the ``GcResult`` or ``None``.
 
     Loose oids in *own* (stored by this process) count and pack whatever their age."""
@@ -168,19 +182,12 @@ def maybe_autopack(repo, *, min_age: float = MIN_AGE, own: frozenset[str] = froz
         merge = merge_candidates(pack_sizes(repo.path))  # 0.40: run packs pile up too
         if not merge and not due(repo.path, min_age, limit, byte_threshold(repo), own):
             return None
-        from opentine.repository._autopack_format import adopt_current_format
-        from opentine.repository._gc import gc
-
-        adopt_current_format(repo)  # 0.58: pack in the current local format
-        return gc(
-            repo, min_age=min_age, merge_packs=merge, keep_transfer_packs=True, own=own,
-            **level_kwargs(repo),
-        )  # fmt: skip
+        return _pack(repo, min_age, merge, own)
     except Exception:  # noqa: BLE001 - housekeeping never fails a recording
         return None
 
 
-def after_write(repo, *, own: bool = False) -> None:
+def after_write(repo: Repo, *, own: bool = False) -> None:
     """The shared post-write hook (``put_run``, ``fork``, annotate, recorder appends).
 
     Cheap below the threshold: :func:`maybe_autopack`'s scan of the loose
@@ -222,7 +229,7 @@ def after_write(repo, *, own: bool = False) -> None:
         return
 
 
-def settle(repo) -> None:
+def settle(repo: Repo) -> None:
     """End of a recording: fold the packs its burst wrote into one, with its rest.
 
     Without a burst this is :func:`maybe_autopack` (cold objects only). After
@@ -237,14 +244,7 @@ def settle(repo) -> None:
         if not hot or threshold(repo) is None:
             maybe_autopack(repo)
             return
-        from opentine.repository._autopack_format import adopt_current_format
-        from opentine.repository._gc import gc
-
-        adopt_current_format(repo)  # 0.58: pack in the current local format
-        gc(
-            repo, min_age=MIN_AGE, merge_packs=sorted(hot), keep_transfer_packs=True, own=mine,
-            **level_kwargs(repo),
-        )  # fmt: skip
+        _pack(repo, MIN_AGE, sorted(hot), mine)
         state["_autopack_own"] = set()
     except Exception:  # noqa: BLE001 - housekeeping never fails a recording
         return

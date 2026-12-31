@@ -9,7 +9,7 @@ import re
 import threading
 import time
 from collections.abc import Callable
-from typing import Any
+from typing import Any, TypeVar
 from urllib.parse import urlparse, urlsplit
 
 import httpx
@@ -25,23 +25,24 @@ _REQUEST_SLOTS = threading.BoundedSemaphore(8)
 # sleeping.
 _sleep = time.sleep
 
+T = TypeVar("T")
 
-def run_request(
-    session: httpx.Client, seconds: float, label: str, operation: Callable[[], Any]
-) -> Any:
+
+def run_request(session: httpx.Client, seconds: float, label: str, operation: Callable[[], T]) -> T:
     """Run a synchronous request behind a capped, daemonized wall deadline."""
     if seconds <= 0:
         raise ValueError("request deadline must be positive")
     if not _REQUEST_SLOTS.acquire(blocking=False):
         raise RuntimeError("remote request worker capacity is exhausted")
     done = threading.Event()
-    outcome: list[tuple[bool, Any]] = []
+    results: list[T] = []
+    errors: list[BaseException] = []
 
     def invoke() -> None:
         try:
-            outcome.append((True, operation()))
+            results.append(operation())
         except BaseException as exc:
-            outcome.append((False, exc))
+            errors.append(exc)
         finally:
             _REQUEST_SLOTS.release()
             done.set()
@@ -60,10 +61,9 @@ def run_request(
     if not completed:
         session.close()
         raise ValueError(f"remote {label} exceeded total request deadline")
-    succeeded, result = outcome[0]
-    if succeeded:
-        return result
-    raise result
+    if errors:
+        raise errors[0]
+    return results[0]
 
 
 def raise_for_status(response: httpx.Response) -> None:

@@ -111,7 +111,7 @@ class AgentBase:
     def run_sync(self, prompt: str, run_id: str | None = None) -> Run:
         return asyncio.run(self.run(prompt, run_id))
 
-    def replay_sync(self, run: Run, mode="cache") -> Run:
+    def replay_sync(self, run: Run, mode: str = "cache") -> Run:
         return asyncio.run(self.replay(run, mode))
 
     def resume_sync(self, run: Run, from_step: str | None = None, prompt: str | None = None) -> Run:

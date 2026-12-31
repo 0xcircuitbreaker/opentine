@@ -15,6 +15,7 @@ import re
 import subprocess
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 #: Prepended to every git command line OpenTine starts (no network). An empty
 #: ``core.fsmonitor`` reads as "off" on every git version; ``safe.bareRepository``
@@ -99,7 +100,12 @@ class GitConfigRefused(RuntimeError):
 def _own_keys(binary: str, cwd: str | Path, env: Mapping[str, str]) -> list[str]:
     """The keys the repository's own configuration (and what it includes) sets."""
     base = [binary, *HARDENED_CONFIG, "config", "--includes", "-z"]
-    options = {"cwd": str(cwd), "env": dict(env), "capture_output": True, "timeout": 30}
+    options: dict[str, Any] = {
+        "cwd": str(cwd),
+        "env": dict(env),
+        "capture_output": True,
+        "timeout": 30,
+    }
     try:
         done = subprocess.run([*base, "--show-scope", "--list"], check=False, **options)
         if done.returncode == 0:

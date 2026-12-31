@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
-from opentine import _codec
+from opentine import _codec, _hints
 from opentine._format_v4 import v4_requested
 from opentine._hash_tag import parse_oid
 from opentine._v3_guards import guarded_redaction
@@ -23,7 +23,7 @@ from opentine.repository._protected_refs import floor_check
 from opentine.repository._ref_store import commit_ref, list_all_refs, read_ref_oid
 from opentine.repository._refs import normalize_ref, validate_ref_oid, validate_ref_target
 from opentine.repository._run_graph import validate_event_metrics, validate_run_graph
-from opentine.repository._shallow import read_shallow, shallow_fingerprint
+from opentine.repository._shallow import Fingerprint, read_shallow, shallow_fingerprint
 from opentine.repository._storage import object_exists, read_object
 from opentine.repository._write_batch import flush as flush_batch
 
@@ -38,12 +38,12 @@ class Repo:
         self.path = source.resolve()
         config = read_config(internal_path(self.path, "config.json"))
         self._storage_codec = storage_codec(config)
-        self._shallow_cache = None
+        self._shallow_cache: tuple[Fingerprint | None, frozenset[str]] | None = None
 
     @classmethod
     def init(
         cls, path: str | Path = ".", *, bare: bool = False, compression: str | None = "default"
-    ) -> Repo:
+    ) -> Self:
         """Create a repository, compressed (0.11+) and object format 4 (0.26).
 
         ``compression``: a codec (``"zstd"``, ``"zlib"``), ``None`` for the plain v1
@@ -59,7 +59,7 @@ class Repo:
         return cls(tine)
 
     @classmethod
-    def open(cls, path: str | Path = ".") -> Repo:
+    def open(cls, path: str | Path = ".") -> Self:
         return cls(find_repository(path))
 
     @property
@@ -108,7 +108,8 @@ class Repo:
         validate_run_graph(self, envelope)
         return self._store_envelope(envelope, present)
 
-    def _store_envelope(self, envelope: ObjectEnvelope, present=frozenset()) -> str:
+    def _store_envelope(self, envelope: ObjectEnvelope,
+                        present: frozenset[str] = frozenset()) -> str:  # fmt: skip
         return store_envelope(self, envelope, present)
 
     def get(self, oid: str) -> ObjectEnvelope:
@@ -182,11 +183,12 @@ class Repo:
         validate_ref_target(normalized, target.object_type, target.payload())
         flush_batch(self)  # P2: staged objects are durable before any ref names them
         touch_links(self, [new_oid])  # a ref is a link: tine prune must keep it
+        expected: Any = None if expected_old is _UNSET else expected_old  # compared as it is
         commit_ref(
             self.path,
             normalized,
             new_oid,
-            None if expected_old is _UNSET else expected_old,
+            expected,
             expected_old is not _UNSET,
             actor,
             log=log,
@@ -220,19 +222,19 @@ class Repo:
     def list_refs(self) -> dict[str, str]:
         return list_all_refs(self.path)
 
-    def fsck(self, *, deep: bool = True, **budget):
+    def fsck(self, *, deep: bool = True, **budget: Any) -> _hints.FsckResult:
         from opentine.repository.verify import fsck
 
         return fsck(self, deep=deep, **budget)
 
     verify = fsck
 
-    def log(self, ref: str = "heads/main", *, limit: int | None = None):
+    def log(self, ref: str = "heads/main", *, limit: int | None = None) -> list[_hints.LogEntry]:
         from opentine.repository.ops import log
 
         return log(self, ref, limit=limit)
 
-    def diff(self, left: str, right: str):
+    def diff(self, left: str, right: str) -> _hints.SemanticDiff:
         from opentine.repository.ops import semantic_diff
 
         return semantic_diff(self, left, right)

@@ -15,6 +15,7 @@ repository that opted in (:func:`enable`), which 0.36 and older refuse to open.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from opentine._canon import _fsync_dir
 from opentine.repository import _winretry
@@ -28,6 +29,7 @@ from opentine.repository._packed_refs import (
 )
 from opentine.repository._paths import durable_directory, internal_path
 from opentine.repository._ref_store import loose_refs, read_loose_oid
+from opentine.repository._types import Repo
 
 
 def _ref_file(base: Path, name: str) -> Path:
@@ -105,10 +107,10 @@ def _min_reader(config: dict[str, object], version: str) -> None:
         config["min_reader"] = version
 
 
-def enable(repo) -> None:
+def enable(repo: Repo) -> None:
     """Opt *repo* in: object format 4 plus ``refs: packed`` and ``min_reader`` 0.37.0."""
 
-    def change(config: dict) -> bool:
+    def change(config: dict[str, Any]) -> bool:
         if refs_packed(config) and _version(config["min_reader"]) >= _version(MIN_READER):
             return False
         _to_v4(config)
@@ -119,13 +121,13 @@ def enable(repo) -> None:
     rewrite_config(repo.path, change)  # descriptor first, then loose refs go
 
 
-def disable(repo) -> int:
+def disable(repo: Repo) -> int:
     """Write every ref loose again, then drop the opt-in (descriptor last).
 
     Under the gc lock, so no gc packs refs again between the two steps."""
     from opentine.repository._gc import gc_lock
 
-    def change(config: dict) -> bool:
+    def change(config: dict[str, Any]) -> bool:
         if not refs_packed(config):
             return False
         del config["refs"]
@@ -139,7 +141,7 @@ def disable(repo) -> int:
     return written
 
 
-def housekeep(repo) -> int:
+def housekeep(repo: Repo) -> int:
     """gc's last step: finished fan-out state, dictionaries no pack names, then refs
     in an opted-in repository."""
     from opentine.repository._fanout_tidy import tidy_fanouts

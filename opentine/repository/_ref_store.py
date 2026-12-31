@@ -9,6 +9,7 @@ from pathlib import Path
 from opentine._canon import _fsync_dir
 from opentine.kernel import KernelError, parse_oid
 from opentine.repository import _winretry
+from opentine.repository._durable import open_new, write_synced
 from opentine.repository._packed_refs import read_packed
 from opentine.repository._paths import durable_directory, internal_files, internal_path
 from opentine.repository._ref_retry import RefCasMismatch, RefLockContended
@@ -128,8 +129,6 @@ def commit_ref(
             f"ref {normalized!r} is locked by a concurrent writer ({lock_path}); if no "
             "opentine process is writing this repository, delete that file"
         ) from exc
-    guard_fd = -1
-    write_fd = -1
     ref_replaced = False
     try:
         old = read_ref_oid(base, normalized)
@@ -142,12 +141,7 @@ def commit_ref(
         # fsync window on Windows): it is garbage, and O_EXCL on it would wedge
         # every later write of this ref with FileExistsError.
         _winretry.unlink(write_path)
-        write_fd = os.open(write_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        with os.fdopen(write_fd, "wb") as handle:
-            write_fd = -1
-            handle.write((new_oid + "\n").encode("ascii"))
-            handle.flush()
-            os.fsync(handle.fileno())
+        write_synced(open_new(write_path), (new_oid + "\n").encode("ascii"))
         _winretry.replace(write_path, ref_path)  # readers hold refs open briefly
         ref_replaced = True
         _fsync_dir(ref_path.parent)
@@ -155,12 +149,6 @@ def commit_ref(
             append_reflog(base, normalized, entry)
         trace("cas", ref=normalized, outcome="ok")
     finally:
-        for descriptor in (guard_fd, write_fd):
-            if descriptor >= 0:
-                try:
-                    os.close(descriptor)
-                except OSError:
-                    pass
         try:
             _winretry.unlink(write_path)
         except PermissionError:  # still held: it is not a ref, and O_EXCL reports it

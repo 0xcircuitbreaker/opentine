@@ -20,11 +20,14 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 
 from opentine.kernel import KernelError
 from opentine.repository._objects import MAX_TYPED_OBJECT_SCAN, iter_typed_object_oids
 from opentine.repository._paths import atomic_bytes, internal_path
+from opentine.repository._types import Repo
 
 #: Objects of one type listed beyond the typed-scan bound make the index give up
 #: (``None``) rather than read an unbounded directory; callers degrade.
@@ -35,11 +38,11 @@ _LINE_BYTES = 64 + 1 + 16 + 8 + 64 + 1
 _TYPES = frozenset({"annotation", "attestation"})
 
 
-def _path(root, object_type: str) -> Any:
+def _path(root: Path, object_type: str) -> Path:
     return internal_path(root, "indexes", f"{object_type}-targets")
 
 
-def _read(root, object_type: str) -> dict[str, str]:
+def _read(root: Path, object_type: str) -> dict[str, str]:
     """The stored index, or an empty one when it is missing or damaged."""
     try:
         fd = os.open(_path(root, object_type), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
@@ -61,7 +64,7 @@ def _read(root, object_type: str) -> dict[str, str]:
         return {}
 
 
-def _write(root, object_type: str, index: dict[str, str]) -> None:
+def _write(root: Path, object_type: str, index: dict[str, str]) -> None:
     body = "".join(f"{oid} {target}\n" for oid, target in sorted(index.items()))
     try:
         atomic_bytes(_path(root, object_type), body.encode("ascii"))
@@ -112,7 +115,7 @@ def indexed_targets(
     return current
 
 
-def associated(repo: Any, target: str, object_types=_TYPES) -> list[str] | None:
+def associated(repo: Any, target: str, object_types: Iterable[str] = _TYPES) -> list[str] | None:
     """The ids of *object_types* objects naming *target*; None past the index bound."""
     found: list[str] = []
     for object_type in sorted(object_types):
@@ -125,7 +128,7 @@ def associated(repo: Any, target: str, object_types=_TYPES) -> list[str] | None:
     return sorted(found)
 
 
-def still_needed(repo, oids: set[str]) -> set[str]:
+def still_needed(repo: Repo, oids: set[str]) -> set[str]:
     """Unadopted entries the fallback could still read: present, for a run with no head.
 
     Entries for annotations that are gone, or for runs that now have an

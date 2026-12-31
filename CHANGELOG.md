@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.99.21 — Types and structure (2026-12-31)
+
+### Changed
+
+- mypy checks the package for Linux, macOS and Windows in CI. New errors fail, and the
+  list of old ones (`scripts/mypy-baseline.txt`) only shrinks. `opentine/repository`,
+  `opentine/schemas` and `opentine/promotion` pass strict flags.
+- Every function behind the names in `opentine.__all__` is fully annotated, so a type
+  checker now sees what `Run.load`, `Run.fork`, `Run.diff`, `Repo.load_run` and
+  `Repo.fetch` return, among others.
+- `import opentine` and `tine --version` load only what they need: 4 OpenTine modules
+  instead of 214, and 5 instead of 816. Public names and the command modules are
+  imported when first used. A test holds the module lists. `from opentine.cli import *`
+  now brings in only `main`, `parse`, `resolve` and `CONSOLE_COMMANDS`; the other names
+  it listed can still be imported by name.
+- One module reads the clock and writes record times (`opentine._utc`). `--at`,
+  `--now` and `SOURCE_DATE_EPOCH` work where they did before, and nowhere else.
+- The repository's object, pack, ref, reflog and prune writers share their
+  synced-write, staging and put-back steps. Fault injection covers every step, and
+  each refuses a folder that a link in the repository leads elsewhere. State files
+  under `.tine` are written the same way, so they are synced before they are renamed.
+- Unused code is gone, and CI fails on new unused names (`scripts/check_dead_code.py`,
+  vulture).
+
+### Fixed
+
+- `tine promote` on a label state file that is not a JSON object says so instead of
+  ending in a traceback. The prompt, project, memory and review stores refuse such a
+  record the same way.
+- An unsigned `coverage.json` no longer counts as signed when a verdict row beside it
+  names no signer.
+- A failed write whose staging file is already gone reports the write's own error.
+- When opening a file object fails partway through a ref or object write, the
+  descriptor is closed. An update of several refs could leave its own lock behind.
+
 ## 0.99.20 — Security hardening (2026-12-31)
 
 Runs, bundles and attestations signed by older releases still verify.

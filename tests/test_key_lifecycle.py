@@ -393,7 +393,7 @@ def _statement(seed: str, *, bound: bool = True) -> dict:
 
 
 def test_a_bound_record_must_name_and_be_signed_by_the_envelope_key():
-    from opentine._signing_v4 import attestation_binding, check_v4_attestation
+    from opentine._signing_v4_statement import attestation_binding, check_v4_attestation
 
     seed, public = generate_ed25519()
     other_seed, other_public = generate_ed25519()
@@ -407,7 +407,7 @@ def test_a_bound_record_must_name_and_be_signed_by_the_envelope_key():
 
 
 def test_an_old_unbound_record_keeps_verifying_with_an_unbound_status():
-    from opentine._signing_v4 import attestation_binding, check_v4_attestation
+    from opentine._signing_v4_statement import attestation_binding, check_v4_attestation
 
     seed, public = generate_ed25519()
     statement = _statement(seed, bound=False)
@@ -417,7 +417,7 @@ def test_an_old_unbound_record_keeps_verifying_with_an_unbound_status():
 
 
 def test_statement_for_writes_a_bound_record(room):
-    from opentine._signing_v4 import attestation_binding, statement_for
+    from opentine._signing_v4_statement import attestation_binding, statement_for
     from opentine.core import Run as CoreRun
 
     seed, public = generate_ed25519()

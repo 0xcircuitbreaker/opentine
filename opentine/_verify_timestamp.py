@@ -116,7 +116,9 @@ def signing_times(section: list[dict[str, Any]] | None) -> dict[str, str]:
     times: dict[str, str] = {}
     for entry in section or []:
         when, bound = entry.get("gen_time"), entry.get("bound")
-        if entry.get("binding") == "signature" and entry.get("outcome") == "pass" and when:
+        if not (isinstance(when, str) and when and isinstance(bound, str)):
+            continue
+        if entry.get("binding") == "signature" and entry.get("outcome") == "pass":
             times[bound] = min(when, times.get(bound, when))
     return times
 

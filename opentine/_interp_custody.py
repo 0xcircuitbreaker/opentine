@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import hashlib
 import re
-import time
 from typing import Any
 
 from opentine import _containment_records as records
@@ -99,7 +98,7 @@ def store(repo: Any, data: bytes, *, kind: str, checkpoint: str, key: Any,
         "layer": layer,
         "name": name,
         "tags": tags,
-        "recorded_at": records.rfc3339(time.time() if now is None else now),
+        "recorded_at": records.rfc3339(now),
     }
     target = records.anchor(repo, "interp", f"{CONVENTION} {claim['digest']}")
     oid = records.record(repo, target, claim, key, f"{HOLD}{hexd}:{blob[-16:]}")
@@ -190,7 +189,7 @@ def read_bytes(repo: Any, row: dict[str, Any]) -> bytes:
 
 def _quorum(repo: Any, row: dict[str, Any], requester: str | None, tool: str) -> None:
     from opentine import _custody_quorum
-    from opentine._organism import now
+    from opentine._utc import now
     from opentine._weight_custody_review import log_refusal
 
     try:
@@ -209,8 +208,8 @@ def export(repo: Any, artifact: str, *, run: str | None = None,
     0.91: an export (*quorum*, not an internal read such as a probe calibration)
     also needs the k-of-n custodian approvals of :mod:`opentine._custody_quorum`
     for *requester* once custodian keys are pinned."""
-    from opentine._organism import now
     from opentine._organism_registry import approval_for, log_access
+    from opentine._utc import now
 
     row = find(repo, artifact)
     if quorum:

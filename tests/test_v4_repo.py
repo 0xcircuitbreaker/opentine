@@ -96,7 +96,7 @@ def test_descriptor_is_written_before_the_first_v4_object(room, monkeypatch):
 
 
 def test_storage_upgrade_keeps_object_format(room, monkeypatch):
-    from opentine.repository._gc import set_storage_version
+    from opentine.repository._storage_version import set_storage_version
 
     monkeypatch.setenv("OPENTINE_FORMAT", "4")
     repo = Repo.init(room / "r", compression="zlib")

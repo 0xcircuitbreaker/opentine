@@ -28,6 +28,7 @@ from opentine import _codec
 from opentine.kernel import KernelError
 from opentine.repository._config import STORAGE_VERSION, read_config, storage_version
 from opentine.repository._paths import internal_path
+from opentine.repository._types import Repo
 
 ENV = "OPENTINE_AUTO_PACK_FORMAT"
 
@@ -39,16 +40,18 @@ def pinned(setting: Any) -> Any:
     return {**(setting if isinstance(setting, dict) else {}), "format": 1}
 
 
-def _wants_move(config: dict) -> bool:
+def _wants_move(config: dict[str, Any]) -> bool:
     setting = config.get("auto_pack")
     if isinstance(setting, dict) and setting.get("format") == 1:
         return False
     return storage_version(config) == STORAGE_VERSION
 
 
-def adopt_current_format(repo) -> bool:
+def adopt_current_format(repo: Repo) -> bool:
     """Move a version-2 repository to storage version 3; whether it moved."""
-    from opentine.repository._gc import STORAGE_V3, gc_lock, set_storage_version
+    from opentine.repository._config import STORAGE_V3
+    from opentine.repository._gc import gc_lock
+    from opentine.repository._storage_version import set_storage_version
 
     if os.environ.get(ENV, "").strip() == "1":
         return False

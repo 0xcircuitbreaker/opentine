@@ -14,6 +14,9 @@ them as before. ``disable`` rewrites every pack without deltas first and lowers
 
 from __future__ import annotations
 
+from pathlib import Path
+from typing import Any
+
 from opentine.repository._config import (
     V4_MIN_READER,
     _to_v4,
@@ -23,6 +26,7 @@ from opentine.repository._config import (
 from opentine.repository._packed_refs import MIN_READER as REFS_MIN_READER
 from opentine.repository._packed_refs import refs_packed
 from opentine.repository._paths import internal_path
+from opentine.repository._types import Repo
 
 MIN_READER = "0.40.0"
 _KEY, _ON, _DRAINING = "packs", "delta", "full"
@@ -40,15 +44,15 @@ def deltas_on(config: dict[str, object]) -> bool:
     return config.get(_KEY) == _ON and _version(config.get("min_reader")) >= _version(MIN_READER)
 
 
-def blob_deltas_now(root) -> bool:
+def blob_deltas_now(root: Path) -> bool:
     """Whether a v3 pack written into *root* now stores blob deltas (gc and autopack)."""
     return deltas_on(read_config(internal_path(root, "config.json")))
 
 
-def enable(repo) -> None:
+def enable(repo: Repo) -> None:
     """Opt *repo* in (descriptor only; the caller's gc then rewrites the packs)."""
 
-    def change(config: dict) -> bool:
+    def change(config: dict[str, Any]) -> bool:
         if deltas_on(config):
             return False
         _to_v4(config)
@@ -60,17 +64,17 @@ def enable(repo) -> None:
     rewrite_config(repo.path, change)
 
 
-def disable(repo) -> None:
+def disable(repo: Repo) -> None:
     """Rewrite every pack without deltas, then let 0.26-0.39 readers open it again."""
     from opentine.repository._gc import gc
 
-    def drain(config: dict) -> bool:
+    def drain(config: dict[str, Any]) -> bool:
         if config.get(_KEY) != _ON:
             return False
         config[_KEY] = _DRAINING  # from here on no writer stores a delta
         return True
 
-    def drop(config: dict) -> bool:
+    def drop(config: dict[str, Any]) -> bool:
         if _KEY not in config:
             return False
         del config[_KEY]

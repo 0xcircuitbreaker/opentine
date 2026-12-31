@@ -32,7 +32,7 @@ def _messages_from_transcript(transcript: list[dict]) -> list[dict]:
     ``validate_run_record`` constrains nothing about transcript *items*, so ``5``,
     ``"abc"``, ``None`` and ``[1]`` are all validator-accepted entries and ``.items()``
     on one raised ``AttributeError`` out of ``agent.resume()`` and ``agent.replay()``.
-    ``_graph_analysis._causal_transcript`` already fixed the rule for the other reader
+    ``_graph_fork_slice._causal_transcript`` already fixed the rule for the other reader
     of this field -- "loading tolerates non-dict items, so fork treats them as unscoped
     turns" -- and this loop follows it: the record stays in the transcript, because it
     is somebody's audit evidence and dropping it would rewrite their artifact, but it

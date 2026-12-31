@@ -20,6 +20,8 @@ plain zstd, so a size or ratio is never read as HEC's when it is not.
 
 from __future__ import annotations
 
+from typing import Any
+
 from opentine import _hec
 from opentine._hec import _container
 from opentine.repository import _pack6
@@ -68,7 +70,7 @@ def candidates(
     return out
 
 
-def describe(pack: bytes) -> dict:
+def describe(pack: bytes) -> dict[str, Any]:
     """Which section of a v6 pack holds what, from its header and HEC1 head and type stream.
 
     ``section`` is the candidate the writer kept (``hec``, ``split`` or ``plain``);

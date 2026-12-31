@@ -7,18 +7,16 @@ import os
 import stat
 from pathlib import Path
 
-from opentine import _codec
 from opentine.kernel import KernelError, canonical_json
 from opentine.repository._config import read_config, storage_version
 from opentine.repository._gc_deltas import blob_deltas_now
 from opentine.repository._gc_dicts import dicts_now
 from opentine.repository._pack_dicts import trainer
+from opentine.repository._pack_index import BLOCK_BYTES, PACK_MAGIC, packed
 from opentine.repository._pack_v3 import build_pack_v3
 from opentine.repository._pack_v3_index import PACK3_MAGIC
 from opentine.repository._packs import (
     _NAME,
-    BLOCK_BYTES,
-    PACK_MAGIC,
     PackSet,
     _read_file,
     load_index,
@@ -43,7 +41,7 @@ def build_pack(
             entries.append([oid, len(blocks), offset, len(data)])
             offset += len(data)
         raw = b"".join(data for _, data in pending)
-        stored = _codec.wrap(raw, codec, level=level, force=True)
+        stored = packed(raw, codec, level)
         blocks.append([len(body), len(stored)])
         body.extend(stored)
         pending.clear()
@@ -58,7 +56,7 @@ def build_pack(
     flush()
     digest = hashlib.sha256(body).hexdigest()
     index = canonical_json({"blocks": blocks, "objects": entries, "pack": digest, "version": 1})
-    return digest, bytes(body), _codec.wrap(index, codec, force=True)
+    return digest, bytes(body), packed(index, codec)
 
 
 def write_pack(
@@ -88,7 +86,7 @@ def load_pack(root: Path, digest: str) -> PackSet:
     blocks, entries, version = load_index(root, digest)
     single = PackSet(root)
     single.fingerprint, single.blocks = (), {digest: blocks}
-    single.where = {oid: (digest, *place[:3]) for oid, place in entries.items()}
+    single.where = {oid: (digest, place[0], place[1], place[2]) for oid, place in entries.items()}
     single.v3 = {digest: entries} if version == 3 else {}
     return single
 

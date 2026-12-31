@@ -28,6 +28,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from opentine.promotion._types import Evidenced
+
 MODES = ("advisory", "required")
 PREFIX = "skill."
 #: Signed records of one run name different skills: always a change, never recorded.
@@ -51,7 +53,7 @@ def trusted_signers(lineage: Path, repo_path: Path | None) -> set[str]:
     stores = [Path(repo_path) / ".tine"] if repo_path is not None else []
     if Path(lineage).name == "lineage" and Path(lineage).parent.name == ".tine":
         stores.append(Path(lineage).parent)
-    roles: dict = {}
+    roles: dict[str, Any] = {}
     for store in stores:  # the repository's pinned roles first, then the lineage's own
         try:
             found = resolve(store)
@@ -71,7 +73,7 @@ def _skills(lineage: Path, trusted: set[str] | None = None) -> dict[str, str | N
     from opentine import _lineage
 
     out: dict[str, str | None] = {}
-    seen: dict[str, set] = {}
+    seen: dict[str, set[str | None]] = {}
     if not (Path(lineage) / "variants").is_dir():
         return out
     for name, raw in _lineage.read_folder(lineage).items():
@@ -97,7 +99,7 @@ def _skills(lineage: Path, trusted: set[str] | None = None) -> dict[str, str | N
 
 def findings(policy: dict[str, Any], *, candidate: str, current: str | None, label: str,
              lineage: Path | None,
-             repo_path: Path | None) -> tuple[list, list, dict | None]:  # fmt: skip
+             repo_path: Path | None) -> Evidenced:  # fmt: skip
     """``(refusals, advisories, skills)`` of one promotion."""
     from opentine.promotion.checks import refusal
 
@@ -126,7 +128,7 @@ def findings(policy: dict[str, Any], *, candidate: str, current: str | None, lab
 def gates(policy: dict[str, Any], repo_path: Path | None, candidate: str, current: str | None,
           label: str, lineage: Path | None,
           folders: dict[str, Path] | None = None,
-          holdout: tuple[Path, Path] | None = None) -> tuple[list, list, dict | None]:  # fmt: skip
+          holdout: tuple[Path, Path] | None = None) -> Evidenced:  # fmt: skip
     """Region pin (0.87), skill label (0.88), judge (0.89), monitor (0.90), probe (0.92),
     drift tracks (0.93), disjoint evals for an addressed issue (0.94), continue decisions
     (0.96)."""

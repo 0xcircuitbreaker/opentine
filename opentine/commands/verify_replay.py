@@ -46,8 +46,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from opentine._graph_analysis import retained_closure
 from opentine._graph_diff import diff_runs
+from opentine._graph_fork_slice import retained_closure
 from opentine._intoto_replay import attest
 from opentine._replay_fidelity import Fidelity, classify_cache, classify_rerun
 from opentine._replay_prompt import replay_task

@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _containment_records as records
-from opentine._utc import rfc3339_utc
+from opentine._utc import now
 
 ARTIFACT = "opentine.organism-artifact/1"
 TAG = "opentine.organism-tag/1"
@@ -49,10 +49,6 @@ BANNED_APPROVER = ("optimizer", "monitor", "scorer")
 
 class OrganismError(ValueError):
     """A model-organism operation that is refused."""
-
-
-def now() -> str:
-    return rfc3339_utc()
 
 
 def digest_of(value: str) -> str:

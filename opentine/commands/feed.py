@@ -26,7 +26,6 @@ from opentine.commands.text import plain_text
 # 0.99.16, so every --json here is ``tine-cli-hub-verdicts/1``.
 CANONICAL = {"hub": "hub verdicts", "report": "hub delist-verdict", "export": "hub export"}
 HUB_SCHEMA = "tine-cli-hub-verdicts/1"
-VERBS = ("publish", "show", "cosign", "push", "subscribe", "status", "hub", "report", "export")
 
 
 def add_feed_parser(sub: Any) -> None:
@@ -224,4 +223,4 @@ def cmd_feed(args: argparse.Namespace) -> None:
 
 COMMANDS = {"feed": cmd_feed}
 
-__all__ = ["CANONICAL", "COMMANDS", "HUB_SCHEMA", "VERBS", "add_feed_parser", "cmd_feed"]
+__all__ = ["CANONICAL", "COMMANDS", "HUB_SCHEMA", "add_feed_parser", "cmd_feed"]

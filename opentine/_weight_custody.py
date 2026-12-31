@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import hashlib
 import re
-import time
 from pathlib import Path
 from typing import Any
 
@@ -100,7 +99,7 @@ def record(repo: Any, artifact: str, event: str, key: Any, *, location: str,
     claim = {"convention": CONVENTION, "artifact": artifact, "event": event, "seq": seq,
              "prev": prev, "location": location, "digest": digest, "size": size, "run": run,
              "data": data, "lineage": lineage, "tags": tags,
-             "recorded_at": records.rfc3339(time.time() if now is None else now)}  # fmt: skip
+             "recorded_at": records.rfc3339(now)}  # fmt: skip
     oid = records.record(repo, target, claim, key, f"{HOLD}{artifact}:{seq:08d}")
     return {"record": oid, "seq": seq, "prev": prev, "claim": claim}
 
@@ -122,7 +121,7 @@ def _quorum(repo: Any, artifact: str, event: str, key: Any, digest: Any,
                                 requester=records.fingerprint(key))  # fmt: skip
     except _custody_quorum.QuorumError as exc:
         log_refusal(repo, artifact, str(exc), f"custody record {event}",
-                    records.rfc3339(time.time() if now is None else now))  # fmt: skip
+                    records.rfc3339(now))  # fmt: skip
         raise
 
 

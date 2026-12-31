@@ -25,6 +25,7 @@ import json
 import os
 import re
 import stat
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -32,8 +33,9 @@ from urllib.request import url2pathname
 
 from opentine.kernel import KernelError, ObjectEnvelope, canonical_json, object_id, parse_oid
 from opentine.repository._config import read_config
-from opentine.repository._packs import MAX_OBJECT_BYTES
+from opentine.repository._pack_index import MAX_OBJECT_BYTES
 from opentine.repository._paths import atomic_bytes, internal_path
+from opentine.repository._types import Repo
 
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _SCHEMES = ("file", "https", "http")
@@ -115,7 +117,7 @@ def load(root: Path, oid: str) -> Pointer | None:
     return _check(pointer)
 
 
-def known(repo, oid: str) -> bool:
+def known(repo: Repo, oid: str) -> bool:
     """Whether *oid* is a blob with a recorded pointer (a link to it is valid)."""
     try:
         return oid.startswith("blob:") and _path(repo.path, oid).is_file()
@@ -148,7 +150,7 @@ def _permitted(uri: str, allow: tuple[str, ...]) -> bool:
     return False
 
 
-def _file_chunks(path: Path, limit: int | None):
+def _file_chunks(path: Path, limit: int | None) -> Iterator[bytes]:
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
     with os.fdopen(fd, "rb") as handle:
         if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
@@ -172,7 +174,7 @@ def _local_file(uri: str, allow: tuple[str, ...]) -> Path:
     raise ExternalError("external file resolves outside its allowed directory")
 
 
-def _download(uri: str, limit: int, timeout: float):
+def _download(uri: str, limit: int, timeout: float) -> Iterator[bytes]:
     import httpx
 
     with httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False) as client:
@@ -191,7 +193,7 @@ def _download(uri: str, limit: int, timeout: float):
 
 
 def resolve(
-    repo, oid: str, *, allow: tuple[str, ...] | None = None, timeout: float = 30.0
+    repo: Repo, oid: str, *, allow: tuple[str, ...] | None = None, timeout: float = 30.0
 ) -> bytes:
     """Fetch, verify and store the blob *oid* points at; its canonical bytes."""
     from opentine.repository._storage import object_exists, read_object, write_loose
@@ -220,7 +222,7 @@ def resolve(
     return raw
 
 
-def status(repo) -> dict[str, str]:
+def status(repo: Repo) -> dict[str, str]:
     """Offline: ``resolved`` (stored locally) or ``unresolved``, per pointer; no I/O
     beyond the repository, never a URI. A malformed pointer is ``invalid``."""
     from opentine.repository._storage import object_exists

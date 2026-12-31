@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine._snapshot_ignore import ignored, read_rules, root_rules
-from opentine._tree import DIR, EXEC, FILE, LINK, link_tree, put_tree
+from opentine._tree import DIR, EXEC, FILE, LINK, put_tree
 
 MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_FILES = 200_000
@@ -40,7 +40,6 @@ StatCache = dict[str, tuple[tuple[int, int, int, int], str, bool]]
 class Snapshot:
     oid: str
     files: int = 0
-    bytes_read: int = 0  # file bytes hashed this turn (cache misses)
     omitted: list[tuple[str, str]] = field(default_factory=list)
     cache: StatCache = field(default_factory=dict)
 
@@ -123,7 +122,6 @@ class _Walker:
                 data = _read_nofollow(item.path)
             except OSError:
                 return "unreadable"
-            self.result.bytes_read += len(data)
             oid, scrubbed = _store_file(self.repo, data)
         self.result.cache[path] = (key, oid, scrubbed)
         return {"mode": mode, "name": name, "oid": oid, **({"redacted": True} if scrubbed else {})}
@@ -162,4 +160,4 @@ def snapshot(
     return walker.result
 
 
-__all__ = ["MAX_FILE_BYTES", "Snapshot", "SnapshotError", "StatCache", "link_tree", "snapshot"]
+__all__ = ["MAX_FILE_BYTES", "Snapshot", "SnapshotError", "StatCache", "snapshot"]

@@ -39,7 +39,7 @@ def local_formats() -> list[str]:
 def at_least(version: Any, minimum: tuple[int, int]) -> bool:
     """Whether an advertised *version* string is *minimum* or newer."""
     match = _VERSION.match(version) if isinstance(version, str) else None
-    return bool(match) and (int(match[1]), int(match[2])) >= minimum
+    return match is not None and (int(match[1]), int(match[2])) >= minimum
 
 
 def choose(formats: Any, codecs: Any) -> tuple[str, str | None]:

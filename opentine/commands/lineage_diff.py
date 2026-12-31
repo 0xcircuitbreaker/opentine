@@ -115,10 +115,10 @@ def _row(args: argparse.Namespace) -> dict:
     signed_path = None
     if args.key:
         from opentine._signing_keys import ed25519_private_from_file
-        from opentine.promotion import _now
+        from opentine._utc import now
 
         key = ed25519_private_from_file(args.key, signer=False)
-        raw = _sdiff.dumps(_sdiff.sign(claim, key, at=args.at or _now()))
+        raw = _sdiff.dumps(_sdiff.sign(claim, key, at=args.at or now()))
         out = Path(args.out) if args.out else (
             _folder(args) / "diffs" / f"{hashlib.sha256(raw).hexdigest()}.json")  # fmt: skip
         _safe_write.make_dir(out.parent)

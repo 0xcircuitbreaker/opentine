@@ -7,13 +7,15 @@ import os
 import stat
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextvars import ContextVar
 from pathlib import Path
 
-from opentine._canon import _fsync_dir, full_fsync
+from opentine._canon import _fsync_dir
+from opentine._safe_write import confine
 from opentine.kernel import KernelError
 from opentine.repository import _winretry
+from opentine.repository._durable import fill, move_into_place
 
 
 def linklike(path: Path) -> bool:
@@ -139,8 +141,6 @@ DEFERRED_DIRS: ContextVar[set[Path] | None] = ContextVar("deferred_dirs", defaul
 
 def durable_directory(path: Path) -> None:
     """Create missing parents, never through a link in a repository, and fsync them."""
-    from opentine._safe_write import confine
-
     missing: list[Path] = []
     current = path = confine(path)
     while not current.exists():
@@ -191,18 +191,9 @@ def atomic_bytes(path: Path, data: bytes) -> None:
                 raise
             if attempt >= 3:  # a gc is sweeping hard: back off briefly
                 time.sleep(0.001 * attempt)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            full_fsync(handle.fileno())
-        _winretry.replace(temporary, path)  # Windows: a reader may hold the target
-        _sync_dir(path.parent)
-    finally:
-        try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
+    fill(fd, temporary, data, full=True)
+    move_into_place(temporary, path)
+    _sync_dir(path.parent)
 
 
 def install_verified(
@@ -210,7 +201,7 @@ def install_verified(
     data: bytes,
     label: str,
     *,
-    equivalent=None,
+    equivalent: Callable[[bytes], bool] | None = None,
     read_limit: int | None = None,
 ) -> bool:
     """Write verified bytes once, rejecting corrupt same-name local state."""

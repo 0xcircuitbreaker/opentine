@@ -83,21 +83,21 @@ def list_run_summaries(runs_dir: str | Path = ".tine_runs") -> list[dict[str, An
             break
         total_bytes += size
         try:
-            run = Run.load(path)
-            cost = float(run.total_cost)
+            saved = Run.load(path)
+            cost = float(saved.total_cost)
             if not math.isfinite(cost):
                 raise ValueError("non-finite run cost")
             summaries.append(
                 {
-                    "id": _clip(run.id),
-                    "status": run.status.value,
-                    "model": _clip(run.model_info),
-                    "steps": len(run.steps),
+                    "id": _clip(saved.id),
+                    "status": saved.status.value,
+                    "model": _clip(saved.model_info),
+                    "steps": len(saved.steps),
                     "cost": cost,
                     # Relative to the runs directory: a model needs no host layout.
                     "path": path.relative_to(root).as_posix(),
-                    "forked_from": _clip(run.metadata.get("forked_from"), 120)
-                    if run.metadata.get("forked_from")
+                    "forked_from": _clip(saved.metadata.get("forked_from"), 120)
+                    if saved.metadata.get("forked_from")
                     else None,
                 }
             )

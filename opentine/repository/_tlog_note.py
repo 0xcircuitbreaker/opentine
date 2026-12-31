@@ -16,6 +16,7 @@ import hashlib
 import os
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from opentine._safe_write import confine
 from opentine._signing_keys import (
@@ -25,6 +26,9 @@ from opentine._signing_keys import (
 )
 from opentine.repository import _tlog
 from opentine.repository._paths import atomic_bytes, durable_directory
+
+if TYPE_CHECKING:
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 _DASH = "— "
 
@@ -49,7 +53,7 @@ def parse_vkey(vkey: str) -> tuple[str, bytes]:
     return name, raw[1:]
 
 
-def _signer(root: Path, origin: str):
+def _signer(root: Path, origin: str) -> Ed25519PrivateKey:
     key = root / "key"
     if not key.exists():
         durable_directory(root)
@@ -58,7 +62,8 @@ def _signer(root: Path, origin: str):
         with os.fdopen(fd, "w", encoding="ascii") as handle:
             handle.write(seed + "\n")
         atomic_bytes(root / "vkey", (vkey_for(origin, bytes.fromhex(public)) + "\n").encode())
-    return ed25519_private_from_file(key, legacy_warn=False)
+    private: Ed25519PrivateKey = ed25519_private_from_file(key, legacy_warn=False)
+    return private
 
 
 def stored_vkey(root: Path) -> str:
@@ -68,7 +73,7 @@ def stored_vkey(root: Path) -> str:
         raise _tlog.LogError("log has no verifier key") from exc
 
 
-def sign_checkpoint(private, origin: str, size: int, tree_root: bytes) -> bytes:
+def sign_checkpoint(private: Ed25519PrivateKey, origin: str, size: int, tree_root: bytes) -> bytes:
     body = f"{origin}\n{size}\n{base64.b64encode(tree_root).decode()}\n".encode()
     public = private.public_key().public_bytes_raw()
     signature = base64.b64encode(_key_id(origin, public) + private.sign(body)).decode()

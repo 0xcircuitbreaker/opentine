@@ -40,7 +40,6 @@ from opentine._agent_identity import run_identity
 from opentine._version import __version__
 
 SPEC_VERSION = "0.1"
-SCHEMA_URL = "https://agent-trace.dev/schemas/v1/trace-record.json"
 VENDOR_KEY = "io.github.0xcircuitbreaker.opentine"
 ROOT_MARKER = ".git"  # a checkout marks its root with this entry
 MAX_MODEL_ID = 250
@@ -167,4 +166,4 @@ def cli_record(run: Any, endpoint: str | None) -> dict[str, Any]:
     return to_agent_trace(run, find_root(Path.cwd()))
 
 
-__all__ = ["SCHEMA_URL", "cli_record", "SPEC_VERSION", "find_root", "model_id", "to_agent_trace"]
+__all__ = ["cli_record", "SPEC_VERSION", "find_root", "model_id", "to_agent_trace"]

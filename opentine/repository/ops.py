@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from opentine._not_found import RefNotFound
-from opentine.kernel import parse_oid, validate_links
+from opentine.kernel import ObjectEnvelope, parse_oid, validate_links
 from opentine.repository._access import get_object as _get
 from opentine.repository._associations import evaluations as _evaluations
 from opentine.repository._attest import attest as _attest
@@ -17,9 +18,9 @@ from opentine.repository._diff_budget import DiffBudget
 from opentine.repository._fork_state import fork_payload
 from opentine.repository._shallow_read import ShallowBoundary
 from opentine.repository._traversal import TraversalQueue
+from opentine.repository._types import Json, _Repo
 
-if TYPE_CHECKING:
-    from opentine.repository.store import Repo
+Getter = Callable[..., ObjectEnvelope]
 
 
 @dataclass(frozen=True)
@@ -38,7 +39,7 @@ class SemanticDiff:
     summary: dict[str, Any]
 
 
-def resolve_target(repo: Repo, value: str) -> str:
+def resolve_target(repo: _Repo, value: str) -> str:
     """Resolve a ref name or an object id to the object id it names.
 
     Public because every *write* verb must call it before the engine: ``attest``
@@ -56,7 +57,7 @@ def resolve_target(repo: Repo, value: str) -> str:
         return resolved
 
 
-def log(repo: Repo, ref: str = "heads/main", *, limit: int | None = None) -> list[LogEntry]:
+def log(repo: _Repo, ref: str = "heads/main", *, limit: int | None = None) -> list[LogEntry]:
     tip = resolve_target(repo, ref)
     boundary = ShallowBoundary(repo)
     if boundary.cuts(tip):
@@ -84,7 +85,7 @@ def log(repo: Repo, ref: str = "heads/main", *, limit: int | None = None) -> lis
     return entries
 
 
-def _run_payload(repo: Repo, value: str, get=_get) -> tuple[str, dict[str, Any]]:
+def _run_payload(repo: _Repo, value: str, get: Getter = _get) -> tuple[str, dict[str, Any]]:
     oid = resolve_target(repo, value)
     if parse_oid(oid)[0] != "run":
         raise ValueError("operation requires a run object")
@@ -94,7 +95,7 @@ def _run_payload(repo: Repo, value: str, get=_get) -> tuple[str, dict[str, Any]]
     return oid, envelope.payload()
 
 
-def _metric(get, events: list[str], name: str) -> float:
+def _metric(get: Getter, events: list[str], name: str) -> float:
     total = 0.0
     for event in events:
         try:
@@ -106,7 +107,7 @@ def _metric(get, events: list[str], name: str) -> float:
     return total
 
 
-def semantic_diff(repo: Repo, left: str, right: str) -> SemanticDiff:
+def semantic_diff(repo: _Repo, left: str, right: str) -> SemanticDiff:
     budget = DiffBudget(repo)
     get = budget.get
     boundary = ShallowBoundary(repo)
@@ -183,7 +184,7 @@ def semantic_diff(repo: Repo, left: str, right: str) -> SemanticDiff:
     return result
 
 
-def context_slice(repo: Repo, event_id: str, *, depth: int = 8) -> list[LogEntry]:
+def context_slice(repo: _Repo, event_id: str, *, depth: int = 8) -> list[LogEntry]:
     if parse_oid(event_id)[0] != "event":
         raise ValueError("context slices require an event id")
     if type(depth) is not int or depth < 0:
@@ -206,7 +207,7 @@ def context_slice(repo: Repo, event_id: str, *, depth: int = 8) -> list[LogEntry
 
 
 def fork_run(
-    repo: Repo,
+    repo: _Repo,
     run: str,
     from_event: str,
     *,
@@ -231,7 +232,7 @@ def fork_run(
 attest = _attest
 
 
-def promote(repo: Repo, run_id: str, name: str, *, expected_old: str | None = None) -> dict:
+def promote(repo: _Repo, run_id: str, name: str, *, expected_old: str | None = None) -> Json:
     """Move ``promotions/<name>``; the floor (RSI-3) holds first, and no experiment passes."""
     from opentine._promotion_require import ref_check
 
@@ -240,7 +241,7 @@ def promote(repo: Repo, run_id: str, name: str, *, expected_old: str | None = No
     return evidence
 
 
-def linked_objects(repo: Repo, oid: str) -> tuple[str, ...]:
+def linked_objects(repo: _Repo, oid: str) -> tuple[str, ...]:
     """Deprecated since 0.85 (removal in 1.0): unused; see docs/DEPRECATION.md."""
     import warnings
 

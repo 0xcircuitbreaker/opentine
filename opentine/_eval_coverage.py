@@ -52,7 +52,7 @@ def expand(items: list[dict[str, Any]], outputs: dict[str, Any] | None, epochs: 
     """``(verdict item id, dataset item, {output, run} | None)`` per item and epoch."""
     from opentine._eval_dataset import DatasetError
 
-    rows = []
+    rows: list[tuple[Any, ...]] = []
     for item in items:
         for epoch in range(epochs):
             vid = unit_id(item["id"], epoch, epochs)
@@ -132,7 +132,8 @@ def read(folder: Path, signers: set[str]) -> dict[str, Any] | None:
     claim = doc.get("claim") if isinstance(doc, dict) else None
     if not isinstance(claim, dict) or claim.get("schema") != COVERAGE or set(claim) != set(FIELDS):
         return None
-    if _who(doc) not in signers or doc.get("target_id") != claim.get("eval"):
+    who = _who(doc)  # None: unsigned, or signed by another key than it names
+    if who is None or who not in signers or doc.get("target_id") != claim.get("eval"):
         return None
     return claim
 

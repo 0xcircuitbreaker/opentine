@@ -21,19 +21,15 @@ from __future__ import annotations
 
 import json
 import sys
-import time
 from collections.abc import Callable
 from typing import IO, Any
 
 from opentine._canon_json import compact_sorted_ascii
+from opentine._utc import now_ms as clock_ms
 
 PROTOCOL = "opentine-budget/1"
 ERROR_CODE = -32002
 MAX_PAYLOAD = 8 * 1024 * 1024
-
-
-def clock_ms() -> int:
-    return time.time_ns() // 1_000_000
 
 
 def decide(repo: Any, subject: str, key: Any, now_ms: int) -> dict[str, Any]:

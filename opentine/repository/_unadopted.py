@@ -23,6 +23,7 @@ from __future__ import annotations
 import os
 from collections.abc import Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from opentine.kernel import KernelError, parse_oid
 from opentine.repository._paths import atomic_bytes, internal_path
@@ -35,7 +36,7 @@ MAX_UNADOPTED = 100_000
 _LINE_BYTES = len("annotation:sha256:") + 64 + 1
 
 
-class Unadopted(frozenset):
+class Unadopted(frozenset[str]):
     """The recorded ids; ``complete`` is False when the record could not be fully read.
 
     An incomplete record cannot say which annotations are foreign, so the fallback
@@ -46,7 +47,7 @@ class Unadopted(frozenset):
     complete = True
 
 
-def _incomplete(oids=()) -> Unadopted:
+def _incomplete(oids: Iterable[str] = ()) -> Unadopted:
     record = Unadopted(oids)
     record.complete = False
     return record
@@ -90,7 +91,7 @@ def read_unadopted(root: Path, *, strict: bool = False) -> Unadopted:
     return _incomplete(valid)
 
 
-def record_unadopted(root: Path, oids: Iterable[str], repo=None) -> set[str]:
+def record_unadopted(root: Path, oids: Iterable[str], repo: Repo | None = None) -> set[str]:
     """Record *oids*; return the ones that did not fit, which must not be installed.
 
     The record never grows past its limit (it used to, and then every later read
@@ -120,7 +121,9 @@ def record_unadopted(root: Path, oids: Iterable[str], repo=None) -> set[str]:
     return new - accepted
 
 
-def foreign_annotations(repo, view, objects: list[tuple[str, bytes]]) -> list[str]:
+def foreign_annotations(
+    repo: Repo, view: SemanticView, objects: list[tuple[str, bytes]]
+) -> list[str]:
     """Incoming annotations no ref vouches for and whose run this pack did not bring.
 
     Called before anything is written, so "already had" means before this pack.
@@ -153,6 +156,10 @@ from opentine.repository._annotation_adopt import (  # noqa: E402
     adopt_advertised_annotations,
     runs_held,
 )
+
+if TYPE_CHECKING:
+    from opentine.repository._semantic_view import SemanticView
+    from opentine.repository.store import Repo
 
 __all__ = [
     "MAX_UNADOPTED",

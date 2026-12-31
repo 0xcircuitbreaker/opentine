@@ -18,12 +18,14 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Iterable
 from pathlib import Path
 
 from opentine.kernel import KernelError, parse_oid
 from opentine.repository._packs import pack_set
 from opentine.repository._paths import internal_path
 from opentine.repository._storage import _PACK_FRESHEN
+from opentine.repository._types import Repo
 
 _close = os.close  # bound once: a test that patches os.close is watching other fds
 _DIR_FLAGS = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
@@ -106,7 +108,7 @@ def _quarantined(base: Path, oid: str) -> bool:
     return any(root.glob(f"*/loose/{name}")) or any(root.glob(f"*/raw/{name}"))
 
 
-def touch_links(repo, links, *, strict: bool = True) -> None:
+def touch_links(repo: Repo, links: Iterable[str], *, strict: bool = True) -> None:
     """Re-touch every object *links* names; refuse one that is no longer stored.
 
     With ``strict=False`` (object writes, whose callers may store a graph in any

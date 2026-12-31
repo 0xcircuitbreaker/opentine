@@ -181,11 +181,11 @@ def _block_verdict(
         )
     algorithm = block.get("alg")
     raw_optional = (block.get("key_id"), block.get("signer"), block.get("signed_at"))
-    optional = tuple(item if isinstance(item, str) else None for item in raw_optional)
-    details = (algorithm if isinstance(algorithm, str) else None, *optional)
+    key_id, signer, signed_at = (v if isinstance(v, str) else None for v in raw_optional)
+    named = algorithm if isinstance(algorithm, str) else None
 
     def result(ok: bool, state: str, reason: str) -> SignatureResult:
-        return SignatureResult(ok, state, *details, reason)
+        return SignatureResult(ok, state, named, key_id, signer, signed_at, reason)
 
     # Each block is verified under the scheme it names: a v1 signature keeps its
     # (narrower) v1 signed view forever, and only a v2 block gets v2's coverage.
@@ -197,7 +197,7 @@ def _block_verdict(
         return result(False, "error", "pass exactly one verification key")
     # A block is signed byte-for-byte as sign_block writes it. Unknown keys and
     # re-spelled hex verified anyway, so one signature minted many object ids.
-    if set(block) - _BLOCK_KEYS or (details[0] not in _EMBEDS_KEY and "public_key" in block):
+    if set(block) - _BLOCK_KEYS or (named not in _EMBEDS_KEY and "public_key" in block):
         return result(False, "error", "malformed signature header")
     # Writers drop absent header fields; an explicit null is a second spelling of
     # the same signed header, so one signature would verify under two oids.

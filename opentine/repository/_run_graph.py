@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Set
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -86,7 +87,7 @@ def graph_tips(repo: Any, events: list[str]) -> list[str]:
     return [event_id for event_id in present if event_id not in parents]
 
 
-def filtered_legacy_refs(payload: dict[str, Any], keep: set[str]) -> dict[str, str]:
+def filtered_legacy_refs(payload: dict[str, Any], keep: Set[str]) -> dict[str, str]:
     return {
         name: target
         for name, target in (payload.get("legacy_refs") or {}).items()

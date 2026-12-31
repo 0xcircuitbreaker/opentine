@@ -1,130 +1,62 @@
-"""OpenTine command-line facade composed from small command modules."""
+"""OpenTine command-line facade: the entry point, which imports the rest when it is used.
+
+``tine --version`` and ``import opentine.cli`` load a handful of modules. The command
+modules come in with the first command, through :mod:`opentine._cli_app`; any name
+that module exports can be read from this one (PEP 562).
+"""
 
 from __future__ import annotations
 
 import argparse
 import sys
 from collections.abc import Callable
+from typing import Any
 
-import opentine.commands.common as _common
-from opentine._format_v4 import write_format
-from opentine._user_settings import apply_output_format, cmd_user_config, is_user_config
-from opentine.commands.bisect import COMMANDS as BISECT_COMMANDS
-from opentine.commands.canonical_prog import typed
-from opentine.commands.common import (
-    BRAND,
-    BRAND_DIM,
-    HARNESS_FACTORIES,
-    RUNS_DIR,
-    STEP_ICONS,
-    _cost_str,
-    _display_value,
-    _find_run,
-    _harness_from_args,
-    _index_update,
-    _resolve_step_ref,
-    _run_context,
-    _runs_dir,
-    _step_label,
-    console,
-)
-from opentine.commands.empty_options import refuse_empty
-from opentine.commands.eval import COMMANDS as EVAL_COMMANDS
-from opentine.commands.evidence import COMMANDS as EVIDENCE_COMMANDS
-from opentine.commands.execute import cmd_cost, cmd_price, cmd_run, cmd_run_harness, cmd_show
-from opentine.commands.export import cmd_export
-from opentine.commands.fleet import COMMANDS as FLEET_COMMANDS
-from opentine.commands.flow import cmd_diff, cmd_fork, cmd_resume
-from opentine.commands.git_refs import cmd_tag_v3
-from opentine.commands.gitlink import COMMANDS as GITLINK_COMMANDS
-from opentine.commands.globals import apply_global_flags, fips_errors
-from opentine.commands.groups import COMMANDS as GROUP_COMMANDS
-from opentine.commands.harnesses import cmd_harnesses
-from opentine.commands.help import COMMANDS as HELP_COMMANDS
-from opentine.commands.hook import COMMANDS as HOOK_COMMANDS
-from opentine.commands.import_cmd import cmd_import
-from opentine.commands.json_fallback import dispatch, parse_reporting_usage
-from opentine.commands.listing import cmd_ls, cmd_reindex, cmd_search, cmd_tag
-from opentine.commands.media import COMMANDS as MEDIA_COMMANDS
-from opentine.commands.migrate import cmd_migrate
-from opentine.commands.parser import _add_filter_args, _add_harness_args, _build_parser
-from opentine.commands.plugin import COMMANDS as PLUGIN_COMMANDS
-from opentine.commands.record import COMMANDS as RECORD_COMMANDS
-from opentine.commands.render import (
-    STATUS_COLORS,
-    _budget_str,
-    _entries_table,
-    _has_filters,
-    _print_diff_table,
-    _print_run_tree,
-    _query_from_ls_args,
-)
-from opentine.commands.replay import cmd_replay
-from opentine.commands.rewind import COMMANDS as REWIND_COMMANDS
-from opentine.commands.rewrites import expand
-from opentine.commands.run_model import cmd_run_model
-from opentine.commands.security import (
-    _verify_signature_if_requested,
-    cmd_keygen,
-    cmd_sign,
-    cmd_verify,
-)
-from opentine.commands.stats import cmd_stats
-from opentine.commands.storage import STORAGE_COMMANDS
-from opentine.commands.unify import expand_alias, tag_is_v3, v3_argv
-from opentine.commands.view import COMMANDS as VIEW_COMMANDS
-from opentine.commands.who import COMMANDS as ACTION_COMMANDS
-from opentine.pricing_cli import cmd_pricing
-from opentine.remote.server import cmd_serve
-from opentine.repo_cli import REPO_COMMANDS, cmd_repo
-from opentine.repository._oplog import operation
+from opentine._version import __version__
 
-# Non-repository handlers (``.tine`` file readers, most verbs); disjoint from REPO_COMMANDS.
-FILE_COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
-    "cost": cmd_cost,
-    "diff": cmd_diff,
-    "export": cmd_export,
-    "fork": cmd_fork,
-    "harnesses": cmd_harnesses,
-    **STORAGE_COMMANDS,
-    "import": cmd_import,
-    "keygen": cmd_keygen,
-    "ls": cmd_ls,
-    "migrate": cmd_migrate,
-    "price": cmd_price,
-    "pricing": lambda namespace: cmd_pricing(namespace, console),
-    "reindex": cmd_reindex,
-    "replay": cmd_replay,
-    "resume": cmd_resume,
-    "run": cmd_run,
-    "search": cmd_search,
-    "serve": lambda namespace: cmd_serve(namespace, console),
-    "show": cmd_show,
-    "sign": cmd_sign,
-    "stats": cmd_stats,
-    "tag": cmd_tag,
-    "verify": cmd_verify,
-    **ACTION_COMMANDS,
-    **GITLINK_COMMANDS,
-    **BISECT_COMMANDS,
-    **MEDIA_COMMANDS,
-    **RECORD_COMMANDS,
-    **REWIND_COMMANDS,
-    **VIEW_COMMANDS,
-    **EVIDENCE_COMMANDS,
-    **EVAL_COMMANDS,
-    **HOOK_COMMANDS,
-    **PLUGIN_COMMANDS,
-    **FLEET_COMMANDS,
-    **HELP_COMMANDS,
-    **GROUP_COMMANDS,
+
+def __getattr__(name: str) -> Any:
+    if not name.startswith("__"):
+        from opentine import _cli_app
+
+        if name in _cli_app.__all__:
+            return getattr(_cli_app, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def _here() -> Any:
+    """This module, to read a name a caller may have replaced on it (``cli.console = ...``)."""
+    return sys.modules[__name__]
+
+
+def _with_console(handler: str, namespace: argparse.Namespace) -> None:
+    cli = _here()
+    getattr(cli, handler)(namespace, cli.console)
+
+
+#: Handlers that take the console. Lambdas of this module: the alias tables name them so.
+CONSOLE_COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
+    "pricing": lambda namespace: _with_console("cmd_pricing", namespace),
+    "serve": lambda namespace: _with_console("cmd_serve", namespace),
 }
 
 
 def main(argv: list[str] | None = None) -> None:
     """Run one ``tine`` invocation; *argv* defaults to the process arguments."""
-    _common.RUNS_DIR = RUNS_DIR
-    parser, args = parse_reporting_usage(list(sys.argv[1:] if argv is None else argv), parse)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv in (["--version"], ["-V"]):  # before anything a command needs is imported
+        raw = argparse.RawDescriptionHelpFormatter  # as the real parser: never wrapped
+        version = argparse.ArgumentParser(prog="tine", formatter_class=raw)
+        version.add_argument("-V", "--version", action="version", version=f"opentine {__version__}")
+        version.parse_args(argv)
+    from opentine._format_v4 import write_format
+    from opentine.commands import common
+    from opentine.commands.globals import apply_global_flags, fips_errors
+    from opentine.commands.json_fallback import dispatch, parse_reporting_usage
+    from opentine.repository._oplog import operation
+
+    common.RUNS_DIR = _here().RUNS_DIR
+    parser, args = parse_reporting_usage(argv, parse)
     apply_global_flags(args)  # --no-compress, --fips (_cli_globals)
     with write_format(getattr(args, "write_format", None)), operation(args.command), fips_errors():
         dispatch(args, lambda: _dispatch(parser, args))
@@ -132,7 +64,13 @@ def main(argv: list[str] | None = None) -> None:
 
 def parse(argv: list[str], parser=None) -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     """Alias expansion and the parse ``main`` does, without running anything."""
-    parser = parser or _build_parser()
+    from opentine._user_settings import apply_output_format
+    from opentine.commands.canonical_prog import typed
+    from opentine.commands.empty_options import refuse_empty
+    from opentine.commands.rewrites import expand
+    from opentine.commands.unify import expand_alias
+
+    parser = parser or _here()._build_parser()
     typed(parser, argv := expand_alias(parser, list(argv)))  # as typed: 0.99.16 removals
     argv, head, tail = expand(parser, argv)  # group, export and fold spellings
     args = parser.parse_args(head)
@@ -149,6 +87,10 @@ def resolve(parser, args) -> tuple[Callable | None, argparse.Namespace, bool]:
     *via_repo* handlers take ``(args, console)`` through ``cmd_repo``. A None handler
     means a bare ``tine`` (or, for a non-None command, an unrouted choice).
     """
+    from opentine._user_settings import cmd_user_config, is_user_config
+    from opentine.commands.git_refs import cmd_tag_v3
+    from opentine.commands.unify import tag_is_v3, v3_argv
+
     # Plain verbs act on the v3 repository when their arguments name things in it.
     if args.command == "tag" and tag_is_v3(args):
         args.name = args.run_id
@@ -164,21 +106,23 @@ def resolve(parser, args) -> tuple[Callable | None, argparse.Namespace, bool]:
         parser.error(f"unrecognized arguments: {args.setting_value}")
     if owned := getattr(args, "group_handler", None):  # `tine trust policy ...`
         return owned, args, False
-    if args.command in FILE_COMMANDS:
-        return FILE_COMMANDS[args.command], args, False
-    if args.command in REPO_COMMANDS:
-        return REPO_COMMANDS[args.command], args, True
+    cli = _here()
+    if args.command in cli.FILE_COMMANDS:
+        return cli.FILE_COMMANDS[args.command], args, False
+    if args.command in cli.REPO_COMMANDS:
+        return cli.REPO_COMMANDS[args.command], args, True
     return None, args, False
 
 
 def _dispatch(parser, args) -> None:
+    cli = _here()
     handler, args, via_repo = resolve(parser, args)
     if handler is not None and via_repo:
-        cmd_repo(args, console, handler)
+        cli.cmd_repo(args, cli.console, handler)
     elif handler is not None:
         handler(args)
     elif args.command is None:
-        console.print(f"\n  [{BRAND}]opentine[/] — git for agent runs\n")
+        cli.console.print(f"\n  [{cli.BRAND}]opentine[/] — git for agent runs\n")
         parser.print_help()
     else:
         # An unrouted parser choice is a packaging bug: fail loudly, not with help.
@@ -186,60 +130,7 @@ def _dispatch(parser, args) -> None:
         raise SystemExit(1)
 
 
-__all__ = [
-    "BRAND",
-    "BRAND_DIM",
-    "HARNESS_FACTORIES",
-    "FILE_COMMANDS",
-    "REPO_COMMANDS",
-    "RUNS_DIR",
-    "STATUS_COLORS",
-    "STEP_ICONS",
-    "_add_filter_args",
-    "_add_harness_args",
-    "_budget_str",
-    "_build_parser",
-    "_cost_str",
-    "_display_value",
-    "_entries_table",
-    "_find_run",
-    "_harness_from_args",
-    "_has_filters",
-    "_index_update",
-    "_print_diff_table",
-    "_print_run_tree",
-    "_query_from_ls_args",
-    "_resolve_step_ref",
-    "_run_context",
-    "_runs_dir",
-    "_step_label",
-    "_verify_signature_if_requested",
-    "cmd_cost",
-    "cmd_diff",
-    "cmd_export",
-    "cmd_fork",
-    "cmd_import",
-    "cmd_keygen",
-    "cmd_ls",
-    "cmd_migrate",
-    "cmd_price",
-    "cmd_reindex",
-    "cmd_replay",
-    "cmd_resume",
-    "cmd_run",
-    "cmd_run_harness",
-    "cmd_run_model",
-    "cmd_search",
-    "cmd_show",
-    "cmd_sign",
-    "cmd_stats",
-    "cmd_tag",
-    "cmd_verify",
-    "console",
-    "main",
-    "parse",
-    "resolve",
-]
+__all__ = ["CONSOLE_COMMANDS", "main", "parse", "resolve"]
 
 
 if __name__ == "__main__":

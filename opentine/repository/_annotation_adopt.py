@@ -7,6 +7,7 @@ runs with) to keep each module inside the architecture limit.
 from __future__ import annotations
 
 from opentine.kernel import KernelError
+from opentine.repository._types import Repo
 
 
 class _Chains:
@@ -17,7 +18,7 @@ class _Chains:
     memoized, and a chain's delivered verdict is recorded on every link walked.
     """
 
-    def __init__(self, repo) -> None:
+    def __init__(self, repo: Repo) -> None:
         self.repo = repo
         self.links: dict[str, tuple[str | None, object]] = {}
         self.verdict: dict[str, bool] = {}
@@ -31,21 +32,22 @@ class _Chains:
         return self.links[oid]
 
 
-def _fast_forward(repo, old: str | None, new: str, chains: _Chains | None = None) -> bool:
+def _fast_forward(repo: Repo, old: str | None, new: str, chains: _Chains | None = None) -> bool:
     from opentine.repository.pack import MAX_PACK_OBJECTS
 
     chains = chains or _Chains(repo)
-    current: str | None = new
+    current = new
     for _ in range(MAX_PACK_OBJECTS):
         if current == old or old is None:
             return True
-        current = chains.link(current)[0]
-        if current is None:
+        previous = chains.link(current)[0]
+        if previous is None:
             return False
+        current = previous
     return False
 
 
-def runs_held(repo, remote_refs: dict[str, str]) -> frozenset[str]:
+def runs_held(repo: Repo, remote_refs: dict[str, str]) -> frozenset[str]:
     """The advertised annotation refs whose run *repo* holds now (before a fetch)."""
     held = set()
     for name in remote_refs:
@@ -60,7 +62,7 @@ def runs_held(repo, remote_refs: dict[str, str]) -> frozenset[str]:
 
 
 def adopt_advertised_annotations(
-    repo,
+    repo: Repo,
     remote_refs: dict[str, str],
     held_before: frozenset[str] = frozenset(),
     remote_name: str = "origin",

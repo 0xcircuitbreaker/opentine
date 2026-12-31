@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from opentine.kernel import KernelError, parse_oid
 from opentine.repository._refs import normalize_ref, validate_ref_oid, validate_ref_target
@@ -13,7 +14,7 @@ MAX_TXN_REFS = 4096
 MAX_JOURNAL_BYTES = 4 * 1024 * 1024
 
 
-def parse_journal(base: Path, raw: bytes, txn_id: str) -> dict:
+def parse_journal(base: Path, raw: bytes, txn_id: str) -> dict[str, Any]:
     """A journal's record, or ``ValueError``: every field is checked before use."""
     from opentine.repository.store import Repo
 

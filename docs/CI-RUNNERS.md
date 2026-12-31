@@ -12,6 +12,7 @@ up the home runners.
 | Job | What it does | Runs on |
 |---|---|---|
 | `prep` (Lint, build and inventory) | ruff check, ruff format, `check_architecture.py`, `check_copy.py`, build, release inventory, twine, wheel smoke | once per run |
+| `types` (Type check) | `check_types.py`: mypy for Linux, macOS and Windows targets, against `scripts/mypy-baseline.txt`; `check_dead_code.py`: vulture | once per run |
 | `package-os` | build and release inventory on Windows and macOS (CRLF checkouts) | once per OS |
 | `plan` | `scripts/ci_plan.py`: chooses the test matrix and whether it runs | once per run |
 | `test` | pytest only: a parallel pass (`-n auto --dist loadgroup`) and a serial pass (`-m serial -p no:xdist`) | the matrix |

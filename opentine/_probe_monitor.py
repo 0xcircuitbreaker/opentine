@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import math
 import sys
-import time
 from typing import Any
 
 from opentine import _containment_records as records
@@ -153,7 +152,7 @@ def calibrate(repo: Any, probe: str, key: Any, *, threshold: float,
              "positives": pos, "negatives": neg, "true_positives": tp, "false_positives": fp,
              "tpr": tp / pos if pos else None, "fpr": fp / neg if neg else None,
              "samples_digest": json_digest(samples),
-             "calibrated_at": records.rfc3339(time.time() if now is None else now)}  # fmt: skip
+             "calibrated_at": records.rfc3339(now)}  # fmt: skip
     target = records.anchor(repo, "interp", f"{CALIBRATION} {probe}")
     hold = f"{HOLD}{probe.removeprefix('sha256:')}:{claim['samples_digest'][-16:]}"
     return {"record": records.record(repo, target, claim, key, hold), "claim": claim}

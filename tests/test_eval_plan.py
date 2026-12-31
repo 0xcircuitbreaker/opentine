@@ -112,6 +112,11 @@ def test_coverage_records_skipped_and_errored_items_signed(tmp_path):
     claim = read_coverage(folder, {fingerprint(EVALER)})
     assert (claim["planned"], claim["scored"], claim["skipped"]) == (10, 9, ["main-003"])
     assert read_coverage(folder, {fingerprint(PROMOTER)}) is None  # another signer: not trusted
+    path = folder / "coverage.json"
+    unsigned = {k: v for k, v in json.loads(path.read_text("utf-8")).items() if k != "signature"}
+    path.write_text(json.dumps(unsigned), encoding="utf-8")
+    # A verdict row that names no signer must not make "no signer" a trusted one.
+    assert read_coverage(folder, {fingerprint(EVALER), None}) is None
     epochs = run(tmp_path / "x", rows, RUN_A, lambda i, e: e == 0, epochs=3)
     claim = read_coverage(epochs, {fingerprint(EVALER)})
     assert (claim["epochs"], claim["planned"], claim["scored"]) == (3, 30, 30)

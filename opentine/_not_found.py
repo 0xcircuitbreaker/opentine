@@ -21,12 +21,12 @@ class RefNotFound(NotFound):
     reason = "ref"
 
 
-class RunNotFound(NotFound):
-    reason = "run"
-
-
 class NoRepository(FileNotFoundError):
     """No ``.tine`` repository where one was needed."""
 
 
-__all__ = ["NoRepository", "NotFound", "RefNotFound", "RunNotFound"]
+__all__ = [
+    "NoRepository",
+    "NotFound",
+    "RefNotFound",
+]

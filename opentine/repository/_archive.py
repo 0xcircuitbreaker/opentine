@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from typing import Any
 
 from opentine import _codec, _safe_write
 from opentine.kernel import KernelError, canonical_json
@@ -26,6 +27,7 @@ from opentine.repository._pack_write import build_pack, verify_packs
 from opentine.repository._packs import oid_of
 from opentine.repository._paths import atomic_bytes, internal_path
 from opentine.repository._shallow import encode_shallow
+from opentine.repository._types import Repo
 from opentine.repository._unadopted import MAX_UNADOPTED, read_unadopted, record_unadopted
 
 MAGIC = b"TINEARC1\n"
@@ -37,7 +39,7 @@ def _uvarint(value: int) -> bytes:
     return _codec._uvarint(value)
 
 
-def create_archive(repo, output: str | Path, *, codec: str | None = None) -> dict:
+def create_archive(repo: Repo, output: str | Path, *, codec: str | None = None) -> dict[str, Any]:
     chosen = codec or _codec.default_codec()
     objects = []
     for oid in repo.iter_oids():
@@ -84,7 +86,7 @@ def _parts(data: bytes) -> tuple[bytes, bytes, bytes]:
     return parts[0], parts[1], parts[2]
 
 
-def restore_archive(archive: str | Path, destination: str | Path) -> dict:
+def restore_archive(archive: str | Path, destination: str | Path) -> dict[str, Any]:
     """Restore *archive* into a new repository at *destination*."""
     from opentine.repository.store import Repo
 
@@ -131,7 +133,7 @@ def restore_archive(archive: str | Path, destination: str | Path) -> dict:
             raise KernelError("archive unadopted record does not fit")
         if read_unadopted(repo.path, strict=True) != frozenset(unadopted):
             raise KernelError("archive unadopted record did not restore intact")
-    from opentine.repository._gc import enable_storage
+    from opentine.repository._storage_version import enable_storage
 
     enable_storage(repo, repo._storage_codec or _codec.default_codec())
     refs = manifest.get("refs") or {}

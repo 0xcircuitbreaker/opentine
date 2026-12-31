@@ -30,7 +30,7 @@ from typing import Any
 from opentine import _json_shallow, _safe_write
 from opentine._holdout import HoldoutError, load, open_items, require_role, sign, signer
 from opentine._holdout_hold import access_target, keep
-from opentine._holdout_touch import CONTAINMENT, norm, run_flat, run_text, touched
+from opentine._holdout_touch import CONTAINMENT, norm, run_text, touched
 
 ACCESS = "opentine.holdout.access/1"
 PURPOSES = ("eval", "other")
@@ -186,7 +186,6 @@ __all__ = [
     "CONTAINMENT",
     "exposure",
     "norm",
-    "run_flat",
     "run_text",
     "promote_refusals",
     "touched",

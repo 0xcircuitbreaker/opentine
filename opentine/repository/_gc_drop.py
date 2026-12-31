@@ -14,11 +14,14 @@ accepts and :func:`~opentine.repository._reap.reap_temp` reclaims.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from opentine.repository import _winretry
+from opentine.repository._packs import PackSet
 from opentine.repository._paths import internal_path
 
 
-def shadowed(packs, held: set[str], written: str | None) -> list[str]:
+def shadowed(packs: PackSet, held: set[str], written: str | None) -> list[str]:
     """Listed packs none of whose objects are read from them (all held elsewhere).
 
     *written* is the pack this gc just wrote: it may share a digest with a listed
@@ -27,7 +30,7 @@ def shadowed(packs, held: set[str], written: str | None) -> list[str]:
     return sorted(set(packs.indexes) - held - {written})
 
 
-def drop_pack(root, digest: str) -> bool:
+def drop_pack(root: Path, digest: str) -> bool:
     """Unpublish and delete pack *digest*; False if a reader kept its ``.tidx``."""
     for suffix in (".tidx", ".tpk"):  # unpublish first, then drop the body
         try:

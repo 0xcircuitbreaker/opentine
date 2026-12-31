@@ -1,5 +1,9 @@
 """Public compatibility graph facade; implementations stay in small modules."""
 
+from __future__ import annotations
+
+from typing import Any
+
 from opentine._canon import FORMAT_VERSION, SUPPORTED_VERSIONS
 from opentine._graph_analysis import RunAnalysisMixin
 from opentine._graph_diff import _position_keys
@@ -37,7 +41,7 @@ class Run(RunAnalysisMixin, RunPersistenceMixin, RunBase):
     """Backward-compatible mutable view over v2 files and v3 repositories."""
 
 
-def _run_from_dict(data):
+def _run_from_dict(data: dict[str, Any]) -> Run:
     return _run_from_dict_impl(data, Run)
 
 

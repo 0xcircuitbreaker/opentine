@@ -24,13 +24,14 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from functools import partial
 from pathlib import Path
 
 from opentine.kernel import KernelError, ObjectEnvelope, validate_links
 from opentine.repository import _winretry
 from opentine.repository._paths import internal_path
+from opentine.repository._types import ObjectReader, Repo
 
 OID_BYTES = re.compile(rb"(?:blob|event|run|attestation|annotation):sha256:[0-9a-f]{64}")
 #: Repository files never treated as roots: the object store itself and caches.
@@ -62,7 +63,10 @@ def _scan_file(path: Path, found: set[str], limit: int | None = MAX_ROOT_FILE) -
     found.update(match.decode("ascii") for match in OID_BYTES.findall(data))
 
 
-def _walk(root: Path, history: bool | None = None):
+Listing = tuple[Path, Path, list[str]]  # relative directory, path, file names
+
+
+def _walk(root: Path, history: bool | None = None) -> Iterator[Listing]:
     """``(relative directory, path, file names)`` of everything that may name a root.
 
     *history* ``True`` walks only :data:`HISTORY`, ``False`` everything else.
@@ -127,8 +131,9 @@ def roots_stat(root: Path) -> list[str]:
 
 
 def all_roots(
-    repo, *, git_links: bool = True, history: bool | None = None, problems: list | None = None
-) -> set[str]:
+    repo: Repo, *, git_links: bool = True, history: bool | None = None,
+    problems: list[str] | None = None,
+) -> set[str]:  # fmt: skip
     """Everything prune keeps an object for: files, holds, associations, git links.
 
     *history* and *problems* as in :func:`file_roots`.
@@ -138,12 +143,13 @@ def all_roots(
 
     roots = file_roots(repo.path, history=history, problems=problems)
     roots.update(iter_typed_object_oids(repo.path, {"annotation", "attestation"}, limit=10**8))
-    for read, advice in (
+    sources: tuple[tuple[Callable[[], Iterable[str]], str], ...] = (
         # The holds were scanned above too; this read fails closed.
         (lambda: held_oids(holds_path(repo)), ""),
         (lambda: git_roots(repo.worktree) if git_links else (),
          "; pass --no-git-links to prune without them"),
-    ):  # fmt: skip
+    )  # fmt: skip
+    for read, advice in sources:
         try:
             roots.update(read())
         except (KernelError, ValueError, OSError) as exc:
@@ -186,7 +192,7 @@ def git_state(worktree: Path) -> str:
         return "no refs"  # none yet, or git is missing: git_roots reports it
 
 
-def read_links(repo, oid: str) -> tuple[ObjectEnvelope, set[str]]:
+def read_links(repo: ObjectReader, oid: str) -> tuple[ObjectEnvelope, set[str]]:
     """One stored object and every object id it links or mentions.
 
     ``KeyError`` when it is not stored; :class:`UnsafePlan` when it is stored
@@ -214,12 +220,12 @@ def read_links(repo, oid: str) -> tuple[ObjectEnvelope, set[str]]:
     return envelope, links
 
 
-def _links(repo, oid: str) -> set[str]:
+def _links(repo: ObjectReader, oid: str) -> set[str]:
     return read_links(repo, oid)[1]
 
 
 def reachable(
-    repo, roots: Iterable[str], links: Callable[[str], Iterable[str]] | None = None
+    repo: ObjectReader, roots: Iterable[str], links: Callable[[str], Iterable[str]] | None = None
 ) -> set[str]:
     """Every stored object reachable from *roots*.
 

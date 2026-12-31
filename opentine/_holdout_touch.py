@@ -62,14 +62,6 @@ def _strings(value: Any) -> list[str]:
     return out
 
 
-def run_flat(run: Any) -> str:
-    """:func:`norm` of a run's string values only, so a marker split across fields joins."""
-    parts = [run.user_prompt or ""] if hasattr(run, "user_prompt") else []
-    for step in run.steps:
-        parts += _strings([step.inputs, step.outputs, step.error, step.tool_info])
-    return norm("".join(parts))
-
-
 def touched(folder: Path, items: list[dict[str, Any]], runs: dict[str, str],
             repo: Path | None) -> list[dict[str, str]]:  # fmt: skip
     """``eval.holdout-touched`` refusals: *runs* maps run id to its closure's text."""
@@ -107,4 +99,4 @@ def touched(folder: Path, items: list[dict[str, Any]], runs: dict[str, str],
     return out
 
 
-__all__ = ["CONTAINMENT", "item_texts", "norm", "run_flat", "run_text", "shingles", "touched"]
+__all__ = ["CONTAINMENT", "item_texts", "norm", "run_text", "shingles", "touched"]

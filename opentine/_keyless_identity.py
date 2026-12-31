@@ -37,7 +37,6 @@ EXTENSIONS = {
 }
 #: Legacy (v1) extensions, raw bytes: used only when the v2 field is absent.
 LEGACY = {"issuer": "1", "build_trigger": "2", "source_repository_ref": "6"}
-TIERS = ("keyless-workflow", "keyless-person", "keyless-unbound")
 
 
 def _utf8(raw: bytes) -> str:
@@ -104,4 +103,4 @@ def pinned_by(identity: dict[str, Any], pins: list[dict[str, str]]) -> dict[str,
     return None
 
 
-__all__ = ["EXTENSIONS", "TIERS", "facts", "pinned_by", "tier"]
+__all__ = ["EXTENSIONS", "facts", "pinned_by", "tier"]

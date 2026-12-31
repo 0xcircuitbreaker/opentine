@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _safe_write
+from opentine._utc import now
 from opentine.commands.errors import ERROR, fail
 
 
@@ -79,7 +80,7 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
         if args.sign_policy:
             from opentine.promotion.pins import sign_policy
 
-            document = sign_policy(key, load_policy(Path(args.target)), args.at or promotion._now())
+            document = sign_policy(key, load_policy(Path(args.target)), args.at or now())
         else:
             document = promotion.approve(key, args.target, args.baseline, state=state, at=args.at)
         _safe_write.make_dir(Path(args.out).parent)

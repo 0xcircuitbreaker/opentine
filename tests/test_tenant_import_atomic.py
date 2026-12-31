@@ -185,7 +185,7 @@ def test_a_malformed_import_request_is_a_400_with_nothing_changed(services, body
     app = services["new_app"]
     before = _state(app)
     response = httpx.post(services["new"] + "/v1/tenants/acme/import", json=body,
-                          headers={"Authorization": f"Bearer {TOKEN}"})  # fmt: skip
+                          headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30)  # fmt: skip
     assert response.status_code == 400, response.text
     assert _state(app) == before
 
@@ -201,6 +201,6 @@ def test_a_malformed_review_decision_list_is_a_400(services, tmp_path, monkeypat
         bad = [{**reviews[0], "decisions": decisions}]
         response = httpx.post(services["new"] + "/v1/tenants/acme/import",
                               json={"reviews": bad},
-                              headers={"Authorization": f"Bearer {TOKEN}"})  # fmt: skip
+                              headers={"Authorization": f"Bearer {TOKEN}"}, timeout=30)  # fmt: skip
         assert response.status_code == 400, (decisions, response.text)
     assert _state(app) == before

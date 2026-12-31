@@ -69,11 +69,11 @@ def _row(args: argparse.Namespace) -> dict[str, Any]:
     root = Path(args.repo)
     verb = args.dataset_command
     if verb == "canary-add":
+        from opentine._utc import now
         from opentine.commands.integrity import _key
-        from opentine.promotion import _now
 
         row = _canary.register(root, _key(args), args.text, args.entropy_bits, args.holdout,
-                               args.at or _now())  # fmt: skip
+                               args.at or now())  # fmt: skip
         return {"ok": True, "canary": _canary.public(row)}
     if verb == "canary-list":
         return {"ok": True, "canaries": [_canary.public(r) for r in _canary.load(root)]}
@@ -118,8 +118,8 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
     import json
 
     from opentine._canary_check import read_lengths, sign_lengths
+    from opentine._utc import now
     from opentine.commands.integrity import _key
-    from opentine.promotion import _now
 
     source = Path(args.lengths)
     try:
@@ -128,7 +128,7 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError(f"the lengths file does not parse: {exc}") from exc
     if not args.run:
         raise ValueError("--run names the scoring run the lengths come from")
-    document = sign_lengths(_key(args), args.run, lengths, model, args.at or _now())
+    document = sign_lengths(_key(args), args.run, lengths, model, args.at or now())
     data = json.dumps(document, sort_keys=True).encode("utf-8")
     out = Path(args.out) if args.out else source.with_name(f"{source.stem}.signed.json")
     _safe_write.write_bytes(out, data)

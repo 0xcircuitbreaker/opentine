@@ -27,6 +27,7 @@ from typing import Any
 
 from opentine import _experiment as _exp
 from opentine import _safe_write
+from opentine._utc import now
 
 CONVENTION = "opentine.elicit-link/1"
 DOMAIN = b"opentine.elicit-link.v1:"
@@ -135,7 +136,7 @@ def sign(doc: dict[str, Any], private_key: Any, *, at: str | None = None) -> dic
 
     private = load_ed25519_private(private_key)
     out = {k: v for k, v in doc.items() if k != "signature"}
-    out["created_at"] = at or out.get("created_at") or _exp.now()
+    out["created_at"] = at or out.get("created_at") or now()
     out["signer"] = key_fingerprint(private.public_key().public_bytes_raw())
     found = problems(out)
     if found:

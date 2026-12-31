@@ -23,6 +23,7 @@ from opentine.remote.service import RemoteService
 from opentine.repository import _pack4, _pack_peer
 from opentine.repository.pack import MAX_PACK_BYTES, OMITTED_HEADER
 
+PACK_TYPE = "application/vnd.opentine.pack"
 _SLOW = {"error": "too many failed authentications"}
 
 
@@ -223,13 +224,12 @@ class RemoteApp(UploadRoutes):
             # Additive: newer clients report runs whose associations did not fit.
             headers = [(OMITTED_HEADER, str(len(omitted)))] if omitted else []
             headers.append((_pack4.FORMAT_HEADER, fmt))
-            pack_type = "application/vnd.opentine.pack"
-            return self._response(start_response, "200 OK", data, pack_type, headers)
+            return self._response(start_response, "200 OK", data, PACK_TYPE, headers)
         if resource == "packs" and method == "POST":
-            content_type = self._headers(environ).get("content-type", "")
-            if content_type.startswith("application/vnd.opentine.pack"):
+            if self._headers(environ).get("content-type", "").startswith(PACK_TYPE):
                 self.service._authorize_scoped(identity, "upload", tenant)
-                data, dropped = self._body(environ), []  # a slow body must not hold the guard
+                dropped: list[str] = []
+                data = self._body(environ)  # a slow body must not hold the guard
                 with self._guarded(self._install_guard):
                     done = self.service.install_pack(identity, tenant, data, dropped)
                 body = installed(*done, dropped)

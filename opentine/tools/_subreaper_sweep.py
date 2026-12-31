@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import signal
+import sys
 
 #: Environment marker every supervised command (and its descendants) inherits.
 SCOPE_ENV = "OPENTINE_TOOL_SCOPE"
@@ -21,6 +22,8 @@ SCOPE_ENV = "OPENTINE_TOOL_SCOPE"
 
 def boot_ticks() -> int:
     """Now, in the clock ticks ``/proc/<pid>/stat`` counts process start in."""
+    if sys.platform == "win32":  # no /proc
+        return 0
     try:
         with open("/proc/uptime") as handle:
             seconds = float(handle.read().split()[0])
@@ -72,6 +75,8 @@ def _environ(pid: int) -> bytes | None:
 
 
 def _kill(pid: int) -> bool:
+    if sys.platform == "win32":  # nothing is swept there: a job object owns the tree
+        return False
     try:
         os.kill(pid, signal.SIGKILL)
         return True
@@ -101,6 +106,8 @@ def kill_hidden(since: int) -> int:
     unreadable. Called only when a supervisor vanished without reporting a sweep,
     which no command does unless it is escaping containment.
     """
+    if sys.platform == "win32":
+        return 0
     me, uid = os.getpid(), os.getuid()
     table = {pid: info for pid in _pids() if (info := _status(pid)) is not None}
     children: dict[int, list[int]] = {}

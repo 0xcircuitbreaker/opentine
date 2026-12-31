@@ -123,8 +123,9 @@ def record(key: Any, *, run: str, artifacts: dict[str, str | None], store: Path,
            loop: str | None = None, repo_path: Path | None = None,
            at: str | None = None) -> dict[str, Any]:  # fmt: skip
     """Sign and file a variant record; ``{"variant", "record", "parents", ...}``."""
+    from opentine._utc import now
     from opentine.attest_signing import sign_attestation
-    from opentine.promotion import _now, _who
+    from opentine.promotion import _who
 
     if not RUN_RE.fullmatch(run):
         raise ValueError("--run must be a run:sha256: oid (the mutation run)")
@@ -152,7 +153,7 @@ def record(key: Any, *, run: str, artifacts: dict[str, str | None], store: Path,
              "loop": loop}  # fmt: skip
     payload = {"claim": claim, "evidence_ids": [], "signer": _who(key), "target_id": run}
     signed = {**payload, "signature": sign_attestation(payload, key, algorithm="ed25519",
-                                                        signed_at=at or _now())}  # fmt: skip
+                                                        signed_at=at or now())}  # fmt: skip
     path = store / "variants" / f"{ident[7:]}.json"
     _append_only(path, claim)
     _write(path, (json.dumps(signed, indent=2, sort_keys=True) + "\n").encode("utf-8"))

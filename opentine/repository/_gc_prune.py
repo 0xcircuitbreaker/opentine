@@ -24,11 +24,13 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from opentine import _codec
 from opentine.kernel import KernelError
-from opentine.repository._gc import GC_LEVEL, gc_lock, pack_format
+from opentine.repository._gc import GC_LEVEL, gc_lock
 from opentine.repository._gc_tidy import loose_entries
 from opentine.repository._pack_write import load_pack, write_pack
 from opentine.repository._packs import pack_set
@@ -36,6 +38,8 @@ from opentine.repository._paths import internal_path
 from opentine.repository._prune_quarantine import Quarantine, recover
 from opentine.repository._prune_roots import all_roots, reachable
 from opentine.repository._storage import _PACK_FRESHEN
+from opentine.repository._storage_version import pack_format
+from opentine.repository._types import Repo
 
 #: The floor on how young an unreachable object may be and still be pruned. A
 #: writer re-touches a *pack* at most once per ``_PACK_FRESHEN`` seconds, so a
@@ -44,6 +48,9 @@ from opentine.repository._storage import _PACK_FRESHEN
 #: could delete it from under the recorder.
 MIN_GRACE = float(_PACK_FRESHEN) + 600.0
 DEFAULT_MIN_AGE = 14 * 86400.0
+
+#: Whether an object is still inside its retention window.
+Retained = Callable[[str], bool] | None
 
 
 @dataclass
@@ -60,13 +67,13 @@ class PrunePlan:
     rewritten_packs: int = 0
     cutoff: float = 0.0
 
-    def summary(self) -> dict:
+    def summary(self) -> dict[str, Any]:
         data = dict(self.__dict__)
         data["candidates"] = len(self.candidates)
         return data
 
 
-def _ages(repo) -> tuple[dict[str, float], dict[str, int], dict[str, set[str]]]:
+def _ages(repo: Repo) -> tuple[dict[str, float], dict[str, int], dict[str, set[str]]]:
     """Newest mtime and stored bytes per object, and each pack's members."""
     ages: dict[str, float] = {}
     sizes: dict[str, int] = {}
@@ -90,7 +97,11 @@ def _ages(repo) -> tuple[dict[str, float], dict[str, int], dict[str, set[str]]]:
 
 
 def plan(
-    repo, *, min_age: float = DEFAULT_MIN_AGE, git_links: bool = True, retained=None
+    repo: Repo,
+    *,
+    min_age: float = DEFAULT_MIN_AGE,
+    git_links: bool = True,
+    retained: Retained = None,
 ) -> PrunePlan:
     """*retained* (0.39, ``RetentionPolicy.retained``) keeps an old object inside its window."""
     min_age = max(MIN_GRACE, float(min_age))
@@ -112,12 +123,12 @@ def plan(
 
 
 def prune(
-    repo,
+    repo: Repo,
     *,
     delete: bool = False,
     min_age: float = DEFAULT_MIN_AGE,
     git_links: bool = True,
-    retained=None,
+    retained: Retained = None,
 ) -> PrunePlan:
     if not delete:
         return plan(repo, min_age=min_age, git_links=git_links, retained=retained)
@@ -143,7 +154,11 @@ def prune(
 
 
 def _rewrite_packs(
-    repo, victims: set[str], result: PrunePlan, quarantine, also: frozenset[str] = frozenset()
+    repo: Repo,
+    victims: set[str],
+    result: PrunePlan,
+    quarantine: Quarantine,
+    also: frozenset[str] = frozenset(),
 ) -> set[str]:
     """Drop *victims* from their packs (and rewrite the packs in *also*); return
     those whose pack a writer re-touched."""
