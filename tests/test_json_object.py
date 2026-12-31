@@ -36,3 +36,16 @@ def test_a_record_blob_that_is_a_list_is_refused(tmp_path, module):
     load = importlib.import_module(f"opentine.repository.{module}")._load
     with pytest.raises(ValueError, match="is not a JSON object"):
         load(repo, oid)
+
+
+@pytest.mark.parametrize("kind", [str, bytes])
+def test_a_deeply_nested_value_is_refused_before_it_is_parsed(kind):
+    raw = '{"a": ' + "[" * 5000 + "]" * 5000 + "}"
+    with pytest.raises(ValueError, match="nested deeper"):
+        load_object(raw if kind is str else raw.encode(), "the file")
+
+
+def test_a_deeply_nested_label_state_is_refused(tmp_path):
+    (tmp_path / "prod.json").write_text('{"history": ' + "[" * 5000 + "]" * 5000 + "}", "utf-8")
+    with pytest.raises(ValueError, match="nested deeper"):
+        read_state(tmp_path, "prod")
