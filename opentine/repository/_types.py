@@ -10,9 +10,12 @@ from typing import TYPE_CHECKING, Any, ForwardRef, Protocol, TypeAlias
 if TYPE_CHECKING:
     from opentine.repository._gc import GcResult as GcResult
     from opentine.repository.store import Repo as Repo
+
+    _Repo: TypeAlias = Repo
 else:
     GcResult = ForwardRef("GcResult", module="opentine.repository._gc")
-    Repo = ForwardRef("Repo", module="opentine.repository.store")
+    # ``_Repo`` is for a public module, whose ``import *`` must not bring in a reference.
+    Repo = _Repo = ForwardRef("Repo", module="opentine.repository.store")
 
 #: A JSON object, such as a decoded payload or ``config.json``.
 Json: TypeAlias = dict[str, Any]

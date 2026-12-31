@@ -13,7 +13,7 @@ from opentine.repository._run_graph import validate_event_metrics
 from opentine.repository._search_query import indexed_search
 from opentine.repository._search_scores import best_score, collect_scores
 from opentine.repository._semantic_view import CachedEnvelope
-from opentine.repository._types import Json, Repo
+from opentine.repository._types import Json, _Repo
 
 MAX_SEARCH_OBJECTS = 100_000
 MAX_SEARCH_CANDIDATES = 10_000
@@ -29,7 +29,7 @@ MAX_SEARCH_STRUCTURED_SOURCE_BYTES = 32 * 1024 * 1024
 
 
 def _get_search_object(
-    repo: Repo,
+    repo: _Repo,
     oid: str,
     cache: dict[str, ObjectEnvelope],
     remaining: list[int],
@@ -72,7 +72,7 @@ def _finite(value: Any, default: float | None = None) -> float | None:
 
 
 def _blob_text(
-    repo: Repo,
+    repo: _Repo,
     oid: str,
     cache: dict[str, tuple[str, int]],
     remaining_source: list[int],
@@ -92,7 +92,7 @@ def _blob_text(
 
 
 def _search_event_text(
-    repo: Repo,
+    repo: _Repo,
     events: list[dict[str, Any]],
     needle: str,
     cache: dict[str, tuple[str, int]],
@@ -128,7 +128,7 @@ def _search_event_text(
 
 
 def search(
-    repo: Repo,
+    repo: _Repo,
     query: str = "",
     *,
     successful_only: bool = True,

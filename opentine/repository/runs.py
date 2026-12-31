@@ -26,7 +26,7 @@ from opentine.repository._run_blobs import (
 )
 from opentine.repository._run_graph import _meter, compatibility_float
 from opentine.repository._shallow_read import require_deep
-from opentine.repository._types import Json, Repo
+from opentine.repository._types import Json, _Repo
 from opentine.repository._write_batch import batched, flush
 
 if TYPE_CHECKING:
@@ -41,7 +41,7 @@ class RunObjectResult:
 
 
 def _put_run(
-    repo: Repo,
+    repo: _Repo,
     run: Run,
     *,
     ref: str | None = None,
@@ -143,7 +143,7 @@ def _put_run(
 
 
 def put_run(
-    repo: Repo,
+    repo: _Repo,
     run: Run,
     *,
     ref: str | None = None,
@@ -156,7 +156,7 @@ def put_run(
         return _put_run(repo, run, **kept)
 
 
-def _blob(repo: Repo, cache: dict[str, dict[str, Any]], oid: Any) -> dict[str, Any]:
+def _blob(repo: _Repo, cache: dict[str, dict[str, Any]], oid: Any) -> dict[str, Any]:
     """Decode a content blob once per load, not once per event that references it.
 
     Events routinely share a blob — the same prompt or tool output referenced as
@@ -172,7 +172,7 @@ def _blob(repo: Repo, cache: dict[str, dict[str, Any]], oid: Any) -> dict[str, A
     return dict(cache[oid])
 
 
-def load_run(repo: Repo, oid_or_ref: str) -> Run:
+def load_run(repo: _Repo, oid_or_ref: str) -> Run:
     from opentine.graph import Graph, Run, RunStatus, Step, StepKind
 
     oid = repo.read_ref(oid_or_ref) if not oid_or_ref.startswith("run:") else oid_or_ref

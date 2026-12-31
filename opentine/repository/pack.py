@@ -22,7 +22,7 @@ from opentine.repository._pack_walk import include_associations, walk
 from opentine.repository._semantic_view import semantic_view
 from opentine.repository._tips import MAX_TIPS, checked_ids, met_tips
 from opentine.repository._traversal import MAX_TRAVERSAL_OBJECTS
-from opentine.repository._types import ObjectReader, Repo
+from opentine.repository._types import ObjectReader, _Repo
 
 MAGIC = b"TINEPACK3\0"
 #: Caps for the compressed transfer and decompressed manifest. The manifest stores
@@ -228,7 +228,7 @@ def inspect_pack(
 
 
 def install_pack(
-    repo: Repo,
+    repo: _Repo,
     data: bytes,
     *,
     max_body: int = MAX_PACK_BODY_BYTES,

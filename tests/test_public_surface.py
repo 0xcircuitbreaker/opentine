@@ -24,6 +24,10 @@ cannot decay into "someone shipped it by accident".
 
 from __future__ import annotations
 
+import typing
+
+import pytest
+
 import opentine
 from opentine import core
 
@@ -153,3 +157,10 @@ def test_star_import_matches_all():
     namespace: dict = {}
     exec("from opentine import *", namespace)  # noqa: S102 - the surface under test
     assert set(namespace) - {"__builtins__"} == EXPECTED_SURFACE
+
+
+@pytest.mark.parametrize("name", ["ops", "pack", "runs", "search"])
+def test_a_star_import_brings_no_type_reference(name):
+    namespace: dict[str, object] = {}
+    exec(f"from opentine.repository.{name} import *", namespace)  # noqa: S102
+    assert not [k for k, v in namespace.items() if isinstance(v, typing.ForwardRef)]
