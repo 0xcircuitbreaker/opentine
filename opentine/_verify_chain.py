@@ -16,6 +16,7 @@ from opentine._verify_report import Check, Report
 
 
 def build_report(args: argparse.Namespace, path: Path | None, target: str) -> Report:
+    from opentine._artifact_held import held_bytes
     from opentine._offline_guard import NetworkRefused, no_network
 
     report = Report(str(path or target), strict=bool(getattr(args, "strict", False)))
@@ -23,7 +24,7 @@ def build_report(args: argparse.Namespace, path: Path | None, target: str) -> Re
         report.add(Check("digest", "fail", "digest.unreadable", f"run not found: {target}"))
         return report
     try:
-        with no_network():
+        with no_network(), held_bytes(path):
             _chain(args, path, report)
     except NetworkRefused as exc:
         report.add(Check("network", "fail", "offline.network-refused", str(exc), "none", True))
@@ -92,31 +93,33 @@ def _attested_digest(args: argparse.Namespace, report: Report) -> str | None:
 
 
 def _chain(args: argparse.Namespace, path: Path, report: Report) -> None:
+    from opentine._key_lifecycle_verify import lifecycle_check, signed_at
     from opentine._verify_claims import claims_check
     from opentine._verify_offline import actions_checks, digest_check, signature_check
     from opentine._verify_offline_attest import attestation_checks
     from opentine._verify_provenance import provenance_check
-    from opentine._verify_timestamp import timestamp_checks
+    from opentine._verify_timestamp import signing_times, timestamp_checks
 
     digest, integrity = digest_check(path)
     report.add(digest)
-    signature = signature_check(args, path, integrity.ok)
+    # Tokens first: which stored block the verdict rests on depends on when each was made.
+    stamps, report.timestamps = timestamp_checks(args, path, integrity)
+    times = signing_times(report.timestamps)
+    signature, verdict = signature_check(args, path, integrity.ok, times)
+    report.signing_time = signed_at(verdict, times) if verdict is not None else None
     report.add(signature)
     report.add(provenance_check(args, path, integrity.ok))
     for check in attestation_checks(args, path):
         report.add(check)
-    stamps, report.timestamps = timestamp_checks(args, path, integrity)
     for check in stamps:
         report.add(check)
-    from opentine._key_lifecycle_verify import lifecycle_check
-
-    lifecycle = lifecycle_check(args, path, signature, report.signing_time)
+    lifecycle = lifecycle_check(verdict, report.signing_time)
     if lifecycle is not None:  # 0.41 (X23): the signer key's window
         report.add(lifecycle)
     data, run = _read(path)
     from opentine._delegation_check import delegation_check
 
-    delegated = delegation_check(args, path, run, signature, report.signing_time)
+    delegated = delegation_check(args, run, verdict, report.signing_time)
     if delegated is not None:  # 0.43 (X32): the signer key's delegation chain
         report.add(delegated)
     for check in actions_checks(args, run if integrity.ok else None):

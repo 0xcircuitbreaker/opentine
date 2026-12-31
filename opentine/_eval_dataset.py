@@ -23,6 +23,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow, _safe_write
 from opentine._eval_verdict import NAME_RE
 from opentine.kernel import canonical_json
 
@@ -67,7 +68,7 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
         if not line.strip():
             continue
         try:
-            value = json.loads(line)
+            value = _json_shallow.loads(line)
         except ValueError as exc:
             raise DatasetError(f"{path}:{number}: not JSON: {exc}") from exc
         items.append(check_item(value, f"{path}:{number}"))
@@ -131,7 +132,7 @@ def import_hf(
         for number, line in enumerate(path.read_text("utf-8").splitlines(), 1):
             if not line.strip():
                 continue
-            row = json.loads(line)
+            row = _json_shallow.loads(line)
             if not isinstance(row, dict) or input_field not in row:
                 raise DatasetError(f"{path}:{number}: no {input_field!r} column")
             ident = row.get(id_field, f"{split}-{len(items):06d}")
@@ -152,7 +153,7 @@ def export_hf(folder: Path, items: list[dict[str, Any]], *, split: str = "train"
     from opentine._canon import atomic_write_text
 
     folder = Path(folder)
-    (folder / "data").mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(folder / "data")
     write_jsonl(folder / "data" / f"{split}.jsonl", items)
     info = {"description": "Exported by tine dataset export", "splits": {split: len(items)},
             "opentine_dataset_digest": dataset_digest(items)}  # fmt: skip

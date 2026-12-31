@@ -29,6 +29,9 @@ from opentine.commands.common import _find_run, _resolve_step_ref, _terminal, co
 from opentine.commands.errors import fail, note
 from opentine.commands.who_render import emit_or_print
 
+#: Characters of rebuilt files one rewind holds in memory.
+MAX_TOTAL = 256 << 20
+
 
 def add_rewind_parser(sub: Any) -> None:
     rewind = sub.add_parser(
@@ -152,6 +155,7 @@ def cmd_rewind(args: argparse.Namespace) -> None:
         control=getattr(args, "allow_control_dirs", False),
         agent=getattr(args, "allow_agent_config", False),
     )
+    held = 0
     for key, events in sorted(found.items()):
         shown = key[len(base) :] if key.startswith(base) else key
         try:
@@ -172,6 +176,9 @@ def cmd_rewind(args: argparse.Namespace) -> None:
         rows[status].append({"path": shown, "reason": reason, **how})
         if content is not None:
             writes.append((path, content))
+            held += len(content)
+            if held > MAX_TOTAL:
+                raise RewindError(f"the rebuilt files exceed {MAX_TOTAL >> 20} MiB in all")
     blocked = bool(rows["conflict"])
     applied = bool(args.apply) and not blocked
     if applied:

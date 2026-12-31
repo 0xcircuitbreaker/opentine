@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from opentine.policies import ShellPolicy
-from opentine.tools import shell
+from opentine.tools import _shell_args, shell
 
 
 def _policy(tmp_path, *names):
@@ -74,6 +74,33 @@ def test_tar_cannot_run_commands(ws, command):
     assert shell.run(command, policy=_policy(ws, "tar")).startswith("Error:")
 
 
+@pytest.mark.parametrize("command", [
+    "sort -S1k --compress-program=./x a.txt", "sort --co ./x a.txt", "split --filter=./x a.txt",
+    "split --f ./x a.txt", "rg --pre ./x p", "sed --i s/a/b/ a.txt",
+])  # fmt: skip
+def test_options_that_name_a_program_are_refused(ws, command):
+    out = shell.run(command, policy=_policy(ws, command.split()[0]))
+    assert out.startswith("Error:") and "is refused" in out
+
+
+@pytest.mark.parametrize("command", [
+    "sort -o../f a.txt", "sort -uo../f a.txt", "tar -xf x.tar -C../", "tar -C/ -xf x.tar",
+    "cp -t.. a.txt", "grep -f../s a.txt", "grep -cf/etc/passwd a.txt", "date -f../s",
+    "sort -T/tmp a.txt", "sort -o./../f a.txt", "sed -f../s a.txt", "tar -C ../ -xf x.tar",
+])  # fmt: skip
+def test_a_path_attached_to_a_short_option_stays_in_the_root(ws, command):
+    out = shell.run(command, policy=_policy(ws, command.split()[0]))
+    assert "escapes shell policy root" in out
+
+
+@pytest.mark.parametrize("command", [
+    "cut -d/ -f1 a.txt", "sort -t/ -k2 a.txt", "grep -e/x a.txt", "awk -F/ {print} a.txt",
+    "sort -o./out.txt a.txt", "tar -xvf x.tar", "head -n10 a.txt", "ls -la", "sort -S1k a.txt",
+])  # fmt: skip
+def test_text_and_inside_values_are_still_accepted(ws, command):
+    assert _shell_args.refusal(command.split(), root=ws.resolve(), cwd=ws.resolve()) is None
+
+
 @pytest.mark.parametrize("wrapper", ["xargs", "env", "nice", "timeout", "sh"])
 def test_program_runners_are_refused(ws, wrapper):
     out = shell.run(f"{wrapper} touch pwned", policy=_policy(ws, wrapper))
@@ -96,6 +123,32 @@ def test_symlink_out_of_workspace_is_refused(ws, tmp_path_factory):
     (ws / "link").symlink_to(outside)
     out = shell.run("cat link", policy=_policy(ws, "cat"))
     assert "escapes shell policy root" in out
+
+
+@pytest.mark.parametrize("command", [
+    "sort -olink/out a.txt", "sort -o link/out a.txt", "sort --output=link/out a.txt",
+    "tar -xf x.tar -Clink", "tar -xvClink -f x.tar", "tar xfC x.tar link/sub",
+    "cp -tlink a.txt", "cp a.txt link/new", "cp a.txt link/new/deeper",
+    "split a.txt link/part", "cat link/secret", "cat ./link/secret", "cat sub/../link/secret",
+    "dd if=a.txt of=link/new", "dd if=a.txt of=../new", "dd if=../secret", "dd if=/etc/passwd",
+    "dd if=~/x", "tar --index-file=link/new -tf x.tar",
+])  # fmt: skip
+def test_a_path_below_a_link_or_in_an_operand_stays_inside(ws, tmp_path_factory, command):
+    outside = tmp_path_factory.mktemp("outside")
+    (ws / "sub").mkdir()
+    (ws / "link").symlink_to(outside, target_is_directory=True)
+    reason = _shell_args.refusal(command.split(), root=ws.resolve(), cwd=ws.resolve())
+    assert reason and "escapes" in reason
+
+
+@pytest.mark.parametrize("command", [
+    "cat in/a.txt", "sort -oin/out a.txt", "dd if=a.txt of=in/new bs=1k", "sort -osub/out a.txt",
+    "grep a=b a.txt", "tar -Cin -xf x.tar",
+])  # fmt: skip
+def test_a_link_and_an_operand_inside_the_root_are_accepted(ws, command):
+    (ws / "sub").mkdir()
+    (ws / "in").symlink_to(ws / "sub", target_is_directory=True)
+    assert _shell_args.refusal(command.split(), root=ws.resolve(), cwd=ws.resolve()) is None
 
 
 @pytest.mark.skipif(shutil.which("sed") is None, reason="needs sed")

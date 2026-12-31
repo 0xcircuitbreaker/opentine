@@ -17,12 +17,11 @@ It states what the run *recorded*; ``tine pricing reprice`` re-prices from the c
 
 from __future__ import annotations
 
-import json
 import time
 from pathlib import Path
 from typing import Any
 
-from opentine import _signed_doc
+from opentine import _json_shallow, _signed_doc
 from opentine._utc import rfc3339_utc
 from opentine.kernel import canonical_json
 
@@ -112,7 +111,7 @@ def load(path: str | Path) -> dict[str, Any]:
     if len(raw) > MAX_STATEMENT_BYTES:
         raise ValueError(f"{Path(path).name} exceeds {MAX_STATEMENT_BYTES} bytes")
     try:
-        doc = json.loads(raw)
+        doc = _json_shallow.loads_file(raw)
     except (RecursionError, ValueError):
         raise ValueError(f"{Path(path).name} is not JSON") from None
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:

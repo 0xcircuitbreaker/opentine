@@ -12,10 +12,9 @@ bundle it is used and reported as ``advisory:elicit.signer-unpinned``.
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
-from opentine import _elicit
+from opentine import _elicit, _json_shallow
 
 VERDICT_ROLES = ("scorer", "eval", "verdict")
 
@@ -36,7 +35,7 @@ def _effort_add(total: dict[str, Any], effort: dict[str, Any]) -> None:
 
 def _accept(name: str, raw: bytes, keys: dict, status: str) -> tuple[dict | None, list]:
     try:
-        doc = json.loads(raw)
+        doc = _json_shallow.loads_file(raw)
     except (ValueError, UnicodeDecodeError) as exc:
         return None, [finding("fail", "malformed", name, f"not JSON: {exc}")]
     bad = _elicit.problems(doc)

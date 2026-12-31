@@ -25,6 +25,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._eval_scorers import Scorer
 
 DEFAULT_PROMPT = (
@@ -132,7 +133,7 @@ def judge_scorer(spec: str, *, prompt: str | None = None, runs_dir: Path | None 
                      cost=float(cost), usage=usage, billing=billing)  # fmt: skip
         spent.append(run.total_cost)
         run.status = RunStatus.completed
-        target.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(target)
         run.save(target / f"{run.id}.tine")
         if value is None:
             raise JudgeParseError(f"{problem} (judge run {run.id})")

@@ -58,6 +58,8 @@ def cmd_op(args: argparse.Namespace) -> None:
         report["pinned"] = bool(args.vkey)
         if args.json:
             print(json.dumps(report, sort_keys=True))
+        elif not ops:
+            console.print("no op log: nothing was verified")
         else:
             console.print(f"[{BRAND}]# Verified[/] op log of {len(ops)} op(s)")
         return

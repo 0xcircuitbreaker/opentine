@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow, _safe_write
 from opentine._canon import atomic_write_text
 
 #: Every command opentine installs carries this, and nothing else is ever touched.
@@ -101,7 +102,7 @@ def read_config(path: Path) -> dict[str, Any]:
     if len(data) > MAX_CONFIG_BYTES:
         raise ValueError(f"{path} is too large to edit safely")
     try:
-        document = json.loads(data) if data.strip() else {}
+        document = _json_shallow.loads_file(data) if data.strip() else {}
     except ValueError as exc:
         raise ValueError(f"{path} is not valid JSON; not touching it ({exc})") from exc
     if not isinstance(document, dict):
@@ -163,7 +164,7 @@ def write_config(path: Path, document: dict[str, Any]) -> Path | None:
         backup = path.with_name(path.name + BACKUP_SUFFIX)
         if not backup.exists():
             shutil.copy2(path, backup)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
     atomic_write_text(path, json.dumps(document, indent=2) + "\n", mode=mode)
     return backup

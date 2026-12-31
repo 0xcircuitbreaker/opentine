@@ -29,6 +29,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+from opentine import _json_shallow
 from opentine._tuf_fetch import fetch
 from opentine._tuf_meta import TUFError, check_expiry, check_hashes, parse, verify_role
 
@@ -162,7 +163,9 @@ def update(base: Path, *, repo_url: str | None = None, initial_root: bytes | Non
     tuf = base / "tuf"
     state_path = tuf / "state.json"
     try:
-        state = json.loads(state_path.read_text("utf-8")) if state_path.is_file() else {}
+        state = (
+            _json_shallow.loads_file(state_path.read_text("utf-8")) if state_path.is_file() else {}
+        )
         stored_root = (tuf / "root.json").read_bytes() if (tuf / "root.json").is_file() else None
     except (OSError, ValueError) as exc:
         raise TUFError(f"cannot read TUF state in {tuf}: {exc}") from None

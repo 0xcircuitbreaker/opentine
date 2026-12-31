@@ -19,6 +19,7 @@ from typing import Any
 
 from opentine.commands.common import console
 from opentine.commands.errors import VERIFICATION_FAILED, fail
+from opentine.commands.text import plain_text
 
 # CLI layout batch 2 (0.99.10): ``tine hub verdicts|delist-verdict|export`` is rewritten
 # onto this parser's ``hub|report|export``. Those ``tine feed`` spellings were removed in
@@ -71,6 +72,12 @@ def add_feed_parser(sub: Any) -> None:
     )
     for name in ("push", "subscribe"):
         verbs[name].add_argument("--token-env", metavar="ENV", help="Bearer token variable")
+    verbs["subscribe"].add_argument(
+        "--source-token",
+        action="append",
+        metavar="URL=ENV",
+        help="Bearer token variable for one server (repeatable)",
+    )
     verbs["status"] = actions.add_parser("status", help="What this node accepted per feed")
     verbs["hub"] = actions.add_parser("hub", help="The index of listed, federated verdicts")
     verbs["hub"].add_argument("--query", metavar="TEXT", help="Only verdicts mentioning TEXT")
@@ -133,7 +140,8 @@ def body(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
         return _feed_subscribe.subscribe(store, args.sources, log_vkeys=pins,
                                          witness_vkeys=args.witness_vkey or [],
                                          quorum=need,
-                                         token_env=args.token_env)  # fmt: skip
+                                         token_env=args.token_env,
+                                         source_tokens=args.source_token)  # fmt: skip
     if verb == "status":
         return _feed_subscribe.status(store)
     if verb == "hub":
@@ -209,7 +217,7 @@ def cmd_feed(args: argparse.Namespace) -> None:
         emit(row)
     else:
         for line in text(row):
-            console.print(line, markup=False, highlight=False)
+            console.print(plain_text(line), markup=False, highlight=False)
     if not row.get("ok", True):
         sys.exit(VERIFICATION_FAILED)
 

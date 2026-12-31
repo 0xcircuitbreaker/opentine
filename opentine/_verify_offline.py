@@ -50,19 +50,17 @@ def digest_check(path: Path) -> tuple[Check, Any]:
     return Check("digest", outcome, reason, detail, _RECOMPUTED, required=True), result
 
 
-def signature_check(args: argparse.Namespace, path: Path, integrity_ok: bool) -> Check:
+def signature_check(
+    args: argparse.Namespace, path: Path, integrity_ok: bool, times: dict[str, str] | None = None
+) -> tuple[Check, Any]:
+    """The ``signature`` check and the verdict it states (``None``: none was reached)."""
     from opentine.commands.security import signature_requested, signature_result
     from opentine.core import Run
 
     if not integrity_ok:
-        return Check(
-            "signature",
-            "not-applicable",
-            "signature.integrity-failed",
-            "not checked: the digest already failed",
-            "none",
-            required=True,
-        )
+        detail = "not checked: the digest already failed"
+        reason = "signature.integrity-failed"
+        return Check("signature", "not-applicable", reason, detail, "none", required=True), None
     if not signature_requested(args):
         unarmed = Run.verify_signature(path)
         if unarmed.state == "unsigned":
@@ -74,24 +72,22 @@ def signature_check(args: argparse.Namespace, path: Path, integrity_ok: bool) ->
             )
             reason = "signature.no-key"
         basis = "none: no trusted key supplied"
-        return Check("signature", "unavailable-offline", reason, detail, basis, required=True)
-    verdict, fpr = signature_result(args, path)
+        check = Check("signature", "unavailable-offline", reason, detail, basis, required=True)
+        return check, None
+    verdict, fpr = signature_result(args, path, times=times)
     state = verdict.state or "error"
     if not verdict.ok:
-        outcome = "unavailable-offline" if state in ("no-key", "unsigned") else "fail"
-        return Check(
-            "signature",
-            outcome,
-            f"signature.{state}",
-            str(verdict.reason),
-            _basis(args, fpr),
-            required=True,
-        )
+        # A key or pin the caller names is a requirement, not an offer.
+        unmet = state in ("no-key", "unsigned") and not _keyed(args)
+        outcome = "unavailable-offline" if unmet else "fail"
+        basis = _basis(args, fpr)
+        why = str(verdict.reason)
+        return Check("signature", outcome, f"signature.{state}", why, basis, required=True), None
     tofu = "tofu" in state
     detail = (
         f"alg={verdict.algorithm} key_id={verdict.key_id or '-'} signer={verdict.signer or '-'}"
     )
-    return Check(
+    check = Check(
         "signature",
         "pass",
         f"signature.{state}",
@@ -100,6 +96,11 @@ def signature_check(args: argparse.Namespace, path: Path, integrity_ok: bool) ->
         required=True,
         authenticates=not tofu,
     )
+    return check, verdict
+
+
+def _keyed(args: argparse.Namespace) -> bool:
+    return any(getattr(args, name, None) for name in ("key_env", "key_file", "pubkey", "pin"))
 
 
 def _basis(args: argparse.Namespace, fpr: str | None, *, tofu: bool = False) -> str:
@@ -121,6 +122,7 @@ def _manifest_check(args: argparse.Namespace, run: Any) -> Check:
     from opentine._actions_verdict import Trust, load_manifest, verify
     from opentine._agent_keys import agent_pins, trusted_fingerprints
     from opentine._key_hygiene import hmac_key
+    from opentine._key_lifecycle_verify import windows
     from opentine._signing_pins import normalize_pins
     from opentine.commands import who_trust as who_trust
     from opentine.signing import ed25519_public_from_file
@@ -146,6 +148,7 @@ def _manifest_check(args: argparse.Namespace, run: Any) -> Check:
             public_key=public,
             pins=pins,
             agent_pins=agent_pins(agents),
+            windows=windows(args),
         )
     outcome = {"verified": "pass", "mismatch": "fail", "unknown-key": "unavailable-offline"}
     basis = INTERNAL_ONLY if trust.state != "verified" else f"key {trust.key or 'HMAC secret'}"

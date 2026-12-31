@@ -41,10 +41,11 @@ from __future__ import annotations
 
 import fnmatch
 import hashlib
-import json
 import tomllib
 from pathlib import Path
 from typing import Any
+
+from opentine import _json_shallow
 
 FILE_NAME = "oversight.toml"
 PIN_NAME = "oversight.sig.json"
@@ -185,7 +186,7 @@ def load(store: Path | None) -> dict[str, Any]:
     out["pinned_digest"] = floors.get("policy_sha256") if floors else None
     lacks = _floor.apply(out["policy"], floors) if floors else ""
     try:
-        doc = json.loads((Path(store) / PIN_NAME).read_bytes())
+        doc = _json_shallow.loads_file((Path(store) / PIN_NAME).read_bytes())
     except (OSError, ValueError):
         doc = None
     claim = doc.get("claim") if isinstance(doc, dict) else None

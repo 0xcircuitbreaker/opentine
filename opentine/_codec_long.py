@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 
 from opentine._codec import CodecError, _zstd
+from opentine._hec._backend import BackendError, _frame_header
 
 #: The long-mode window, and the largest window any reader accepts.
 WINDOW_LOG = 27
@@ -56,14 +57,39 @@ def compress_blocks(blocks: Iterable[bytes], level: int = WIRE_LEVEL) -> list[by
     return out
 
 
+class _Walk:
+    """Follows one frame's zstd block headers, chunk by chunk."""
+
+    def __init__(self) -> None:
+        self.started = False
+        self.checksum = 0
+
+    def ends_cleanly(self, chunk: bytes) -> bool:
+        """Whether *chunk* stops where a zstd block does, or where the frame does."""
+        at = 0
+        if not self.started:
+            try:
+                header, *_, checksum = _frame_header(chunk[4:])
+            except BackendError:
+                return False
+            at, self.checksum, self.started = 4 + header, 4 if checksum else 0, True
+        while at < len(chunk):
+            block = int.from_bytes(chunk[at : at + 3], "little")
+            at += 3 + (1 if block >> 1 & 3 == 1 else block >> 3)
+            if block & 1:
+                return at + self.checksum == len(chunk)
+        return at == len(chunk)
+
+
 def decompress_blocks(frames: Iterable[tuple[bytes, int]]) -> Iterator[bytes]:
     """Inflate ``(compressed, raw size)`` blocks of one frame, in order.
 
-    Each block must inflate to exactly its declared size, at most that much is
-    ever produced, and the frame must end with the last block. A window larger
-    than :data:`WINDOW_LOG` is refused.
+    Each block must hold whole zstd blocks, as a writer that flushes at its end gives,
+    and inflate to exactly its declared size; at most that much is ever produced, and the
+    frame must end with the last block. A window larger than :data:`WINDOW_LOG` is refused.
     """
     module = _module()
+    walk = _Walk()
     engine = module.ZstdDecompressor(
         options={module.DecompressionParameter.window_log_max: WINDOW_LOG}
     )
@@ -71,6 +97,8 @@ def decompress_blocks(frames: Iterable[tuple[bytes, int]]) -> Iterator[bytes]:
         for chunk, size in frames:
             if engine.eof:
                 raise CodecError("long-mode frame ends before its last block")
+            if not walk.ends_cleanly(chunk):
+                raise CodecError("long-mode block does not end where a zstd block does")
             out = engine.decompress(chunk, max_length=size + 1)
             if len(out) != size:
                 raise CodecError("long-mode block does not match its declared size")

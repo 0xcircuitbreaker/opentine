@@ -8,10 +8,12 @@ and tests/test_repo_cli_routing.py proves every parser choice is routed exactly 
 from __future__ import annotations
 
 import argparse
+import re
 from collections.abc import Callable
 
 import httpx
 
+from opentine._not_found import NotFound
 from opentine._repo_cli_parser import add_repo_parsers
 from opentine._repo_cli_plumbing import (
     cmd_clone,
@@ -38,6 +40,7 @@ from opentine.commands.git import COMMANDS as GIT_COMMANDS
 # monkeypatch; opentine._repo_cli_plumbing.cmd_clone reads it back off this module.
 from opentine.repository.client import clone
 
+_OBJECT_ID = re.compile(r"(blob|event|run|attestation|annotation):sha256:[0-9a-f]{64}")
 RepoHandler = Callable[[argparse.Namespace, object], None]
 
 REPO_COMMANDS: dict[str, RepoHandler] = {
@@ -73,6 +76,8 @@ def cmd_repo(args: argparse.Namespace, console, handler: RepoHandler | None = No
     except (KeyError, OSError, ValueError, SignatureError, httpx.HTTPError) as exc:
         from opentine.commands.errors import fail
 
+        if type(exc) is KeyError and exc.args and _OBJECT_ID.fullmatch(str(exc.args[0])):
+            exc = NotFound(f"no such object: {exc.args[0]}")  # its whole message was the id
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
         from opentine.commands.removed import shown  # errors name the canonical spelling
 

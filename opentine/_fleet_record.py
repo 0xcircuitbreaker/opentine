@@ -17,13 +17,12 @@ never guessed.
 
 from __future__ import annotations
 
-import json
 import os
 import re
 from pathlib import Path
 from typing import Any
 
-from opentine import _signed_doc
+from opentine import _json_shallow, _signed_doc
 from opentine._agent_identity import normalize_name
 
 SCHEME = "opentine-fleet/1"
@@ -70,7 +69,7 @@ def delegation_from_env(environ: Any = None) -> list[Any] | None:
         return None
     try:
         raw = Path(path).read_bytes()[: MAX_CHAIN_BYTES + 1]
-        chain = json.loads(raw) if len(raw) <= MAX_CHAIN_BYTES else None
+        chain = _json_shallow.loads_file(raw) if len(raw) <= MAX_CHAIN_BYTES else None
     except (OSError, ValueError):
         return None
     if isinstance(chain, dict):  # a single certificate is a chain of one

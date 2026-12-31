@@ -6,7 +6,7 @@ fair-use limits. Four are metered per tenant:
 =====================  ==========  ===========================================
 limit                  window      exceeded
 =====================  ==========  ===========================================
-``storage_bytes``      total       ``507 Insufficient Storage`` on a pack upload
+``storage_bytes``      total       ``507 Insufficient Storage`` on a write
 ``egress_bytes``       UTC day     ``429`` with ``Retry-After`` (next UTC day)
 ``mirror_bytes``       total       ``507`` (enforced by the 0.54 code mirror)
 ``runner_minutes``     UTC month   ``429`` (enforced by the 0.54 hosted runner)
@@ -19,7 +19,8 @@ opts in with ``"base": "fair-use"`` (``serve --limits fair-use``), which applies
 the published :data:`FAIR_USE` numbers the hosted service uses. ``GET /v1/limits``
 publishes the effective defaults, the fair-use numbers and the policy,
 ``GET /v1/tenants/{tenant}/usage`` a tenant's limits and use. Storage
-is metered from the bytes of packs this server accepted since the ledger
+is metered from the bytes of packs, ref moves, tasks, reviews, project records, feeds,
+feedback, webhooks and new tombstones this server accepted since the ledger
 (``<root>/usage.sqlite3``) was created: an upper bound, since deduplicated
 objects count again. ``--limits FILE`` overrides the defaults, for every
 tenant (``"defaults"``) or one (``"tenants": {"acme": {...}}``); ``null`` is
@@ -50,6 +51,8 @@ BASES = {"unlimited": UNLIMITED, "fair-use": FAIR_USE}
 WINDOWS = {"storage_bytes": "total", "egress_bytes": "day", "mirror_bytes": "total",
            "runner_minutes": "month"}  # fmt: skip
 STATUS = {"storage_bytes": 507, "egress_bytes": 429, "mirror_bytes": 507, "runner_minutes": 429}
+#: ``environ`` key a route sets when it answered 2xx and kept nothing new.
+UNSTORED = "opentine.unstored"
 POLICY = (
     "Every feature and all verification are free. Hosted use is metered against fair-use "
     "limits; exceeding one refuses the request (429 or 507) and never deletes anything."
@@ -100,10 +103,12 @@ class Limits:
         config = json.loads(Path(path).read_text(encoding="utf-8")) if path else None
         return cls(root, config)
 
-    def _run(self, sql: str, args: tuple = ()) -> list[tuple]:
+    def _run(self, sql: str, args: tuple = (), *, changed: bool = False) -> Any:
+        """The rows *sql* gives, or with *changed* how many it wrote."""
         db = sqlite3.connect(self.path, timeout=30, isolation_level=None)
         try:
-            return db.execute(sql, args).fetchall()
+            cursor = db.execute(sql, args)
+            return cursor.rowcount if changed else cursor.fetchall()
         finally:
             db.close()
 
@@ -134,6 +139,30 @@ class Limits:
         used = self.used(tenant, metric)
         if used + adding > limit or (adding == 0 and used >= limit):
             raise LimitExceeded(metric, self._window(metric)[1])
+
+    def reserve(self, tenant: str, metric: str, amount: int) -> None:
+        """Charge *amount* if it fits, in one step: parallel requests cannot share one gap."""
+        limit = self.limit(tenant, metric)
+        window, retry = self._window(metric)
+        if limit is None or amount <= 0:
+            self.check(tenant, metric)
+            return self.charge(tenant, metric, amount)
+        with self._lock:
+            fits = amount <= limit and self._run(
+                "INSERT INTO usage VALUES (?,?,?,?) ON CONFLICT(tenant, metric, win) DO UPDATE "
+                "SET amount = amount + excluded.amount WHERE amount + excluded.amount <= ?",
+                (tenant, metric, window, int(amount), limit),
+                changed=True,
+            )
+        if not fits:
+            raise LimitExceeded(metric, retry)
+
+    def refund(self, tenant: str, metric: str, amount: int) -> None:
+        """Give back a reservation whose request stored nothing."""
+        with self._lock:
+            self._run("UPDATE usage SET amount = MAX(0, amount - ?) "
+                      "WHERE tenant=? AND metric=? AND win=?",
+                      (int(amount), tenant, metric, self._window(metric)[0]))  # fmt: skip
 
     def charge(self, tenant: str, metric: str, amount: int) -> None:
         if amount <= 0:

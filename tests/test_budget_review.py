@@ -56,6 +56,31 @@ def test_the_gate_refuses_when_no_policy_is_in_force(repo, tmp_path):  # noqa: F
     assert forward is None and b"-32002" in back
 
 
+CALL = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"arguments":%s}}\n'
+UNREAD = {
+    "deep": (CALL % ("[" * 60_000 + "]" * 60_000)).encode(),
+    "two methods": b'{"jsonrpc":"2.0","id":1,"method":"tools/call","method":"tools/list"}\n',
+    "another case": (CALL % "{}").encode().replace(b'"method"', b'"Method"'),
+    "another case in a batch": b"["
+    + (CALL % "{}").encode().strip().replace(b'"method"', b'"METHOD"')
+    + b"]\n",
+    "a letter that folds": (CALL % "{}").encode().replace(b'"params"', '"param\u017f"'.encode()),
+    "byte order mark": b"\xef\xbb\xbf" + (CALL % "{}").encode(),
+    "not UTF-8": (CALL % '"x"').encode().replace(b'"x"', b'"\xff"'),
+}
+
+
+@pytest.mark.parametrize("frame", UNREAD.values(), ids=list(UNREAD))
+def test_a_frame_the_gate_cannot_read_is_relayed_only_within_the_budget(repo, frame):  # noqa: F811
+    guard = _budget_gate.BudgetMcpGuard(repo, SUBJECT, _key("runner"), now=lambda: T0)
+    forward, back, held = guard.check(frame)
+    assert forward is None and held == frame and guard.denied == 1
+    assert json.loads(back)["error"]["code"] == _budget_gate.ERROR_CODE
+    _apply(repo, _policy("policy", tokens=1000))
+    assert guard.check(frame) == (frame, None, None)
+    assert guard.check(b"\n") == (b"\n", None, None)
+
+
 @pytest.mark.parametrize("pinned", [True, False])
 def test_an_orphan_policy_dated_before_the_owner_cannot_lift_the_cap(
     repo,  # noqa: F811

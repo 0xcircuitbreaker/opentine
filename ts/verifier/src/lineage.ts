@@ -31,9 +31,17 @@ const LOOP = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 export interface LineageFinding { code: string; variant: string; detail: string }
 /** Who may sign justifying verdicts (the pinned scorer role -- 0.59: only from an owner-signed trust bundle, never an unsigned .tine/key-roles.toml -- and the promotion policy). */
-export interface LineageTrust { eval_signers: string[]; optimizer: string[] }
+export interface LineageTrust { eval_signers: string[]; optimizer: string[]; decision_signers?: string[]; verdict_signers?: string[] }
 export interface LineageReport {
   ok: boolean; variant: string; signers: "pinned" | "unpinned"; ancestors: string[]; findings: LineageFinding[];
+  /** Whether every cited decision's signer holds a pinned policy or verdict role; absent when none was read. */
+  decisions?: "pinned" | "unpinned";
+}
+
+function untrustedDecision(signer: string, trust: LineageTrust): string | null {
+  if (trust.optimizer.includes(signer)) return "an optimizer key";
+  const pinned = (trust.verdict_signers ?? []).length > 0 && !(trust.decision_signers ?? []).includes(signer);
+  return pinned ? "not a pinned verdict key" : null;
 }
 
 /** Duplicate keys are refused: one reader, one meaning (no last-wins laundering). */
@@ -131,7 +139,7 @@ function evalProblem(files: Map<string, Uint8Array>, row: JObject, run: string, 
   return null;
 }
 
-function decisionProblem(files: Map<string, Uint8Array>, claim: JObject): string | null {
+function decisionProblem(files: Map<string, Uint8Array>, claim: JObject, by: string[]): string | null {
   const digest = (claim.get("decision") as JObject).get("sha256") as string;
   const run = claim.get("mutation_run") as string;
   const raw = files.get(`decisions/${digest}.json`);
@@ -139,6 +147,7 @@ function decisionProblem(files: Map<string, Uint8Array>, claim: JObject): string
   const document = parse(raw);
   if (document === undefined) return `decision ${digest} is not JSON`;
   if (!signed(document)) return `decision ${digest} is not signed by its signer`;
+  by.push((document as JObject).get("signer") as string);
   const said = (document as JObject).get("claim");
   if (!isObject(said) || said.get("schema") !== DECISION) return `decision ${digest} is not an ${DECISION} claim`;
   if (said.get("action") !== "promote" || said.get("candidate") !== run) return `decision ${digest} does not promote ${run}`;
@@ -168,7 +177,7 @@ function untrusted(signers: Set<string>, trust: LineageTrust | null): string | n
   return `verdicts signed by ${bad.join(", ")}: not an allowed eval-signer key, or an optimizer key`;
 }
 
-function node(files: Map<string, Uint8Array>, variant: string, out: LineageFinding[], trust: LineageTrust | null): string[] {
+function node(files: Map<string, Uint8Array>, variant: string, out: LineageFinding[], trust: LineageTrust | null, deciders: Set<string>): string[] {
   const raw = files.get(`variants/${variant.slice(7)}.json`);
   if (raw === undefined) return [];
   const payload = parse(raw);
@@ -198,8 +207,12 @@ function node(files: Map<string, Uint8Array>, variant: string, out: LineageFindi
   const distrust = untrusted(signers, trust);
   if (distrust) out.push(finding("signer-untrusted", variant, distrust));
   if (c.get("decision") !== null) {
-    const found = decisionProblem(files, c);
+    const by: string[] = [];
+    const found = decisionProblem(files, c, by);
     if (found) out.push(finding("decision-mismatch", variant, found));
+    const why = by.length && trust !== null ? untrustedDecision(by[0], trust) : null;
+    if (why) out.push(finding("signer-untrusted", variant, `the promotion decision is signed by ${by[0]}: ${why}`));
+    by.forEach((signer) => deciders.add(signer));
   }
   return [...parents];
 }
@@ -217,11 +230,12 @@ export function checkLineage(files: Map<string, Uint8Array>, variant: string, tr
   }
   const state = new Map<string, "open" | "done">();
   const order: string[] = [];
+  const deciders = new Set<string>();
   const stack: { node: string; parents: string[]; index: number }[] = [];
   const enter = (v: string): void => {
     state.set(v, "open");
     order.push(v);
-    stack.push({ node: v, parents: node(files, v, out, trust), index: 0 });
+    stack.push({ node: v, parents: node(files, v, out, trust, deciders), index: 0 });
   };
   enter(variant);
   while (stack.length) {
@@ -238,5 +252,10 @@ export function checkLineage(files: Map<string, Uint8Array>, variant: string, tr
     else if (!state.has(parent)) enter(parent);
   }
   out.sort((a, b) => cmp(a.variant, b.variant) || cmp(a.code, b.code) || cmp(a.detail, b.detail));
-  return { ok: !out.length, variant, signers, ancestors: order.slice(1), findings: out };
+  const report: LineageReport = { ok: !out.length, variant, signers, ancestors: order.slice(1), findings: out };
+  if (deciders.size) {
+    const allowed = new Set(trust?.decision_signers ?? []);
+    report.decisions = [...deciders].every((signer) => allowed.has(signer)) ? "pinned" : "unpinned";
+  }
+  return report;
 }

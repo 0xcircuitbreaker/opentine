@@ -69,11 +69,12 @@ def repo(tmp_path, monkeypatch):
 
 
 def _approve(repo, name: str, *, decision: str = "approve", candidate: str = RUN,
-             sequence: int = 0, label: str = "prod", human: str | None = None) -> str:  # fmt: skip
+             sequence: int = 0, label: str = "prod", human: str | None = None,
+             at: str = AT) -> str:  # fmt: skip
     bind = {"label": label, "candidate": candidate, "previous": None, "sequence": sequence}
     item = _oversight.promotion_item(label, candidate)
     return _oversight.decide(repo, item, decision, _key(SEEDS[name]), bind=bind, human=human,
-                             at=AT)  # fmt: skip
+                             at=at)  # fmt: skip
 
 
 def _codes(repo, label: str = "prod", sequence: int = 0) -> list[str]:
@@ -190,3 +191,50 @@ def test_cli_policy_sign_and_decide_round_trip(repo, tmp_path, capsys):
                            path.as_posix(), "--repo", "r", "--at", AT, "--json")  # fmt: skip
         assert code == 0, body
     assert _codes(repo) == []
+
+
+def _at(minute: int) -> str:
+    return f"2026-12-03T11:{minute:02d}:00Z"
+
+
+def test_a_declared_name_never_replaces_another_signers_decision(repo):
+    _approve(repo, "a1", at=_at(1))
+    _approve(repo, "a2", decision="reject", human="bob", at=_at(2))
+    _approve(repo, "a3", human="bob", at=_at(3))  # newer, and the same declared name
+    assert _codes(repo) == ["promote.oversight-rejected"]
+    row = _oversight_queue.queue(repo)["items"][0]
+    assert row["rejected_by"] == [_fpr("a2")]
+    _approve(repo, "a2", at=_at(4))  # only the rejecting key itself takes it back
+    assert _codes(repo) == []
+
+
+def test_a_name_the_policy_gives_to_other_keys_is_not_an_approval(repo):
+    _approve(repo, "a1", decision="reject", at=_at(5))  # alice, by [humans]
+    _approve(repo, "a2", human="alice", at=_at(6))
+    _approve(repo, "a3", at=_at(7))
+    row = _oversight_queue.queue(repo)["items"][0]
+    assert row["state"] == "rejected" and row["rejected_by"] == ["human:alice"]
+    assert [u["why"] for u in row["uncounted"]] == ["human-mismatch"]
+    _approve(repo, "alice2", at=_at(8))  # alice's other key does replace her decision
+    assert _codes(repo) == []  # alice and a3
+
+
+def test_an_approval_by_a_revoked_key_does_not_count_and_its_rejection_does(repo):
+    from opentine import cli
+
+    _approve(repo, "a2", at=_at(6))
+    _approve(repo, "a3", at=_at(7))
+    assert _codes(repo) == []
+    cli.main(["key", "revoke", _fpr("a3")])
+    assert _codes(repo) == ["promote.oversight-insufficient"]
+    row = _oversight_queue.queue(repo)["items"][0]
+    assert [u["why"] for u in row["uncounted"]] == ["key-withdrawn"]
+    _approve(repo, "a3", decision="reject", at=_at(8))
+    assert _codes(repo) == ["promote.oversight-rejected"]
+
+
+def test_a_rejection_counts_whatever_name_it_declares(repo):
+    _approve(repo, "a1", at=_at(9))
+    _approve(repo, "a3", at=_at(10))
+    _approve(repo, "a2", decision="reject", human="alice", at=_at(11))
+    assert _codes(repo) == ["promote.oversight-rejected"]

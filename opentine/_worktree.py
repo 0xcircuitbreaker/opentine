@@ -26,6 +26,7 @@ import shutil
 import time
 from pathlib import Path
 
+from opentine import _json_shallow, _safe_write
 from opentine.repository._paths import atomic_bytes, durable_directory, internal_path, linklike
 
 FORMAT = "opentine-worktree/1"
@@ -65,7 +66,7 @@ def _read(path: Path) -> dict:
         raw = handle.read(MAX_ENTRY + 1)
     if len(raw) > MAX_ENTRY:
         raise ValueError(f"{path.name} exceeds its size limit")
-    data = json.loads(raw)
+    data = _json_shallow.loads_file(raw)
     fields = {"format", "git", "name", "path", "ref", "repo", "run", "created"}
     if not isinstance(data, dict) or set(data) != fields or data["format"] != FORMAT:
         raise ValueError(f"{path.name} is not a worktree record")
@@ -97,14 +98,14 @@ def add(repo, path: str | Path, ref: str, *, name: str | None = None, git: str |
         "run": run,
     }
     created = not target.exists()
-    target.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(target)
     try:
         if git is not None:
             from opentine._git_link import git as run_git
 
             run_git(repo.worktree, "worktree", "add", "--detach", "--", str(target), git)
         marker = target / MARKER
-        fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        fd = os.open(_safe_write.confine(marker), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         with os.fdopen(fd, "wb") as handle:
             handle.write(json.dumps(entry, sort_keys=True).encode())
         durable_directory(entry_path.parent)

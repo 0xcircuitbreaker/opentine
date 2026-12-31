@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from opentine import _json_shallow
+from opentine import _feed_origin, _json_shallow
 from opentine._feed import FeedError
 
 MAX_REPLY = 1 << 16
@@ -21,15 +21,14 @@ def push(url: str, snapshot: bytes, token_env: str | None, opener: Any = None) -
     import urllib.error
     import urllib.request
 
-    if not url.startswith(("http://", "https://")):
+    if not _feed_origin.is_url(url):
         raise FeedError("feed.unreachable", "push needs an http(s) tine serve tenant URL")
     request = urllib.request.Request(url.rstrip("/") + "/feed", data=snapshot, method="PUT")
     request.add_header("Content-Type", "application/json")
     token = os.environ.get(token_env, "") if token_env else ""
-    if token:
-        request.add_header("Authorization", f"Bearer {token}")
+    _feed_origin.authorize(request, token)
     try:
-        with (opener or urllib.request.urlopen)(request, timeout=30) as response:
+        with (opener or _feed_origin.open_direct)(request, timeout=30) as response:
             reply = _json_shallow.loads(response.read(MAX_REPLY))
     except urllib.error.HTTPError as exc:
         try:

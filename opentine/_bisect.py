@@ -23,6 +23,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._canon import atomic_write_text
 
 MAX_CANDIDATES = 10_000
@@ -120,7 +121,7 @@ def load(path: Path) -> BisectState:
     try:
         if path.is_symlink() or path.stat().st_size > 8 * 1024 * 1024:
             raise BisectError("bisect state is not a regular file of sane size")
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = _json_shallow.loads_file(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise BisectError("no bisect in progress; run `tine bisect start BAD GOOD`") from None
     except (OSError, ValueError) as exc:

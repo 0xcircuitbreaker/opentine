@@ -117,9 +117,9 @@ def test_each_ancestor_is_read_once_in_a_dense_archive(tmp_path, monkeypatch, wi
     reads = []
     original = _lineage_check._node
 
-    def counted(files, v, out, trust):
+    def counted(files, v, *rest):
         reads.append(v)
-        return original(files, v, out, trust)
+        return original(files, v, *rest)
 
     monkeypatch.setattr(_lineage_check, "_node", counted)
     found = check(read_folder(store), ids[-1])

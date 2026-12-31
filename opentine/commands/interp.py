@@ -19,6 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import TRUST_REQUIRED, VERIFICATION_FAILED, error
 
@@ -122,7 +123,7 @@ def _export(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[s
 
         requester = fingerprint(ed25519_private(args.requester_key))
     data, row = ic.export(repo, args.artifact, run=args.run, requester=requester)
-    Path(args.out).write_bytes(data)
+    _safe_write.write_bytes(Path(args.out), data)
     return {"digest": row["digest"], "size": len(data), "out": Path(args.out).as_posix()}, [
         f"wrote {len(data)} bytes of {row['digest']} to {args.out}"
     ]

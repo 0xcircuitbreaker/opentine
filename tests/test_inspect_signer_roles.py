@@ -93,6 +93,13 @@ def test_a_forged_log_signed_by_the_optimizer_is_refused(world, capsys):
     assert code != 0 and "refused" in out and "ok" != out.strip()
 
 
+def test_signing_a_log_answers_in_json(world, capsys):
+    root, log = world
+    code, out = _tine(capsys, "eval", "inspect", "sign", _p(log), "--key",
+                      _p(root / "scorer.key"), "--signed-at", SIGNED_AT, "--json")  # fmt: skip
+    assert code == 0 and json.loads(out)["command"] == "inspect sign"
+
+
 def test_a_pinned_scorer_key_passes(world, capsys):
     root, log = world
     _sign(capsys, root, log, "scorer")

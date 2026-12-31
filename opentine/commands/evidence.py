@@ -23,6 +23,7 @@ import getpass
 from pathlib import Path
 from typing import Any, NoReturn
 
+from opentine import _safe_write
 from opentine.commands.common import _find_run, _terminal, console
 from opentine.commands.custody import add_custody_parser, cmd_custody
 from opentine.commands.errors import TRUST_REQUIRED, fail, run_not_found
@@ -171,7 +172,7 @@ def _report(args: argparse.Namespace) -> None:
         except PdfUnavailable as exc:
             fail(exc, TRUST_REQUIRED)
     try:
-        Path(args.out).write_bytes(body)
+        _safe_write.write_bytes(Path(args.out), body)
     except OSError as exc:
         fail(f"cannot write {args.out}: {exc}")
     if wants_json(args):

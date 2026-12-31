@@ -20,6 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import error
 
@@ -58,7 +59,7 @@ def add_merge_history_parser(subparsers: argparse._SubParsersAction) -> None:
 
 
 def _load(path: str) -> Any:
-    return json.loads(Path(path).read_bytes().decode("utf-8"))
+    return _json_shallow.loads(Path(path).read_bytes().decode("utf-8"))
 
 
 def _dirs(args: argparse.Namespace) -> dict[str, Path]:

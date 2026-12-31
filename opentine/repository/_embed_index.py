@@ -22,6 +22,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from opentine import _safe_write
 from opentine.repository._embed import normalise
 
 if TYPE_CHECKING:
@@ -37,7 +38,7 @@ BATCH = 64
 
 
 def index_path(repo: Repo) -> Path:
-    return Path(repo.path) / "index" / "embed.sqlite"
+    return _safe_write.confine(Path(repo.path) / "index" / "embed.sqlite")
 
 
 def redacted_text(repo: Repo, run_id: str, classifier: Any) -> str | None:
@@ -72,8 +73,8 @@ def _unpack(blob: bytes) -> list[float]:
 
 def _open(repo: Repo) -> sqlite3.Connection:
     path = index_path(repo)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path, timeout=10)
+    _safe_write.make_dir(path.parent)
+    connection = _safe_write.connect(path, timeout=10)
     for statement in _SCHEMA:
         connection.execute(statement)
     row = connection.execute("SELECT value FROM meta WHERE key = 'format'").fetchone()

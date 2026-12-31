@@ -20,6 +20,16 @@ export const C_FIELD0 = 4;
 export const UNIT_OVERHEAD = 32;
 /** Derive/hash work allowed per declared output byte (plus `workSlack`). */
 export const HASH_WORK_FACTOR = 8;
+/**
+ * Structural tokens one decode may parse, and holes it may fill: a fixed part,
+ * plus an allowance per byte of the pack itself (never of the declared output).
+ */
+export const TOKEN_BASE = 2 ** 22;
+export const HOLE_BASE = 2 ** 22;
+export const WORK_PER_INPUT_BYTE = 32;
+/** Kept v2 forms that are not the body itself: bytes of one, and of all in one decode. */
+export const FORM_MAX = 2 ** 20;
+export const FORMS_MAX = 2 ** 25;
 export const DEFAULT_OUTPUT_BUDGET = 2 ** 32;
 export const STREAM_SLACK = 2 ** 16;
 

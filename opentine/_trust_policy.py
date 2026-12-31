@@ -28,6 +28,7 @@ import stat
 from pathlib import Path
 from typing import Any, NoReturn
 
+from opentine import _json_shallow
 from opentine._config_home import config_dir
 from opentine._json_shallow import unique_pairs
 
@@ -115,7 +116,7 @@ def load() -> dict[str, Any]:
 
     try:
         validate_json_shape(raw, max_tokens=20_000)
-        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
+        value = _json_shallow.loads_file(raw.decode("utf-8"), object_pairs_hook=unique_pairs)
         return validated(value)
     except PolicyError:
         raise

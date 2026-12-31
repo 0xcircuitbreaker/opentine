@@ -246,4 +246,4 @@ def test_actions_pin_opentine_and_never_interpolate_inputs_into_scripts():
             assert "uses" not in step  # no third-party action to pin
             assert "${{" not in step["run"], (name, step["name"])
     gate = found["actions/gate/action.yml"]["docs"][0]
-    assert "python -m opentine._ci_run" in gate["runs"]["steps"][1]["run"]
+    assert "-I -m opentine._ci_run" in gate["runs"]["steps"][1]["run"]

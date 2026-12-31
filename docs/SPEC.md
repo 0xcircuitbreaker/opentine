@@ -1116,7 +1116,9 @@ block 1+ = the objects' stored bytes in pack order, cut every 4 MiB
 - **Window cap (X17).** A reader MUST cap the decoder window at 2^27. It
   refuses a frame that asks for more before allocating anything for it.
 - **Block order.** Blocks inflate in order, and each MUST produce exactly its
-  declared `raw` size.
+  declared `raw` size. Each MUST end where a zstd block of the frame ends (the last
+  one where the frame ends), as the flush leaves it: a reader refuses a table that
+  cuts a zstd block in two.
 - **Checks before the body inflates.** The reader checks the checksum and the
   canonical header. It checks that the declared sizes cover the payload and
   stay within `MAX_PACK_BODY_BYTES`, and that the manifest (block 0, at most
@@ -1217,7 +1219,8 @@ the event, its earlier input/output blobs and its parents' ids. One
 derivation may parse at most 1 048 576 structural JSON tokens (`[ { , : ] }`,
 counted over every body it reads, each costed at 64 bytes against a 64 MiB
 cap); past that it is refused (`limit`) before any body is parsed, and a writer
-leaves such a `legacy_step_id` literal. Field
+leaves such a `legacy_step_id` literal. One decode is bounded too, by the size of
+the pack (see "Work of one decode"). Field
 2: 32 raw bytes from `opaque`, rendered as 64 lowercase hex.
 
 The derivation, exactly (two decoders agree on every `derive` and `limit` only
@@ -1229,7 +1232,8 @@ if they follow it step by step):
   skipped) under a cap of 200 000 for events and
   `min(16 000 000, max(200 000, len))` for blobs, and depth 512; over either
   is `derive`. Then `(tokens + 1) x 64` is added to the derivation's parse
-  meter (`limit` past 64 MiB), and only then is the body parsed. It must be
+  meter (`limit` past 64 MiB) and `tokens + 1` to the decode's token meter
+  (below), and only then is the body parsed. It must be
   UTF-8 JSON whose v3 canonical form (SPEC 0.2) is the body byte for byte, and
   an object; an integer literal beyond 2^53 - 1 is read as a double first (so
   `100000000000000000000` is canonical, as the double 1e20). Anything else
@@ -1251,6 +1255,29 @@ if they follow it step by step):
   (SPEC 0.3: keys in code point order, non-ASCII escaped, doubles as CPython's
   `repr`) are charged to the work meter, and the field renders as the 64
   lowercase hex of their sha256.
+
+**Work of one decode.** Let `P` be the byte length of the HEC1 pack (`hec_bytes`
+in a TINEPACK6). Neither bound depends on what the pack declares:
+
+- **Tokens.** The sum of `tokens + 1` over the bodies a decode parses is at most
+  `4 194 304 + 32 x P` (`limit`), checked before each body is parsed, after the
+  derivation's own 64 MiB check.
+- **Holes.** The sum of `nholes` over the objects is at most
+  `4 194 304 + 32 x P` (`limit`), checked as each `nholes` is read, after the
+  per-object cap.
+- **Read once.** A blob read as an input, an input part or an output is parsed the
+  first time and its v2 form kept for the rest of the decode, so its tokens are
+  charged once. Every later read still charges its length to the derive/hash work
+  meter and its tokens to the derivation's parse meter. A form that is the body
+  byte for byte is always kept. Any other is kept when it is at most 1 MiB and
+  fits in 32 MiB together with those kept before it; a blob whose form is not kept
+  is parsed, and its tokens charged, each time it is read. A parent's
+  `legacy_step_id` is read once per decode, as an event.
+- **Writers** know no `P` yet: they self-derive while the token meter stays within
+  4 194 304 and fill at most 4 194 304 holes, and leave the rest literal. (A
+  0.81-0.99.19 writer has no such meter. Its holes cover at least 24 bytes each and
+  its HEC1 sections hold at most 64 MiB, so the hole bound refuses none of its
+  packs; the token bound is above what recorded runs reach.)
 
 Varints are below 2^63. A decoder may hold them as IEEE doubles where a
 varint is compared with a budget, a count or a length (a value past 2^53 is
@@ -1281,8 +1308,8 @@ Check order: the first failing step decides the reason code.
    (`grammar`, duplicate or unused `header`); every reference points strictly
    backwards and every hole emits at least one byte (`bad-ref`); unknown or
    disallowed field codes (`bad-code`); derivation failures (`derive`);
-   derive/hash work over `8 x total_out + 1 MiB` or unit bytes over cap
-   (`limit`); output beyond `total_out` the moment it happens, or short at the
+   derive/hash work over `8 x total_out + 1 MiB`, tokens or holes over
+   `4 194 304 + 32 x P`, or unit bytes over cap (`limit`); output beyond `total_out` the moment it happens, or short at the
    end (`size-mismatch`); a repeated id (`duplicate`); every stream consumed
    exactly (`trailing`); the decoded id set equal to the caller's want-set when
    one is given (`want-mismatch`). A decoder that takes a root closure instead
@@ -2232,8 +2259,11 @@ signature holds under a key the operator names. A writer
 leaves a marked tombstone out of a push and a bundle, except one that copies a
 whole tenant. A reader that does not know the file ignores it. A remote purge (a `PUT` for a blob the
 tenant holds) is refused for any object a hold reaches, and a remote never
-stores a tombstoned blob again: a pushed pack that carries one is installed
-without it.
+stores a blob again that a caller with the `purge` permission tombstoned: a pushed pack
+that carries one is installed without it, and the answer names it (`tombstoned`). A
+tombstone from a caller without that permission resolves links, as above, and gives way to
+a pack that holds the blob. An Ed25519 tombstone that does not verify under the key it
+embeds is refused.
 
 <a id="s-4.15"></a>
 ## 4.15 `opentine.redacted-copy` — redacted public copies (0.46.0+)
@@ -2515,7 +2545,10 @@ loop's namespace (`LOOP.` followed by anything) without `loop`, and adding a
 task to a stopped loop is refused. The stop is also kept by a `tine-holds/1`
 row `{"oid": STOP, "target": "loop-stop:LOOP"}` that `tine repo hold release`
 refuses, and the fence reads it when the coord record is gone or holds no
-stop; an unreadable holds file fences (fail closed). With a pinned (0.59: owner-signed
+stop; an unreadable holds file fences (fail closed). With no such row, a stored
+stop counts when the log of `coord/loops/<loop>` in this repository names it or a
+pinned `stopper` key signed it; one that only arrived with another repository's
+objects does not. With a pinned (0.59: owner-signed
 trust bundle) `stopper` role, a stop signed by another key still fences and is
 reported `unverified`. Verifiers read nothing new.
 
@@ -3265,7 +3298,7 @@ One JSON object (`_verify_report.JSON_SCHEMA`, JSON Schema 2020-12):
 | `unavailable_required` | array of string | required checks that could not run offline |
 | `location` | object | `--locate` only: `{region, reason, detail, field_path, …}` |
 | `timestamps` | array of object | 0.31.0, present only when a check ran on a stored token (§8.6): `{bound, binding, outcome, reason, gen_time, tsa, policy, hash_algorithm, serial}`; `binding` (0.39) is `root` or `signature` |
-| `signing_time` | string | 0.39 (X20): the earliest `gen_time` of a passing token bound to one of the run's signatures; absent otherwise |
+| `signing_time` | string | 0.39 (X20): the earliest `gen_time` of a passing token bound to the signature block the verdict rests on; absent otherwise |
 | `signature` | object | 0.39 (X22), `--sign-key` only: the report's `tine-sig/3` block (§8.7) |
 | `signature_timestamps` | array of object | 0.39, unsigned: `{bound, token}` RFC 3161 tokens over `signature` (§8.7) |
 | `crypto` | object | 0.41 (X30), under `--fips` only: `{mode, provider_fips, openssl}` — `"fips"`, whether `cryptography`'s OpenSSL has the FIPS provider active, and its version text |
@@ -3278,8 +3311,9 @@ required), `attestation`, `rekor-receipt`,
 `network` if the guard refused a connection). The verdict is `fail` when any
 check failed and, under `--strict`, also when a required check is
 `unavailable-offline`; otherwise `pass`. **A missing key or root is
-`unavailable-offline`, never a pass**, and a pass is only as strong as its
-`trust_basis` (`internal consistency only`, `supplied key …`, `pinned key …`,
+`unavailable-offline`, never a pass**. When the caller gives a key or a pin, a run
+it cannot be checked against (`signature.unsigned`, `signature.no-key`) is a `fail`.
+A pass is only as strong as its `trust_basis` (`internal consistency only`, `supplied key …`, `pinned key …`,
 `trusted_root.json sha256 …`).
 
 <a id="s-8.2"></a>
@@ -3305,7 +3339,8 @@ Reason codes are dotted `area.detail` strings matching
 
 The minimal verifier adds codes for what only it reports:
 `signature.crypto-unavailable` (Ed25519 needs the `cryptography` package and it
-is not importable — `unavailable-offline`, never a pass),
+is not importable — `unavailable-offline`, never a pass, and `fail` when
+`--pubkey` is given),
 `evidence.manifest-match`, `evidence.manifest-mismatch`,
 `evidence.manifest-unreadable`, `evidence.custody-linked`,
 `evidence.custody-manifest-mismatch`, `evidence.custody-unreadable`, and
@@ -3487,8 +3522,9 @@ block the run stores (a v4 `signatures[i]`, or a v2/v3 `metadata.integrity.signa
 Such a token must name a block the run still carries
 (`timestamp.signature-mismatch` otherwise) and is then checked exactly as
 above against those bytes. Its timestamps entry has `binding: "signature"`,
-and the earliest passing one is the report's `signing_time`: the **verified
-signing time**, an upper bound on when that signature was made. Key validity
+and the earliest passing one over the block that verified (§9.6) is the
+report's `signing_time`: the **verified signing time**, an upper bound on when
+that signature was made. A token over any other block dates only that block. Key validity
 against that time is not checked before 0.41. Root-bound tokens keep their
 0.31 meaning (`binding: "root"`).
 
@@ -4054,6 +4090,9 @@ Under `/v1/tenants/<t>/`:
   (`update_ref`): `200 {"task"}`, or `409 {"error", "code"}` with the lease
   code `exists`, `held`, `done`, `stale` or `contended`.
 
+These moves of `coord/tasks/<id>` and `coord/leases/<id>` pass the server's
+admission policy (8.17) like any other ref update: 403 when none admits them.
+
 The server applies exactly the local rules (one compare-and-swap per claim;
 heartbeat and done only for the current holder and fencing token before the
 lease ends; the token only grows) on **its own clock**, never the client's.
@@ -4164,7 +4203,8 @@ kind or wire format:
   accepted before (rollback). A bundle is cacheable by the SHA-256 of its bytes.
 - **Pinning.** The `pin` fingerprints apply as `tine verify --pin` does
   (`_signing_pins`): a signature that verifies under a pinned Ed25519 key is `verified`,
-  one under any other key `mismatch`. With no pin, nothing changes. A viewer
+  one under any other key `mismatch`. An unsigned artifact does not pass under pins, nor
+  does a bundle with a ref to a run no pinned key signed. With no pin, nothing changes. A viewer
   without a bundle, or whose bundle does not open, pins nothing and says so.
 - **Where the anchor comes from.** The run viewer takes the bundle URL (same
   origin only) and the owner key from its host page's `<meta>` tags, so its
@@ -4203,7 +4243,8 @@ still travel only through the protocol routes, client-signed.
   (`userVerification: "required"`: the passkey is the only factor), the signature over
   `authenticatorData || SHA-256(clientDataJSON)` and a non-decreasing
   signature counter, recorded atomically so two logins cannot reuse one
-  counter value. Outstanding challenges are capped (`429 auth.challenge.limit`).
+  counter value. Issuing a challenge stores nothing on the server, so
+  requests for one cannot use up a limit.
   Attestation is requested as `none` and not evaluated: a
   passkey proves possession of a key, not which hardware holds it. The server
   stores credential *public* keys only; it never sees, holds or uses a user
@@ -4219,9 +4260,14 @@ still travel only through the protocol routes, client-signed.
 - **Tenants.** `GET`/`POST /v1/tenants` list the caller's tenants and create
   one (the creator is its admin). On `tine serve` creation is open to sessions
   only with `--open-signup`; an admin bearer token may always register its own
-  tenant; a name whose tenant already holds data is never claimable by
-  anyone else, nor is one a configured static bearer token names
-  (`409 tenant.exists`). The tenant id is immutable (`PATCH`
+  tenant. A name is claimable by anyone else only when nothing on the server
+  knows it (`409 tenant.exists`): no data or audited use, no static bearer
+  token, no scoped token (live, expired or revoked), no CI trust rule and no
+  quota. A server whose bearer tokens may name any tenant (`--oidc-issuer`)
+  has no name it knows to be free, so creation is closed there except to a
+  tenant's own admin token. A static subject that tokens of several tenants
+  use holds no role outside its token's tenant, creates no other tenant and
+  registers no passkey (`403 tenant.forbidden`). The tenant id is immutable (`PATCH`
   changes the display name only: every URL and signed project manifest names
   the id). `archive` makes the tenant read-only for every caller and every
   route, deleting nothing (holds may still be placed, never released);
@@ -4293,7 +4339,10 @@ new optional keys (§5.2: present when served), each pointing at its routes.
   unlimited unless its operator opts in, `serve --limits fair-use`), the
   published fair-use limits (`fair_use`), their windows and refusal statuses,
   and how a client may authenticate. `GET usage` gives a tenant's limits and use.
-  Storage (`storage_bytes`) and mirror size answer `507`, egress per UTC day
+  Storage (`storage_bytes`) counts packs and every other body the server keeps
+  (ref moves, tasks, reviews, project records, feeds, feedback, webhooks, tombstones, imports);
+  a request reserves its bytes before it runs and gets them back when nothing was stored.
+  It and mirror size answer `507`, egress per UTC day
   and runner minutes per UTC month `429` with `Retry-After`. A refusal is given
   only to a caller authenticated for that tenant, and **no quota ever deletes,
   expires or rewrites anything**. Every feature and all verification stay free;
@@ -4459,8 +4508,9 @@ and the annotation head to its tags and metadata. Blocks have the §4.1 shape
 and are stored in `signatures`, at most `_signing_v4.MAX_V4_SIGNATURES` (16) of
 them. A verifier MUST first verify the artifact per §9.4: content that does not
 match its root is `mismatch`, as an edited v2 body is. A block naming any other
-scheme is `error`. With several blocks the first one the caller's key verifies
-decides; otherwise the first block's verdict is returned, in the §4.7
+scheme is `error`. With several blocks each is checked on its own, pins
+included, and the first that passes decides: the verdict, the key it names, its
+pin, its key window and its signing time (§8.6) are all that block's. Otherwise the first block's verdict is returned, in the §4.7
 vocabulary. Since 0.26.0 `tine-sig/1` is never written and `tine-sig/2` and
 `tine-attest/1` only as §4.4–§4.5 describe; all three verify forever.
 

@@ -26,6 +26,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow, _safe_write
+
 SCHEMA = "tine-ci-gate/1"
 MARKER = "<!-- opentine-ci-gate -->"
 PASSED, FAILED, USAGE = 0, 4, 2
@@ -43,7 +45,7 @@ def _json(path: str) -> Any:
     raw = Path(path).read_bytes()
     if len(raw) > MAX_INPUT:
         raise ValueError(f"{path} exceeds {MAX_INPUT} bytes")
-    return json.loads(raw.decode("utf-8"))
+    return _json_shallow.loads_file(raw.decode("utf-8"))
 
 
 def _tool_check(kind: str, path: str) -> dict[str, Any]:
@@ -136,9 +138,11 @@ def main(argv: list[str] | None = None) -> int:
         return USAGE
     summary = decide(args)
     if args.summary:
-        Path(args.summary).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        _safe_write.write_text(
+            Path(args.summary), json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+        )
     if args.comment:
-        Path(args.comment).write_text(comment(summary), encoding="utf-8")
+        _safe_write.write_text(Path(args.comment), comment(summary), encoding="utf-8")
     print(comment(summary), end="")
     return PASSED if summary["ok"] else FAILED
 

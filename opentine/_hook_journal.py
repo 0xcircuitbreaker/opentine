@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 from typing import IO, Any
 
+from opentine import _safe_write
 from opentine._json_shallow import loads as shallow_loads
 
 MAX_PAYLOAD_BYTES = 256 * 1024
@@ -65,7 +66,7 @@ def journal_path(repo_path: Path) -> Path:
     from opentine.repository._paths import internal_path
 
     folder = internal_path(Path(repo_path), JOURNAL[0])
-    folder.mkdir(exist_ok=True)
+    _safe_write.make_dir(folder)
     return internal_path(Path(repo_path), *JOURNAL)
 
 

@@ -4,6 +4,7 @@ carry them.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sys
 
@@ -273,3 +274,59 @@ def test_purge_is_cross_platform_about_its_paths(store):
     path = _tombstones.path_for(repo, blob)
     assert path.relative_to(repo.path).as_posix() == f"tombstones/{blob[12:]}.json"
     assert sys.platform  # the layout above is the same on every platform
+
+
+def _all_objects(repo, run) -> bytes:
+    from opentine.repository.pack import create_pack, reachable
+
+    return create_pack(repo, sorted(reachable(repo, [run], include_associated=False)))
+
+
+@pytest.mark.parametrize("token, kept_out", [("t", False), ("a", True)])
+def test_only_a_caller_who_may_purge_keeps_a_blob_out(
+    store, tmp_path, monkeypatch, token, kept_out
+):
+    from opentine.repository import client as repository_client
+
+    repo, run, blob = store
+    service, http = _remote(tmp_path, monkeypatch)
+    path = f"/v1/tenants/acme/tombstones/{blob}"
+    assert http(token).put(path, json=_tomb(blob)).json() == {"stored": True, "purged": False}
+    kind = {"Content-Type": "application/vnd.opentine.pack"}
+    done = http("t").post("/v1/tenants/acme/packs", content=_all_objects(repo, run), headers=kind)
+    assert done.status_code == 201
+    assert done.json().get("tombstoned") == ([blob] if kept_out else None)
+    assert service.objects.has("acme", blob) is not kept_out
+    assert service.objects.tombstoned("acme", blob) is kept_out
+    assert http("t").get(path).status_code == (200 if kept_out else 404)
+    said = pytest.warns(UserWarning, match="purged 1") if kept_out else contextlib.nullcontext()
+    with said:
+        repository_client._upload_result(done.json())
+
+
+def test_a_purge_replaces_a_declared_tombstone(store, tmp_path, monkeypatch):
+    from opentine.remote import Identity
+
+    repo, run, blob = store
+    service, http = _remote(tmp_path, monkeypatch)
+    path = f"/v1/tenants/acme/tombstones/{blob}"
+    assert http("t").put(path, json=_tomb(blob)).json()["stored"] is True
+    assert http("t").put(path, json=_tomb(blob)).json()["stored"] is False
+    assert http("a").put(path, json=_tomb(blob)).json()["stored"] is True
+    service.install_pack(Identity("w", "acme", ("writer",)), "acme", _all_objects(repo, run))
+    assert not service.objects.has("acme", blob)
+
+
+def test_an_ed25519_tombstone_must_hold_under_its_own_key(store, tmp_path, monkeypatch):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from opentine._tombstone import build, sign
+
+    _, _, blob = store
+    service, http = _remote(tmp_path, monkeypatch)
+    good = sign(build(blob, "why", "alice"), Ed25519PrivateKey.generate(), algorithm="ed25519")
+    bad = {**good, "reason": "edited"}
+    path = f"/v1/tenants/acme/tombstones/{blob}"
+    assert http("t").put(path, json=bad).status_code == 400
+    assert not service.objects.tombstoned("acme", blob)
+    assert http("t").put(path, json=good).status_code == 201

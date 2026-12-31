@@ -129,7 +129,10 @@ def run_verb(args: argparse.Namespace) -> dict[str, Any]:
         from opentine._json_shallow import loads
 
         lines = Path(args.outputs).read_bytes().decode("utf-8").splitlines()
-        outputs = {str(row["id"]): row for row in (loads(x) for x in lines if x.strip())}
+        rows = [loads(x) for x in lines if x.strip()]
+        if not all(isinstance(row, dict) and "id" in row for row in rows):
+            raise ValueError(f'{args.outputs}: every line is an object with an "id"')
+        outputs = {str(row["id"]): row for row in rows}
     key = ed25519_private_from_file(args.key, signer=False)
     report = rescore(Path(args.eval_dir), read_jsonl(Path(args.dataset)), outputs, key=key,
                      inputs=[Path(p) for p in args.scorer_input],

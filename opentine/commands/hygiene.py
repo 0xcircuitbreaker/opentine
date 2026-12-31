@@ -15,11 +15,9 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from rich.markup import escape
-
 from opentine.commands.alert import add_alert_parser, cmd_alert
 from opentine.commands.audit_kit import add_audit_kit_parser, cmd_audit_kit
-from opentine.commands.common import console
+from opentine.commands.common import _terminal, console
 from opentine.commands.compliance import add_compliance_parser, cmd_compliance
 from opentine.commands.extend import COMMANDS as EXTEND_COMMANDS
 from opentine.commands.extend import add_extend_parsers
@@ -81,7 +79,7 @@ def cmd_doctor(args: argparse.Namespace) -> None:
         for row in body["checks"]:
             color = colors[row["status"]]
             console.print(
-                f"[{color}]{row['status']:>4}[/]  {row['check']:<11} {escape(row['detail'])}"
+                f"[{color}]{row['status']:>4}[/]  {row['check']:<11} {_terminal(row['detail'])}"
             )
         if args.bundle:
             console.print(f"support bundle written: {args.bundle}")

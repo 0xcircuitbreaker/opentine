@@ -11,6 +11,8 @@ branding:
 #   permissions:
 #     contents: read
 #     pull-requests: write   # only when `comment: "true"`
+# Every step runs the installed opentine by absolute path with `python -I`, so a
+# module in the checkout is never imported in place of the installed one.
 # The token is passed in `github-token`, reaches the comment step only, and is
 # never printed. Every input reaches the shell through `env:`, never through
 # `${{ }}` inside a script, so an input cannot inject shell code.
@@ -39,10 +41,19 @@ inputs:
     default: ""
   evals-config:
     description: >-
-      A .tine/evals.toml to run with `tine eval ci` (0.47) before the gate; its
-      eval folders join `eval-dirs` and a missed `min_pass_rate` fails the job.
+      An evals.toml to run with `tine eval ci` before the gate; its eval folders
+      join `eval-dirs` and a missed `min_pass_rate` fails the job. The config, its
+      datasets and its scorers are read from the commit in `evals-config-ref`; the
+      `outputs` files it names are read from the checkout.
     required: false
     default: ""
+  evals-config-ref:
+    description: >-
+      The reviewed commit `evals-config` is read from. Defaults to the base of the
+      pull request or merge group, else to the commit before the push. Name the
+      checked-out commit only when everyone who can push may change the evals.
+    required: false
+    default: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
   eval-key-file:
     description: Ed25519 private key file that signs the `evals-config` verdicts.
     required: false
@@ -82,7 +93,7 @@ inputs:
   opentine-version:
     description: Exact opentine version to install from PyPI (pinned).
     required: false
-    default: "0.46.0"
+    default: "0.99.20"
 
 outputs:
   ok:
@@ -104,8 +115,8 @@ runs:
         case "$OPENTINE_VERSION" in
           *[!0-9.]*|"") echo "opentine-version must be an exact X.Y.Z" >&2; exit 2 ;;
         esac
-        python3 -m venv "$RUNNER_TEMP/opentine-venv"
-        "$RUNNER_TEMP/opentine-venv/bin/python" -m pip install --quiet --disable-pip-version-check "opentine==$OPENTINE_VERSION"
+        python3 -I -m venv "$RUNNER_TEMP/opentine-venv"
+        "$RUNNER_TEMP/opentine-venv/bin/python" -I -m pip install --quiet --disable-pip-version-check "opentine==$OPENTINE_VERSION"
         echo "$RUNNER_TEMP/opentine-venv/bin" >> "$GITHUB_PATH"
 
     - name: Verify, eval and gate
@@ -116,6 +127,7 @@ runs:
         PUBKEY: ${{ inputs.pubkey }}
         EVAL_DIRS: ${{ inputs.eval-dirs }}
         EVALS_CONFIG: ${{ inputs.evals-config }}
+        EVALS_REF: ${{ inputs.evals-config-ref }}
         EVAL_KEY_FILE: ${{ inputs.eval-key-file }}
         EVAL_PUBKEY: ${{ inputs.eval-pubkey }}
         VSA: ${{ inputs.vsa }}
@@ -129,16 +141,23 @@ runs:
         set -uo pipefail
         if [ -n "$EVALS_CONFIG" ]; then
           mkdir -p "$OUT"
-          if tine eval ci --config "$EVALS_CONFIG" --key "$EVAL_KEY_FILE" --out "$OUT/evals" --json > "$OUT/evals.json"; then
+          case "$EVALS_REF" in
+            ""|0000000000000000000000000000000000000000)
+              echo "evals-config needs evals-config-ref: this event names no reviewed commit" >&2
+              exit 2 ;;
+          esac
+          git cat-file -e "$EVALS_REF^{commit}" 2>/dev/null \
+            || git fetch --quiet --no-tags --depth=1 origin "$EVALS_REF" || true
+          if "$RUNNER_TEMP/opentine-venv/bin/tine" eval ci --config "$EVALS_CONFIG" --config-from "$EVALS_REF" --key "$EVAL_KEY_FILE" --out "$OUT/evals" --json > "$OUT/evals.json"; then
             echo "evals_ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "evals_ok=false" >> "$GITHUB_OUTPUT"
           fi
-          found="$(python3 -c 'import json,sys; print("\n".join(e["dir"] for e in json.load(open(sys.argv[1])).get("evals", [])))' "$OUT/evals.json" || true)"
+          found="$("$RUNNER_TEMP/opentine-venv/bin/python" -I -c 'import json,sys; print("\n".join(e["dir"] for e in json.load(open(sys.argv[1])).get("evals", [])))' "$OUT/evals.json" || true)"
           EVAL_DIRS="$(printf '%s\n%s' "$EVAL_DIRS" "$found")"
           export EVAL_DIRS
         fi
-        python -m opentine._ci_run
+        "$RUNNER_TEMP/opentine-venv/bin/python" -I -m opentine._ci_run
 
     - name: PR comment
       if: ${{ always() && inputs.comment == 'true' && github.event.pull_request.number }}
@@ -147,7 +166,8 @@ runs:
         GITHUB_TOKEN: ${{ inputs.github-token }}
         OPENTINE_PR: ${{ github.event.pull_request.number }}
         BODY: ${{ runner.temp }}/opentine-gate/comment.md
-      run: python -m opentine._ci_comment github --body "$BODY"
+      run: |
+        "$RUNNER_TEMP/opentine-venv/bin/python" -I -m opentine._ci_comment github --body "$BODY"
 
     - name: Fail on a missed eval gate
       if: ${{ always() && inputs.evals-config != '' && steps.gate.outputs.evals_ok != 'true' }}

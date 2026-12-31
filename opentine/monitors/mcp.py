@@ -18,13 +18,14 @@ keeps the blocked request next to its error. Only ``tools/call`` requests are ga
 
 from __future__ import annotations
 
-import json
 import queue
 import threading
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._canon_json import compact_sorted_ascii
 from opentine._json_shallow import unique_pairs
+from opentine.mcp.tool_watch import _ENVELOPE, ambiguous
 from opentine.monitors.gate import Gate
 from opentine.monitors.verdict import META_KEY
 
@@ -47,12 +48,24 @@ def _gated(item: Any) -> bool:
 
 
 def _strict(raw: bytes) -> Any:
-    """Parse as a server would, refusing what parsers read differently (duplicate keys, NaN)."""
+    """Parse as a server would, refusing what parsers read differently: duplicate keys, NaN,
+    and a key a server may match without regard to case (``"Method"``)."""
 
     def constant(name: str) -> Any:
         raise ValueError(f"non-standard constant {name}")
 
-    return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_pairs, parse_constant=constant)
+    message = _json_shallow.loads(
+        raw.decode("utf-8"), object_pairs_hook=unique_pairs, parse_constant=constant
+    )
+    for item in message if isinstance(message, list) else [message]:
+        if isinstance(message, list) and not isinstance(item, dict):
+            raise ValueError("a batch holds messages only")
+        params = item.get("params") if _gated(item) else None
+        if (isinstance(item, dict) and ambiguous(item, _ENVELOPE)) or (
+            isinstance(params, dict) and ambiguous(params, ("name", "arguments"))
+        ):
+            raise ValueError("a key is spelled in another case")
+    return message
 
 
 def _unmark(item: dict[str, Any]) -> tuple[dict[str, Any], bool]:
@@ -106,7 +119,9 @@ class McpGuard:
     def check(self, raw: bytes) -> tuple[bytes | None, bytes | None, bytes | None]:
         """``(bytes to relay, bytes to answer the client, blocked requests)``."""
         try:
-            message = _strict(raw) if not self.advisory else json.loads(raw.decode("utf-8"))
+            message = (
+                _strict(raw) if not self.advisory else _json_shallow.loads(raw.decode("utf-8"))
+            )
         except (UnicodeDecodeError, ValueError, RecursionError):
             if self.advisory or not raw.strip():
                 return raw, None, None  # advisory relays every byte

@@ -27,6 +27,7 @@ import stat
 from pathlib import Path
 from urllib.parse import quote
 
+from opentine import _safe_write
 from opentine._config_home import config_dir
 
 KEY_NAME = "actions-index.key"
@@ -45,7 +46,7 @@ def local_key() -> bytes:
             return data
     except OSError:
         pass
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     token = secrets.token_hex(32).encode("ascii")
     flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(path, flags, 0o600)

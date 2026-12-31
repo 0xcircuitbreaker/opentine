@@ -9,8 +9,16 @@ promotion policy's ``eval_signers`` pin (:func:`opentine.promotion.checks.load_p
 When both are present a signer must be in both. A key in the ``optimizer`` role
 is never trusted, so a loop cannot sign its own evals and record them.
 
-The trust is a plain ``{"eval_signers": [...], "optimizer": [...]}`` mapping, so
-the TS port and the shared fixture carry it as data. With neither source the
+A promotion decision a variant cites is held to the same separation: one signed by an
+``optimizer`` key is refused with ``lineage.signer-untrusted``, and so is one by a key
+without the pinned ``verdict`` role when that role exists. Whether its signer
+holds a pinned ``policy`` or ``verdict`` role is reported as ``decisions``
+(``"pinned"``/``"unpinned"``), since any key may otherwise sign one.
+
+The trust is a plain ``{"eval_signers": [...], "optimizer": [...],
+"decision_signers": [...], "verdict_signers": [...]}`` mapping (the last two optional), so
+the TS port and the shared fixture carry it as data. A key that ``tine key revoke``
+withdrew is in none of the lists but ``optimizer``. With neither source the
 check reports ``signers: "unpinned"`` (a warning, not a pass claim on who
 signed); with one it reports ``"pinned"`` and refuses an untrusted verdict
 signer with ``lineage.signer-untrusted``.
@@ -18,15 +26,19 @@ signer with ``lineage.signer-untrusted``.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
 UNPINNED_WARNING = ("eval signers are unpinned: no pinned (owner-signed) scorer key role or "
                     "promotion policy eval_signers, so a verdict's signer is proven, "
                     "not trusted")  # fmt: skip
+DECISION_WARNING = ("a cited promotion decision is signed by a key without a pinned policy or "
+                    "verdict role, so its signer is proven, not trusted")  # fmt: skip
 
 
 def load_trust(repo_path: Path | None, promotion_policy: Path | None = None) -> dict | None:
     """The trust mapping for a repository, or ``None`` when signers are unpinned."""
+    from opentine._key_lifecycle_verify import withdrawn
     from opentine.promotion.checks import load_policy
     from opentine.promotion.pins import roles
 
@@ -36,7 +48,14 @@ def load_trust(repo_path: Path | None, promotion_policy: Path | None = None) -> 
     if not scorer and not pinned:
         return None
     allowed = scorer & pinned if scorer and pinned else scorer | pinned
-    return {"eval_signers": sorted(allowed), "optimizer": sorted(held.get("optimizer", []))}
+    verdict = held.get("verdict", [])
+
+    def current(keys: Iterable[str]) -> list[str]:
+        return sorted(key for key in set(keys) if not withdrawn(key))
+
+    trust = {"eval_signers": current(allowed), "optimizer": sorted(held.get("optimizer", [])),
+             "decision_signers": current([*held.get("policy", []), *verdict])}  # fmt: skip
+    return {**trust, "verdict_signers": sorted(verdict)} if verdict else trust
 
 
 def status(trust: dict | None) -> str:
@@ -55,4 +74,22 @@ def untrusted(signers: set[str], trust: dict | None) -> str | None:
             "or an optimizer key")  # fmt: skip
 
 
-__all__ = ["UNPINNED_WARNING", "load_trust", "status", "untrusted"]
+def untrusted_decision(signer: str, trust: dict | None) -> str | None:
+    """Why the signer of a cited promotion decision is refused, or ``None``."""
+    if trust is None:
+        return None
+    if signer in trust["optimizer"]:
+        return f"the promotion decision is signed by {signer}: an optimizer key"
+    if trust.get("verdict_signers") and signer not in trust.get("decision_signers", ()):
+        return f"the promotion decision is signed by {signer}: not a pinned verdict key"
+    return None
+
+
+def decision_status(signers: set[str], trust: dict | None) -> str:
+    """``pinned`` when every decision signer holds a pinned ``policy`` or ``verdict`` role."""
+    allowed = set(trust.get("decision_signers", ())) if trust is not None else set()
+    return "pinned" if signers <= allowed else "unpinned"
+
+
+__all__ = ["DECISION_WARNING", "UNPINNED_WARNING", "decision_status", "load_trust",
+           "status", "untrusted", "untrusted_decision"]  # fmt: skip

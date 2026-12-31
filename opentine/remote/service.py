@@ -18,7 +18,7 @@ from opentine.remote._service_caps import service_capabilities
 from opentine.remote._tenant_repo import TenantRepo, validate_ref_listing
 from opentine.remote._token_roles import note_authors
 from opentine.remote._token_scope import SCOPE_CLAIM, check_wants, scoped_action, visible_refs
-from opentine.remote._tombstone_store import tombstoned
+from opentine.remote._tombstone_store import superseded, tombstoned
 from opentine.remote.backend import MAX_CONTROL_RESULTS, valid_tenant
 from opentine.remote.interfaces import (
     AdmissionPolicy,
@@ -171,7 +171,8 @@ class RemoteService:
         """A pushed shallow boundary the tenant holds, or purged (a tombstone, 0.46)."""
         return self.objects.has(tenant, oid) or tombstoned(self.objects, tenant, oid)
 
-    def install_pack(self, identity: Identity, tenant: str, data: bytes) -> tuple[str, int]:
+    def install_pack(self, identity: Identity, tenant: str, data: bytes,
+                     dropped: list[str] | None = None) -> tuple[str, int]:  # fmt: skip
         self._authorize_scoped(identity, "upload", tenant)
         pack_id, packed, shallow = inspect_pack(data, serve=True)
         unresolved = [oid for oid in shallow if not self._resolves(tenant, oid)]
@@ -189,10 +190,11 @@ class RemoteService:
         )
         # Dependency order, not manifest order: any interrupted write prefix
         # must stay link-closed so already-durable objects remain readable.
-        order = verified_write_order(tenant, self.objects, packed, shallow)
+        order = verified_write_order(tenant, self.objects, packed, shallow, dropped)
         with admitted_associations(tenant, self.index, order) as targets:
             held = [oid for oid in shallow if not tombstoned(self.objects, tenant, oid)]
             install_objects(self.objects, self.index, tenant, order, targets, held)
+        superseded(self.objects, tenant, [oid for oid, _ in order])
         self._audit(identity, tenant, "upload", "ok", {"objects": len(packed), "pack": pack_id})
         note_authors(self, identity, tenant, [oid for oid, _ in packed])
         if self.events is not None:

@@ -20,6 +20,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow, _safe_write
 from opentine._review_rules import SEVERITIES
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 from opentine.commands.json import emit
@@ -89,7 +90,7 @@ def _monitor(args: argparse.Namespace) -> dict[str, Any]:
     from opentine import _eval_verdict
 
     if args.verdict:
-        verdict = json.loads(Path(args.verdict).read_text("utf-8"))
+        verdict = _json_shallow.loads(Path(args.verdict).read_text("utf-8"))
         checked = _eval_verdict.verify(verdict)
         return {"name": args.monitor, "scorer": verdict["scorer"], "score": verdict["score"],
                 "threshold": verdict["threshold"], "passed": checked["passed"],
@@ -166,7 +167,7 @@ def _bundle(args: argparse.Namespace, repo: Any) -> dict[str, Any]:
     from opentine.repository import _review_store as store
 
     if args.review_action in ("verify", "import"):
-        return json.loads(Path(args.file).read_text("utf-8"))
+        return _json_shallow.loads(Path(args.file).read_text("utf-8"))
     found = store.load(repo, args.review_id)
     if found is None:
         raise KeyError(f"no review {args.review_id} here")
@@ -200,7 +201,9 @@ def _act(args: argparse.Namespace) -> tuple[dict[str, Any], str]:
     gates = ", ".join(f"{g} {s}" for g, s in result["gates"].items()) or "no gates"
     text = f"review {result['review_id']} v{result['seq']}: {result['status']} ({gates})"
     if action == "export":
-        Path(args.output).write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", "utf-8")
+        _safe_write.write_text(
+            Path(args.output), json.dumps(value, indent=2, sort_keys=True) + "\n", "utf-8"
+        )
         text += f"; wrote {Path(args.output).as_posix()}"
     body: dict[str, Any] = {"result": result}
     if action == "show":

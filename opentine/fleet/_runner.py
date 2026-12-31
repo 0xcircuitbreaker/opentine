@@ -26,6 +26,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import IO
 
+from opentine._safe_write import confine
 from opentine.budget import SharedLedger
 from opentine.fleet._manifest import Fleet
 from opentine.parallel._executor import FINISHED, Executor, Member
@@ -109,7 +110,7 @@ def run(fleet: Fleet, state: State, out: IO[str] | None = None, poll: float = 0.
     out = out or sys.stdout
     ledger = SharedLedger(fleet.budget)
     members = _members(fleet, state, extra)
-    halt = stop_file(state.directory, state.id)
+    halt = confine(stop_file(state.directory, state.id))
     halt.unlink(missing_ok=True)
 
     def on_event(event: dict) -> None:
@@ -146,7 +147,7 @@ def run(fleet: Fleet, state: State, out: IO[str] | None = None, poll: float = 0.
 
 def request_stop(directory: Path, fleet_id: str) -> Path:
     State.load(directory, fleet_id)  # a known fleet id only
-    path = stop_file(directory, fleet_id)
+    path = confine(stop_file(directory, fleet_id))
     flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
     os.close(os.open(path, flags, 0o600))
     return path

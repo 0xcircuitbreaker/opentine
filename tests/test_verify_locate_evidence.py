@@ -256,6 +256,7 @@ def _export(capsys, out: str, *extra: str) -> int:
 
 
 def test_evidence_export_layout_and_custody_signature(room, capsys):
+    (room / "run.tine").write_bytes((room / "ed.tine").read_bytes())  # --pubkey needs a signature
     argv = ("--sign", "ed.hex", "--pubkey", "ed.pub", "--operator", "analyst")
     assert _export(capsys, "ev", *argv) == 0
     ev = room / "ev"

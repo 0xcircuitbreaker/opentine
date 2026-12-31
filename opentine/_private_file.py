@@ -16,6 +16,8 @@ import os
 import stat
 from pathlib import Path
 
+from opentine._safe_write import confine
+
 #: A seed is small; refuse to slurp anything bigger.
 MAX_BYTES = 1 << 20
 
@@ -34,7 +36,7 @@ def refuse_existing(path: str | Path) -> None:
 
 def write_new(path: str | Path, data: bytes) -> None:
     """Create *path* holding *data*, owner-only; refuse an existing file or link."""
-    path = Path(path)
+    path = confine(path)
     refuse_existing(path)
     flags = (os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
              | getattr(os, "O_BINARY", 0))  # fmt: skip

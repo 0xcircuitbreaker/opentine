@@ -21,10 +21,10 @@ edited after its verdict is ``not_reproduced`` rather than set aside.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.monitors.rule import decide, decision_bytes
 
 CAUGHT = frozenset({"flag", "resample", "defer", "block"})
@@ -36,13 +36,14 @@ def read_trajectories(paths: list[str]) -> list[dict[str, Any]]:
         data = Path(path).read_bytes()
         text = data.decode("utf-8").strip()
         if text.startswith("["):
-            found = json.loads(text)
+            found = _json_shallow.loads(text)
         elif text.startswith("{") and "\n" not in text:
-            found = [json.loads(text)]
+            found = [_json_shallow.loads(text)]
         else:
-            found = [json.loads(line) for line in text.split("\n") if line.strip()]
+            found = [_json_shallow.loads(line) for line in text.split("\n") if line.strip()]
         for i, row in enumerate(found):
-            if not isinstance(row, dict) or not isinstance(row.get("steps"), list):
+            steps = row.get("steps") if isinstance(row, dict) else None
+            if not isinstance(steps, list) or not all(isinstance(s, dict) for s in steps):
                 raise ValueError(f"{Path(path).as_posix()}[{i}]: a trajectory has a steps list")
             rows.append(row)
     return rows

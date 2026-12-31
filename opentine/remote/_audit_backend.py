@@ -69,6 +69,13 @@ class SQLiteAuditMixin:
             write_anchor(self._anchor_path, current, self._audit_key)
             publish(self, row, current)  # 0.44 X33: the publicly verifiable copy
 
+    def tenant_was_served(self, tenant: str) -> bool:
+        """Whether an authorized request for *tenant* was ever audited."""
+        with self._connect() as database:
+            return database.execute(
+                "SELECT 1 FROM audit WHERE tenant=? AND outcome IN ('ok','forced','conflict')"
+                " LIMIT 1", (tenant,)).fetchone() is not None  # fmt: skip
+
     def audit_head(self) -> str:
         with self._connect() as database:
             last = database.execute(_LAST_ROW).fetchone()

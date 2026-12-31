@@ -18,6 +18,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 SCHEMA = "tine-cli-dataset-lineage/1"
 VERBS = ("taint", "derive", "status", "audit", "probe-add", "probe-reveal", "probe-report")
 
@@ -87,8 +89,8 @@ def _digest(value: str) -> str:
 
 def _write_jsonl(path: str, rows: list[dict[str, Any]]) -> None:
     body = "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows)
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_bytes(body.encode("utf-8"))
+    _safe_write.make_dir(Path(path).parent)
+    _safe_write.write_bytes(Path(path), body.encode("utf-8"))
 
 
 def _status(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]]:
@@ -136,6 +138,8 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
     verb = args.dataset_command
     if verb == "status":
         return _status(args, repo)
+    if not args.key and verb != "probe-report":
+        raise ValueError(f"{verb} needs a key file")
     key, at = (ed25519_private(args.key) if args.key else None), args.at or _now()
     if verb == "taint":
         source = ({"kind": "run", "id": resolve_run(repo, args.run)} if args.run else

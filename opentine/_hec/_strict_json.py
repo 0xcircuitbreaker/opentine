@@ -21,8 +21,9 @@ MAX_JSON_DEPTH = 512  # = opentine.kernel.MAX_JSON_DEPTH
 EVENT_TOKENS = 200_000  # kernel.validate_json_shape default (events)
 _TOK_MIN, _TOK_MAX = 200_000, 16_000_000  # _artifact_io.compact_token_budget (blobs)
 INT_MAX = 9_007_199_254_740_991
-_JSON_TOK = re.compile(rb'[\[{\]},:"\\\x00]')
-_ESC = json.encoder.encode_basestring_ascii
+#: One structural byte, or a run of whole strings (skipped without a step per byte).
+_JSON_TOK = re.compile(rb'(?:"[^"\\]*+(?:\\.[^"\\]*+)*+(?:"|\\?\Z))++|[\[{\]},:]', re.S)
+_ESC, _RAW = json.encoder.encode_basestring_ascii, json.encoder.encode_basestring
 _SLICE = 1 << 14  # chars per escaped string piece (at most 12 bytes each)
 #: Worst-case parsed-tree bytes per structural token (a list/dict/str object and its slot).
 TOKEN_COST = 64
@@ -32,41 +33,39 @@ PARSE_MAX = 64 * 1024 * 1024
 
 
 def tokens(body: bytes, max_tokens: int) -> int:
-    """The structural token count of *body*, or -1 past the depth or token cap."""
+    """The structural token count of *body*, or -1 past the depth or token cap.
+
+    A NUL byte anywhere before a cap is passed makes the count 0.
+    """
+    nul = body.find(0)
     depth = count = 0
-    in_str = False
-    skip = -1
-    for m in _JSON_TOK.finditer(body):
-        p = m.start()
-        c = body[p]
-        if c == 0:
-            return False
-        if p == skip:
-            continue
-        if in_str:
-            if c == 0x5C:
-                skip = p + 1
-            elif c == 0x22:
-                in_str = False
-            continue
+    for m in _JSON_TOK.finditer(body, 0, len(body) if nul < 0 else nul):
+        c = body[m.start()]
         if c == 0x22:
-            in_str = True
-        elif c in b"[{":
-            depth += 1
-            count += 1
-        elif c in b",:]}":
-            count += 1
-            depth -= c in b"]}"
-        else:
             continue
+        count += 1
+        if c in b"[{":
+            depth += 1
+        elif c in b"]}":
+            depth -= 1
         if depth > MAX_JSON_DEPTH or count > max_tokens:
             return -1
-    return count
+    return count if nul < 0 else 0
 
 
 def _parse_int(v: str):
     i = int(v)
     return i if abs(i) <= INT_MAX else float(v)
+
+
+def utf16(key: str) -> bytes:
+    return key.encode("utf-16be")
+
+
+def _repr(v) -> str:
+    if isinstance(v, float) and not math.isfinite(v):
+        raise ValueError("NaN/Infinity")
+    return repr(v)
 
 
 def _number(v) -> str:
@@ -86,41 +85,82 @@ def _number(v) -> str:
     return "{}e{:+d}".format(coef.rstrip("0").rstrip("."), int(exp))
 
 
-def _v3(v, depth: int = 0):
-    """``kernel.canonical_json`` (SPEC 0.2), as text pieces (no whole copy of a body)."""
-    if v is None or isinstance(v, bool):
-        yield "null" if v is None else "true" if v else "false"
-    elif isinstance(v, str):
-        yield '"'
+def _write(v, add, text, number, order, depth: int = 0) -> None:
+    """The JSON text of *v*, handed to *add* piece by piece (no whole copy of a body)."""
+    if isinstance(v, str):
+        add('"')
         for i in range(0, len(v), _SLICE):
-            yield json.dumps(v[i : i + _SLICE], ensure_ascii=False)[1:-1]
-        yield '"'
+            add(text(v[i : i + _SLICE])[1:-1])
+        add('"')
+    elif v is None or isinstance(v, bool):
+        add("null" if v is None else "true" if v else "false")
     elif isinstance(v, (int, float)):
-        yield _number(v)
+        add(number(v))
     elif depth >= MAX_JSON_DEPTH:
         raise ValueError("too deep")
     elif isinstance(v, list):
-        yield "["
-        for n, x in enumerate(v):
-            if n:
-                yield ","
-            yield from _v3(x, depth + 1)
-        yield "]"
+        sep = "["
+        for x in v:
+            add(sep)
+            _write(x, add, text, number, order, depth + 1)
+            sep = ","
+        add("]" if v else "[]")
+    elif isinstance(v, dict):
+        sep = "{"
+        for k in sorted(v, key=order):
+            add(sep)
+            _write(k, add, text, number, order)
+            add(":")
+            _write(v[k], add, text, number, order, depth + 1)
+            sep = ","
+        add("}" if v else "{}")
     else:
-        yield "{"
-        for n, k in enumerate(sorted(v, key=lambda k: k.encode("utf-16be"))):
-            yield ("," if n else "") + json.dumps(k, ensure_ascii=False) + ":"
-            yield from _v3(v[k], depth + 1)
-        yield "}"
+        raise TypeError("not JSON")
+
+
+def write_v3(v, add, depth: int = 0) -> None:
+    """``kernel.canonical_json`` (SPEC 0.2)."""
+    _write(v, add, _RAW, _number, utf16, depth)
+
+
+def write_v2(v, add, depth: int = 0) -> None:
+    """:func:`canonical_v2` (SPEC 0.3)."""
+    _write(v, add, _ESC, _repr, None, depth)
+
+
+class Pieces:
+    """Collect small text pieces and hand them on as bytes, about 64 KiB at a time."""
+
+    __slots__ = ("at", "parts", "room", "to")
+
+    def __init__(self, to) -> None:
+        self.to, self.parts, self.room, self.at = to, [], 1 << 16, 0
+
+    def add(self, text: str) -> None:
+        self.parts.append(text)
+        self.at += len(text)
+        self.room -= len(text) + 8
+        if self.room < 0:
+            self.flush()
+
+    def flush(self) -> None:
+        parts, self.parts, self.room = self.parts, [], 1 << 16
+        if parts:
+            self.to("".join(parts).encode("utf-8"))
 
 
 def _is_v3(v, body: bytes) -> bool:
     view, at = memoryview(body), 0
-    for piece in _v3(v):
-        b = piece.encode("utf-8")
+
+    def same(b: bytes) -> None:
+        nonlocal at
         if view[at : at + len(b)] != b:
-            return False
+            raise ValueError("not canonical")
         at += len(b)
+
+    pieces = Pieces(same)
+    write_v3(v, pieces.add)
+    pieces.flush()
     return at == len(body)
 
 
@@ -139,11 +179,8 @@ def load(body: bytes, ctx, blob: bool = False) -> dict:
     n = tokens(body, budget)
     if n < 0:
         raise HecError("derive", "JSON nested too deeply or too many tokens")
-    # the parsed tree is ~TOKEN_COST bytes a token, ~40x a dense body: one derivation's
-    # trees are metered before any is built
-    ctx.mem += (n + 1) * TOKEN_COST
-    if ctx.mem > PARSE_MAX:
-        raise HecError("limit", "parsed JSON of one derivation exceeds PARSE_MAX")
+    ctx.hold(n + 1)
+    ctx.parse(n + 1)
     try:
         v = json.loads(_utf8(body), parse_int=_parse_int)
         if not _is_v3(v, body):
@@ -160,37 +197,15 @@ def canonical_v2(o) -> bytes:
     return ascii_strict(o)
 
 
-def _v2_chunks(v):
-    """``canonical_v2`` as small pieces, so no expanded string ever exists whole."""
-    if isinstance(v, str):
-        yield '"'
-        for i in range(0, len(v), _SLICE):
-            yield _ESC(v[i : i + _SLICE])[1:-1]
-        yield '"'
-    elif isinstance(v, dict):
-        yield "{"
-        for n, k in enumerate(sorted(v)):
-            if n:
-                yield ","
-            yield from _v2_chunks(k)
-            yield ":"
-            yield from _v2_chunks(v[k])
-        yield "}"
-    elif isinstance(v, list):
-        yield "["
-        for n, x in enumerate(v):
-            if n:
-                yield ","
-            yield from _v2_chunks(x)
-        yield "]"
-    else:
-        yield json.dumps(v, allow_nan=False)  # null/true/false/int/float: one token
-
-
 def hash_v2(o, ctx) -> str:
     """sha256 of ``canonical_v2(o)``, charging each piece before hashing it."""
     h = hashlib.sha256()
-    for piece in _v2_chunks(o):
+
+    def feed(piece: bytes) -> None:
         ctx.charge(len(piece))
-        h.update(piece.encode("ascii"))
+        h.update(piece)
+
+    pieces = Pieces(feed)
+    write_v2(o, pieces.add)
+    pieces.flush()
     return h.hexdigest()

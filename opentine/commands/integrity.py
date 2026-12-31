@@ -20,6 +20,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from opentine import _json_shallow, _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import USAGE, error
 
@@ -81,7 +82,7 @@ def _pin(root: Path) -> dict:
                   f'kind = "{surface["kind"]}"', f"globs = [{globs}]",
                   "[surface.pins]"]  # fmt: skip
         lines += [f'{json.dumps(p)} = "{d}"' for p, d in sorted(found[surface["name"]].items())]
-    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+    with _safe_write.open_file(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines) + "\n")
     return {"ok": True, "pins": sum(len(v) for v in found.values()),
             "list": path.as_posix(), "signed": False}  # fmt: skip
@@ -97,7 +98,7 @@ def _detected(path: str) -> list[dict[str, str]]:
     """The advisory detectors over a run record, as ``advisory:`` findings (D12)."""
     from opentine._integrity_advisory_evidence import advise
 
-    record = json.loads(Path(path).read_bytes())
+    record = _json_shallow.loads_file(Path(path).read_bytes())
     if not isinstance(record, dict):
         raise ValueError(f"{path}: a run record is a JSON object")
     found = advise(record)["findings"]

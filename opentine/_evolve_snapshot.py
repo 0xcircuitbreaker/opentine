@@ -24,6 +24,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._evolve_db import check, db_sha256
 from opentine._lineage import HEX_RE, RUN_RE, loads, signed
 
@@ -68,11 +69,13 @@ def sign(key: Any, db: dict[str, Any], *, run: str, folder: Path, repo_path: Pat
     doc = {**payload, "signature": sign_attestation(payload, key, algorithm="ed25519",
                                                      signed_at=at or _now())}  # fmt: skip
     path = Path(folder) / FOLDER / record_name(digest, run)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     # Keep a trusted record already there; replace anything else (a planted or
     # damaged file must not be reported as this signature).
     if not (path.is_file() and _opened(path, keys)[1:] == (run, "")):
-        path.write_bytes((json.dumps(doc, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+        _safe_write.write_bytes(
+            path, (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        )
     return {"ok": True, "snapshot": digest, "record": path.as_posix(), "signer": who,
             "framework": db["framework"], "checkpoint": db["checkpoint"],
             "programs": len(db["programs"])}  # fmt: skip

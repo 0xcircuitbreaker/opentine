@@ -30,6 +30,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from opentine import _safe_write
+
 #: The Ed25519 key the DSSE seeds are signed with (a fixed test key, never a secret).
 DSSE_SEED_KEY = bytes(range(32))
 _REFUSALS: tuple[type[BaseException], ...] = (ValueError, RecursionError)
@@ -98,12 +100,12 @@ def _localpack(parts: tuple[bytes, ...]) -> None:
     with tempfile.TemporaryDirectory() as scratch:
         root = Path(scratch)
         (root / "packs").mkdir()
-        (root / "packs" / f"{digest}.tpk").write_bytes(body)
-        (root / "packs" / f"{digest}.tidx").write_bytes(index)
+        _safe_write.write_bytes(root / "packs" / f"{digest}.tpk", body)
+        _safe_write.write_bytes(root / "packs" / f"{digest}.tidx", index)
         if dicts:
             (root / "dicts").mkdir()
             for name, content in dicts.items():
-                (root / "dicts" / f"{name}.zdict").write_bytes(content)
+                _safe_write.write_bytes(root / "dicts" / f"{name}.zdict", content)
         pack_version(root, digest)
         single = load_pack(root, digest)
         for oid in single.in_block_order():

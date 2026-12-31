@@ -52,8 +52,14 @@ def add_monitor_parser(subparsers: argparse._SubParsersAction) -> None:
     gate.add_argument("--repo", default=".", metavar="PATH", help="Where verdicts go")
     gate.add_argument("--key", required=True, metavar="KEY", help="Monitor Ed25519 key")
     gate.add_argument("--agent", choices=AGENTS, help="Payload dialect (default generic)")
-    gate.add_argument("--fail-closed", action="store_true",
-                      help="Block when the payload or config cannot be read")  # fmt: skip
+    unread = gate.add_mutually_exclusive_group()
+    unread.add_argument(
+        "--fail-open",
+        action="store_true",
+        help="Let the call proceed when the payload or config cannot be read",
+    )
+    unread.add_argument("--fail-closed", action="store_true",
+                        help="Block it instead (the default)")  # fmt: skip
     from opentine.commands.monitor_eval import add_eval_parsers
 
     add_eval_parsers(verbs)

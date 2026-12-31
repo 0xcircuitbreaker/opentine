@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from opentine import _cost_export
+from opentine import _cost_export, _json_shallow, _safe_write
 from opentine.commands.deprecated import SignKeyAction
 from opentine.commands.errors import USAGE, VERIFICATION_FAILED, fail
 from opentine.commands.json import emit
@@ -40,12 +40,12 @@ def add_cost_export_arguments(parser: argparse.ArgumentParser) -> None:
 def _write(args: argparse.Namespace, path: str, data: bytes) -> dict[str, Any]:
     """Write *data*; under ``--json`` ``-`` puts the document in the object instead."""
     if path == "-" and wants_json(args):
-        return {"document": json.loads(data)}
+        return {"document": _json_shallow.loads_file(data)}
     if path == "-":
         sys.stdout.buffer.write(data)
         sys.stdout.flush()
     else:
-        Path(path).write_bytes(data)
+        _safe_write.write_bytes(Path(path), data)
     return {"path": path}
 
 

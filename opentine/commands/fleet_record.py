@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.commands.deprecated import SignKeyAction
 from opentine.commands.errors import ERROR, USAGE, VERIFICATION_FAILED, fail
 
@@ -49,10 +50,13 @@ def _emit(args: argparse.Namespace, row: dict[str, Any], lines: list[str]) -> No
 
 def _verify_document(args: argparse.Namespace, document: dict[str, Any]) -> int:
     from opentine._fleet_record import verify
+    from opentine._key_lifecycle_verify import withdrawn_block
     from opentine._signing_keys import ed25519_public_from_file
 
     key = ed25519_public_from_file(args.pubkey) if args.pubkey else None
     ok, detail = verify(document, key)
+    if ok and (why := withdrawn_block(document["signature"], key)):
+        ok, detail = False, why
     row = {"verified": ok, "detail": detail, "record": document.get("record"),
            "run_id": document.get("run_id"), "run_digest": document.get("run_digest")}  # fmt: skip
     state = "FLEET RECORD OK" if ok else "FLEET RECORD FAILED"
@@ -77,7 +81,7 @@ def record(args: argparse.Namespace) -> int:
     if not args.target:
         fail("record needs a RUN artifact or a signed fleet record", USAGE)
     try:
-        data = json.loads(Path(args.target).read_text(encoding="utf-8"))
+        data = _json_shallow.loads_file(Path(args.target).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValueError):
         data = None
     if isinstance(data, dict) and data.get("scheme") == _fleet_record.SIGNED_SCHEME:

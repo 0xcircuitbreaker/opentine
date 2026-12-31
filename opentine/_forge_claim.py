@@ -27,10 +27,10 @@ id, another project: a fork or a re-created project). Reference for
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._signed_record import RecordError
 from opentine.kernel import canonical_json
 
@@ -73,7 +73,7 @@ def parse(data: bytes) -> Any:
     if len(data) > MAX_BYTES:
         raise _refuse("malformed", "forge claim is malformed: the file is too large")
     try:
-        return json.loads(data.decode("utf-8"))
+        return _json_shallow.loads(data.decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as exc:
         raise _refuse("malformed", "forge claim is malformed: not JSON") from exc
 

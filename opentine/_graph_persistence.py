@@ -25,6 +25,7 @@ class RunPersistenceMixin:
         hmac_key: bytes | None = None,
         public_key: Any | None = None,
         trust_embedded: bool = False,
+        pins: frozenset[str] = frozenset(),
     ):
         from opentine.signing import SignatureResult, verify_artifact
 
@@ -49,6 +50,7 @@ class RunPersistenceMixin:
             hmac_key=hmac_key,
             public_key=public_key,
             trust_embedded=trust_embedded,
+            pins=pins,
         )
 
     @staticmethod

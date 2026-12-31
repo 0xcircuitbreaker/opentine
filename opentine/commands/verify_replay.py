@@ -51,6 +51,7 @@ from opentine._graph_diff import diff_runs
 from opentine._intoto_replay import attest
 from opentine._replay_fidelity import Fidelity, classify_cache, classify_rerun
 from opentine._replay_prompt import replay_task
+from opentine._safe_write import confine
 from opentine.commands.common import (
     _find_run,
     _harness_from_args,
@@ -228,7 +229,8 @@ def verify_replay(args: argparse.Namespace) -> None:
         verdict = derive(run, path, args, room)
         if output is not None:
             # The bytes that were verified, not a second serialization of them.
-            shutil.copyfile(room / ("rerun-a.tine" if args.harness else "replay.tine"), output)
+            copy = "rerun-a.tine" if args.harness else "replay.tine"
+            shutil.copyfile(room / copy, confine(output))
     except (KeyError, ValueError) as exc:
         fail(f"{exc}", cause=exc)
     finally:

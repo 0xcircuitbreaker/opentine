@@ -131,13 +131,12 @@ def post_otlp(url: str, body: bytes, allow_private: bool) -> tuple[int, str]:
     request to a private or loopback address after the check.
     """
     from opentine._alerts import check_otlp
-    from opentine.remote._webhook_delivery import pinned_post
-    from opentine.remote._webhooks import resolve
+    from opentine.remote._pinned_post import checked_post
 
-    address = resolve(*check_otlp(url, allow_private), allow_private)
+    host, port = check_otlp(url, allow_private)
     headers = {"Content-Type": "application/json", "Accept-Encoding": "identity",
                "User-Agent": "opentine-alerts/1"}  # fmt: skip
-    status, raw = pinned_post(url, address, body, headers)
+    status, raw = checked_post(url, host, port, body, headers, allow_private)
     detail = "" if 200 <= status < 300 else " ".join(raw.decode("utf-8", "replace").split())
     return status, detail[:200]
 

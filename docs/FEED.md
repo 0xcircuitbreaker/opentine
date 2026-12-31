@@ -15,7 +15,7 @@ tine trust witness feed SNAPSHOT --key-file KEY --name NAME [--tier recomputed|a
 tine feed cosign CHECKPOINT... [--repo PATH] [--json]
 tine feed push URL [--token-env ENV] [--repo PATH] [--json]
 tine feed subscribe SOURCE... [--log-vkey V]... [--witness-vkey V]... [--witnesses N]
-                    [--token-env ENV] [--repo PATH] [--json]
+                    [--token-env ENV | --source-token URL=ENV]... [--repo PATH] [--json]
 tine feed status [--repo PATH] [--json]
 tine hub verdicts [--query TEXT] [--write FILE] [--repo PATH] [--json]
 tine hub delist-verdict VERDICT --reason TEXT [--repo PATH] [--json]
@@ -81,6 +81,12 @@ fail the command. For a reachable source:
    1; 0 counts the signer alone) is `federated`, otherwise `pending`
    (`verdict.quorum`). A verdict already federated from another feed is
    `replayed` there and counts once.
+
+A bearer token goes to one server only. `--token-env ENV` works when every URL in the
+list is on one server; with several, name each token's server with `--source-token
+URL=ENV` (`feed.token-origin` otherwise, before anything is fetched). A token is sent
+over `https://` or, past any proxy, to a loopback IP address such as `127.0.0.1` (`feed.token-insecure`), and `feed push` and
+`feed subscribe` do not follow redirects: name the final URL.
 
 The command exits 4 when any source is refused or any verdict is rejected.
 State is `.tine/feed-subs/<sha256(origin)>.json`: a cache of what this node

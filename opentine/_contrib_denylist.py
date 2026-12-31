@@ -33,6 +33,9 @@ from typing import Any
 
 MIN_TERM = 3
 MAX_TERMS = 10_000
+#: The longest term, and the largest file: a term becomes a pattern many times its length.
+MAX_TERM = 1024
+MAX_LIST_BYTES = 4 * 1024 * 1024
 MARK = "[REDACTED:contributor]"
 _OID = re.compile(r"([a-z][a-z0-9_-]*):sha256:[0-9a-f]{64}")
 _KINDS = frozenset({"blob", "event", "run", "attestation", "annotation"})
@@ -81,6 +84,8 @@ class DenyList:
         short = [c for c in cores if len(c) < MIN_TERM]
         if short:
             raise DenyListError(f"deny-list terms need at least {MIN_TERM} letters or digits")
+        if cores and len(cores[0]) > MAX_TERM:
+            raise DenyListError(f"a deny-list term is longer than {MAX_TERM} letters and digits")
         if not cores:
             raise DenyListError("the deny-list holds no terms")
         if len(cores) > MAX_TERMS:
@@ -156,9 +161,12 @@ class DenyList:
 def load(path: str | Path) -> DenyList:
     """Read a deny-list file; refuses a missing, empty or unreadable one (fail closed)."""
     try:
-        raw = Path(path).read_bytes()
+        with Path(path).open("rb") as handle:
+            raw = handle.read(MAX_LIST_BYTES + 1)
     except OSError as exc:
         raise DenyListError(f"cannot read the deny-list: {exc.strerror or exc}") from None
+    if len(raw) > MAX_LIST_BYTES:
+        raise DenyListError(f"the deny-list is larger than {MAX_LIST_BYTES >> 20} MiB")
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:

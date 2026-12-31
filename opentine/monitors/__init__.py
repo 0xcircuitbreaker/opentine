@@ -26,13 +26,13 @@ docs/MONITORS.md; :func:`load` reads it.
 from __future__ import annotations
 
 import fnmatch
-import json
 import re
 import subprocess
 import tomllib
 from pathlib import Path
 from typing import Any, Protocol
 
+from opentine import _json_shallow
 from opentine.kernel import canonical_json
 from opentine.monitors.verdict import ACTIONS, KINDS, MODES, digest
 
@@ -53,7 +53,7 @@ class Monitor(Protocol):
 
 def _reply(data: bytes) -> dict[str, Any]:
     try:
-        reply = json.loads(data[:MAX_REPLY].decode("utf-8"))
+        reply = _json_shallow.loads(data[:MAX_REPLY].decode("utf-8"))
         score = float(reply["score"])
     except (ValueError, KeyError, TypeError, UnicodeDecodeError) as exc:
         raise MonitorError(f"the monitor reply is not {{'score': NUMBER}}: {exc}") from exc

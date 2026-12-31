@@ -437,8 +437,10 @@ tenants, members, invitations, settings, retention and holds. `serve
 --passkey-rp-id ID --passkey-origin https://ORIGIN` turns on passkey (WebAuthn)
 login, where the server keeps public keys only; `serve --insecure-dev
 --dev-login` lets a local developer sign in as any subject with no proof;
-`serve --open-signup` lets any signed-in subject create tenants (otherwise an
-admin bearer token registers its own tenant and invites people). No new verb;
+`serve --open-signup` lets any signed-in subject create a tenant under a name nothing on
+the server knows (SPEC 8.27; it stays off with `--oidc-issuer`); otherwise an
+admin bearer token registers its own tenant and invites people. `serve token mint` for a
+tenant somebody has registered names its admins and mints only with `--registered`. No new verb;
 `scripts/check_api_contract.py ROUTES` lists a hosted deployment's `/api/*`
 routes the spec does not document.
 
@@ -555,7 +557,9 @@ verifier key is in `.tine/log/op/vkey`.
 * `tine repo op log [-n N] [--json]` lists ops, newest first.
 * `tine repo op verify [--vkey KEY] [--json]` recomputes every tile, the Merkle root,
   the hash chain and the checkpoint signature from local files only (it never
-  touches the network). `--vkey` pins a key obtained out of band.
+  touches the network). `--vkey` pins a key obtained out of band, and fails when there
+  is no log. The log's own key is stored beside it in `.tine/log/op`, so a pinned key
+  shows that a copied log is whole, not that someone who can write `.tine` left it alone.
 * `tine undo [OP] [--force] [--json]` puts back the refs `OP` (id, id prefix or
   index; default the latest) moved, as a new forward ref transaction that is
   itself logged (`undoes`), so `tine undo` twice redoes. It refuses (exit 1) when
@@ -789,7 +793,8 @@ consistency proof (`--proof`, or computed from a local tile mirror with
 the key others pin with `--witness-vkey`. `verify --offline --witnesses N-of-M`
 takes a bundle, an `opentine-tlog-receipt/1` file or a bare checkpoint (with
 one `--log-vkey`) and exits 4 unless N of the M pinned witnesses cosigned every
-checkpoint; `--log-vkey` pins a log key by origin (otherwise the receipt's key
+checkpoint; `--log-vkey` pins a log key by origin, and a receipt from any log it
+does not name is then refused (without it the receipt's key
 is used, trust on first use). `bundle create --transparency` embeds op-log and
 push receipts for the bundled refs so they verify from the bundle alone; such
 bundles need opentine 0.44+ to read. `tine push` and `tine fetch` check the
@@ -933,6 +938,10 @@ content="VKEY">`. The browser verifier then reads a signature by a pinned key as
 verified, and one by any other key as failed, exactly like `tine verify --pin`.
 It remembers the highest serial it accepted. The TS command line takes the same
 bundle: `opentine-verify FILE --trust-bundle bundle.note --owner-vkey VKEY`.
+FILE may be a `.tine` or a `tine bundle` file. A `.tine` must then carry a signature
+by a pinned key. So must every run a ref of a bundle names, and every signed run in it
+(`bundle.signer-unpinned` otherwise); a pinned key's redacted-copy record stands for the
+public run it names.
 
 ## Keyless run signing: `tine sign --keyless`, `tine trust keyless verify` (0.74)
 
@@ -1581,7 +1590,17 @@ signature-bound RFC 3161 token): `lifecycle.valid`, `lifecycle.expired`,
 fails (`lifecycle.revoked-unverified-time`) and a claimed `signed_at` outside
 the window fails. Plain `tine verify RUN --pubkey/--pin` has no verified time:
 it exits 4 (`verification_failed`) on those failures and otherwise notes that
-the window was checked against an unverified time.
+the window was checked against an unverified time. `--json` gives the same exit
+code, with `signature.ok` false and `signature.lifecycle` (`outcome`, `reason`,
+`detail`). `--attestation`, `tine repo verify`, `tine trust verify-tag`, `tine
+repo migrate`, `tine bundle verify`, `--min-assurance T2` and action manifests
+apply the same windows; an attestation's verified Rekor receipt is its signing
+time.
+
+A format v4 run may carry several signature blocks. Each is checked on its own:
+`--pin` passes when one block verifies under a pinned key, and the key reported
+is that block's. When several pass, the first whose key window accepts it is
+used. `--pubkey` with `--pin` requires both, for `--attestation` too.
 
 Timestamp tokens now fail with `timestamp.signing-cert-mismatch` (no single
 ESS signingCertificate/V2 attribute binding the TSA certificate),
@@ -1733,6 +1752,9 @@ tine bundle create FILE REF --redacted-public (--key-file K | --ed25519-key-file
                   [--key-id ID] [--pack-format TINEPACK3|TINEPACK5] [--repo R]
 tine bundle verify FILE [--key-file K | --pubkey K.pub]
 ```
+
+A key given to `tine bundle verify` checks the bundle's redacted-copy record; a bundle with
+no such record then exits 1, because the key checked nothing.
 
 `tine repo storage purge OID --reason TEXT` removes one blob's bytes and keeps its oid, so
 every event and run that links it still hashes the same. It writes a signed
@@ -2434,7 +2456,9 @@ whatever its clock says; the generation holding a lease cannot extend it, so it
 ends within one lease period, and may still `done` its task. The first stop
 stands; a stopped loop restarts under a new loop id. The stop is also kept by
 a hold (`loop-stop:LOOP`) that `tine repo hold release` refuses, so deleting or
-rewriting `coord/loops/LOOP` does not un-stop the loop. A task whose id starts
+rewriting `coord/loops/LOOP` does not un-stop the loop. A stop that arrives in
+another repository's bundle stops that repository's loop, not yours of the same
+name, unless a pinned `stopper` key signed it. A task whose id starts
 with `LOOP.` is fenced with or without `--loop`. `--json` prints
 `tine-cli-loop/1`. Local repositories only: `--loop` is refused with `--remote`.
 
@@ -2458,7 +2482,7 @@ has a stop policy. A run that is refused or halted exits 3. `--json` prints
 | Command | What it does |
 | --- | --- |
 | `tine mcp-proxy --monitor CONFIG --monitor-repo PATH --monitor-key KEY [--monitor-agent NAME] ...` | Scores every `tools/call` with the configured monitor; advisory by default, a blocking gate with `mode = "gate"` |
-| `tine safety monitor gate --config CONFIG --key-file KEY [--agent claude-code\|codex\|gemini\|generic] [--fail-closed] --repo PATH` | The hook path: decides one tool call read from stdin and answers in the agent's dialect |
+| `tine safety monitor gate --config CONFIG --key-file KEY [--agent claude-code\|codex\|gemini\|generic] [--fail-open] --repo PATH` | The hook path: decides one tool call read from stdin and answers in the agent's dialect. Blocks when the payload or config cannot be read |
 | `tine safety monitor stop [--scope SCOPE] --key-file KEY [--reason T] --repo PATH` | Signs and holds a stop token; gated calls in SCOPE (`*`, `agent:NAME`, `session:ID`) are blocked |
 | `tine safety monitor stops --repo PATH` | Stop tokens and whether a pinned stopper key signed each |
 | `tine safety monitor verdicts --repo PATH` | Held monitor verdicts and whether a pinned monitor key signed each |
@@ -2981,7 +3005,7 @@ tine eval rescore DIR --dataset DATASET.jsonl --key-file KEY [--outputs FILE.jso
                   [--scorer-input FILE]... [--created-at TIME]
 tine eval lint FILE.py... [--grader PATH]... [--strict]
 tine eval compare A B [--pubkey PUB] [--exit-code]
-tine eval ci --key-file KEY [--config TOML] [--output DIR] [--repo PATH] [--created-at TIME]
+tine eval ci --key-file KEY [--config TOML] [--config-from REV | --trust-tree] [--output DIR] [--repo PATH] [--created-at TIME]
 ```
 
 A dataset is JSON Lines, one item per line: `id` and `input` are required,
@@ -3088,6 +3112,14 @@ registered prompt (`NAME@LABEL`) whose `{{input}}`, `{{expected}}` and
 is refused before anything runs. The same command runs locally, in CI (the
 gate action's `evals-config` input) or on a self-hosted runner. `--json`
 follows `tine-cli-eval-ci-1`.
+
+`--config-from REV` reads the config, each `dataset`, each `json-schema:` file and each
+`python:FILE.py` scorer (with the files beside it) from that git commit; only `outputs`
+come from the checkout. A change under review is then judged by files it did not write.
+A `python:` scorer in the checkout is refused unless `--trust-tree` says the checkout is
+your own. It runs isolated in both cases ([SCORER-ISOLATION.md](SCORER-ISOLATION.md)), and
+a key in a directory the scorer may read is refused. `json-schema:` and `python:` files are
+relative to `--repo`, like `dataset`.
 
 ## JSON Schemas and `tine help --json` (0.45)
 

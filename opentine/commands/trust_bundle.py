@@ -12,19 +12,19 @@ named trust policy's portable fields or ``--pin`` fingerprints, an
 an older signed copy cannot be put back. 0.90: ``--monitors FILE`` (a JSON
 section) binds monitor ids to signer keys (:mod:`opentine.monitors.binding`).
 0.91: ``--tripwires FILE`` and ``--custody FILE`` pin those rules; 0.92: ``--data FILE``.
-``verify FILE --owner-vkey V [--min-serial N]`` checks one against the owner
-key pinned out of band and exits 4 when it does not hold. Both take ``--json``
-(``tine-cli-trust-bundle/1``).
+``verify FILE --owner-vkey V [--min-serial N]`` checks one against the owner key pinned out
+of band and exits 4 when it does not hold. Both take ``--json`` (``tine-cli-trust-bundle/1``).
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+from opentine._json_shallow import loads_file
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 
@@ -120,7 +120,7 @@ def _payload(args: argparse.Namespace) -> dict[str, Any]:
     if args.expires:
         payload["expires_at"] = args.expires
     if args.witnesses:
-        payload["witness_network"] = json.loads(_read(args.witnesses))
+        payload["witness_network"] = loads_file(_read(args.witnesses))
     if args.log_vkey:
         payload["log_keys"] = list(args.log_vkey)
     if args.admission:
@@ -129,7 +129,7 @@ def _payload(args: argparse.Namespace) -> dict[str, Any]:
             name, sep, path = spec.partition("=")
             if not sep:
                 raise ValueError(f"--admission {spec!r} is not NAME=FILE")
-            policies[name] = json.loads(_read(path))
+            policies[name] = loads_file(_read(path))
         payload["admission_policies"] = policies
     if args.key_roles:
         from opentine._key_roles import parse
@@ -139,7 +139,7 @@ def _payload(args: argparse.Namespace) -> dict[str, Any]:
     if args.oversight or args.oversight_policy:
         payload["oversight"] = _oversight(args)
     sections = ("monitors", "tripwires", "custody", "data")  # 0.91 tripwire/custody, 0.92 data
-    payload.update({n: json.loads(_read(getattr(args, n))) for n in sections if getattr(args, n)})
+    payload.update({n: loads_file(_read(getattr(args, n))) for n in sections if getattr(args, n)})
     return payload
 
 
@@ -204,7 +204,7 @@ def _create(args: argparse.Namespace) -> None:
         fail(exc, prefix="trust bundle: ", cause=exc)
     owner = vkey_for(args.name, key.public_key().public_bytes_raw())
     if args.out:
-        Path(args.out).write_bytes(note)
+        _safe_write.write_bytes(Path(args.out), note)
     if args.json:
         from opentine.commands.json import emit
 

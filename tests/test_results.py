@@ -110,6 +110,9 @@ def test_svr_names_the_label_and_only_passing_cited_evals(tmp_path, monkeypatch,
         "opentine.promoted:labels/prod",
     ]
     assert statement["predicate"]["timeVerified"] == AT
+    code, out, _ = tine(capsys, "export", "svr", "decision.json", "--eval", "ev", "--key",
+                        "scorer.key", "--repo", "r", "--json")  # fmt: skip
+    assert code == 0 and RUN_A in out
     # a cited eval with a failed item is listed as cited, never as passed
     mixed = an_eval(tmp_path / "mixed", RUN_A, passing=lambda i: i != 0)
     _promotion(tmp_path, mixed)

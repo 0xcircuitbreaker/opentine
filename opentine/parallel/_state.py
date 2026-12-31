@@ -16,6 +16,7 @@ import secrets
 import threading
 from pathlib import Path
 
+from opentine import _safe_write
 from opentine._codec_io import atomic_write_bytes
 from opentine.parallel._executor import STATUSES
 from opentine.parallel._matrix import MAX_VALUE_CHARS, VARY_KEY
@@ -93,7 +94,7 @@ class State:
 
     def cost_file(self, key: str) -> Path:
         folder = self.directory / self.id
-        folder.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(folder)
         return folder / f"{key}.cost"
 
     @classmethod
@@ -132,7 +133,7 @@ class State:
             self.save()
 
     def save(self) -> None:
-        self.directory.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(self.directory)
         raw = json.dumps(self.data, sort_keys=True, indent=1).encode()
         atomic_write_bytes(self.path, raw, fsync=True, mode=0o600)
 

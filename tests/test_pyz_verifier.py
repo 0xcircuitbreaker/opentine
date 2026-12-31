@@ -193,7 +193,10 @@ def _v4_jobs(room: Path) -> list[tuple[str, str | None, str | None]]:
     plain = _run(room, "plain")
     plain.save(room / "plain.tine")
     jobs: list[tuple[str, str | None, str | None]] = [(str(room / "plain.tine"), None, None)]
+    jobs += [(str(room / "plain.tine"), k, v) for k, v in (("pubkey", "ed.pub"),
+                                                           ("key-file", "hmac.key"))]  # fmt: skip
     plain.save(room / "hmac.tine", sign_key=HMAC_KEY)
+    jobs.append((str(room / "hmac.tine"), "pubkey", "ed.pub"))
     jobs += [(str(room / "hmac.tine"), k, v) for k, v in ((None, None), ("key-file", "hmac.key"))]
     seed, public = generate_ed25519()
     (room / "ed.pub").write_text(public + "\n", encoding="utf-8")
@@ -245,6 +248,12 @@ def test_pyz_verdicts_equal_tine_verify_offline(room, capsys):
     assert mismatched == []
     verdicts = {_verdicts(r)[0] for r in reports}
     assert verdicts == {"pass", "fail"}
+
+
+def test_an_unsigned_file_does_not_pass_under_a_key(room):
+    (room / "hmac.key").write_bytes(HMAC_KEY)
+    jobs = _v4_jobs(room)[:3]
+    assert [r["verdict"] for r in _pyz_reports(room, jobs)] == ["pass", "fail", "fail"]
 
 
 def test_pyz_verifies_a_v4_file_isolated_and_offline(room):
@@ -319,3 +328,18 @@ def test_publish_workflow_ships_the_pyz_under_sums_and_provenance():
     subjects = text.split("subject-path: |", 1)[1].split("- name:", 1)[0]
     assert "dist/tine-verify.pyz" in subjects
     assert "dist/tine-verify.pyz" in text.split("gh release create", 1)[1]
+
+
+@pytest.mark.parametrize("option", ["--pubkey", "--key-file"])
+def test_an_empty_key_option_is_an_error_not_a_check_without_a_key(option, tmp_path):
+    seed, _ = generate_ed25519()
+    run = Run(id="signed01", model_info="m")
+    run.add_step(StepKind.done, {"text": "done"})
+    run.status = RunStatus.completed
+    run.save(tmp_path / "ed.tine", sign_key=seed, sign_algorithm="ed25519")
+    pyz = tmp_path / "tine-verify.pyz"
+    pyz.write_bytes(build_bytes())
+    done = subprocess.run(
+        [sys.executable, "-I", "-S", str(pyz), str(tmp_path / "ed.tine"), option, ""],
+        capture_output=True, text=True)  # fmt: skip
+    assert done.returncode == 2 and "cannot read the key" in done.stderr

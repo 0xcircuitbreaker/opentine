@@ -18,7 +18,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from opentine import _review
+from opentine import _review, _safe_write
 from opentine._review_rules import ID
 from opentine.kernel import canonical_json
 from opentine.repository._paths import atomic_bytes, internal_path
@@ -59,7 +59,7 @@ def _locked(repo: Any, review_id: str, timeout: float = 30.0) -> Iterator[None]:
     from opentine.repository._lockfile import acquire
 
     path = _path(repo, review_id).with_suffix(".lock")
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     deadline = time.monotonic() + timeout
     while True:
         try:
@@ -77,7 +77,7 @@ def _locked(repo: Any, review_id: str, timeout: float = 30.0) -> Iterator[None]:
 
 def _save(repo: Any, review_id: str, value: dict[str, Any]) -> None:
     path = _path(repo, review_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     atomic_bytes(path, canonical_json(value))
 
 

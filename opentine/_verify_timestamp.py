@@ -12,8 +12,9 @@ of *who*.
 
 0.39 (X20): a token bound to ``sig:sha256:<hex>`` must cover one of the
 signature blocks the run stores now (``timestamp.signature-mismatch``
-otherwise). Its section entry carries ``binding: "signature"``, and the
-earliest passing one is the report's ``signing_time``.
+otherwise). Its section entry carries ``binding: "signature"``. The report's
+``signing_time`` is the earliest passing one over the block that verified; a
+token over any other stored block is listed and dates only that block.
 """
 
 from __future__ import annotations
@@ -106,14 +107,18 @@ def timestamp_checks(
     return checks, section
 
 
-def signing_time(section: list[dict[str, Any]] | None) -> str | None:
-    """The earliest genTime of a passing token over a signature, else ``None``."""
-    times = [
-        e["gen_time"]
-        for e in section or []
-        if e.get("binding") == "signature" and e.get("outcome") == "pass" and e.get("gen_time")
-    ]
-    return min(times) if times else None
+def signing_times(section: list[dict[str, Any]] | None) -> dict[str, str]:
+    """``{sig: binding: earliest genTime}`` of the passing tokens over a signature.
+
+    Keyed by the block each token covers: only the entry for the block a verdict
+    rests on is that verdict's signing time (``_key_lifecycle_verify.signed_at``).
+    """
+    times: dict[str, str] = {}
+    for entry in section or []:
+        when, bound = entry.get("gen_time"), entry.get("bound")
+        if entry.get("binding") == "signature" and entry.get("outcome") == "pass" and when:
+            times[bound] = min(when, times.get(bound, when))
+    return times
 
 
-__all__ = ["signing_time", "timestamp_checks"]
+__all__ = ["signing_times", "timestamp_checks"]

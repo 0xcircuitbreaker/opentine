@@ -38,6 +38,9 @@ and the files it loaded, and the parent hashes the files and signs. The child:
   interface is reachable (`network: namespace`). When the kernel refuses
   unprivileged namespaces, and on macOS and Windows, sockets are refused only by
   the audit hook (`network: audit`).
+- on **Linux with Landlock** (kernel 5.13 or newer) has the kernel refuse every file
+  read outside those same paths and the system libraries, and every write, whatever
+  the scorer does inside the interpreter.
 - installs an **audit hook** that refuses sockets, subprocesses, `os.system`,
   `exec`/`spawn`/`fork`, `ctypes`, signals, `gc` and trace hooks, every file
   write, and every file read or directory listing outside the interpreter's
@@ -50,15 +53,20 @@ and the files it loaded, and the parent hashes the files and signs. The child:
   CPython test modules) are dropped from `sys.modules` and refused on import,
   and `os.mkfifo` and `os.mknod` are replaced by refusals.
 
-Any breach, a blown limit or the timeout refuses the eval with
+  A scorer that calls `sys._getframe` is refused too; the standard library and
+  installed packages may.
+
+A breach is sent to the parent when it happens, so nothing the child reports later
+takes it back. Any breach, a blown limit or the timeout refuses the eval with
 `scorer.isolation-breach`; no eval folder is written. A scorer that raises is a
 plain error (exit 1).
 
-`scorer.json` records `isolation.level`: `full` when the namespace and the
-limits both took effect, `partial` otherwise. The level is recorded honestly
-and never upgraded. Isolation is a best effort inside one interpreter, not a
-sandbox: code that defeats the audit hook (a native extension, for example) is
-outside it. For a hard boundary, run the whole eval inside a container or VM.
+`scorer.json` records `isolation.level`: `full` when the namespace, the limits
+and the kernel's file rules all took effect, `partial` otherwise (always on macOS and
+Windows). OpenTine 0.99.19 and older recorded `full` without the kernel's file rules.
+The scorer still shares its interpreter with the code that reports its scores, and
+the audit hook alone is a best effort: Python code can work around it. `os.stat` on
+other paths is not refused. For a hard boundary, run the whole eval inside a container or VM.
 
 Paths: a `python:FILE.py:FUNC` scorer may import modules from its own
 directory. A `python:MODULE:FUNC` scorer may import from the parent's
@@ -189,7 +197,8 @@ role in the owner trust bundle and are not optimizer keys
 
 ## Not covered
 
-- `tine eval ci` runs scorers in-process; it does not take `--isolate` yet.
+- `tine eval ci` and `tine review runner` always isolate a `python:` scorer; they do not
+  take `--expect-closure` or `--contract` yet.
 - `plugin:` scorers are not isolated; they are flagged as in-process.
 - The lint reads whole files, not diff hunks.
 - `tine verify` does not judge closure pins offline; `tine eval verify` does.

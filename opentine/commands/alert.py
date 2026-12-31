@@ -21,10 +21,10 @@ delivery fails.
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.commands.errors import fail
 from opentine.commands.json import emit
 
@@ -72,7 +72,7 @@ def newest_event(repo_path: Path) -> dict[str, Any]:
 
 
 def read_event(path: str) -> dict[str, Any]:
-    document = json.loads(Path(path).read_text(encoding="utf-8"))
+    document = _json_shallow.loads_file(Path(path).read_text(encoding="utf-8"))
     if isinstance(document, dict) and document.get("command") == "watch":
         document = document.get("event")
     if not isinstance(document, dict) or document.get("format") != "tine-event/1":

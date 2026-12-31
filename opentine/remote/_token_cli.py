@@ -35,6 +35,11 @@ def add_token_parser(actions: Any) -> argparse.ArgumentParser:
         default=None,
         help="0.90: narrow the token to one role (implies write access)",
     )
+    mint.add_argument(
+        "--registered",
+        action="store_true",
+        help="Mint for a tenant somebody has registered: its admins share its data",
+    )
     mint.add_argument("--agent", default=None, help="The agent id a role token acts as")
     listing = verbs.add_parser("list", help="The tenant's tokens (never their secrets)")
     revoke = verbs.add_parser("revoke", help="Revoke a token by id (idempotent)")
@@ -46,8 +51,13 @@ def add_token_parser(actions: Any) -> argparse.ArgumentParser:
     return token
 
 
+def _admins(row: dict[str, Any]) -> str:
+    return ", ".join(who for who, role in sorted(row["members"].items()) if role == "admin")
+
+
 def cmd_token(args: argparse.Namespace, console: Any) -> None:
     from opentine.commands.json import emit
+    from opentine.remote._admin_store import AdminStore
     from opentine.remote._token_store import TokenStore, parse_ttl
 
     verb = args.token_action
@@ -56,6 +66,11 @@ def cmd_token(args: argparse.Namespace, console: Any) -> None:
     try:
         if verb == "mint":
             ttl = parse_ttl(args.ttl)
+            row = AdminStore(args.root).tenant(args.tenant)
+            if row and not args.registered:
+                raise ValueError(f"tenant {args.tenant} is registered; its admins: {_admins(row)}. "
+                                 "They see what the token's holder stores there: pass "
+                                 "--registered if that is meant, or pick another name")  # fmt: skip
             access = "write" if args.role else args.access
             secret, record = store.mint(
                 args.tenant,
@@ -89,6 +104,9 @@ def cmd_token(args: argparse.Namespace, console: Any) -> None:
             highlight=False,
         )
     if secret:
+        if row:  # the token's holder shares the tenant with these people
+            console.print(f"tenant {args.tenant} is registered; its admins: {_admins(row)}",
+                          markup=False, highlight=False)  # fmt: skip
         console.print(f"token (shown once): {secret}", markup=False, highlight=False)
 
 

@@ -22,9 +22,9 @@ from __future__ import annotations
 
 import base64
 import binascii
-import json
 from pathlib import Path
 
+from opentine import _json_shallow
 from opentine.kernel import canonical_json
 
 KIND = "tine-timestamp-sidecar/1"
@@ -87,7 +87,7 @@ def load(run_path: Path) -> list[tuple[str, bytes]]:
     if len(raw) > MAX_BYTES:
         raise ValueError(f"{path.name} exceeds {MAX_BYTES} bytes")
     try:
-        doc = json.loads(raw)
+        doc = _json_shallow.loads_file(raw)
         entries = doc["entries"] if doc.get("kind") == KIND else None
         if not isinstance(entries, list) or len(entries) > MAX_ENTRIES:
             raise ValueError

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -83,6 +84,9 @@ def _upload_result(
     )
     if mismatch:
         raise ValueError("remote upload receipt does not match the submitted pack")
+    if isinstance(gone := state.get("tombstoned"), list) and gone:
+        warnings.warn(f"the remote purged {len(gone)} of the pushed blobs before and left them "
+                      "out: their runs stay without that content", stacklevel=2)  # fmt: skip
     return objects, pack_id
 
 
@@ -228,6 +232,7 @@ def clone(
 ) -> Repo:
     from opentine.repository import Repo
 
+    _remote(remote, kwargs.get("tenant"))  # a bad address leaves no empty repository behind
     repo = Repo.init(path)
     # Cloning into a repository that already held refs re-pointed its heads/main
     # silently (the compare-and-swap was against the value just read).

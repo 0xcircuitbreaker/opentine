@@ -19,6 +19,8 @@ import argparse
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow, _safe_write
+
 SCHEMA = "tine-cli-canary/1"
 VERBS = ("canary-add", "canary-list", "canary-check", "canary-sign", "contamination")
 
@@ -121,7 +123,7 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
 
     source = Path(args.lengths)
     try:
-        lengths, model = read_lengths(json.loads(source.read_bytes()))
+        lengths, model = read_lengths(_json_shallow.loads_file(source.read_bytes()))
     except ValueError as exc:
         raise ValueError(f"the lengths file does not parse: {exc}") from exc
     if not args.run:
@@ -129,7 +131,7 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
     document = sign_lengths(_key(args), args.run, lengths, model, args.at or _now())
     data = json.dumps(document, sort_keys=True).encode("utf-8")
     out = Path(args.out) if args.out else source.with_name(f"{source.stem}.signed.json")
-    out.write_bytes(data)
+    _safe_write.write_bytes(out, data)
     return {"ok": True, "run": args.run, "model": model, "signer": document["signer"],
             "canaries": len(lengths), "out": out.as_posix(),
             "sha256": hashlib.sha256(data).hexdigest()}  # fmt: skip

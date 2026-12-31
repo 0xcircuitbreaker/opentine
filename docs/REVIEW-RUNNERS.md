@@ -23,14 +23,14 @@ cat > push.json <<'JSON'
  "after": "<new commit>", "at": "2026-11-18T09:00:00Z"}
 JSON
 
-# 4. review, evaluate and attest it
-tine review runner push --fleet reviewers/fleet.toml --trust --event push.json \
-    --output runner-out --key-file runner.key --json
+# 4. review, evaluate and attest it; --trust-tree because this tree is your own
+tine review runner push --fleet reviewers/fleet.toml --trust --trust-tree \
+    --event push.json --output runner-out --key-file runner.key --json
 ```
 
 `runner-out/` then holds `findings.json` (signed `opentine.review-finding`
 records), `vsa.json` (the admission VSA, a DSSE envelope), `evals/<name>/`
-(signed `tine-eval-verdict/1` verdicts from `.tine/evals.toml`) and
+(signed `tine-eval-verdict/1` verdicts, when the runner config names evals) and
 `report.json`. Each verifies air-gapped:
 
 ```sh
@@ -43,11 +43,53 @@ writes these push files for you: every successful sync spools one
 `mirror-sync` push per moved ref under the tenant's mirror directory, in
 `pushes/<digest>.json`, ready to pass to `--event`.
 
+## Where its configuration comes from
+
+The configuration decides which commands run, which hosts and credentials they
+get, and what the runner's key signs for. It is the operator's, so it is never
+taken from the pushed tree by default:
+
+| File | Where it must be |
+| --- | --- |
+| `runner.toml` | outside the tree, named with `--config` |
+| the evals config `[runner] evals` names | outside the tree; relative to `runner.toml` |
+| `dataset`, `json-schema:FILE` and `python:FILE.py` scorers | beside the evals config, never in the tree |
+| the fleet manifest | outside the tree when `--trust` is given |
+| `outputs` files | the pushed tree: they are what is judged |
+
+```
+/etc/opentine-runner/runner.toml      [runner] evals = "evals.toml", [[model]] ...
+/etc/opentine-runner/evals.toml       dataset = "evals/smoke.jsonl", outputs = "out/smoke.jsonl"
+/etc/opentine-runner/evals/smoke.jsonl
+```
+
+A `runner.toml` in the tree stops the runner with an error when no `--config` is
+given. With `--config`, the one in the tree is ignored. A `judge_prompt` is
+resolved in the reviewed repository's own registry; the report names the digest
+that was used.
+
+`--trust-tree` (`RUNNER_TRUST_TREE=1` in the container) reads `.tine/runner.toml`,
+`.tine/evals.toml`, the datasets, the scorers and the fleet manifest from the
+tree, as 0.99.19 and older did. Use it only when everyone who can push may also
+choose what the runner's key signs for, for example on your own laptop.
+
+A `python:` scorer always runs in the isolated child process of
+[SCORER-ISOLATION.md](SCORER-ISOLATION.md), so the process that holds the key never
+imports it, and a key stored in a directory the scorer may read is refused.
+Reviewer processes run as the runner's own user: give the fleet only commands
+you trust with the files that user can read.
+
+**Moving from 0.99.19 or older:** move `runner.toml`, `evals.toml`, the datasets
+and the scorers to a directory the pushed tree does not contain, change the paths
+in them to be relative to that directory, and pass `--config` (or mount the
+directory and set `RUNNER_CONFIG`). If outputs were part of the dataset rows,
+write them to a file in the tree and name it with `outputs`.
+
 ## What the runner emits
 
 Only existing kinds: Review findings, eval verdicts and the admission VSA
 (`verification_summary/v1`, `PASSED` only when no critical finding is open and
-every eval passed). It adds no record kind and no wire format.
+every eval passed; `OPENTINE_EVALS_PASSED` is recorded only when evals ran). It adds no record kind and no wire format.
 
 ## Its identity, and why it is never trusted by default
 
@@ -69,7 +111,7 @@ from any fingerprint in `evals.signers`.
 
 ## Model credentials and cost
 
-Bring your own model credentials. `.tine/runner.toml` names the environment
+Bring your own model credentials. `runner.toml` names the environment
 variable that holds each one (see `deploy/review-runner/runner.toml.example`);
 a credential written into the file is refused. The runner passes those
 variables to the reviewers and records only whether each was present. A
@@ -114,12 +156,14 @@ self-hosted use:
 ```sh
 docker build -f deploy/review-runner/Dockerfile -t opentine-review-runner .
 docker run --rm --network review-runner-net \
-    -v "$PWD:/work" -v "$PWD/runner-out:/out" \
-    -v "$PWD/runner.key:/run/secrets/review-runner.key:ro" \
+    -v "$PWD:/work" -v /srv/runner-out:/out \
+    -v /etc/opentine-runner:/config:ro -e RUNNER_CONFIG=/config/runner.toml \
+    -v /srv/pushes:/pushes:ro \
+    -v /srv/secrets/runner.key:/run/secrets/review-runner.key:ro" \
     -e RUNNER_REVIEW=push \
-    -e RUNNER_EVENT=/work/push.json -e RUNNER_MODE=self-hosted \
+    -e RUNNER_EVENT=/pushes/push.json -e RUNNER_MODE=self-hosted \
     -e OPENTINE_RUNNER_NETWORK=allowlist \
-    -v "$PWD/reviewers:/fleet:ro" -e RUNNER_FLEET=/fleet/fleet.toml -e RUNNER_TRUST_FLEET=1 \
+    -v /srv/reviewers:/fleet:ro -e RUNNER_FLEET=/fleet/fleet.toml -e RUNNER_TRUST_FLEET=1 \
     -e MODEL_API_KEY opentine-review-runner
 ```
 

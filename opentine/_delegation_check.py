@@ -18,7 +18,6 @@ revoked at or before the verified signing time refuses the chain with
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 from typing import Any
 
 from opentine._verify_report import Check
@@ -71,12 +70,14 @@ def revocations(args: argparse.Namespace) -> dict[str, str]:
 
 
 def delegation_check(
-    args: argparse.Namespace, path: Path, run: Any, signature: Check, verified: str | None
+    args: argparse.Namespace, run: Any, verdict: Any, verified: str | None
 ) -> Check | None:
-    """The ``delegation`` check, or ``None`` when the run claims no delegation."""
+    """The ``delegation`` check, or ``None`` when the run claims no delegation.
+
+    *verdict* is the run's ``SignatureResult``: its key is the chain's leaf.
+    """
     from opentine._delegation import DelegationError
     from opentine._delegation_verify import verify_chain
-    from opentine._key_lifecycle_verify import signer
     from opentine._signing_keys import SignatureError
     from opentine._signing_pins import normalize_pin
 
@@ -84,12 +85,12 @@ def delegation_check(
     chain = metadata.get("delegation") if isinstance(metadata, dict) else None
     if chain is None:
         return None
-    if signature.outcome != "pass":
+    if verdict is None or not verdict.ok:
         detail = "the run claims a delegation chain but its signature did not verify"
         return Check(NAME, "fail", "delegation.unsigned", detail, "none", required=True)
     try:
-        fpr, claimed = signer(args, path)
-        at = verified or claimed
+        fpr = verdict.key_fingerprint
+        at = verified or verdict.signed_at
         if fpr is None or at is None:
             raise DelegationError("delegation.wrong-signer", "no Ed25519 signer or signing time")
         result = verify_chain(chain, signer=fpr, at=at, agent=agent_names(run),

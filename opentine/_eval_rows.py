@@ -3,10 +3,11 @@ checked against ``judge.json`` for ``tine eval verify``."""
 
 from __future__ import annotations
 
-import json
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+
+from opentine import _json_shallow
 
 JUDGE = "judge.json"
 
@@ -43,7 +44,7 @@ def judge_check(folder: Path, rows: list[Any]) -> list[dict[str, Any]]:
         return [{"line": 0, "item": None, "reason": "eval.summary-mismatch",
                  "detail": "judge.json is missing for a judge-pinned verdict"}]  # fmt: skip
     try:
-        doc = json.loads(path.read_bytes())
+        doc = _json_shallow.loads(path.read_bytes())
     except ValueError:
         doc = None
     for number, row in enumerate(rows, 1):

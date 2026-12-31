@@ -27,6 +27,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from opentine import _safe_write
 from opentine._mirror_git import GitError, _env, _pinned, command_for, size
 
 SAMPLE_SECONDS = 0.05
@@ -166,7 +167,7 @@ def fetch(upstream: str, dest: Path, *, allow_local: bool, timeout: float, max_b
         raise GitError("the upstream must be an https:// URL", "mirror.upstream-unverifiable")
     pin = () if upstream.startswith("file://") else _pinned(upstream, allow_local)
     if not (dest / "HEAD").is_file():
-        dest.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(dest)
         subprocess.run(["git", "init", "-q", "--bare", str(dest)], env=_env(False),
                        capture_output=True, check=True, timeout=30)  # fmt: skip
     args = ("fetch", "--quiet", "--prune", "--no-tags", "--no-recurse-submodules",

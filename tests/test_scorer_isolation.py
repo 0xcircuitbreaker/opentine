@@ -11,6 +11,7 @@ import pytest
 from opentine import _scorer_closure as closure
 from opentine._eval_run import read_verdicts, verify_eval
 from opentine._scorer_isolated import LIMITS, ScorerRefused, run_child
+from opentine.tools import _landlock
 from tests.scorer_isolation_helpers import HELPER, isolated_eval, room, run_json, scorer
 
 pytestmark = pytest.mark.filterwarnings("ignore:.*plaintext-hex private key")
@@ -145,4 +146,5 @@ def test_on_linux_the_level_is_recorded_honestly(capsys, room):
     _status, out = isolated_eval(capsys, room)
     doc = closure.read(Path(room) / "ev")
     full = doc["isolation"]["network"] == "namespace" and doc["isolation"]["limits"]
+    full = full and _landlock.abi() > 0
     assert out["isolation"] == ("full" if full else "partial")

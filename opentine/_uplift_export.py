@@ -18,10 +18,10 @@ key), ``advisory:uplift.signer-unpinned`` and ``advisory:uplift.unknown-task``.
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._json_shallow import unique_pairs
 from opentine.kernel import canonical_json
 
@@ -122,7 +122,7 @@ def load(path: str | Path) -> dict[str, Any]:
     suite digest, well-formed rows sorted by oid with no repeats."""
     from opentine import _uplift
 
-    export = json.loads(Path(path).read_bytes(), object_pairs_hook=unique_pairs,
+    export = _json_shallow.loads_file(Path(path).read_bytes(), object_pairs_hook=unique_pairs,
                         parse_constant=_constant)  # fmt: skip
     if not isinstance(export, dict) or export.get("format") != FORMAT:
         raise ValueError(f"{path}: not an {FORMAT} file")

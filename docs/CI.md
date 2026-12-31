@@ -1,7 +1,7 @@
 # CI integrations (0.46)
 
 Three pieces, all in [`actions/`](../actions) and all running opentine's own
-code from a pinned PyPI release (`opentine-version`, default `0.46.0`):
+code from a pinned PyPI release (`opentine-version`, default: the release the action ships with):
 
 | Piece | Where | What it does |
 |---|---|---|
@@ -49,6 +49,21 @@ repository variable -- never from the PR's own checkout. Set `vsa-resource`
 so a VSA another tenant earned for the same content-addressed object is
 refused (`wrong-resource`).
 
+### Evals
+
+`evals-config: .tine/evals.toml` with `eval-key-file` runs `tine eval ci` before the gate.
+The verdicts are signed with your key, so the files that decide them are read from a
+reviewed commit, not from the change: the config, its datasets, its JSON Schemas and its
+`python:` scorers come from `evals-config-ref`, and only the `outputs` files come from the
+checkout. The default is the base of the pull request or merge group, else the commit before
+the push; an event with neither fails and asks for `evals-config-ref`. A change to the evals
+therefore takes effect once it is merged. The action fetches that commit when the checkout
+does not hold it.
+
+To judge with the checkout's own evals, as before, set `evals-config-ref: ${{ github.sha }}`.
+Do that only where everyone who can open a pull request may also choose what your key signs.
+The input needs an `opentine-version` that has `tine eval ci --config-from`.
+
 The comment is posted once and edited in place on re-runs (it carries
 `<!-- opentine-ci-gate -->`). It is built from verdict classes and sanitized,
 bounded names only: never raw tool output, environment variables or the token.
@@ -61,9 +76,11 @@ Every input reaches the shell through `env:`, never through `${{ }}` inside a
 script, so a crafted input cannot run a command. No third-party action is used,
 so there is nothing else to pin.
 
-The same logic is `python -m opentine._ci_run` (inputs as environment
+The same logic is `python -I -m opentine._ci_run` (inputs as environment
 variables: `RUNS`, `EVAL_DIRS`, `PUBKEY`, `EVAL_PUBKEY`, `VSA`, `VSA_KEY`,
-`SUBJECT`, `VSA_RESOURCE`, `VSA_POLICY`, `VSA_LEVELS`, `OUT`), so any other CI can call it.
+`SUBJECT`, `VSA_RESOURCE`, `VSA_POLICY`, `VSA_LEVELS`, `OUT`), so any other CI can call it. Keep the
+`-I`: without it Python looks for modules in the current directory first, which here is
+the checkout under review.
 
 ## GitLab
 
@@ -119,5 +136,5 @@ left alone. Notes are copied byte for byte, so signed notes stay verifiable.
 If another job moved `refs/notes/tine` meanwhile, the action refetches and
 retries (three attempts). A PR from a fork gets a read-only `GITHUB_TOKEN` on
 `pull_request`, so the push fails there; run the job on `push` to the default
-branch, or with a token that may write `refs/notes/tine`, for fork PRs. The logic is `python -m opentine._ci_notes --base B
+branch, or with a token that may write `refs/notes/tine`, for fork PRs. The logic is `python -I -m opentine._ci_notes --base B
 --head H --merged M`.

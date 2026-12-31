@@ -110,8 +110,8 @@ class History:
                 if not _space(name).startswith(spaces) or not path.is_file():
                     continue
                 for row in read_reflog(self.repo.path, name):
-                    at, run = row.get("time_ns"), row["new"]
-                    if run and isinstance(at, str) and at.isdecimal():
+                    at, run = row.get("time_ns"), row.get("new")
+                    if isinstance(run, str) and run and isinstance(at, str) and at.isdecimal():
                         found[run] = min(found.get(run, (int(at), name)), (int(at), name))
         return found
 

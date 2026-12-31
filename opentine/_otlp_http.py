@@ -3,13 +3,13 @@
 ``POST /v1/traces`` and ``POST /v1/logs`` accept OTLP/JSON
 (``application/json``, optionally gzip-encoded) and answer the OTLP success body
 ``{}`` -- or ``{"partialSuccess": ...}`` when spans without a ``traceId`` were
-rejected. Both routes also take ``application/x-protobuf``, decoded by the
+rejected, or a 503 with ``Retry-After`` while too much waits to be written. Both
+routes also take ``application/x-protobuf``, decoded by the
 stdlib readers in :mod:`opentine.trace._otlp_proto` and (0.48, logs)
 :mod:`opentine.trace._otlp_logs_proto`, and answered in JSON; any other
 protobuf media type is refused with 415 and a hint. Bodies are
-bounded before they are read (413) and decompressed under the same bound; a
-body that is not JSON is a 400. Grouping and saving live in
-:mod:`opentine._otlp_collect`.
+bounded before they are read (413) and decompressed under the same bound; a body that is
+not JSON is a 400. Grouping and saving live in :mod:`opentine._otlp_collect`.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import zlib
 from typing import Any
 
 from opentine._http_guard import GuardedHandler, LingeringGuardedServer
-from opentine._otlp_collect import OtlpCollector
+from opentine._otlp_collect import RETRY_AFTER, Full, OtlpCollector
 from opentine.trace._import_guard import shape_checked
 
 PROTOBUF_HINT = (
@@ -111,6 +111,8 @@ class OtlpHandler(GuardedHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(payload)))
+        if status == 503:
+            self.send_header("Retry-After", str(RETRY_AFTER))
         if status >= 400:
             self.send_header("Connection", "close")
             self.close_connection = True
@@ -187,6 +189,9 @@ class OtlpHandler(GuardedHandler):
             self._drain()
             self._reply(exc.status, {"code": exc.status, "message": str(exc)})
             return
+        except Full as exc:  # OTLP: a client sends the same batch again after a 503
+            self._reply(503, {"code": 503, "message": str(exc)})
+            return
         except (RecursionError, ValueError) as exc:
             self._reply(400, {"code": 400, "message": str(exc)})
             return
@@ -194,10 +199,11 @@ class OtlpHandler(GuardedHandler):
             self._reply(500, {"code": 500, "message": f"{type(exc).__name__}"})
             return
         if rejected:
-            message = f"{rejected} span(s) had no traceId"
-            self._reply(
-                200, {"partialSuccess": {"rejectedSpans": rejected, "errorMessage": message}}
-            )
+            spans = route == "add_spans"
+            what = "span(s) had no traceId or" if spans else "log record(s)"
+            message = f"{rejected} {what} were more than one request may hold"
+            key = "rejectedSpans" if spans else "rejectedLogRecords"
+            self._reply(200, {"partialSuccess": {key: rejected, "errorMessage": message}})
         else:
             self._reply(200, {})
 

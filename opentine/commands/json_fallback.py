@@ -186,10 +186,11 @@ def run_with_json(args: argparse.Namespace, run: Callable[[], None]) -> None:
 def dispatch(args: argparse.Namespace, run: Callable[[], None]) -> None:
     """``guarded_dispatch`` with this invocation's ``--json`` error contract."""
     from opentine.commands.guard import guarded_dispatch
+    from opentine.commands.terminal_guard import guarded_terminal
     from opentine.repository import _auto_gc
 
     try:
-        with _auto_gc.collecting():
+        with guarded_terminal(args.command), _auto_gc.collecting():
             try:
                 guarded_dispatch(lambda: run_with_json(args, run))
             finally:  # CRIT-1: gc.auto after a ref moved, whether or not the command failed

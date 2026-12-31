@@ -16,6 +16,7 @@ from typing import Any
 
 from opentine.remote._admin_store import SESSION_PREFIX, AdminStore, role_rank
 from opentine.remote._authn import DevAuthenticator, PasskeyAuthenticator
+from opentine.remote._tenant_names import names_any, shared_subject
 from opentine.remote._token_roles import role as token_role
 from opentine.remote._token_scope import namespaces
 from opentine.remote.interfaces import Identity
@@ -37,6 +38,7 @@ class Caller:
     token: str = ""
     identity: Identity | None = None
     expires_at: int | None = None
+    shared: bool = False  # a static subject that tokens of several tenants use
 
 
 class AdminSurface:
@@ -46,12 +48,13 @@ class AdminSurface:
         *,
         passkey: PasskeyAuthenticator | None = None,
         dev_login: bool = False,
+        dev_any_host: bool = False,
         open_signup: bool = False,
     ):
         self.store = store
         self.passkey = passkey
-        self.dev = DevAuthenticator() if dev_login else None
-        #: Whether any session may create a tenant (hosted: yes; tine serve: --open-signup).
+        self.dev = DevAuthenticator(any_host=dev_any_host) if dev_login else None
+        #: Whether any session may create a tenant nobody has (tine serve: --open-signup).
         self.open_signup = open_signup
 
     def capabilities(self) -> dict[str, Any]:
@@ -79,12 +82,14 @@ class AdminSurface:
             return Caller(row["subject"], "session:" + row["method"], token,
                           expires_at=int(row["expires"]))  # fmt: skip
         identity = service.authenticate(headers)
-        return Caller(identity.subject, "bearer", identity=identity)
+        shared = shared_subject(service.identities, identity)
+        return Caller(identity.subject, "bearer", identity=identity, shared=shared)
 
     def role(self, caller: Caller, tenant: str) -> str | None:
         """The caller's strongest role in *tenant*: membership, or a bearer token's own roles."""
-        best = self.store.role(tenant, caller.subject)
         identity = caller.identity
+        elsewhere = caller.shared and identity is not None and identity.tenant != tenant
+        best = None if elsewhere else self.store.role(tenant, caller.subject)
         # A namespace-limited scoped token (SPEC 8.28) reaches no admin route.
         # A role token (0.90, ``_token_roles``) reaches none either: its role is its whole grant.
         bearer = identity is not None and identity.tenant == tenant
@@ -132,6 +137,7 @@ class MembershipAuthorization:
 def attach_admin(
     service: Any, state: Any, *, passkey_rp_id: str | None = None,
     passkey_origin: str | None = None, dev_login: bool = False, open_signup: bool = False,
+    dev_any_host: bool = False,
 ) -> AdminSurface:  # fmt: skip
     """Give *service* the admin surface; sessions then reach the data routes too."""
     store = AdminStore(state)
@@ -139,7 +145,10 @@ def attach_admin(
     if passkey_rp_id or passkey_origin:
         rp_id, origin = passkey_rp_id or "", passkey_origin or ""
         passkey = PasskeyAuthenticator(store, rp_id=rp_id, origin=origin)
-    surface = AdminSurface(store, passkey=passkey, dev_login=dev_login, open_signup=open_signup)
+    # Signup gives out names nobody has; that cannot be told when any token may name a tenant.
+    open_signup = open_signup and not names_any(service.identities)
+    surface = AdminSurface(store, passkey=passkey, dev_login=dev_login, open_signup=open_signup,
+                           dev_any_host=dev_any_host)  # fmt: skip
     service.identities = SessionIdentities(service.identities, store)
     service.authorization = MembershipAuthorization(service.authorization, store)
     service.admin = surface
@@ -164,7 +173,8 @@ def admin_options(args: Any) -> dict[str, Any]:
     if bool(args.passkey_rp_id) != bool(args.passkey_origin):
         raise SystemExit("--passkey-rp-id and --passkey-origin go together")
     return {"passkey_rp_id": args.passkey_rp_id, "passkey_origin": args.passkey_origin,
-            "dev_login": args.dev_login, "open_signup": args.open_signup}  # fmt: skip
+            "dev_login": args.dev_login, "open_signup": args.open_signup,
+            "dev_any_host": bool(getattr(args, "insecure_dev_any_host", False))}  # fmt: skip
 
 
 __all__ = [

@@ -30,6 +30,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.kernel import canonical_json
 
 CUSTODY_SCHEMA = "tine-custody/1"
@@ -182,33 +183,35 @@ def write_evidence(
         target = out / "runs" / source.name
         raw = v4_bytes(source.read_bytes())
         raw = archival_bytes(raw) if with_verifier else raw
-        target.write_bytes(raw)
+        _safe_write.write_bytes(target, raw)
         rel = f"runs/{source.name}"
         reports.append({**report, "path": rel})
         rows += timeline_rows(run_id, data)
         listed.append({"run_id": run_id, "file": rel, "sha256": _sha(raw)})
     ok = all(r["ok"] for r in reports)
     document = {"schema": REPORT_SCHEMA, "ok": ok, "runs": reports}
-    (out / "verify-report.json").write_bytes(_json(document))
-    (out / "timeline.jsonl").write_bytes(b"".join(canonical_json(r) + b"\n" for r in rows))
-    (out / "timeline.csv").write_bytes(_csv(rows))
+    _safe_write.write_bytes(out / "verify-report.json", _json(document))
+    _safe_write.write_bytes(
+        out / "timeline.jsonl", b"".join(canonical_json(r) + b"\n" for r in rows)
+    )
+    _safe_write.write_bytes(out / "timeline.csv", _csv(rows))
     trust = out / "trust"
     trust.mkdir()
     for name, path in sorted(trust_files.items()):
         shutil.copyfile(path, trust / name)
     if signing_key is not None:
         public = signing_key.public_key().public_bytes_raw().hex()
-        (trust / "custody-signer.pub").write_text(public + "\n", encoding="utf-8")
+        _safe_write.write_text(trust / "custody-signer.pub", public + "\n", encoding="utf-8")
     if with_verifier:
         from opentine._pyz_build import build
 
         build(out)
     manifest = manifest_text(out)
-    (out / "MANIFEST.sha256").write_bytes(manifest)
+    _safe_write.write_bytes(out / "MANIFEST.sha256", manifest)
     record = custody_record(
         operator=operator, version=version, runs=listed, manifest=manifest, signing_key=signing_key
     )
-    (out / "custody.jsonl").write_bytes(canonical_json(record) + b"\n")
+    _safe_write.write_bytes(out / "custody.jsonl", canonical_json(record) + b"\n")
     return {"ok": ok, "runs": len(listed), "signed": signing_key is not None}
 
 

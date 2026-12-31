@@ -19,6 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import error
 
@@ -81,7 +82,7 @@ def _sign(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
 
     doc = exp.sign(exp.load(args.manifest), ed25519_private(args.key), at=args.at)
     out = Path(args.out or args.manifest)
-    out.write_bytes(exp.dump(doc))
+    _safe_write.write_bytes(out, exp.dump(doc))
     digest = exp.digest(doc)
     body = {"experiment": doc["experiment"], "manifest": digest, "signer": doc["signer"],
             "rows": len(doc["results"]), "path": out.as_posix()}  # fmt: skip
@@ -133,7 +134,7 @@ def _ab(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]]:
                               "eval or verdict key, never an optimizer key")  # fmt: skip
     doc = ab.sign(ab.run(args.harness[0], args.harness[1], args.eval_path), key, at=args.at)
     out = Path(args.out)
-    out.write_bytes(exp.dump(doc))
+    _safe_write.write_bytes(out, exp.dump(doc))
     lines = [f"seed {r['seed']}: old {r['old']} new {r['new']} delta {r['delta']}"
              for r in doc["rows"]]  # fmt: skip
     lines.append(
@@ -174,7 +175,7 @@ def _reproduce_body(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]
                             tolerance=args.tolerance, repeats=args.repeats,
                             key=ed25519_private(args.key), at=args.at)  # fmt: skip
     if args.out:
-        Path(args.out).write_bytes(exp.dump(doc))
+        _safe_write.write_bytes(Path(args.out), exp.dump(doc))
     lines = [f"{r['id']}: expected {r['expected']} got {', '.join(r['observed'])} "
              f"{'agree' if r['agree'] else 'DISAGREE'}" for r in doc["rows"]]  # fmt: skip
     lines.append(f"{doc['verdict']}: {doc['agreed']}/{len(doc['rows'])} rows within "

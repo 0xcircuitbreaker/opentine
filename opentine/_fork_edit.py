@@ -15,10 +15,10 @@ import argparse
 import copy
 import dataclasses
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._canon import _canonical_bytes
 from opentine._graph_types import step_id
 
@@ -66,7 +66,7 @@ def _digest(value: Any) -> str:
 
 def _value(text: str) -> Any:
     try:
-        return json.loads(text)
+        return _json_shallow.loads_file(text)
     except ValueError:
         return text
 
@@ -79,7 +79,7 @@ def parse_edits(args: argparse.Namespace) -> list[tuple[str, Any]]:
     edits: list[tuple[str, Any]] = []
     if getattr(args, "edit_file", None):
         try:
-            data = json.loads(Path(args.edit_file).read_bytes())
+            data = _json_shallow.loads_file(Path(args.edit_file).read_bytes())
         except (OSError, ValueError) as exc:
             raise ValueError(f"--edit-file: cannot read a JSON object: {exc}") from exc
         if not isinstance(data, dict) or not data:

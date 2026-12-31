@@ -16,7 +16,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from opentine import _json_shallow
+from opentine import _json_shallow, _safe_write
 from opentine.kernel import OID_RE, KernelError, canonical_json
 from opentine.repository import _winretry
 from opentine.repository._lockfile import acquire
@@ -150,7 +150,7 @@ def held_oids(path: Path) -> set[str]:
 def edit_holds(path: Path, change: Callable[[list[dict[str, str]]], list[dict[str, str]]]):
     """Apply *change* to the rows under ``<path>.lock``; return the new rows."""
     lock = path.with_name(path.name + ".lock")
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     for attempt in range(100):
         try:
             fd = acquire(lock, 0o600)

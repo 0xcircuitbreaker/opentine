@@ -115,10 +115,12 @@ function checkRefs(manifest: JObject, present: Set<string>): Record<string, stri
   return refs;
 }
 
-function checkSignatures(value: JValue, present: Set<string>): number {
+/** Every block's shape and Ed25519 signature; how many, and the signed runs no pinned key signed. */
+function checkSignatures(value: JValue, present: Set<string>, pins?: ReadonlySet<string>): { count: number; unpinned: string[] } {
   const bad = (message: string): never => refuse(`invalid bundle signatures: ${message}`, "bundle.signatures-invalid");
   if (!isObject(value)) bad("not an object");
   let count = 0;
+  const unpinned: string[] = [];
   for (const [root, entries] of value as JObject) {
     try {
       if (parseOid(root)[0] !== "run") bad("a key is not a run oid");
@@ -128,6 +130,7 @@ function checkSignatures(value: JValue, present: Set<string>): number {
     }
     if (!present.has(root)) bad(`${root} is not in the bundle`);
     if (!Array.isArray(entries) || entries.length === 0 || entries.length > MAX_SIDECAR_ENTRIES) bad(`${root} must hold 1..${MAX_SIDECAR_ENTRIES} entries`);
+    let pinned = false;
     for (const entry of entries as JValue[]) {
       if (!isObject(entry) || entry.size !== 2 || !entry.has("annotations_head") || !entry.has("block")) bad("an entry is not {annotations_head, block}");
       const head = (entry as JObject).get("annotations_head") as JValue;
@@ -151,11 +154,13 @@ function checkSignatures(value: JValue, present: Set<string>): number {
         ]);
         const verdict = verifyBlock(block, (header) => artifactMessage(view, header), ["tine-sig/3"], "bundle signature", { trustEmbedded: true });
         if (verdict.state === "mismatch" || verdict.state === "error") bad(`a block for ${root} does not verify: ${verdict.reason}`);
+        pinned ||= verdict.ok && pins !== undefined && pins.has(verdict.key_fingerprint ?? "");
       }
       count++;
     }
+    if (!pinned) unpinned.push(root);
   }
-  return count;
+  return { count, unpinned };
 }
 
 function checkExtra(manifest: JObject, shallow: string[], refs: Record<string, string>): JValue[] {
@@ -212,6 +217,11 @@ async function digests(source: ByteSource, packStart: number): Promise<[Uint8Arr
 export interface BundleKeys {
   hmacKey?: Uint8Array | null;
   publicKey?: Uint8Array | null;
+  /**
+   * Pinned Ed25519 key fingerprints (a trust bundle's): every run a ref names and every
+   * signed run must then carry a block by one of them, and so must a redacted-copy record.
+   */
+  pins?: ReadonlySet<string>;
 }
 
 async function verifyOrThrow(source: ByteSource, report: BundleReport, keys: BundleKeys): Promise<void> {
@@ -252,8 +262,11 @@ async function verifyOrThrow(source: ByteSource, report: BundleReport, keys: Bun
   pass("pack objects", `${inside.oids.size} objects, every id re-derived from its bytes`);
   report.refs = checkRefs(manifest, inside.oids);
   pass("refs", `${Object.keys(report.refs).length} refs, each a safe name inside the pack`);
-  report.signatures = checkSignatures(manifest.get("signatures") ?? new Map(), inside.oids);
-  pass("signature sidecars", report.signatures ? `${report.signatures} tine-sig/3 blocks; ed25519 under their embedded keys (unpinned)` : "none carried");
+  const pins = keys.pins?.size ? keys.pins : undefined;
+  const sidecars = (manifest.get("signatures") ?? new Map()) as JObject;
+  const { count, unpinned } = checkSignatures(sidecars, inside.oids, pins);
+  report.signatures = count;
+  pass("signature sidecars", count ? `${count} tine-sig/3 blocks; ed25519 under their embedded keys${pins ? "" : " (unpinned)"}` : "none carried");
   const receipts = manifest.get("transparency") ?? [];
   if (!Array.isArray(receipts) || receipts.length > MAX_REFS) refuse("invalid bundle transparency receipts", "bundle.transparency-invalid");
   report.transparency = (receipts as JValue[]).length;
@@ -263,6 +276,21 @@ async function verifyOrThrow(source: ByteSource, report: BundleReport, keys: Bun
   if (tombstones.length) pass("tombstones", `${tombstones.length} purged boundaries, each well formed (signatures not checked without a key)`);
   const copy = manifest.get("redacted_public");
   if (copy !== undefined) report.redacted_public = redactedPublic(copy, report, keys);
+  const vouched = report.redacted_public?.state as string | undefined;
+  if (pins && vouched !== "failed") {
+    // A run's id covers all it reaches, so the runs the refs name speak for the rest.
+    const bare = Object.values(report.refs).find(
+      (oid) => oid.startsWith("run:") && !sidecars.has(oid) && !(vouched?.startsWith("verified") && report.redacted_public?.public_run === oid),
+    );
+    if (unpinned.length || bare) refuse(`no pinned key signed ${unpinned[0] ?? bare}`, "bundle.signer-unpinned");
+    const other = Object.values(report.refs).filter((oid) => !oid.startsWith("run:")).length;
+    if (other === Object.keys(report.refs).length) refuse("the bundle names no run a pinned key could sign", "bundle.signer-unpinned");
+    pass("pinned signers", "every run a ref names is signed by a pinned key");
+    if (other) report.checks.push({ name: "other refs", state: "unchecked", reason: `${other} refs name no run, so no pinned key signs them` });
+  }
+  if ((keys.publicKey || keys.hmacKey) && (vouched === undefined || vouched === "unchecked")) {
+    refuse("the key given checks a redacted-copy record, and this bundle has none it applies to", "bundle.key-unused");
+  }
 }
 
 function redactedPublic(copy: JValue, report: BundleReport, keys: BundleKeys): Record<string, unknown> {
@@ -280,7 +308,10 @@ function redactedPublic(copy: JValue, report: BundleReport, keys: BundleKeys): R
   }
   try {
     const found = verifyRedactedCopy(copy, hmacKey, publicKey, body.get("pack") as string);
-    const how = found.state === "verified-tofu" ? "embedded key, unpinned" : "under the key given";
+    if (keys.pins?.size && !keys.pins.has(signerOf(body.get("signature") as JObject))) {
+      throw new TineError("the record is not signed by a pinned key", "redacted-copy.signer-unpinned");
+    }
+    const how = keys.pins?.size ? "a pinned key" : found.state === "verified-tofu" ? "embedded key, unpinned" : "under the key given";
     report.checks.push({ name: "redacted-copy record", state: "pass", reason: `${found.state} (${how})` });
     return { ...row, state: found.state, reason: null };
   } catch (exc) {
@@ -290,10 +321,18 @@ function redactedPublic(copy: JValue, report: BundleReport, keys: BundleKeys): R
   }
 }
 
+/** The fingerprint of a verified block's own Ed25519 key, or "" for another algorithm. */
+function signerOf(block: JObject): string {
+  const key = block.get("alg") === "ed25519" ? block.get("public_key") : null;
+  return typeof key === "string" ? `sha256:${hexOf(sha256(Uint8Array.from(Buffer.from(key, "hex"))))}` : "";
+}
+
 /**
  * Verify a bundle from any `ByteSource`; never throws. `keys` checks a
  * redacted-copy record as `tine bundle verify --key-file/--pubkey` does;
  * without them an Ed25519 record holds only under its embedded key (unpinned).
+ * With `keys.pins` a run that is unsigned or signed only by other keys fails the bundle,
+ * and with a key a bundle the key checks nothing in.
  */
 export async function verifyBundle(source: ByteSource, keys: BundleKeys = {}): Promise<BundleReport> {
   const report: BundleReport = {

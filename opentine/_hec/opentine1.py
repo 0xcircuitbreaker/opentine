@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import re
 
+from opentine._hec import _forms
 from opentine._hec import _strict_json as sj
 from opentine._hec._core import HecError
 from opentine._hec._grammar import UNIT, Link, Opaque, SelfDerived, Type, as_hex, hex_parse
@@ -32,7 +33,7 @@ _STRING = re.compile(rb'"([^"\\]*(?:\\.[^"\\]*)*)"', re.S)
 _OID = re.compile(rb"(?:[a-z_]{1,32}:sha256:)?([0-9a-f]{64})")
 _LEGACY_KEY = b'"legacy_step_id":'
 OBJECT_TYPES = frozenset({"blob", "event", "run", "attestation", "annotation"})
-SPLIT_KEYS = ("instructions", "system", "tools")  # = repository._prompt_parts.SPLIT_KEYS
+SPLIT_KEYS = _forms.SPLIT_KEYS
 
 
 def _scanner(is_event: bool):
@@ -62,54 +63,47 @@ def _scanner(is_event: bool):
 
 def _legacy_of(obj, ctx) -> str:
     """The legacy_step_id an earlier event carries (an input, not a proof)."""
-    if obj.memo is None:
-        obj.memo = {}
-    v = obj.memo.get("legacy")
+    v = obj.memo.get("legacy") if obj.memo is not None else None
     if v is None:
-        t = sj.load(obj.body, ctx)
-        v = t.get("legacy_step_id")
+        v = sj.load(obj.body, ctx).get("legacy_step_id")
         if not isinstance(v, str):
             raise HecError("derive", "parent has no legacy_step_id")
-        obj.memo["legacy"] = v
+        ctx.remember(obj, "legacy", v)
     return v
 
 
-def _blob(ev: dict, key: str, ctx, seen: dict | None = None) -> dict:
+def _blob(ev: dict, key: str, ctx, seen: dict) -> _forms.Form:
     o = ctx.lookup(ev[key].encode()) if isinstance(ev.get(key), str) else None
     if o is None:
         raise HecError("derive", f"{key} is not an earlier object")
-    if seen is not None and id(o) in seen:  # input and output name one blob: parse it once
-        return seen[id(o)]
-    v = sj.load(o.body, ctx, blob=True)
-    if seen is not None:
-        seen[id(o)] = v
-    return v
+    if id(o) not in seen:  # input and output name one blob: read it once
+        seen[id(o)] = _forms.read(o, ctx)
+    return seen[id(o)]
 
 
-def _inputs(ev: dict, ctx, seen: dict) -> dict:
-    inputs = _blob(ev, "input_blob", ctx, seen)
+def _parts(ev: dict, inputs: _forms.Form, ctx) -> dict[str, _forms.Form]:
     parts = ev.get("input_parts")
     if parts is None:
-        return inputs
+        return {}
     if not isinstance(parts, dict) or not parts:  # 0.38+ prompt parts (SPEC 1.5.2)
         raise HecError("derive", "bad input_parts")
-    inputs = dict(inputs)
+    out = {}
     for k in sorted(parts):
         if k not in SPLIT_KEYS or not isinstance(parts[k], str) or not parts[k]:
             raise HecError("derive", "unknown input part")
         o = ctx.lookup(parts[k].encode())
         if o is None:
             raise HecError("derive", "input part is not an earlier object")
-        part = sj.load(o.body, ctx, blob=True)
-        if list(part) != [k] or k in inputs:
+        part = _forms.read(o, ctx)
+        if part.only != k or k in inputs.has:
             raise HecError("derive", "bad input part")
-        inputs[k] = part[k]
-    return inputs
+        out[k] = part
+    return out
 
 
 def _legacy_step_id(ctx) -> bytes:
     """sha256 over the canonical JSON of the step payload, as OpenTine 0.5x computed it."""
-    ctx.mem = 0  # parsed-tree bytes of this derivation (sj.load)
+    ctx.mem = 0  # parsed-tree bytes of this derivation (Ctx.hold)
     ev = sj.load(ctx.body, ctx)
     try:
         parents = []
@@ -119,19 +113,28 @@ def _legacy_step_id(ctx) -> bytes:
                 raise HecError("derive", "parent is not an earlier object")
             parents.append(_legacy_of(o, ctx))
         seen: dict = {}
-        inputs = _inputs(ev, ctx, seen)
-        payload = {
-            "error": ev.get("error") or {},
-            "inputs": inputs,
-            "kind": ev["kind"],
-            "model_info": ev.get("model", ""),
-            "outputs": _blob(ev, "output_blob", ctx, seen) or {},
-            "parent_ids": parents,
-            "tool_info": ev.get("tool") or {},
-        }
+        inputs = _blob(ev, "input_blob", ctx, seen)
+        parts = _parts(ev, inputs, ctx)
+        kind, outputs = ev["kind"], _blob(ev, "output_blob", ctx, seen)
         # hashed in pieces, each charged first: the budget refuses before the
         # ensure_ascii expansion (up to 6x a body, twice) is ever materialized
-        digest = sj.hash_v2(payload, ctx)
+        h = _forms.Hash(ctx)
+        h.text('{"error":')
+        h.value(ev.get("error") or {})
+        h.text(',"inputs":')
+        inputs.feed(parts, h.text, h.raw)
+        h.text(',"kind":')
+        h.value(kind)
+        h.text(',"model_info":')
+        h.value(ev.get("model", ""))
+        h.text(',"outputs":')
+        outputs.feed({}, h.text, h.raw)
+        h.text(',"parent_ids":')
+        h.value(parents)
+        h.text(',"tool_info":')
+        h.value(ev.get("tool") or {})
+        h.text("}")
+        digest = h.hexdigest()
     except HecError:
         raise
     except Exception as exc:  # any shape the derivation cannot read is a refusal

@@ -16,9 +16,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from rich.markup import escape
-
-from opentine.commands.common import console
+from opentine.commands.common import _terminal, console
 from opentine.commands.errors import NOT_FOUND, USAGE, fail
 
 KINDS = ("importer", "signer", "scorer", "snapshot", "lineage", "optimizer")  # last two: 0.98
@@ -53,8 +51,9 @@ def _emit(args: argparse.Namespace, payload: dict[str, Any]) -> None:
     for row in payload.get("plugins", []):
         mark = "[green]allowed[/]" if row["allowed"] else "[yellow]blocked[/]"
         console.print(
-            f"{mark}  {row['kind']:<8} {escape(row['name'])}  "
-            f"{escape(row['distribution'])} {escape(row['version'])}  {escape(row['reason'])}"
+            f"{mark}  {row['kind']:<8} {_terminal(row['name'])}  "
+            f"{_terminal(row['distribution'])} {_terminal(row['version'])}  "
+            f"{_terminal(row['reason'])}"
         )
     if not payload.get("plugins"):
         console.print("no plugins installed")
@@ -104,11 +103,11 @@ def cmd_experts(args: argparse.Namespace) -> None:
     if args.json:
         emit(record)
         return
-    console.print(f"{escape(record['path'])} at {record['revision'][:12]}: "
+    console.print(f"{_terminal(record['path'])} at {record['revision'][:12]}: "
                   f"{record['total_lines']} lines in {record['files']} file(s)")  # fmt: skip
     for row in record["experts"]:
         console.print(
-            f"{row['rank']:>3}. {row['kind']:<5} {escape(row['id'])}  {row['lines']} lines "
+            f"{row['rank']:>3}. {row['kind']:<5} {_terminal(row['id'])}  {row['lines']} lines "
             f"({row['share']:.1%}), {row['runs']} runs, {row['verified_runs']} verified"
         )
 

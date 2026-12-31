@@ -8,6 +8,7 @@ from itertools import islice
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._usage_error import UsageError
 from opentine.core import Run
 from opentine.mcp.readonly import ReadOnlyTools, writes_allowed
@@ -165,7 +166,7 @@ def fork_run_file(
         forked.metadata["fork_reason"] = reason
 
     out = Path(save) if save else Path(runs_dir) / f"{forked.id}.tine"
-    out.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(out.parent)
     if out.exists():
         raise FileExistsError(f"refusing to overwrite existing run artifact: {out}")
     forked.save(out)

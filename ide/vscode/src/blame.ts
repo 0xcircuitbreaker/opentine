@@ -72,6 +72,11 @@ export function shortRun(run: string): string {
   return hex.slice(0, 12);
 }
 
+/** Text from a commit or a run, shown as itself: no link, image or markup in a hover. */
+export function plain(text: string): string {
+  return text.replace(/\s+/g, " ").replace(/[!-/:-@[-`{-~]/g, "\\$&");
+}
+
 /** One gutter row per AI-written line; human lines get none. */
 export function gutterRows(record: BlameRecord): GutterRow[] {
   return record.lines
@@ -83,9 +88,9 @@ export function gutterRows(record: BlameRecord): GutterRow[] {
         index: line.line - 1,
         label: `AI ${ai.model || "agent"} ${shortRun(ai.run)}`.trim(),
         hover: [
-          `**AI-written** by \`${ai.model || "an agent"}\``,
-          `run \`${ai.run}\`${step}`,
-          `commit \`${line.commit.slice(0, 12)}\` by ${line.author || "?"}: ${line.summary}`,
+          `**AI-written** by ${plain(ai.model || "an agent")}`,
+          `run ${plain(ai.run)}${step}`,
+          `commit ${plain(line.commit.slice(0, 12))} by ${plain(line.author || "?")}: ${plain(line.summary)}`,
           "Run **OpenTine: Verify this line's provenance** to check it offline.",
         ].join("\n\n"),
       };

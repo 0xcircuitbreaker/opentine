@@ -136,7 +136,7 @@ def test_events_are_tenant_scoped_and_streams_are_bounded(tmp_path):
     # Only the checkpoint of other's own (denied) audit row; nothing of acme's.
     assert {(e["tenant"], e["kind"]) for e in seen} <= {("other", "log.checkpoint")}
     hub = app.service.events
-    while hub.streams.acquire(blocking=False):
+    while hub.open_stream("acme"):
         pass
     status, headers, _ = _call(app, "GET", "/v1/tenants/acme/events")
     assert status == "503 Service Unavailable" and headers["Retry-After"] == "5"

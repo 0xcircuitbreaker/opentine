@@ -18,11 +18,11 @@ other case the horizon is withheld and ``status`` says why (fail closed).
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine import _signed_record as sr
 
 KIND = "opentine.trends.task-lengths/1"
@@ -100,7 +100,7 @@ def load(path: Path, store: Path | None) -> dict[str, Any]:
     except OSError:
         return out
     try:
-        body = verify(json.loads(raw.decode("utf-8")))
+        body = verify(_json_shallow.loads_file(raw.decode("utf-8")))
     except (sr.RecordError, ValueError, UnicodeDecodeError):
         return {**out, "status": "invalid"}
     out.update(suite=body["suite"], signer=body["signer"])

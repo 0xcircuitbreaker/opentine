@@ -19,7 +19,7 @@ OpenTine is local-first provenance tooling. It records agent activity and can in
   `unicode_escape` or `rot13` is read as UTF-8). Visible-text extraction is
   linear on malformed markup rather than applying unbounded backtracking
   expressions.
-- Shell execution is disabled unless a `ShellPolicy` enables it. Enabled shell calls are parsed to argv arrays, executable allowlists can be enforced, environment inheritance is off by default, and output is capped. **An allowlist decides which program starts, not what it does**: an allowlisted interpreter, test runner or build tool (`python`, `pytest`, `npm`, `make`) is arbitrary code execution by design. `git` is the one program whose arguments are checked. When it is allowlisted, the shell tool runs only a fixed set of read-mostly subcommands, each with an allowlist of exact options (abbreviations are refused), and keeps every path git is told to use (`-C`, file options, init/clone directories, and every positional of a local subcommand, resolved from the directory git actually runs in) inside the shell root; pathspec magic and `--pathspec-from-file` are refused. When the shell root is a subdirectory of a larger repository, forms that act on the whole work tree without a pathspec (`reset --hard`, `commit -a`, `add -A`, `stash`, `merge`, `pull`, `switch`, branch `checkout`) are refused too. Network subcommands (`git_network`) and subcommands that write files themselves (`git_write_out`) need an explicit policy opt-in, and remotes must be https/ssh URLs or remote names. Every git OpenTine starts — the shell tool's and `code_manifest`'s — runs without `GIT_*`/pager/editor variables, with hooks, the pager, external diff and every transport (except opted-in https/ssh) disabled, fsmonitor off and `safe.bareRepository=explicit`. `git-*` helpers and `scalar` are refused, and allowlist entries are resolved to absolute programs when the command runs. The fs tool refuses `.git` under its Windows and HFS+ aliases too (`.git.`, `GIT~1`, NTFS streams, ignorable code points).
+- Shell execution is disabled unless a `ShellPolicy` enables it. Enabled shell calls are parsed to argv arrays, executable allowlists can be enforced, environment inheritance is off by default, and output is capped. **An allowlist decides which program starts, not what it does**: an allowlisted interpreter, test runner or build tool (`python`, `pytest`, `npm`, `make`) is arbitrary code execution by design. For common tools (`find`, `sed`, `tar`, `sort`, `split`, `rg`, …) options that start another program are refused, and so is a path outside the shell root, attached to its option (`-o../f`) or not. That check is a second line: only the OS sandbox (`ShellPolicy(sandbox="auto")`; the default is `"none"`) holds for a program the check does not know. `git` has the full check: when it is allowlisted, the shell tool runs only a fixed set of read-mostly subcommands, each with an allowlist of exact options (abbreviations are refused), and keeps every path git is told to use (`-C`, file options, init/clone directories, and every positional of a local subcommand, resolved from the directory git actually runs in) inside the shell root; pathspec magic and `--pathspec-from-file` are refused. When the shell root is a subdirectory of a larger repository, forms that act on the whole work tree without a pathspec (`reset --hard`, `commit -a`, `add -A`, `stash`, `merge`, `pull`, `switch`, branch `checkout`) are refused too. Network subcommands (`git_network`) and subcommands that write files themselves (`git_write_out`) need an explicit policy opt-in, and remotes must be https/ssh URLs or remote names. Every git OpenTine starts — the shell tool's and `code_manifest`'s — runs without `GIT_*`/pager/editor variables, with hooks, the pager, external diff, lazy fetches and every transport (except opted-in https/ssh) disabled, fsmonitor off and `safe.bareRepository=explicit`. A program the repository's own `.git/config` names (a `filter`, `diff`, `merge` or `gpg` driver, `core.sshCommand`, a credential helper) is overridden, so a git-lfs filter set only there is not applied; what you set globally still runs. A repository whose configuration cannot be read or overridden is refused. `git-*` helpers and `scalar` are refused, and allowlist entries are resolved to absolute programs when the command runs. The fs tool refuses `.git` under its Windows and HFS+ aliases too (`.git.`, `GIT~1`, NTFS streams, ignorable code points).
 - **OS sandbox for the shell tool (0.41, X5 OS level).** `ShellPolicy(sandbox=...)` makes the operating system enforce what the argument policy checks, so a bypassed argument check (`find . -exec touch pwned ;`) still fails. Backends: `bwrap` (read-only bind of `/`, read-write bind of the policy root only, new PID/IPC/UTS namespaces, a new network namespace unless `sandbox_network=True`, `--die-with-parent`, `--new-session`; stacked with Landlock when the kernel has it); `landlock` (Linux >= 5.13, applied by a stdlib-only launcher before `execve`: read anywhere, write only beneath the root and `/dev/null`, execute only the allow-listed binaries and the dynamic loader, no TCP bind/connect from ABI 4, abstract-socket and signal scoping from ABI 6); `sandbox-exec` (macOS, a generated deny-default SBPL profile: read anywhere, write beneath the root, exec of allow-listed binaries, network only when allowed); `oci` (podman or docker with `ShellPolicy.sandbox_image`, the root bind-mounted read-write, `--read-only`, `--network none`, `--cap-drop ALL`, `no-new-privileges`). `auto` picks bwrap, then landlock, then sandbox-exec; OCI is never auto-selected because it needs an image. A named backend that is missing, or `auto` with nothing available (Windows today), is a clear error and the command does not run; only `sandbox="none"`, the default for compatibility, runs unsandboxed. Limits: Landlock does not cover UDP or reads (files the user can read stay readable), and it denies `/tmp` writes and helper programs an allow-listed tool execs itself (git's `git-*` helpers, a script's shebang interpreter); the OCI backend passes the scrubbed environment as `-e` arguments, visible in the local process list.
 - An inherited environment is scrubbed by name (`*KEY*`, `*SECRET*`, `*TOKEN*`, `*PASSWORD*`, `*PASSPHRASE*`, `*_PWD`, `*_PW`, `*PASS`, `*_PAT`, `*_DSN`, `*SESSION` — `BW_SESSION`, `OP_SESSION_*` —, `*MNEMONIC*`, `*SEED_PHRASE*`, `*WEBHOOK*`, `*CONNECTION_STRING*`, `*PRIVATE*`, `*HEADERS*` — `OPENAI_CUSTOM_HEADERS`, `ANTHROPIC_CUSTOM_HEADERS`, `OTEL_EXPORTER_OTLP_*HEADERS` —, …) **and by value**: a variable holding a vendor token shape, a URL with a password, a credential header (`Authorization:`, `X-Api-Key=`, `Bearer …`), a connection string carrying `password=`/`pwd=`/`token=` (ADO.NET, ODBC, JDBC), or a private key is dropped whatever it is called; `ConnectionStrings__*` and `*CONNECTIONSTRING*` names are dropped too.
 - Python execution is disabled unless a `PythonPolicy` enables it. Enabled snippets run in a subprocess with a scrubbed environment by default and capped output. The built-in tool provides only the `subprocess` isolation backend; a policy naming any other (`external`, `gvisor`) is refused rather than run unisolated. Snippets run in Python's isolated mode (`-I -X utf8`): the host's `PYTHON*` variables and user site-packages do not apply even when the environment is inherited, and output is UTF-8 on every platform. On Linux every bounded tool command (shell, python, `code_manifest`'s git) runs under a child-subreaper supervisor, so a descendant that leaves the process group (`setsid`) is still killed on exit and on timeout, and after each command OpenTine also kills every process still carrying the run's `OPENTINE_TOOL_SCOPE` marker. This cleans up runaway and leftover processes; it does not contain an adversarial process running as the same user, which can read OpenTine's own `/proc` entries, kill or impersonate the supervisor, and drop the marker. Real isolation needs a container or cgroups — this is resource containment, not an OS sandbox. macOS and the BSDs have no subreaper, and there the process-group kill is the boundary.
@@ -134,15 +134,26 @@ writer of that run (`Run.save`, autosave, `Repo.put_run`) redacts those names
 with the built-in ones (`repo migrate --to-v3` included). A name the run format itself uses — or its singular, which the walk would also match — is refused, and
 redaction cannot be turned off (`redact_secrets` must be `True`). In a
 recorded command, the element after a credential flag (`--password`,
-`--token`, `--api-key`, …) is redacted as `--password=…` always was.
+`--token`, `--api-key`, …) is redacted as `--password=…` always was, and so are the
+password after `-u user:`, `--user` and `--proxy-user`, and the value of `sshpass -p`,
+`redis-cli -a`, `docker login -p` and `mysql -pPW`. The same holds for any argument list
+in a recorded step.
+Lowercase hex of 32 characters or more is redacted under a name that says credential
+(`token:`, `SERVICE_KEY=`), and kept under a bare `key`, a public key, a digest or a page
+token. A key with no fixed prefix in free text (an AWS secret access key, a hex key) has
+nothing to recognise it by and is kept.
 Credential-shaped UTF-8 assignments, bearer values, PEM private keys, PuTTY
 (`.ppk`) and RFC 4716 SSH2 private keys, and common
 header captures are also scrubbed from raw v3 blobs. The free-text scrubber knows
 vendor token shapes (OpenAI, Anthropic, xAI `xai-`, Groq `gsk_`, Replicate
 `r8_`, Perplexity `pplx-`, Google `AIza` / `ya29.` / `GOCSPX-`, GitHub, every
 GitLab prefix, Slack including `xapp-` / `xoxe`, Stripe including `whsec_`,
-Hugging Face, npm, PyPI, AWS, JWTs), the CLI and file forms secrets travel in
-(`curl -u user:PW`, `mysql -pPW`, `redis-cli -a PW`, `docker login -p PW`, a
+Hugging Face, npm, PyPI, AWS, JWTs and, since the hardening release after 0.99.19, Tavily,
+Fireworks, Cerebras, NVIDIA, ElevenLabs, Amazon Bedrock, Figma, Airtable, PlanetScale,
+Neon, Fly.io, Sourcegraph, PostHog, Resend, Mapbox secret tokens, Firecrawl, Bitbucket,
+RubyGems, crates.io, Artifactory, Pulumi, Prefect, Vault batch tokens and others; `tine
+redact rules --json` lists every prefix), the CLI and file forms secrets travel in
+(`curl -u user:PW`, `sshpass -p PW`, `https://TOKEN@host`, `mysql -pPW`, `redis-cli -a PW`, `docker login -p PW`, a
 `.netrc` `password`, a docker `"auth"` blob, `<password>` in XML, a URL password
 containing `/`, a base64-wrapped PEM private key (every wrapped line of the
 block, on real lines or as `\n` escapes inside a JSON string; an undecodable
@@ -302,8 +313,10 @@ Older spellings of these commands still work; [CLI.md](CLI.md) lists them.
 bound to `sig:sha256:<hex>` (the hash of one signature block) proves the
 *signature* existed at genTime, which is the **verified signing time** the
 report records as `signing_time`. A token for a signature the run no longer
-carries fails (`timestamp.signature-mismatch`). 0.41 checks the signing
-key's lifecycle window against this time (below).
+carries fails (`timestamp.signature-mismatch`). A run may store several
+signature blocks: `signing_time` is reported only from a token over the block
+the verdict rests on, and a token over another block dates that block alone.
+0.41 checks the signing key's lifecycle window against this time (below).
 
 **X22.** A verify report used to be a claim anyone could edit. With
 `--sign-key` it is canonical JSON signed (`tine-sig/3`, domain
@@ -340,10 +353,21 @@ the user recorded. The window is judged against the **verified signing time**
 `not_after` or before `not_before` fails. Without a verified time the verdict
 is the explicit *unverified time* state, and it fails closed for a revoked key:
 the signer's own `signed_at` can show a signature is too late, never that it is
-early enough. Rotation has the old key sign `opentine.key-rotation.v1:` + JCS
+early enough. One rule applies the window to the key that verified in `tine
+verify` as text and `--json`, with and without `--offline`, `--attestation` (a
+verified Rekor receipt gives its signing time), `tine repo verify`, `tine trust
+verify-tag`, `tine repo migrate`, `tine trust verify-report check`, `tine fleet record FILE`, a bundle's redacted-copy record, proxy
+witnesses (T2) and action manifests. If a lifecycle source cannot be read, no
+Ed25519 key passes. Rotation has the old key sign `opentine.key-rotation.v1:` + JCS
 of `{schema, old, new, new_public_key, at}`, so the chain from a pinned key to
-its successor can be checked; a revoked key cannot endorse a successor. Not
-covered: revocation is local state, not distributed (there is no CRL or
+its successor can be checked; a revoked key cannot endorse a successor. A list of
+trusted keys (`eval_signers`, `approvers`, a role pinned by the trust bundle that grants
+something) never outlives a local revocation: `tine promote`, `tine lineage check`,
+oversight approvals and the pinned monitor, auditor, curator, policy and similar roles
+drop a revoked key. A role that only restricts (`optimizer`) keeps it. Not
+covered: other machines, for which the owner re-signs the trust bundle; records
+in a custody log (`tine custody verify`), whose old entries outlive the keys that signed
+them; revocation is local state, not distributed (there is no CRL or
 transparency log of revocations), and a token's `accuracy` does not yet widen
 the signing time used for the window.
 
@@ -734,7 +758,21 @@ one side only produces files that save cleanly and then fail every later load.
   prints it, so a recorded model response cannot repaint, reorder or hide text
   on your terminal. That includes error lines: an uncaught exception prints one
   sanitized `tine: <message>` line (`OPENTINE_DEBUG=1` restores the traceback),
-  and MCP tool output and errors are cleaned the same way.
+  and MCP tool output and errors are cleaned the same way. When output goes to a
+  terminal, one filter around every verb passes only text, line breaks, tabs and
+  colour, whatever the verb itself did; `tine run`, `replay` and `resume` are left
+  out of that filter, because a script of yours may draw on the terminal. `tine
+  prompt get` into a pipe or a file writes the template exactly as it was signed.
+- **Writes under `.tine`.** A `.tine` folder can arrive with a clone or an archive.
+  Every state file, cache, index, log and lock below it (or below a bare repository)
+  is written only when no part of its path in the folder is a link, a special file
+  or a hard-linked file; a cache behind a link is not read either. Files are replaced
+  atomically. A path you name outside a repository is written as you name it.
+- **Checkpoint archives.** `tine lineage import|snapshot|resume-check` inflates a
+  compressed tar only up to its byte limit, and refuses a long-name or PAX header
+  over 1 MiB before reading it. The nesting check in front of the JSON decoder keeps
+  no state per character of a string. `tine rewind` does not replay an edit that
+  grows a file past 64 Mi characters, and rebuilds at most 256 Mi characters at once.
 - **Imports.** `tine import` applies the `.tine` reader's structural-token budget
   to every whole document and every JSONL line before `json.loads`, and enforces
   its byte cap by bounded reads for every source — pipes, FIFOs, devices and

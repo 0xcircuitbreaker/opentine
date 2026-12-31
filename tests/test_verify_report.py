@@ -178,6 +178,22 @@ def test_signed_report_round_trips_with_a_timestamp(room, monkeypatch, capsys):
     assert result["signature"]["trust_basis"].startswith("supplied key")
 
 
+def test_a_report_by_a_revoked_key_needs_a_time_before_the_revocation(room, monkeypatch, capsys):
+    path, pub = _signed_report(monkeypatch, room)
+    check = ("trust", "verify-report", "check", "r.json", "--pubkey", str(pub), "--json")
+    assert tine(monkeypatch, *check) == 0
+    assert tine(monkeypatch, "key", "revoke", str(pub), "--at", "2099-01-01T00:00:00Z") == 0
+    capsys.readouterr()
+    assert tine(monkeypatch, *check) != 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["reason"] == "lifecycle.revoked-unverified-time" and not result["evidence"]
+    tsa, tsa_key = _ca(room)
+    bound = _verify_report_sign.bound(json.loads(path.read_bytes()))
+    (room / "t.tsr").write_bytes(token(bound.encode(), tsa, tsa_key))
+    assert tine(monkeypatch, "trust", "verify-report", "attach", "r.json", "t.tsr") == 0
+    assert tine(monkeypatch, *check, "--tsa-roots", "ca.pem") == 0  # dated before it
+
+
 def test_tampered_report_fails(room, monkeypatch):
     path, pub = _signed_report(monkeypatch, room)
     doc = json.loads(path.read_bytes())

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.commands.errors import ERROR, fail
 
 
@@ -81,8 +82,10 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
             document = sign_policy(key, load_policy(Path(args.target)), args.at or promotion._now())
         else:
             document = promotion.approve(key, args.target, args.baseline, state=state, at=args.at)
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_bytes((json.dumps(document, indent=2, sort_keys=True) + "\n").encode())
+        _safe_write.make_dir(Path(args.out).parent)
+        _safe_write.write_bytes(
+            Path(args.out), (json.dumps(document, indent=2, sort_keys=True) + "\n").encode()
+        )
         action = "sign-policy" if args.sign_policy else "approve"
         row = {"action": action, "candidate": args.target, "out": args.out, "refusals": []}
         return row | ({"label": args.baseline} if args.baseline else {})

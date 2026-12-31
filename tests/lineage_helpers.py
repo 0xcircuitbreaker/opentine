@@ -129,6 +129,13 @@ def archive(base: Path) -> tuple[Path, dict[str, str]]:
     }  # 0.92: meta-level slots
     v["meta-slots"] = record(sign, run=RUN_A, artifacts={**art(14), **meta}, store=store,
                              at=AT)["variant"]  # fmt: skip
+    genuine = json.loads(decision.read_bytes())
+    said = {k: x for k, x in genuine["claim"].items() if k != "schema"}
+    own = base / "own-decision.json"  # the loop's key signs the promotion itself
+    own.write_bytes(json.dumps(_promote._decision(sign, RUN_B, said, AT)).encode())
+    v["self-decided"] = record(sign, run=RUN_B, artifacts=art(15), store=store,
+                               parents=[v["root"]], evals=[cand], decision=own,
+                               at=AT)["variant"]  # fmt: skip
     v["unknown"] = UNKNOWN
     return store, v
 
@@ -141,10 +148,24 @@ def build_fixture(base: Path) -> dict:
         found = check(files, variant)["findings"]
         cases.append({"id": name, "variant": variant,
                       "expect": [[f["code"], f["variant"]] for f in found]})  # fmt: skip
-    for name in ("forged", "good"):  # the same variants with eval signers pinned
-        found = check(files, named[name], trust())["findings"]
-        cases.append({"id": f"{name}-pinned", "variant": named[name], "trust": trust(),
-                      "expect": [[f["code"], f["variant"]] for f in found]})  # fmt: skip
+    deciders = {**trust(), "decision_signers": [fingerprint(PROMOTER)]}
+    verdict = {**deciders, "verdict_signers": [fingerprint(PROMOTER)]}
+    other = {**trust(), "decision_signers": [UNKNOWN], "verdict_signers": [UNKNOWN]}
+    for name, held, tail in (("good", verdict, "verdict-pinned"),
+                             ("good", other, "verdict-elsewhere"),
+                             ("forged", trust(), "pinned"), ("good", trust(), "pinned"),
+                             ("good", deciders, "decider-pinned"),
+                             ("self-decided", trust(), "pinned")):  # fmt: skip
+        found = check(files, named[name], held)  # the same variants with signers pinned
+        cases.append(
+            {
+                "id": f"{name}-{tail}",
+                "variant": named[name],
+                "trust": held,
+                "expect": [[f["code"], f["variant"]] for f in found["findings"]],
+                **({"decisions": found["decisions"]} if "decisions" in found else {}),
+            }
+        )
     return {"about": "0.58 lineage check cases (py and ts); regenerate with "
                      "python -m tests.test_lineage_fixture DIR",
             "files": {k: base64.b64encode(b).decode() for k, b in sorted(files.items())},

@@ -35,6 +35,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.query.rows import COLUMNS
 from opentine.repository._prune_roots import git_state, roots_stat
 
@@ -98,7 +99,7 @@ VIEWS = (
 
 
 def index_path(store: Path) -> Path:
-    return Path(store) / "query" / "index.sqlite"
+    return _safe_write.confine(Path(store) / "query" / "index.sqlite")
 
 
 def _schema() -> str:
@@ -145,13 +146,13 @@ def write(path: Path, chunks: Iterable[dict[str, Iterable[dict[str, Any] | tuple
     the rows start from a copy of the index at *path*, after ``keep(db)`` has
     deleted those that no longer hold. *indexed* are the objects added.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     staged = path.with_name(f"{path.name}.{os.getpid()}.staged")
     for stale in (staged, Path(f"{staged}-journal")):
         stale.unlink(missing_ok=True)
     if keep:
         shutil.copyfile(path, staged)
-    with closing(sqlite3.connect(staged)) as db:
+    with closing(_safe_write.connect(staged)) as db:
         db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;")
         if keep:
             keep(db)
@@ -197,7 +198,7 @@ def fill(path: Path, name: str, rows: Iterable[dict[str, Any]], key: str, value:
     Nothing is written when the index at *path* is no longer the one whose ``meta``
     was *read_from*: another process may have replaced it since.
     """
-    with closing(sqlite3.connect(path, timeout=10)) as db, db:
+    with closing(_safe_write.connect(path, timeout=10)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         now = dict(db.execute("SELECT key, value FROM meta"))
         if any(now.get(k) != read_from.get(k) for k in ("format", "objects", "roots")):
@@ -226,7 +227,7 @@ def read_meta(path: Path) -> dict[str, str]:
 
 
 def set_meta(path: Path, key: str, value: str) -> None:
-    with closing(sqlite3.connect(path)) as db:
+    with closing(_safe_write.connect(path)) as db:
         db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (key, value))
         db.commit()
 

@@ -21,11 +21,10 @@ Every Eval Ever (EEE) style rows that link back to the verifiable feed entry
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _feed_recheck, _feed_subscribe
+from opentine import _feed_recheck, _feed_subscribe, _json_shallow
 from opentine._feed import FeedError
 from opentine.kernel import canonical_json
 from opentine.repository._paths import atomic_bytes
@@ -41,7 +40,7 @@ def _delisted_path(store: Path) -> Path:
 
 def delisted(store: Path) -> dict[str, str]:
     try:
-        data = json.loads(_delisted_path(store).read_bytes())
+        data = _json_shallow.loads_file(_delisted_path(store).read_bytes())
     except (OSError, ValueError):
         return {}
     return {k: v for k, v in data.items() if isinstance(v, str)} if isinstance(data, dict) else {}

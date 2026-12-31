@@ -1523,6 +1523,8 @@ Run every eval .tine/evals.toml declares; gate on them
 | `--key-file KEY (required)` | Ed25519 private key that signs |
 | `-o, --output DIR` | Where eval folders go (default .tine/evals) |
 | `--repo REPO` | The directory holding .tine/ |
+| `--config-from REV` | Read the config, datasets and scorers from this git commit |
+| `--trust-tree` | The checkout is your own: run its python: scorers, isolated |
 | `--created-at TIME` | YYYY-MM-DDTHH:MM:SSZ (default: now) |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -2289,6 +2291,7 @@ Check feeds and record verdicts
 | `--witness-vkey VKEY` | A witness to count (if pinned) |
 | `--witnesses N` | Trusted witnesses a verdict needs (default 1; 0: none) |
 | `--token-env ENV` | Bearer token variable |
+| `--source-token URL=ENV` | Bearer token variable for one server (repeatable) |
 | `--repo PATH` | Repository |
 | `--json` | Emit a JSON object instead |
 | `--text` | Human-readable output even if output.format=json |
@@ -3916,8 +3919,8 @@ Claim and land until the queue is empty
 | `--force` | Replace existing files, and migrate despite a failed integrity check |
 | `-o, --output OUTPUT` | --to v4: the file to write (default NAME.v4.tine) |
 | `--repo PATH` | --to v4: upgrade RUN from a v3 repo |
-| `--pubkey PUBKEY` | --to v4: trusted Ed25519 key for the source signature |
-| `--pin FINGERPRINT` | --to v4: pin the source's key |
+| `--pubkey PUBKEY` | --to v4: Ed25519 key that must have signed the source |
+| `--pin FINGERPRINT` | --to v4: a key that must have signed the source |
 | `--json` | Emit the versions, digest and file written (tine-cli-migrate-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -4016,11 +4019,15 @@ Load one plugin and check its interface
 
 #### `tine plugins export`
 
-Export the opentine Claude Code plugin
+Write the opentine Claude Code plugin into DIR. The bundle is machine-local: it embeds this interpreter's and the repository's absolute paths (your user name and directory layout), so export it per machine and do not share it.
 
 | Argument | Description |
 | --- | --- |
-| `--json` | Emit {command, exit_code, output} JSON (errors as {error: {code, message}}) |
+| `{export}` | export writes the bundled agent plugin to DIR |
+| `DIR` | Directory to write the plugin into |
+| `--repo REPO (required)` | v3 repository the hooks record into |
+| `--force` | Overwrite the bundle's files in a non-empty DIR |
+| `--json` | Emit the files written (tine-cli-plugins-export-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine plugins list`
@@ -5039,8 +5046,8 @@ Upgrade a .tine file to format v4 (the default)
 | `--force` | Replace existing files, and migrate despite a failed integrity check |
 | `-o, --output OUTPUT` | --to v4: the file to write (default NAME.v4.tine) |
 | `--repo PATH` | --to v4: upgrade RUN from a v3 repo |
-| `--pubkey PUBKEY` | --to v4: trusted Ed25519 key for the source signature |
-| `--pin FINGERPRINT` | --to v4: pin the source's key |
+| `--pubkey PUBKEY` | --to v4: Ed25519 key that must have signed the source |
+| `--pin FINGERPRINT` | --to v4: a key that must have signed the source |
 | `--json` | Emit the versions, digest and file written (tine-cli-migrate-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5335,6 +5342,7 @@ Mint a token; its secret is printed once
 | `--ttl TTL` | Lifetime: 900s, 12h, 30d (max 366d) |
 | `--label LABEL` | A note shown by list |
 | `--role {ingest,verdict,approve,feedback}` | 0.90: narrow the token to one role (implies write access) |
+| `--registered` | Mint for a tenant somebody has registered: its admins share its data |
 | `--agent AGENT` | The agent id a role token acts as |
 | `--root ROOT` | Remote state directory |
 | `--tenant TENANT` | Tenant namespace |
@@ -5771,7 +5779,8 @@ Review, evaluate and attest one push
 | `--fleet TOML (required)` | The reviewers' fleet.toml |
 | `--trust` | Trust this manifest's exact bytes |
 | `--event JSON (required)` | The push: {source, ref, before?, after?, at, run?} |
-| `--config TOML` | Runner config (.tine/runner.toml) |
+| `--config TOML` | The runner config, from outside the pushed tree |
+| `--trust-tree` | The tree is your own: allow its .tine/runner.toml, evals and fleet |
 | `--hosting {hosted,self-hosted}` | Who operates the runner, as recorded (default self-hosted) |
 | `-o, --output DIR (required)` | Where decisions are written |
 | `--key-file PATH (required)` | The runner's own Ed25519 key, never a user's |
@@ -6425,7 +6434,8 @@ Hook path: decide one tool call read from stdin
 | `--repo PATH` | Where verdicts go |
 | `--key-file KEY (required)` | Monitor Ed25519 key |
 | `--agent {claude-code,codex,gemini,generic}` | Payload dialect (default generic) |
-| `--fail-closed` | Block when the payload or config cannot be read |
+| `--fail-open` | Let the call proceed when the payload or config cannot be read |
+| `--fail-closed` | Block it instead (the default) |
 | `--json` | Accepted; the answer is always the agent hook's own JSON |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -7063,6 +7073,7 @@ Mint a token; its secret is printed once
 | `--ttl TTL` | Lifetime: 900s, 12h, 30d (max 366d) |
 | `--label LABEL` | A note shown by list |
 | `--role {ingest,verdict,approve,feedback}` | 0.90: narrow the token to one role (implies write access) |
+| `--registered` | Mint for a tenant somebody has registered: its admins share its data |
 | `--agent AGENT` | The agent id a role token acts as |
 | `--root ROOT` | Remote state directory |
 | `--tenant TENANT` | Tenant namespace |

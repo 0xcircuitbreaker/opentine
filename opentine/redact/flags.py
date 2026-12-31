@@ -20,6 +20,11 @@ import re
 from opentine.redact.fields import value_end
 
 Edit = tuple[int, int, bytes]
+#: The flags whose value is a credential (``redact.argv`` reads the same list).
+FLAG_NAMES = (
+    rb"password|passwd|pass|token|api[_-]?key|secret|client[_-]?secret|auth[_-]?token|"
+    rb"access[_-]?token"
+)
 _QUOTES = (34, 39)  # " and '
 _BACKSLASH = 92
 # One or two dashes (``-token=x`` is how Go CLIs such as consul and nomad spell it),
@@ -28,12 +33,11 @@ _BACKSLASH = 92
 # A flag right after a literal ``\\n``/``\\t`` escape (a repr, a log of a
 # command string) counts too.
 _HEAD = re.compile(
-    rb"(?i)(?:(?<![A-Za-z0-9_-])|(?<=\\[nrt]))-{1,2}(?:password|passwd|pass|token|"
-    rb"api[_-]?key|secret|client[_-]?secret|auth[_-]?token|access[_-]?token)(?:[ \t]+|=)"
+    rb"(?i)(?:(?<![A-Za-z0-9_-])|(?<=\\[nrt]))-{1,2}(?:" + FLAG_NAMES + rb")(?:[ \t]+|=)"
 )
 # Whole escape pairs, never a raw quote: a value ending in the ``\\`` of a JSON
 # ``\\"`` would take the backslash and leave a raw quote behind.
-_BARE = re.compile(rb"(?:[^\s\"'\\-]|\\[^\s\"'])(?:[^\s\"'\\]|\\[^\s\"'])*")
+_BARE = re.compile(rb"(?:[^\s\"'\\-]|\\[^\s\"'])[^\s\"'\\]*+(?:\\[^\s\"'][^\s\"'\\]*+)*+")
 
 
 def _escaped_end(value: bytes, begin: int, depth: int, quote: int) -> tuple[int, int]:
@@ -92,4 +96,4 @@ def flag_edits(value: bytes) -> list[Edit]:
     return edits
 
 
-__all__ = ["flag_edits"]
+__all__ = ["FLAG_NAMES", "flag_edits"]

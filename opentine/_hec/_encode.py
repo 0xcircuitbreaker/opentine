@@ -20,7 +20,9 @@ from opentine._hec._core import (
     C_UNIT_REF,
     DEFAULT_LIMITS,
     HASH_WORK_FACTOR,
+    HOLE_BASE,
     STREAMS,
+    TOKEN_BASE,
     HecError,
     Limits,
     Obj,
@@ -80,7 +82,9 @@ class _State:
         self.objs: list[Obj] = []
         self.index: dict[bytes, int] = {}
         self.ctx = Ctx(Limits(max_output_bytes=1 << 62))
-        # mirror the receiver's hashed-work meter: a derivation it would refuse stays opaque
+        self.holes_left = HOLE_BASE
+        # mirror the receiver's work meters (the fixed part of the token meter, as the pack's
+        # size is not known yet): a derivation it would refuse stays opaque
         cap = HASH_WORK_FACTOR * total + limits.work_slack
         self.ctx.budget = min(cap, limits.max_hashed_bytes)
 
@@ -120,16 +124,16 @@ class _State:
                 return C_FIELD0 + fi, b"", None, prev
             return None
         if f.kind == "self":
-            if has_self:
+            if has_self or ctx.spent > 2 * TOKEN_BASE:  # derivations that fail cost work too
                 return None
-            ctx.body, ctx.type, w0 = body[:start] + body[end:], typ, ctx.work
+            ctx.body, ctx.type, before = body[:start] + body[end:], typ, ctx.mark()
             try:
                 ok = f.render(ctx) == span
             except HecError:
                 ok = False
             ctx.body = None
             if not ok:
-                ctx.work = w0  # the decoder never runs this derivation
+                ctx.undo(before)
                 return None
             return C_FIELD0 + fi, b"", None, prev
         t = prev if f.mode == "prev" else self.index.get(key, -1)
@@ -177,7 +181,7 @@ def encode(
         for c in typ.scan(body):
             while c is not None:
                 start, end, fi, key, alt = c
-                if start < pos or holes >= limits.max_holes_per_object:
+                if start < pos or holes >= limits.max_holes_per_object or not st.holes_left:
                     break
                 if fi == UNIT:
                     code, arg = st.unit(body[start:end])
@@ -195,6 +199,7 @@ def encode(
                 S["code"].append(code)
                 S[where or "arg"] += arg
                 holes += 1
+                st.holes_left -= 1
                 pos = end
                 break
         lit += body[pos:]

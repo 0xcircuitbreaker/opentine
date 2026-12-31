@@ -82,8 +82,11 @@ def slim_event(raw: bytes) -> bytes | None:
     kept = {k: v for k, v in value.items() if not _is_default(k, v)}
     if len(kept) == len(value):
         return None
-    stored = header + b"\n" + canonical_json(kept)
-    return stored if unslim_event(stored) == raw else None
+    try:  # a whole float past 2**53 is stored as it is: readers of these forms refuse it
+        stored = header + b"\n" + canonical_json(kept)
+        return stored if unslim_event(stored) == raw else None
+    except KernelError:
+        return None
 
 
 def _is_default(key: str, value: Any) -> bool:
@@ -143,10 +146,10 @@ def run_delta(
         changed[key] = value
     drop = sorted(key for key in base if key not in target)
     delta = {"append": append, "drop": drop, "set": changed}
-    stored = header + b"\n" + canonical_json(delta)
-    if len(stored) >= len(raw):
-        return None
     try:
+        stored = header + b"\n" + canonical_json(delta)
+        if len(stored) >= len(raw):
+            return None
         rebuilt = apply_delta(base_raw, parse_delta(stored), base)
     except KernelError:
         return None

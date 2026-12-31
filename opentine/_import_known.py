@@ -18,13 +18,13 @@ imports of one file at the same time store one run.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.kernel import KernelError, canonical_json, parse_oid
 from opentine.repository._paths import atomic_bytes, internal_path
 
@@ -74,7 +74,7 @@ def _load(path: Any) -> dict[str, str]:
     try:
         if path.stat().st_size > MAX_INDEX_BYTES:
             return {}
-        found = json.loads(path.read_bytes())
+        found = _json_shallow.loads_file(path.read_bytes())
     except (OSError, ValueError, RecursionError):
         return {}
     return found if isinstance(found, dict) else {}

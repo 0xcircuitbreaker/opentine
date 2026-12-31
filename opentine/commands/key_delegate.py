@@ -22,6 +22,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._utc import rfc3339_utc
 from opentine.commands.errors import ERROR, USAGE, VERIFICATION_FAILED, fail
 
@@ -52,7 +53,7 @@ def add_delegate_parsers(verbs: Any) -> None:
 
 
 def read_chain(path: str) -> list[Any]:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = _json_shallow.loads(Path(path).read_text(encoding="utf-8"))
     return [data] if isinstance(data, dict) else data if isinstance(data, list) else []
 
 

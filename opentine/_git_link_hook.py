@@ -20,6 +20,7 @@ import sys
 import time
 from pathlib import Path
 
+from opentine import _safe_write
 from opentine._actions_query import ActionQuery, find
 from opentine._config_home import config_dir
 from opentine._git_link import HOOK_ENV, RUN_ID, GitLinkError, git
@@ -79,7 +80,7 @@ def _shim(name: str) -> str:
 
 
 def _write_executable(path: Path, text: str) -> None:
-    path.write_text(text, encoding="utf-8", newline="\n")
+    _safe_write.write_text(path, text, encoding="utf-8", newline="\n")
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
@@ -92,7 +93,7 @@ def _ours(path: Path) -> bool:
 
 def install_into(directory: Path, hook: str = HOOK, text: str = "") -> Path:
     """Install *hook* into *directory*, chaining any hook already there."""
-    directory.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(directory)
     target = directory / hook
     if target.is_symlink():
         raise GitLinkError(f"{target} is a symlink; remove it or install manually")

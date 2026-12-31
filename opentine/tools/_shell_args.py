@@ -34,12 +34,32 @@ _DENIED: dict[str, tuple[str, ...]] = {
     ),
     "rsync": ("-e", "--rsh", "--rsync-path"),
     "zip": ("-TT", "--unzip-command"),
+    "sort": ("--compress-program",),
+    "split": ("--filter",),
+    "rg": ("--pre", "--hostname-bin"),
+    "cpio": ("--rsh-command",),
+}  # fmt: skip
+
+# Short options whose value is text (a delimiter, a pattern), not a path.
+_TEXT_OPTIONS = {
+    "cut": "dbcf", "sort": "tk", "awk": "Fv", "gawk": "Fv", "join": "t", "paste": "d",
+    "column": "s", "grep": "e", "egrep": "e", "fgrep": "e", "rg": "eg", "sed": "e", "tr": "",
+    "date": "d", "diff": "I", "ls": "I", "tail": "n", "head": "n",
+}  # fmt: skip
+
+# Short options whose value is a path, so what follows them is that value and no more letters.
+_PATH_OPTIONS = {
+    "cp": "t", "date": "fr", "egrep": "f", "fgrep": "f", "grep": "f", "install": "t",
+    "ln": "t", "mv": "t", "rg": "f", "sed": "f", "sort": "oT", "tar": "CTXf",
 }  # fmt: skip
 
 # The ``e``/``w``/``W``/``r``/``R`` commands and the ``s///e`` / ``s///w`` flags.
 _SED_EXEC = re.compile(
     r"(^|[;\n{}])\s*[\d,$!~ ]*(/[^/]*/[\d,$!~ ]*)?[eRrWw]|s(.).*?\3.*?\3[^;\n}]*[ew]"
 )
+
+# ``dd of=FILE``, ``make PREFIX=DIR``: a path named by an operand.
+_ASSIGNED = re.compile(r"[A-Za-z_][\w.-]*=(.*)", re.DOTALL)
 
 
 def _name(executable: str) -> str:
@@ -53,10 +73,15 @@ def _matches(arg: str, option: str) -> bool:
     if option.startswith("--") and arg.startswith("--"):
         # getopt_long accepts any unambiguous prefix: ``--to-com=sh``.
         given = arg.split("=", 1)[0]
-        return len(given) > 3 and option.startswith(given)
+        return len(given) > 2 and option.startswith(given)
     if len(option) == 2 and arg.startswith("-") and not arg.startswith("--"):
         return option[1] in arg[1:]
     return False
+
+
+def _through_link(cwd: Path, path: Path) -> bool:
+    """Whether any part of *path* is a link: a file below it need not exist yet."""
+    return any((cwd / part).is_symlink() for part in (path, *path.parents))
 
 
 def _escapes(value: str, root: Path, cwd: Path) -> bool:
@@ -65,12 +90,36 @@ def _escapes(value: str, root: Path, cwd: Path) -> bool:
     path = Path(value)
     rooted = path.is_absolute() or bool(path.anchor)  # Windows: "/etc/x" is rooted, not absolute
     try:
-        if not (rooted or ".." in path.parts or (cwd / path).is_symlink()):
+        if not (rooted or ".." in path.parts or _through_link(cwd, path)):
             return False
         (cwd / path).resolve().relative_to(root)
     except (OSError, ValueError):
         return True
     return False
+
+
+def _attached(name: str, arg: str) -> list[str]:
+    """The parts of a short option cluster that may be paths (``-o../f``, ``-xCdir``)."""
+    text, path = _TEXT_OPTIONS.get(name, ""), _PATH_OPTIONS.get(name, "")
+    found = []
+    for index, letter in enumerate(arg[1:], start=1):
+        if letter in text or not letter.isalnum():
+            break
+        found.append(arg[index + 1 :])
+        if letter in path:
+            break
+    return [part for part in found if part]
+
+
+def _paths(name: str, arg: str) -> list[str]:
+    """What *arg* may name as a path: itself, an option's value, ``if=FILE``."""
+    if arg.startswith("--"):
+        values = [arg.partition("=")[2]]
+    elif arg.startswith("-"):
+        values = _attached(name, arg)
+    else:
+        values = [arg]
+    return [*values, *(m[1] for v in values if (m := _ASSIGNED.fullmatch(v)))]
 
 
 def _sed_script(arg: str) -> str | None:
@@ -99,10 +148,6 @@ def refusal(parts: list[str], *, root: Path, cwd: Path) -> str | None:
         script = _sed_script(arg) if name == "sed" else None
         if script and _SED_EXEC.search(script):
             return f"sed script {arg!r} executes or writes files and is refused"
-        flagged = arg.startswith("-")
-        if flagged and "=" not in arg:
-            continue
-        value = arg.split("=", 1)[1] if flagged else arg
-        if _escapes(value, root, cwd):
+        if any(_escapes(value, root, cwd) for value in _paths(name, arg) if value):
             return f"argument {arg!r} escapes shell policy root {root}"
     return None

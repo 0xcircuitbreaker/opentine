@@ -64,8 +64,10 @@ judge_prompt = "judge@production"
 `tine eval ci --key-file KEY` runs each eval, signs its verdicts into
 `.tine/evals/NAME/`, and exits 1 when any eval misses its `min_pass_rate`. In
 GitHub Actions, the gate action's `evals-config` input runs it on every push
-(with the signing key from a secret) and verifies the folders it wrote; on a
-self-hosted runner or a laptop it is the same command.
+(with the signing key from a secret), with the config, datasets and scorers read from
+the reviewed base commit ([CI.md](CI.md#evals)), and verifies the folders it wrote; on a
+laptop it is the same command. A `python:` scorer in your own checkout needs
+`--trust-tree`.
 
 ## MCP tasks
 

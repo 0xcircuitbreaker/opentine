@@ -23,10 +23,11 @@ plan written or edited after the run names another digest.
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
+
+from opentine import _json_shallow
 
 COVERAGE = "opentine.eval-coverage/1"
 FILE = "coverage.json"
@@ -65,15 +66,23 @@ def expand(items: list[dict[str, Any]], outputs: dict[str, Any] | None, epochs: 
             run = given.get("run") or item.get("run") or default_run
             if not run:
                 raise DatasetError(f"item {vid!r} names no run: pass --run or --from-run items")
+            if not isinstance(run, str):
+                raise DatasetError(f"the run of item {vid!r} is not a name")
             rows.append((vid, item, {"output": given["output"], "run": run}))
     return rows
 
 
 def keyed_outputs(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Outputs lines keyed by verdict item id (``ID`` or ``ID@eK`` from ``epoch``)."""
+    from opentine._eval_dataset import DatasetError
+
     out = {}
     for row in rows:
+        if not isinstance(row, dict) or "id" not in row:
+            raise DatasetError("each outputs line is an object with an id")
         epoch = row.get("epoch")
+        if not isinstance(epoch, int | str | None):
+            raise DatasetError(f"the epoch of outputs line {row['id']!r} is not a number")
         key = str(row["id"]) if epoch is None else f"{row['id']}@e{int(epoch)}"
         out[key] = row
     return out
@@ -136,7 +145,7 @@ def expected(folder: Path, rows: list[dict[str, Any]]) -> bool:
     from opentine._eval_result import FILE as RESULT_FILE
 
     try:
-        summary = json.loads((Path(folder) / "eval.json").read_text("utf-8"))
+        summary = _json_shallow.loads((Path(folder) / "eval.json").read_text("utf-8"))
     except (OSError, ValueError, RecursionError):
         summary = None
     named = isinstance(summary, dict) and ("coverage" in summary or "result" in summary)

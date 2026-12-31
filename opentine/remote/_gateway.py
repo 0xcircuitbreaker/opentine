@@ -12,9 +12,11 @@
 - ``GET /v1/tenants/{t}/usage``: the tenant's limits and use (``_limits``).
 
 Every tenant route is metered: response bytes count as egress, accepted pack
-bytes as storage. A request over a limit is refused (``429``/``507``) only
-after its bearer authenticates for that tenant, so a quota never answers an
-outsider, and a refusal never deletes or changes anything.
+bytes and the bodies of the other routes that keep what they are sent
+(:func:`stores`) as storage, reserved before the request runs and given back when it
+stored nothing. A request over a limit is refused (``429``/``507``) only for a caller
+of that tenant, so a quota never answers an outsider and no outsider's request
+reserves any of it, and a refusal never deletes or changes anything.
 """
 
 from __future__ import annotations
@@ -23,12 +25,25 @@ from collections.abc import Iterable, Iterator
 from typing import Any
 
 from opentine.remote._auth_throttle import internal_error
-from opentine.remote._limits import LimitExceeded, Limits
+from opentine.remote._limits import UNSTORED, LimitExceeded, Limits
 from opentine.remote._token_roles import ROLES
 from opentine.remote._token_store import MAX_TTL, PREFIXES, TokenStore
 from opentine.remote.app import RemoteApp
 
 _STATUS = {429: "429 Too Many Requests", 507: "507 Insufficient Storage"}
+
+
+#: Resources beside packs whose ``POST``/``PUT``/``PATCH`` body the server keeps.
+_KEPT = ("coord", "feed", "feedback", "import", "project", "ref-txn", "refs", "reviews",
+         "social", "tombstones", "webhooks")  # fmt: skip
+
+
+def stores(resource: str, method: str) -> bool:
+    """Whether a request's body is stored (a ``POST packs`` body may be a declaration)."""
+    head = resource.partition("/")[0]
+    if head == "packs":
+        return method == "PATCH"
+    return head in _KEPT and method in ("POST", "PUT", "PATCH")
 
 
 class _Metered:
@@ -96,22 +111,23 @@ class GatewayApp(RemoteApp):
         if not path.startswith("/v1/tenants/"):
             return super().__call__(environ, start_response)
         tenant, _, resource = path[len("/v1/tenants/") :].partition("/")
-        upload = (resource == "packs" and method == "POST") or (
-            resource.startswith("packs/") and method == "PATCH"
-        )
-        raw_pack = method == "PATCH" or environ.get("CONTENT_TYPE", "").startswith(
+        kept = stores(resource, method)
+        upload = kept or (resource == "packs" and method == "POST")
+        raw_pack = kept or environ.get("CONTENT_TYPE", "").startswith(
             "application/vnd.opentine.pack"
         )
         try:
             storage = max(0, int(environ.get("CONTENT_LENGTH") or 0)) if upload and raw_pack else 0
         except ValueError:
             storage = 0  # the app refuses a malformed Content-Length itself
+        limited = self.limits.limit(tenant, "storage_bytes") is not None if upload else False
+        caller = limited and self._caller_of(environ, tenant)
         try:
             self.limits.check(tenant, "egress_bytes")
-            if upload:
-                self.limits.check(tenant, "storage_bytes", storage)
+            if caller:
+                self.limits.reserve(tenant, "storage_bytes", storage)
         except LimitExceeded as exceeded:
-            if self._caller_of(environ, tenant):
+            if caller or self._caller_of(environ, tenant):
                 return self._refuse(start_response, exceeded)
         status: list[str] = []
 
@@ -120,24 +136,32 @@ class GatewayApp(RemoteApp):
             return start_response(line, headers, exc_info) if exc_info else start_response(
                 line, headers)  # fmt: skip
 
-        body = super().__call__(environ, recording)
-
         def charge(sent: int) -> None:
-            if status and status[0].startswith("2"):
-                try:
-                    self.limits.charge(tenant, "egress_bytes", sent)
-                    self.limits.charge(tenant, "storage_bytes", storage)
-                except ValueError:  # pragma: no cover - the app accepted the tenant
-                    pass
+            good = bool(status) and status[0].startswith("2")
+            kept = storage if good and not environ.get(UNSTORED) else 0
+            try:
+                self.limits.charge(tenant, "egress_bytes", sent if good else 0)
+                if not caller:
+                    self.limits.charge(tenant, "storage_bytes", kept)
+                elif storage and not kept:
+                    self.limits.refund(tenant, "storage_bytes", storage)
+            except ValueError:  # pragma: no cover - the app accepted the tenant
+                pass
 
-        return _Metered(body, charge)
+        try:
+            return _Metered(super().__call__(environ, recording), charge)
+        except BaseException:
+            charge(0)
+            raise
 
     def _caller_of(self, environ: dict[str, Any], tenant: str) -> bool:
+        """Whether the bearer is a token of *tenant*, or a session with a role there."""
         try:
             identity = self.service.authenticate(self._headers(environ))
+            may = self.service.authorization.authorize
+            return identity.tenant == tenant or bool(may(identity, "read_ref", tenant))
         except Exception:  # any failure: the app itself answers (401, 403, 404...)
             return False
-        return identity.tenant == tenant
 
     def _refuse(self, start_response, exceeded: LimitExceeded):
         headers = [("Retry-After", str(exceeded.retry_after))] if exceeded.retry_after else []

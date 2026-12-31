@@ -24,6 +24,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._utc import rfc3339_utc
 
 
@@ -74,7 +75,7 @@ def _sign(args: argparse.Namespace) -> dict[str, Any]:
                                                          "signer", "signature")}  # fmt: skip
     fields.setdefault("created_at", _now())
     manifest = proto.make(ed25519_private(args.key), Path(args.secret).read_bytes(), **fields)
-    Path(args.out).write_bytes(canonical_json(manifest) + b"\n")
+    _safe_write.write_bytes(Path(args.out), canonical_json(manifest) + b"\n")
     return {"ok": True, "protocol": proto.digest(manifest), "protocol_name": manifest["protocol"],
             "signer": manifest["signer"], "seed_commitment": manifest["seed_commitment"],
             "out": Path(args.out).as_posix()}  # fmt: skip
@@ -118,7 +119,9 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
         signed = cv.sign(private, checked, digest, monitor, rows, result, now=_now())
         out["verdicts"] = [verdict_digest(r["verdict"]) for r in signed]
         if args.verdicts:
-            Path(args.verdicts).write_bytes(b"".join(canonical_json(r) + b"\n" for r in signed))
+            _safe_write.write_bytes(
+                Path(args.verdicts), b"".join(canonical_json(r) + b"\n" for r in signed)
+            )
             out["verdicts_file"] = Path(args.verdicts).as_posix()
         if args.record:
             from opentine._collusion_record import record

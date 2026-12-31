@@ -24,6 +24,8 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 
 def _outputs(args: argparse.Namespace, found: dict[str, dict[str, Any]]) -> dict[str, Any]:
     from opentine.commands.judge_ops import rows
@@ -88,7 +90,7 @@ def _write(args: argparse.Namespace, pin: str, found: dict, out_rows: list) -> N
     docs = [sign(args.signing_key, pin, digest(found[r["item"]]), r["outcome"], at)
             for r in out_rows]  # fmt: skip
     text = "".join(json.dumps(d, sort_keys=True, separators=(",", ":")) + "\n" for d in docs)
-    Path(args.out).write_bytes(text.encode("utf-8"))
+    _safe_write.write_bytes(Path(args.out), text.encode("utf-8"))
 
 
 def classify(args: argparse.Namespace) -> tuple[dict, list[str], bool]:

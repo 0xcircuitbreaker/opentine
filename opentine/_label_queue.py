@@ -33,6 +33,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 RUBRIC, ASSIGN = "opentine.label-rubric/1", "opentine.label-assign/1"
 LABEL, REVEAL = "opentine.label/1", "opentine.label-reveal/1"
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
@@ -213,9 +215,9 @@ def append(repo: Path, name: str, key: Any, claim: dict[str, Any], at: str,
     doc = _sign(key, body, f"sha256:{body.get('queue') or body['rubric_sha256']}", at)
     apply(state, doc, signers(repo), name)
     path = folder(repo, name) / "log.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     line = json.dumps(doc, sort_keys=True, separators=(",", ":")) + "\n"
-    with open(path, "ab") as handle:
+    with _safe_write.open_file(path, "ab") as handle:
         handle.write(line.encode("utf-8"))
     return state
 

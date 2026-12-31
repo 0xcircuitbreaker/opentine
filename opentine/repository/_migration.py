@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 #: The formats ``Run.save`` writes today: v5 by default, v4 under ``--for-legacy``.
 #: The reader hands a v5 file over as the v4 document it spells (SPEC Part 10).
 _BUNDLE_KINDS = frozenset({"tine-artifact/4", "tine-artifact/5"})
+#: The verdict fields a repository stores. FROZEN: they are part of an object id.
+_VERDICT_FIELDS = ("ok", "state", "algorithm", "key_id", "signer", "signed_at", "reason")
 
 
 def _checked(data: dict[str, Any], label: str, *, strict: bool, keys: dict[str, Any]) -> Any:
@@ -83,7 +85,7 @@ def migrate_v2(
     integrity, signature = _checked(data, "v2", strict=strict, keys=keys)
     verification = {
         "integrity": asdict(integrity),
-        "signature": asdict(signature),
+        "signature": {name: getattr(signature, name) for name in _VERDICT_FIELDS},
         "scope": "original-v2-artifact",
     }
     run = _run_from_dict(data)

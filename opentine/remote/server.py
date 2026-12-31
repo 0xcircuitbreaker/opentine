@@ -220,6 +220,9 @@ def cmd_serve(args: argparse.Namespace, console: Any) -> None:
         server_class=server_class,
         handler_class=handler,
     )
+    if args.open_signup and not application.service.admin.open_signup:
+        console.print("--open-signup is off: the OIDC issuer can name any tenant, so none is free "
+                      "to claim; register a tenant with its own admin token")  # fmt: skip
     scheme = "http"
     if not args.insecure_dev:
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

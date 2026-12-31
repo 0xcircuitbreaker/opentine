@@ -21,7 +21,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from opentine import _signed_doc
+from opentine import _json_shallow, _signed_doc
 from opentine._signing_pins import key_fingerprint
 from opentine._utc import rfc3339_utc
 
@@ -67,7 +67,7 @@ def verify_log(path: str | Path, *, public_key: bytes | None = None) -> dict[str
     path = Path(path)
     sig_path = path.with_name(path.name + SUFFIX)
     try:
-        record = json.loads(sig_path.read_bytes()[: 1 << 20].decode("utf-8"))
+        record = _json_shallow.loads_file(sig_path.read_bytes()[: 1 << 20].decode("utf-8"))
         body = {k: record[k] for k in ("scheme", "log", "bytes", "sha256", "signer", "signed_at")}
         block = record["signature"]
         embedded = bytes.fromhex(block["public_key"])

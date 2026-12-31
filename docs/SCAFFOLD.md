@@ -86,7 +86,11 @@ pages): `metadata.mcp_proxy.tool_defs.pinned` maps each tool name to its
 - `--tool-defs advisory` (default) only records and never blocks.
   `--tool-defs block` (stdio only) refuses such calls with JSON-RPC error
   `-32004` before they reach the server, including calls made before any
-  listing (fail closed).
+  listing (fail closed). Each page is compared as it arrives, whatever request id it
+  carries. A changed tool, or one added after the first listing, stays refused until
+  a new session. A server line that is not JSON, can be read in two ways (repeated or
+  differently cased keys) or is over 16 MiB is dropped and reported on stderr, so a
+  server must not print log lines on stdout.
 
 ## The MCP server's protocol versions
 

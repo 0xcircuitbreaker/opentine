@@ -16,8 +16,6 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from rich.markup import escape
-
 from opentine.commands.common import _find_run, _terminal, console
 from opentine.commands.errors import NOT_FOUND, USAGE, fail, run_not_found
 
@@ -184,7 +182,7 @@ def _verify(args: argparse.Namespace) -> None:
         colors = {"pass": "green", "fail": "red", "skip": "yellow"}
         for row in result["checks"]:
             color = colors[row["outcome"]]
-            text = escape(f"{row['name']}: {row['detail']}")
+            text = _terminal(f"{row['name']}: {row['detail']}")
             console.print(f"[{color}]{row['outcome']:>4}[/]  {text}", highlight=False)
         console.print("PASS" if result["ok"] else "[red]FAIL[/]")
     if not result["ok"]:

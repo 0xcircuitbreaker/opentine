@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
-import json
 import random
 from collections.abc import Callable
 from decimal import Decimal
@@ -32,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _experiment as exp
-from opentine import _signed_doc
+from opentine import _json_shallow, _signed_doc
 
 CONVENTION = "opentine.reproduce-report/1"
 DOMAIN = b"opentine.reproduce-report.v1:"
@@ -63,7 +62,7 @@ def _verdict_runner(base: Path) -> Runner:
     def run(manifest: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
         from opentine import _eval_verdict as ev
 
-        verdict = json.loads((base / row["path"]).read_bytes())
+        verdict = _json_shallow.loads_file((base / row["path"]).read_bytes())
         try:
             ev.verify(verdict)
         except ev.EvalVerdictError as exc:

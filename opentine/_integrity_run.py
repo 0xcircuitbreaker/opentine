@@ -27,6 +27,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow, _safe_write
 from opentine._integrity import blocking, check, parse
 
 LIST = Path(".tine") / "protected.toml"
@@ -61,8 +62,10 @@ def _sign(key: Any, claim: dict[str, Any], target: str, at: str) -> dict[str, An
 
 
 def _dump(path: Path, document: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes((json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    _safe_write.make_dir(path.parent)
+    _safe_write.write_bytes(
+        path, (json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    )
 
 
 def sign_list(root: Path, key: Any, at: str) -> dict[str, Any]:
@@ -96,7 +99,7 @@ def load_list(root: Path) -> tuple[dict | None, str | None, list[dict[str, str]]
     roles = (found["roles"] or {}) if found["status"] == "pinned" else {}
     allowed = set(roles.get("policy", [])) - set(roles.get("optimizer", []))
     try:
-        doc = json.loads((Path(root) / PIN).read_bytes())
+        doc = _json_shallow.loads_file((Path(root) / PIN).read_bytes())
     except (OSError, ValueError):
         doc = None
     claim = doc.get("claim") if isinstance(doc, dict) else None
@@ -177,7 +180,7 @@ def taints(root: Path | None, run: str) -> list[dict[str, Any]]:
         return []
     path = Path(root) / TAINTS / f"{run.rsplit(':', 1)[-1]}.json"
     try:
-        docs = [json.loads(path.read_bytes())]
+        docs = [_json_shallow.loads_file(path.read_bytes())]
     except (OSError, ValueError):
         docs = []
     docs += _integrity_hold.held(Path(root), run)

@@ -20,6 +20,7 @@ from typing import Any
 from opentine.commands.errors import fail
 from opentine.commands.json import emit
 from opentine.commands.merge_queue import add_merge_queue_parser, cmd_merge_queue
+from opentine.commands.text import plain_text
 
 
 def add_merge_parsers(sub: Any) -> None:
@@ -61,7 +62,8 @@ def cmd_merge(args: argparse.Namespace) -> None:
     else:
         print(f"merged {body['parents'][1]} into {body['parents'][0]}: {body['run']}")
         for row in body["conflicts"]:
-            print(f"conflict ({row['kind']}): {row.get('path') or row.get('name')}")
+            where = plain_text(row.get("path") or row.get("name"))
+            print(f"conflict ({row['kind']}): {where}")
     if not ok:
         raise SystemExit(1)
 

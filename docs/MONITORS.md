@@ -163,9 +163,10 @@ reads one tool call on stdin and prints one JSON object (exit 0):
   `opentine-monitor-hook-1`).
 
 A payload may carry `reasoning`, the text the agent showed before the call;
-without it the verdict says `unavailable`. A payload or config that cannot be
-read proceeds unless `--fail-closed`; an error while deciding blocks in gate
-mode.
+without it the verdict says `unavailable`. A payload, config, key or repository
+that cannot be read blocks the call, and the reason says which; `--fail-open`
+lets it proceed instead. An error while deciding blocks in gate mode. A config
+that is not in gate mode never blocks.
 
 ## Monitors as evidence: coverage, heartbeats, operating points
 

@@ -19,7 +19,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from opentine import _codec
+from opentine import _codec, _safe_write
 from opentine.kernel import KernelError, canonical_json
 from opentine.repository._gc import GC_LEVEL
 from opentine.repository._pack_write import build_pack, verify_packs
@@ -63,7 +63,7 @@ def create_archive(repo, output: str | Path, *, codec: str | None = None) -> dic
     for part in (manifest, index, body):
         data += _uvarint(len(part)) + part
     target = Path(output)
-    target.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(target.parent)
     atomic_bytes(target, data)
     raw_total = sum(len(raw) for _, raw in objects)
     return {"objects": len(objects), "raw_bytes": raw_total, "archive_bytes": len(data)}

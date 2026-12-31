@@ -15,6 +15,8 @@
 # access token with `api` scope in a masked, protected CI/CD variable named
 # OPENTINE_GITLAB_TOKEN; without it the note is skipped and the gate still
 # decides the job. The token is sent only in a request header and never printed.
+# Every step runs the installed opentine from its own venv with `python -I`, so a
+# module in the checkout is never imported in place of the installed one.
 # Inputs reach the script through `variables:`, never as
 # interpolated script text; inputs that reach the comment use `expand: false`, so
 # `$VAR` in them is never expanded into a secret.
@@ -30,7 +32,7 @@ spec:
     image:
       default: python:3.12-slim
     opentine-version:
-      default: "0.46.0"
+      default: "0.99.20"
       regex: ^[0-9]+\.[0-9]+\.[0-9]+$
     runs:
       default: ""
@@ -92,12 +94,14 @@ spec:
       expand: false
     OUT: opentine-gate
   script:
-    - python -m pip install --quiet --disable-pip-version-check "opentine==${OPENTINE_VERSION}"
+    - VENV="$(mktemp -d)/venv"
+    - python -I -m venv "$VENV"
+    - '"$VENV/bin/python" -I -m pip install --quiet --disable-pip-version-check "opentine==${OPENTINE_VERSION}"'
     - status=0
-    - python -m opentine._ci_run || status=$?
+    - '"$VENV/bin/python" -I -m opentine._ci_run || status=$?'
     - |
       if [ "$OPENTINE_COMMENT" = "true" ] && [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
-        python -m opentine._ci_comment gitlab --body "$OUT/comment.md" || true
+        "$VENV/bin/python" -I -m opentine._ci_comment gitlab --body "$OUT/comment.md" || true
       fi
     - exit "$status"
   artifacts:

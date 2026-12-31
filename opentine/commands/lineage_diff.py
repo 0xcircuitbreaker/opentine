@@ -17,6 +17,7 @@ import argparse
 import hashlib
 from pathlib import Path
 
+from opentine import _safe_write
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import USAGE, error
 
@@ -120,8 +121,8 @@ def _row(args: argparse.Namespace) -> dict:
         raw = _sdiff.dumps(_sdiff.sign(claim, key, at=args.at or _now()))
         out = Path(args.out) if args.out else (
             _folder(args) / "diffs" / f"{hashlib.sha256(raw).hexdigest()}.json")  # fmt: skip
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(raw)
+        _safe_write.make_dir(out.parent)
+        _safe_write.write_bytes(out, raw)
         signed_path = out.as_posix()
     elif args.out:
         raise error("lineage diff --output needs --key-file: only a signed diff is filed", USAGE,

@@ -119,7 +119,7 @@ def _check_index(repo_path: str | Path, built: bool) -> None:
     from opentine.repo import Repo
 
     store = Path(Repo.open(repo_path).path)
-    if not own_database(store, index_path(store)).is_file() and built:
+    if not own_database(store, lambda: index_path(store)).is_file() and built:
         raise Refused("no query index: run `tine query index --rebuild`", "no-query-index")
 
 

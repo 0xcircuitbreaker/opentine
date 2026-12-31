@@ -9,6 +9,7 @@ from pathlib import Path
 
 from opentine import _codec
 from opentine._canon import _replace, atomic_write_text, full_fsync
+from opentine._safe_write import confine
 
 #: Autosave drafts are rewritten often: a fast level costs little in size.
 DRAFT_LEVEL = 1
@@ -42,7 +43,7 @@ def atomic_write_bytes(
     *mode* is set on the new file; without it a regular file's mode is kept and
     anything else (a new path, a symlink) gets the private temp file's 0600.
     """
-    target = Path(path)
+    target = confine(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
         dir=str(target.parent), prefix=f".{target.name}.", suffix=".tmp"

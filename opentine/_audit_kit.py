@@ -28,6 +28,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._audit_kit_parts import check, sha256_file
 
 SUMS = "SHA256SUMS"
@@ -70,7 +71,7 @@ def _evidence(out: Path, sources: list[Path], opts: dict[str, Any]) -> list[dict
     (out / "reports").mkdir()
     for path, data, report in runs:
         page = render_html(evidence(path, data, report))
-        (out / "reports" / f"{path.stem}.html").write_bytes(page.encode("utf-8"))
+        _safe_write.write_bytes(out / "reports" / f"{path.stem}.html", page.encode("utf-8"))
     return [{"source": p, "report": r, "run_id": _run_id(d)} for p, d, r in runs]
 
 
@@ -104,7 +105,7 @@ def _page(out: Path, rows: list[dict[str, Any]], title: str) -> None:
         raw = (out / "evidence" / row["file"]).read_bytes()
         body = _codec.unwrap(raw, limit=MAX_TINE_ARTIFACT_BYTES)
         runs.append(embedded(row["file"], row["digest"], body))
-    (out / "verify.html").write_bytes(verify_html(runs, title).encode("utf-8"))
+    _safe_write.write_bytes(out / "verify.html", verify_html(runs, title).encode("utf-8"))
 
 
 def build_kit(out: Path, sources: list[Path], opts: dict[str, Any]) -> dict[str, Any]:
@@ -115,7 +116,7 @@ def build_kit(out: Path, sources: list[Path], opts: dict[str, Any]) -> dict[str,
     from opentine._pyz_build import build
     from opentine.commands.json import serialize
 
-    out.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(out)
     checks: list[dict[str, str]] = list(opts.get("pre_checks", []))
     built = _evidence(out, sources, opts)
     rows = _run_rows(out, built)
@@ -143,11 +144,11 @@ def build_kit(out: Path, sources: list[Path], opts: dict[str, Any]) -> dict[str,
                                            for r in rows],
         "checks": checks, "ok": all(c["outcome"] != "fail" for c in checks),
     }  # fmt: skip
-    (out / "REPORT.md").write_bytes(report_markdown(summary).encode("utf-8"))
-    (out / "report.html").write_bytes(report_html(summary).encode("utf-8"))
+    _safe_write.write_bytes(out / "REPORT.md", report_markdown(summary).encode("utf-8"))
+    _safe_write.write_bytes(out / "report.html", report_html(summary).encode("utf-8"))
     write_ae(out, summary)
-    (out / SUMMARY).write_bytes((serialize(summary) + "\n").encode("utf-8"))
-    (out / SUMS).write_bytes(sums_text(out))
+    _safe_write.write_bytes(out / SUMMARY, (serialize(summary) + "\n").encode("utf-8"))
+    _safe_write.write_bytes(out / SUMS, sums_text(out))
     return {**summary, "files": len((out / SUMS).read_bytes().splitlines()) + 1}
 
 

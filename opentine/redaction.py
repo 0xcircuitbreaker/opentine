@@ -10,6 +10,7 @@ from typing import Any
 
 from opentine._canon_redact import MAX_CANONICAL_DEPTH, _too_deep
 from opentine._unicode_text import assert_unicode_text
+from opentine.redact.argv import redact_argv
 from opentine.redact.b64 import b64_text_step
 from opentine.redact.edits import Edit, Step, run, sub_step
 from opentine.redact.edits import keep_ends as _keep_ends
@@ -160,8 +161,7 @@ def _redact_blob(value: bytes) -> bytes:
 #: (``SSH_PRIVATE_KEY=LS0t…``) would otherwise leave the key body behind.
 STEPS: list[Step] = [
     private_key_edits,
-    ppk_edits,  # PuTTY key files carry no PEM marker (``redact.ppk``)
-    B64_KEY_STEP,
+    *(ppk_edits, B64_KEY_STEP),  # PuTTY key files carry no PEM marker (``redact.ppk``)
     b64_text_step(lambda value: _scan(value)),  # other base64-wrapped secrets
     _quoted_field_edits,
     *(
@@ -245,5 +245,6 @@ def redact_value(value: Any, _depth: int = 0) -> Any:
         items: list[Any] = []
         for item in value:
             items.append(redact_value(item, _depth + 1))
+        items = redact_argv(value, items)
         return tuple(items) if isinstance(value, tuple) else items
     return value

@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO
 
+from opentine._safe_write import confine
 from opentine.budget import SharedLedger
 from opentine.tools import _subreaper
 from opentine.tools._batch_guard import refuse_batch_injection
@@ -43,7 +44,7 @@ def _open_log(path: Path) -> BinaryIO:
 
     A member log holds the member's raw output -- keys passed by ``--env`` too.
     """
-    fd = os.open(path, _LOG_FLAGS | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    fd = os.open(confine(path), _LOG_FLAGS | getattr(os, "O_NOFOLLOW", 0), 0o600)
     return os.fdopen(fd, "ab")
 
 
@@ -162,7 +163,7 @@ class Executor:
     def _launch(self, member: Member) -> tuple[subprocess.Popen[bytes], object]:
         refuse_batch_injection(member.argv)
         if member.cost_file is not None:
-            member.cost_file.unlink(missing_ok=True)  # a resumed member starts at zero
+            confine(member.cost_file).unlink(missing_ok=True)  # a resumed member starts at zero
         out = _open_log(member.log) if member.log else subprocess.DEVNULL
         try:
             launch = subprocess.Popen if os.name == "nt" else _subreaper.popen

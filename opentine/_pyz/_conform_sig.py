@@ -170,7 +170,7 @@ def verify_block(block: Any, build: Callable, schemes: tuple, subject: str, keys
     given = (keys["hmac_key"] is not None) + (keys["public_key"] is not None)
     if given + bool(keys["trust_embedded"]) > 1:
         return result(False, "error", "pass exactly one verification key")
-    if set(block) - _sig.BLOCK_KEYS or (algorithm not in _EMBEDS_KEY and "public_key" in block):
+    if set(block) - _sig.BLOCK_KEYS or (details[0] not in _EMBEDS_KEY and "public_key" in block):
         return result(False, "error", "malformed signature header")
     if any(item is None for item in block.values()):
         return result(False, "error", "malformed signature header")

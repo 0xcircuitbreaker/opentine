@@ -22,11 +22,11 @@ tests). A witness lists every vkey it currently cosigns with (rotation, SPEC
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from opentine import _json_shallow
 from opentine.repository._tlog import LogError
 from opentine.repository._tlog_cosign import cosigners, parse_quorum, parse_witness_vkey
 from opentine.repository._tlog_note import parse_vkey
@@ -113,7 +113,7 @@ def load(path: Path) -> dict[str, Any]:
     if len(data) > MAX_BYTES:
         raise LogError(f"witness network: {path.name} exceeds {MAX_BYTES} bytes")
     try:
-        doc = json.loads(data)
+        doc = _json_shallow.loads_file(data)
     except ValueError as exc:
         raise LogError(f"witness network: {path.name} is not JSON") from exc
     return validate(doc)

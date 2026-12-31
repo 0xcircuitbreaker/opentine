@@ -10,6 +10,7 @@ from rich.table import Table
 from rich.text import Text
 from rich.tree import Tree
 
+from opentine import _safe_write
 from opentine._replay_fidelity import render_lines
 from opentine.commands.common import (
     BRAND,
@@ -120,7 +121,9 @@ def _report_cost(run: Run) -> None:
     path = os.environ.get("OPENTINE_FANOUT_COST_FILE")
     if path:
         with contextlib.suppress(OSError):
-            Path(path).write_text(repr(float(run.cost_breakdown().total_cost)), "ascii")
+            _safe_write.write_text(
+                Path(path), repr(float(run.cost_breakdown().total_cost)), "ascii"
+            )
 
 
 def _has_filters(query: Query) -> bool:

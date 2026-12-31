@@ -113,7 +113,7 @@ export function containsLoneSurrogate(value: JValue): boolean {
     if (typeof item === "string") {
       if (hasLoneSurrogate(item)) return true;
     } else if (Array.isArray(item)) {
-      stack.push(...item);
+      for (const child of item) stack.push(child);
     } else if (isObject(item)) {
       for (const [key, child] of item) {
         if (hasLoneSurrogate(key)) return true;

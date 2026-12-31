@@ -141,7 +141,9 @@ def atomic_write_text(
     golden-fixture round-trip on Windows CI). Mode is copied from an existing
     target so re-saves preserve permissions.
     """
-    p = Path(path)
+    from opentine._safe_write import confine  # lazy: it uses the repository package
+
+    p = confine(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=str(p.parent), prefix=f".{p.name}.", suffix=".tmp")
     tmp = Path(tmp_name)

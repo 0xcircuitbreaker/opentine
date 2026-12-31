@@ -18,6 +18,12 @@ VARINT_MAX = 1 << 63
 UNIT_OVERHEAD = 32
 #: Derive/hash work allowed per declared output byte (plus ``work_slack``).
 HASH_WORK_FACTOR = 8
+#: Structural tokens one decode may parse, and holes it may fill: a fixed part, plus an
+#: allowance per byte of the pack itself. Never a function of the declared output.
+TOKEN_BASE = HOLE_BASE = 1 << 22
+WORK_PER_INPUT_BYTE = 32
+#: Kept v2 forms that are not the body itself: bytes of one, and of all in one decode.
+FORM_MAX, FORMS_MAX = 1 << 20, 1 << 25
 #: Output budget default of the engine (4 GiB); OpenTine passes smaller ones.
 DEFAULT_OUTPUT_BUDGET = 1 << 32
 #: Fixed allowance in :func:`stream_bound`.

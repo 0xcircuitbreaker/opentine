@@ -14,12 +14,14 @@ eval`` can say which prompt bytes produced a run.
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 from typing import Any
 
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 from opentine.commands.json import emit
 from opentine.commands.remote_target import add_remote_args
+from opentine.commands.text import plain_text
 
 ACTIONS = ("push", "label", "get", "list", "verify", "link", "sync")
 
@@ -80,7 +82,7 @@ def _push(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], str]:
     from opentine._signing_keys import ed25519_private_from_file
     from opentine.repository import _registry_refs as refs
 
-    text = Path(args.file).read_text("utf-8") if args.file else args.template
+    text = Path(args.file).read_text("utf-8") if args.file is not None else args.template
     key = ed25519_private_from_file(args.key)
     previous = refs.prompt_head(repo, args.name)
     record = _prompt.build(args.name, text, previous=previous, model=args.model,
@@ -189,8 +191,10 @@ def cmd_prompt(args: argparse.Namespace) -> None:
         fail(str(message), prefix="tine prompt: ")
     if args.json:
         emit({"command": "prompt", "action": args.prompt_action, "ok": True, **body})
+    elif args.prompt_action == "get" and not sys.stdout.isatty():
+        print(text)  # a pipe or a file gets the template exactly as it was signed
     else:
-        print(text)
+        print(plain_text(text, keep="\n\t"))
 
 
 __all__ = ["ACTIONS", "add_prompt_parser", "cmd_prompt"]

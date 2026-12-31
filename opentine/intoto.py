@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -32,6 +31,7 @@ from typing import Any
 
 from cryptography.exceptions import InvalidSignature
 
+from opentine import _json_shallow
 from opentine._signing_keys import SignatureError, coerce_ed25519_public, load_ed25519_private
 from opentine._signing_pins import key_fingerprint
 from opentine.did_key import did_from_public, public_from_did
@@ -119,6 +119,8 @@ class EnvelopeResult:
     keyid: str | None = None
     key_fingerprint: str | None = None
     statement: dict[str, Any] | None = field(default=None, repr=False)
+    #: ``{outcome, reason, detail}`` of the key's window, when one names it.
+    lifecycle: dict[str, str] | None = None
 
 
 def _b64(value: Any, error: str = "not a base64 string") -> bytes:
@@ -129,7 +131,7 @@ def _b64(value: Any, error: str = "not a base64 string") -> bytes:
 
 
 def _statement(body: bytes) -> dict[str, Any]:
-    statement = json.loads(body.decode("utf-8"))
+    statement = _json_shallow.loads_file(body.decode("utf-8"))
     if not isinstance(statement, dict) or statement.get("_type") != STATEMENT_TYPE:
         raise ValueError("payload is not an in-toto Statement v1")
     if statement.get("predicateType") != PREDICATE_TYPE:
@@ -175,6 +177,10 @@ def verify_envelope(
         if not isinstance(signatures, list) or not signatures:
             raise ValueError("envelope carries no signatures")
         trusted = coerce_ed25519_public(public_key) if public_key is not None else None
+        if trusted is not None and pins:  # both name a key: they must name the same one
+            given = key_fingerprint(trusted.public_bytes_raw())
+            if given not in pins:
+                return EnvelopeResult(False, "mismatch", f"{given} is not a pinned key")
         pairs = list(_candidates(signatures, trusted, pins, trust_embedded))
     except (SignatureError, ValueError, binascii.Error) as exc:
         return EnvelopeResult(False, "error", str(exc))
@@ -221,7 +227,7 @@ def read_envelopes(path: str | Path) -> list[Any]:
         raw = handle.read(MAX_ENVELOPE_BYTES + 1)
     if len(raw) > MAX_ENVELOPE_BYTES:
         raise ValueError(f"attestation file exceeds {MAX_ENVELOPE_BYTES} bytes")
-    return [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    return [_json_shallow.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
 
 
 __all__ = [

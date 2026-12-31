@@ -14,6 +14,7 @@ from rich.console import Console
 from rich.markup import escape
 from rich.text import Text
 
+from opentine import _safe_write
 from opentine._graph_analysis import retained_closure
 from opentine.commands.text import displayable
 from opentine.core import Run, StepKind, short_id
@@ -57,7 +58,7 @@ HARNESS_FACTORIES = {
 def _runs_dir(create: bool = True) -> Path:
     """The runs directory; a command that only reads passes ``create=False``."""
     if create:
-        RUNS_DIR.mkdir(exist_ok=True)
+        _safe_write.make_dir(RUNS_DIR)
     return RUNS_DIR
 
 

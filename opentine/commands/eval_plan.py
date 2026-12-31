@@ -14,6 +14,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 PLAN_SCHEMA = "tine-cli-eval-plan/1"
 REVEAL_SCHEMA = "tine-cli-eval-reveal/1"
 VERBS = ("plan", "reveal")
@@ -83,8 +85,9 @@ def run_options(args: argparse.Namespace, items: list[dict[str, Any]]) -> dict[s
 
 
 def _write_secret(path: Path, secret: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+    _safe_write.make_dir(path.parent)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    fd = os.open(_safe_write.confine(path), flags, 0o600)
     with os.fdopen(fd, "wb") as handle:
         handle.write((secret + "\n").encode("ascii"))
 

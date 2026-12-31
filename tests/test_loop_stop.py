@@ -170,3 +170,14 @@ def test_loop_stop_needs_an_ed25519_key(repo, capsys):
     path = str(repo.path.parent)
     code, out = _cli(capsys, "loop", "stop", "opt", "--repo", path, "--json")
     assert code != 0 and "ed25519" in json.dumps(out).lower()
+
+
+def test_a_stop_outlives_its_ref_and_its_hold_row(repo):
+    from opentine._ref_delete import delete_ref
+    from opentine.repository._holds import edit_holds, holds_path
+
+    _loop_stop.stop(repo, "opt", _key(), reason="halt", now=T0)
+    delete_ref(repo.path, "coord/loops/opt", repo.read_ref("coord/loops/opt"))
+    edit_holds(holds_path(repo), lambda rows: [])  # the file is there, the row is not
+    assert _loop_stop.loop_state(repo, "opt")["status"] == "stopped"
+    assert _loop_stop.loop_state(repo, "other")["status"] == "running"

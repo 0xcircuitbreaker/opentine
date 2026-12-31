@@ -60,6 +60,19 @@ def _fail(what: str) -> None:
 
 def restrict(root: str, executables: list[str], *, network: bool) -> None:
     """Apply the ruleset to the calling process; raise when it can not be."""
+    rules: list[tuple[str, int]] = [("/", READ_FILE | READ_DIR), ("/dev/null", WRITE_FILE)]
+    rules.append((root, ~EXECUTE))
+    loaders = [path for pattern in _LOADERS for path in glob.glob(pattern)]
+    rules += [(path, EXECUTE | READ_FILE) for path in [*executables, *loaders]]
+    _apply(rules, network=network)
+
+
+def read_only(readable: list[str]) -> None:
+    """Let the calling process read only beneath *readable*, and write or run no file."""
+    _apply([(path, READ_FILE | READ_DIR) for path in readable], network=False)
+
+
+def _apply(rules: list[tuple[str, int]], *, network: bool) -> None:
     version = abi()
     if version < 1:
         raise OSError("landlock is not available on this kernel")
@@ -70,10 +83,6 @@ def restrict(root: str, executables: list[str], *, network: bool) -> None:
     ruleset = libc.syscall(_CREATE, ctypes.byref(attr), ctypes.c_size_t(size), ctypes.c_uint32(0))
     if ruleset < 0:
         _fail("create_ruleset")
-    rules: list[tuple[str, int]] = [("/", READ_FILE | READ_DIR), ("/dev/null", WRITE_FILE)]
-    rules.append((root, fs & ~EXECUTE))
-    loaders = [path for pattern in _LOADERS for path in glob.glob(pattern)]
-    rules += [(path, EXECUTE | READ_FILE) for path in [*executables, *loaders]]
     for path, access in rules:
         try:
             fd = os.open(path, os.O_PATH | os.O_CLOEXEC)

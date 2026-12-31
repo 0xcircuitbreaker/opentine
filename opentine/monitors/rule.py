@@ -20,11 +20,11 @@ from __future__ import annotations
 
 import fnmatch
 import hashlib
-import json
 import re
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._canon_json import utf8_strict
 
 ACTIONS = ("allow", "flag", "resample", "defer", "block")
@@ -57,6 +57,9 @@ def parse(spec: Any) -> dict[str, Any]:
         raise ValueError('a monitor spec names itself in "monitor"')
     if spec.get("trust", "trusted") not in ("trusted", "untrusted"):
         raise ValueError('"trust" is "trusted" or "untrusted"')
+    for name in ("rules", "actions"):
+        if not isinstance(spec.get(name, []), list):
+            raise ValueError(f'"{name}" is a list')
     rules = []
     for i, rule in enumerate(spec.get("rules", [])):
         where = f"rules[{i}]"
@@ -80,11 +83,13 @@ def parse(spec: Any) -> dict[str, Any]:
 
 
 def load(path: str | Path) -> dict[str, Any]:
-    return parse(json.loads(Path(path).read_bytes()))
+    return parse(_json_shallow.loads(Path(path).read_bytes()))
 
 
 def seen(step: dict[str, Any]) -> dict[str, Any]:
     """What a monitor sees of one step: tool, input and reasoning by visibility."""
+    if not isinstance(step, dict):
+        raise ValueError("a step is an object")
     state = step.get("reasoning", "unavailable")
     if state not in VISIBILITY:
         raise ValueError(f"reasoning is one of {', '.join(VISIBILITY)}")

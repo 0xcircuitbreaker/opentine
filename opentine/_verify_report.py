@@ -126,6 +126,8 @@ class Report:
     timestamps: list[dict[str, Any]] | None = None
     #: 0.39 (X21): claimed and verified assurance tier (``_assurance.assess``).
     assurance: dict[str, Any] | None = None
+    #: X20: genTime of a verified token over the signature block that verified.
+    signing_time: str | None = None
 
     def add(self, check: Check) -> None:
         self.checks.append(check)
@@ -166,13 +168,6 @@ class Report:
             **({"signing_time": self.signing_time} if self.signing_time else {}),
             **_crypto_mode(),
         }
-
-    @property
-    def signing_time(self) -> str | None:
-        """X20: genTime of a verified token over the run's signature, if any."""
-        from opentine._verify_timestamp import signing_time
-
-        return signing_time(self.timestamps)
 
 
 _STYLE = {

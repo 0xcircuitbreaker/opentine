@@ -1,6 +1,6 @@
 """Post or update the gate's one PR/MR comment (0.46, ``actions/gate`` and GitLab).
 
-``python -m opentine._ci_comment github|gitlab --body comment.md`` finds the
+``python -I -m opentine._ci_comment github|gitlab --body FILE`` finds the
 comment that carries :data:`opentine._ci_gate.MARKER` and edits it, else
 creates one, so a pipeline re-run never stacks comments. Everything it needs
 comes from the CI environment:
@@ -113,7 +113,7 @@ def upsert(provider: str, body: str, env: dict[str, str], client: httpx.Client) 
 
 
 def main(argv: list[str] | None = None, client: httpx.Client | None = None) -> int:
-    p = argparse.ArgumentParser(prog="python -m opentine._ci_comment")
+    p = argparse.ArgumentParser(prog="python -I -m opentine._ci_comment")
     p.add_argument("provider", choices=sorted(PROVIDERS))
     p.add_argument("--body", required=True, metavar="FILE")
     args = p.parse_args(argv)

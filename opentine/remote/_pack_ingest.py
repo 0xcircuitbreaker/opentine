@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from opentine.kernel import validate_links
 from opentine.remote._tenant_repo import PackedTenantRepo
-from opentine.remote._tombstone_store import tombstoned
+from opentine.remote._tombstone_store import purged, tombstoned
 from opentine.remote.interfaces import ObjectStore
 from opentine.repository._pack_install import _dependency_order
+
+MAX_NAMED = 100  # blobs one answer names
 
 
 def verified_write_order(
@@ -14,6 +18,7 @@ def verified_write_order(
     objects: ObjectStore,
     packed: list[tuple[str, bytes]],
     shallow: list[str],
+    dropped: list[str] | None = None,
 ) -> list[tuple[str, bytes]]:
     """Validate a pushed pack's links and return its dependency-safe write order.
 
@@ -42,6 +47,15 @@ def verified_write_order(
         raise ValueError("pack shallow boundaries do not match its external links")
     # 0.46: a purged blob stays purged. A writer that still holds its bytes
     # cannot restore them by pushing them again; the tombstone keeps every link
-    # to it resolved, so the blob is dropped from the write plan.
-    kept = [(oid, raw) for oid, raw in packed if not tombstoned(objects, tenant, oid)]
+    # to it resolved, so the blob is dropped from the write plan, and named in *dropped*.
+    gone = {oid for oid, _ in packed if purged(objects, tenant, oid)}
+    kept = [(oid, raw) for oid, raw in packed if oid not in gone]
+    if dropped is not None:
+        dropped += sorted(gone)
     return _dependency_order(kept, internal)
+
+
+def installed(pack_id: str, count: int, dropped: list[str]) -> dict[str, Any]:
+    """The answer to an installed pack; ``tombstoned`` names blobs purged here before."""
+    body: dict[str, Any] = {"objects": count, "pack_id": pack_id}
+    return {**body, "tombstoned": dropped[:MAX_NAMED]} if dropped else body

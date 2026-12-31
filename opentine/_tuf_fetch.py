@@ -56,7 +56,9 @@ def _dial(host: str, port: int, timeout: float) -> socket.socket:
 class _Connection(http.client.HTTPSConnection):
     def connect(self) -> None:
         sock = _dial(self.host, self.port, TIMEOUT_SECONDS)
-        self.sock = ssl.create_default_context().wrap_socket(sock, server_hostname=self.host)
+        context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        self.sock = context.wrap_socket(sock, server_hostname=self.host)
 
 
 class _Https(urllib.request.HTTPSHandler):

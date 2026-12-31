@@ -117,7 +117,8 @@ export function checkContentChecksum(frame: Uint8Array, end: number, content: Ui
 /**
  * Inflate one or more chunks that together hold exactly one zstd frame; each
  * chunk must inflate to exactly its declared size (a frame flushed in blocks,
- * `_codec_long.decompress_blocks`; a plain frame is one chunk). The refusals
+ * `_codec_long.decompress_blocks`; a plain frame is one chunk) and end where a
+ * zstd block does, the last one with the frame. The refusals
  * come in that streaming reader's order: a block belongs to the chunk its
  * last byte is in, *afterFirst* sees chunk 0's bytes before any later block is
  * decoded (a caller checks a manifest in block 0 first, as Python does), and
@@ -143,6 +144,7 @@ export function decompressChunks(chunks: [Uint8Array, number][], afterFirst?: (f
       const [chunk, size] = chunks[results.length];
       if (results.length && start >= frameEnd) corrupt("zstd frame ends before its last block");
       start += chunk.length;
+      if (upTo !== Infinity && (st.l || start !== st.b)) corrupt("zstd block does not end where a chunk does");
       wanted += size;
       if (st.y !== wanted) corrupt("zstd block does not match its declared size");
       results.push(out.subarray(wanted - size, wanted));

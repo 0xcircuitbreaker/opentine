@@ -136,10 +136,23 @@ def test_signatures_agree_with_and_without_a_key(room, capsys):
     assert _checks(report)["signature"] == ("fail", "signature.mismatch")
 
 
-def test_without_cryptography_the_signature_is_unavailable_never_passed(room):
+@pytest.mark.parametrize("option", ["--pubkey", "--pin", "--key-file"])
+def test_an_unsigned_run_does_not_pass_under_a_key(room, capsys, option):
+    values = {"--pin": "sha256:" + "0" * 64, "--pubkey": "ed.pub", "--key-file": "secret.key"}
+    (room / "secret.key").write_bytes(b"k" * 32)
+    code, report = _reference(capsys, "beta.tine", option, values[option])
+    assert code == 1 and _checks(report)["signature"] == ("fail", "signature.unsigned")
+    if option == "--pubkey":
+        assert not _agree(capsys, "beta.tine", option, values[option])["ok"]
+        stripped = _tamper(room, "signed.tine",
+                           lambda d: d["metadata"]["integrity"].pop("signature"))  # fmt: skip
+        assert not _agree(capsys, stripped, option, values[option])["ok"]
+
+
+def test_without_cryptography_a_key_fails_and_is_never_passed(room):
     code, report = _minimal("artifact", "signed.tine", "--pubkey", "ed.pub", flags=("-I", "-S"))
-    assert _checks(report)["signature"] == ("unavailable-offline", "signature.crypto-unavailable")
-    assert code == 0 and report["ok"]
+    assert _checks(report)["signature"] == ("fail", "signature.crypto-unavailable")
+    assert code == 1 and not report["ok"]
 
 
 def test_a_dataset_root_matches_the_reference(room, capsys):

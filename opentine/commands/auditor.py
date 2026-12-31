@@ -18,6 +18,7 @@ from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._owner_write import write_owner_only
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import error
@@ -104,7 +105,7 @@ def _write_private(path: Path, data: bytes) -> None:
 
 
 def _secret(path: str) -> dict[str, Any]:
-    data = json.loads(Path(path).read_bytes())
+    data = _json_shallow.loads_file(Path(path).read_bytes())
     if not isinstance(data, dict):
         raise ValueError("a sealed secret is a JSON object")
     return data

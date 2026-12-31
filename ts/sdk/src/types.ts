@@ -125,6 +125,8 @@ export interface FetchRequest {
 export interface Installed {
   objects?: number;
   pack_id?: string;
+  /** Blobs of the pack that were purged on this server and stay out */
+  tombstoned?: string[];
   offset?: number;
   upload_id?: string;
 }

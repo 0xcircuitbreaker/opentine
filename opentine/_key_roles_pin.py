@@ -29,6 +29,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow, _safe_write
 from opentine._key_roles import FILE_NAME, KeyRoleError, load, parse_doc
 
 BUNDLE_NAME = "trust-bundle.note"
@@ -57,7 +58,7 @@ def owner_vkey() -> str | None:
 
 def _serials() -> dict[str, int]:
     try:
-        data = json.loads((_config_dir() / "trust-bundle-serials.json").read_bytes())
+        data = _json_shallow.loads_file((_config_dir() / "trust-bundle-serials.json").read_bytes())
     except (OSError, ValueError):
         return {}
     return {k: v for k, v in data.items() if type(v) is int} if isinstance(data, dict) else {}
@@ -70,8 +71,8 @@ def _remember(owner: str, serial: int) -> None:
     seen[owner] = serial
     path = _config_dir() / "trust-bundle-serials.json"
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes((json.dumps(seen, sort_keys=True) + "\n").encode("utf-8"))
+        _safe_write.make_dir(path.parent)
+        _safe_write.write_bytes(path, (json.dumps(seen, sort_keys=True) + "\n").encode("utf-8"))
     except OSError:
         pass  # a read-only config: the floor stays where it was
 
@@ -125,8 +126,10 @@ def granting(store: Path | None, role: str) -> tuple[set[str], str]:
     """The pinned keys of a guarded *role*, never an optimizer key, and why another is not one.
 
     The optimizer is the party a monitor, auditor or curator checks, so a key the
-    bundle also names as optimizer grants nothing, even when it is pinned.
+    bundle also names as optimizer grants nothing, even when it is pinned. Nor does one
+    that ``tine key revoke`` withdrew on this machine.
     """
+    from opentine._key_lifecycle_verify import withdrawn
     from opentine._key_roles import OPTIMIZER, KeyRoleError
 
     try:
@@ -136,7 +139,11 @@ def granting(store: Path | None, role: str) -> tuple[set[str], str]:
     if found["status"] != "pinned":
         return set(), f"the {role} role is unpinned (no owner-signed trust bundle)"
     held = found["roles"] or {}
-    keys = set(held.get(role, [])) - set(held.get(OPTIMIZER, []))
+    named = set(held.get(role, [])) - set(held.get(OPTIMIZER, []))
+    gone = {key: why for key in named if (why := withdrawn(key))}
+    keys = named - set(gone)
+    if named and not keys:
+        return keys, f"every pinned {role} key is withdrawn: {gone[min(gone)]}"
     return keys, f"the signer is not a pinned {role} key" if keys else f"no {role} key is pinned"
 
 

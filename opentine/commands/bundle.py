@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from opentine import _bundle, _bundle_git, _bundle_share
@@ -37,9 +38,16 @@ def cmd_bundle(args: argparse.Namespace, console) -> None:
             report["transparency"] = check(checked.transparency, checked.refs)
         report.update(_bundle_share.verified(checked, args))  # 0.46: tombstones, public copy
         _print(report, args)
-        if report.get("redacted_public", {}).get("state") == "failed":
+        state = report.get("redacted_public", {}).get("state", "unchecked")
+        if state == "unchecked" and (args.key_file or args.pubkey):
+            print("tine: the key given checks a redacted-copy record, and this bundle has none "
+                  "it applies to", file=sys.stderr)  # fmt: skip
+            raise SystemExit(VERIFICATION_FAILED)
+        if state == "failed":
             raise SystemExit(VERIFICATION_FAILED)
         return
+    if action is None:
+        raise ValueError("choose an action: create, verify, unbundle, push or fetch")
     repo = Repo.open(args.repo)
     if action == "create":
         if bool(args.refs) == bool(args.all):

@@ -13,6 +13,8 @@ import argparse
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 
 def add_witness_feed_parser(actions: Any) -> None:
     feed = actions.add_parser("feed", help="Witness a verified-results feed snapshot (0.99)")
@@ -59,7 +61,7 @@ def cmd_witness_feed(args: argparse.Namespace, state_default: str) -> None:
     except (OSError, SignatureError, ValueError) as exc:
         fail(exc, prefix="tine trust witness feed: ", cause=exc)
     if args.out:
-        with open(args.out, "wb") as handle:
+        with _safe_write.open_file(args.out, "wb") as handle:
             handle.write(result["checkpoint"].encode("utf-8"))
     if args.json:
         emit(result)

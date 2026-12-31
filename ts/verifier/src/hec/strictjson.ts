@@ -27,11 +27,22 @@ export interface Meter {
   work: number;
   mem: number;
   budget: number;
+  /** Structural tokens parsed in this decode, and how many may be. */
+  tokens: number;
+  tokenCap: number;
+  /** Bytes of the v2 forms kept (`forms.ts`). */
+  forms: number;
 }
 
 export function charge(meter: Meter, nbytes: number): void {
   meter.work += nbytes;
   if (meter.work > meter.budget) throw new HecError("limit", "hashed bytes");
+}
+
+/** Meter the parsed trees one derivation reads (`PARSE_MAX`), before any is built. */
+export function hold(meter: Meter, ntokens: number): void {
+  meter.mem += ntokens * TOKEN_COST;
+  if (meter.mem > PARSE_MAX) throw new HecError("limit", "parsed JSON of one derivation exceeds PARSE_MAX");
 }
 
 /** Structural tokens of *body*, -1 past the depth or token cap; a NUL byte counts 0. */
@@ -69,8 +80,9 @@ export function load(body: Uint8Array, meter: Meter, blob = false): JObject {
   const budget = blob ? Math.min(TOK_MAX, Math.max(TOK_MIN, body.length)) : EVENT_TOKENS;
   const n = tokens(body, budget);
   if (n < 0) throw new HecError("derive", "JSON nested too deeply or too many tokens");
-  meter.mem += (n + 1) * TOKEN_COST;
-  if (meter.mem > PARSE_MAX) throw new HecError("limit", "parsed JSON of one derivation exceeds PARSE_MAX");
+  hold(meter, n + 1);
+  meter.tokens += n + 1;
+  if (meter.tokens > meter.tokenCap) throw new HecError("limit", "parsed JSON tokens");
   let value: JValue;
   try {
     value = parseBytes(body, KERNEL, "body");
@@ -82,15 +94,33 @@ export function load(body: Uint8Array, meter: Meter, blob = false): JObject {
   return value;
 }
 
-/**
- * sha256 hex of the v2 canonical form, each piece charged to the meter before
- * it is hashed (`_strict_json.hash_v2`): the form is never built whole.
- */
+/** sha256 over text and byte pieces, each charged to the meter before it is hashed. */
+export class V2Hash {
+  private readonly sha = createHash("sha256");
+  constructor(private readonly meter: Meter) {}
+
+  text = (piece: string): void => {
+    charge(this.meter, piece.length);
+    this.sha.update(piece, "latin1");
+  };
+
+  raw = (piece: Uint8Array): void => {
+    charge(this.meter, piece.length);
+    this.sha.update(piece);
+  };
+
+  value(v: JValue): void {
+    canonicalPiecesV2(v, this.text);
+  }
+
+  digest(): string {
+    return this.sha.digest("hex");
+  }
+}
+
+/** sha256 hex of the v2 canonical form; the form is never built whole. */
 export function hashV2(value: JValue, meter: Meter): string {
-  const h = createHash("sha256");
-  canonicalPiecesV2(value, (piece) => {
-    charge(meter, piece.length);
-    h.update(piece, "latin1");
-  });
-  return h.digest("hex");
+  const h = new V2Hash(meter);
+  h.value(value);
+  return h.digest();
 }

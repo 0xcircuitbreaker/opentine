@@ -18,6 +18,7 @@ from opentine.kernel import (
     validate_links,
 )
 from opentine.repository import _pack4, _pack5, _pack6
+from opentine.repository._pack_base64 import packed_bytes
 from opentine.repository._pack_walk import include_associations, walk
 from opentine.repository._semantic_view import semantic_view
 from opentine.repository._tips import MAX_TIPS, checked_ids, met_tips
@@ -189,11 +190,8 @@ def inspect_pack(
     validate_json_shape(body)
     try:
         payload = json.loads(body)
-    except (ValueError, RecursionError, UnicodeDecodeError) as exc:
-        raise KernelError("invalid pack manifest") from exc
-    try:
         canonical = canonical_json(payload)
-    except (KernelError, RecursionError) as exc:
+    except (ValueError, RecursionError) as exc:
         raise KernelError("invalid pack manifest") from exc
     if not isinstance(payload, dict) or canonical != body:
         raise KernelError("non-canonical or unsupported pack")
@@ -210,7 +208,9 @@ def inspect_pack(
         try:
             if not isinstance(entry, dict) or set(entry) != {"data", "id"}:
                 raise ValueError("invalid entry shape")
-            raw = base64.b64decode(entry["data"], validate=True)
+            if type(entry["id"]) is not str:
+                raise ValueError("entry id is not a string")
+            raw = packed_bytes(entry["data"])
             ObjectEnvelope.decode(raw, entry["id"])
         except (KeyError, TypeError, ValueError) as exc:
             raise KernelError("invalid packed object") from exc

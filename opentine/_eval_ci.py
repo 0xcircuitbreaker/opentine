@@ -17,7 +17,8 @@ runner. Each ``[[eval]]`` table names a dataset and a scorer and is run with
     run = "run:sha256:..."                    # optional default run
     judge_prompt = "judge@production"         # llm-judge only: a registered prompt
 
-Paths are relative to the directory holding ``.tine/``. ``judge_prompt``
+Paths are relative to the directory holding ``.tine/``; where the config, the
+dataset and the scorer come from is :mod:`opentine._eval_ci_source`. ``judge_prompt``
 resolves through the prompt registry (SPEC 4.21) and must verify; its
 ``{{input}}``, ``{{expected}}`` and ``{{output}}`` placeholders become the
 judge's template, so every signed verdict's ``scorer_version`` pins the
@@ -120,13 +121,12 @@ def judge_template(record: dict[str, Any]) -> str:
 
 
 def _one(entry: dict[str, Any], base: Path, key: Any, out: Path, repo: Any, when: Any,
-         keys: dict[str, str], spent: list[float]) -> dict:  # fmt: skip
+         keys: dict[str, str], spent: list[float], source: Any) -> dict:  # fmt: skip
     from opentine import _prompt
     from opentine._eval_dataset import read_jsonl
     from opentine._eval_origin import CODE, RunMismatch
     from opentine._eval_result import Scored
     from opentine._eval_run import run_eval
-    from opentine._eval_scorers import parse
 
     prompt, link = None, None
     if entry["judge_prompt"]:
@@ -143,12 +143,12 @@ def _one(entry: dict[str, Any], base: Path, key: Any, out: Path, repo: Any, when
         provider = entry["scorer"].split(":")[1]
         if provider in keys:
             judge["api_key"] = keys[provider]
-    scorer = parse(entry["scorer"], **judge)
+    scorer = source.scorer(entry["scorer"], **judge)
     outputs = None
     if entry["outputs"]:
         rows = read_jsonl(base / entry["outputs"])
         outputs = {str(row["id"]): row for row in rows}
-    items, folder = read_jsonl(base / entry["dataset"]), out / entry["name"]
+    items, folder = read_jsonl(source.data / entry["dataset"]), out / entry["name"]
     try:
         scored = Scored(repo, items, outputs, default_run=entry["run"])
     except RunMismatch as exc:
@@ -175,23 +175,28 @@ def run_ci(
     repo_path: Path,
     created_at: str | None = None,
     credentials: dict[str, str] | None = None,
+    source: Any = None,
 ) -> dict[str, Any]:
     """Run every eval *config* declares; ``ok`` only when each one passes its gate.
 
     *credentials* maps an ``llm-judge`` provider to its model key; ``cost`` is
-    what the judge calls cost, in USD (``"0"`` with no judge).
+    what the judge calls cost, in USD (``"0"`` with no judge). *source* says where
+    the datasets and scorers are read (the repository when not given).
     """
+    from opentine._eval_ci_source import Source
     from opentine._eval_result import open_store
     from opentine.repository import Repo
 
     entries = load(config)
-    base = repo_path
+    base, source = repo_path, source or Source(repo_path)
     if any(entry["judge_prompt"] for entry in entries):
         repo = Repo.open(repo_path)
     else:
         repo = open_store(repo_path)
+    for entry in entries:  # refused before any eval runs or is signed
+        source.allow(entry["scorer"])
     spent: list[float] = []
-    rows = [_one(entry, base, key, out, repo, created_at, credentials or {}, spent)
+    rows = [_one(entry, base, key, out, repo, created_at, credentials or {}, spent, source)
             for entry in entries]  # fmt: skip
     advisories = [{**item, "detail": f"{row['name']}: {item['detail']}"}
                   for row in rows for item in row.pop("advisories")]  # fmt: skip

@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _eval_verdict as verdicts
+from opentine import _json_shallow, _safe_write
 from opentine._eval_dataset import dataset_digest, item_digest
 from opentine._eval_rows import JUDGE, by_item, call, judge_check
 from opentine._eval_scorers import Scorer
@@ -104,7 +105,7 @@ def run_eval(
         )  # fmt: skip
         lines.append(json.dumps(verdict, sort_keys=True, ensure_ascii=False) + "\n")
     out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(out)
     body = "".join(lines)
     atomic_write_text(out / VERDICTS, body, newline="\n")  # hashed bytes: LF on every OS
     summary = {"schema": SCHEMA, "eval": ident, **pinned, **_tally(lines),
@@ -132,7 +133,7 @@ def run_eval(
 
 
 def _tally(lines: list[str]) -> dict[str, Any]:
-    rows = [json.loads(line) for line in lines]
+    rows = [_json_shallow.loads(line) for line in lines]
     total = sum((Decimal(row["score"]) for row in rows), Decimal(0))
     mean = verdicts.score_text(total / len(rows)) if rows else "0"
     passed = sum(1 for row in rows if row["passed"])
@@ -143,7 +144,7 @@ def read_verdicts(folder: Path) -> list[dict[str, Any]]:
     path = Path(folder)
     path = path / VERDICTS if path.is_dir() else path
     text = path.read_text("utf-8")
-    return [json.loads(line) for line in text.splitlines() if line.strip()]
+    return [_json_shallow.loads(line) for line in text.splitlines() if line.strip()]
 
 
 def verify_eval(folder: Path, *, public_key: bytes | None = None) -> dict[str, Any]:
@@ -176,7 +177,7 @@ def verify_eval(folder: Path, *, public_key: bytes | None = None) -> dict[str, A
     tally = _tally(good)
     summary_path = folder / SUMMARY if folder.is_dir() else None
     if summary_path is not None and summary_path.is_file():
-        summary = json.loads(summary_path.read_text("utf-8"))
+        summary = _json_shallow.loads(summary_path.read_text("utf-8"))
         claimed = {k: summary.get(k) for k in ("items", "passed", "failed", "mean_score")}
         if claimed != tally or (evals and summary.get("eval") not in evals):
             failures.append({"line": 0, "item": None, "reason": "eval.summary-mismatch"})

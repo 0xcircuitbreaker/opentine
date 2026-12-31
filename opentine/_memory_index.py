@@ -23,6 +23,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 FORMAT = "opentine-memory-served/1"
 SCHEMA = """
 CREATE TABLE served (note TEXT NOT NULL, run TEXT NOT NULL, event TEXT NOT NULL,
@@ -35,7 +37,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 def index_path(repo: Any) -> Path:
     from opentine.repository._paths import internal_path
 
-    return internal_path(repo.path, "index") / "memory-served.sqlite"
+    return internal_path(repo.path, "index", "memory-served.sqlite")
 
 
 def _oids(repo: Any) -> tuple[list[str], list[str]]:
@@ -77,12 +79,12 @@ def rebuild(repo: Any) -> dict[str, int]:
     """Write the index from the object store (staged, then moved into place)."""
     runs, events = _oids(repo)
     path = index_path(repo)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     staged = path.with_name(f"{path.name}.{os.getpid()}.staged")
     for stale in (staged, Path(f"{staged}-journal")):
         stale.unlink(missing_ok=True)
     rows = _rows(repo, runs, events)
-    with closing(sqlite3.connect(staged)) as db:
+    with closing(_safe_write.connect(staged)) as db:
         db.executescript(SCHEMA)
         db.executemany("INSERT OR IGNORE INTO served VALUES (?, ?, ?)", rows)
         db.executemany("INSERT INTO meta VALUES (?, ?)",
@@ -98,14 +100,14 @@ def open_index(repo: Any, *, rebuild_first: bool = False) -> sqlite3.Connection:
     fresh = False
     if path.exists() and not rebuild_first:
         try:
-            with closing(sqlite3.connect(path)) as db:
+            with closing(_safe_write.connect(path)) as db:
                 row = db.execute("SELECT value FROM meta WHERE key = 'source'").fetchone()
             fresh = row is not None and row[0] == source_digest(*_oids(repo))
         except sqlite3.DatabaseError:
             fresh = False
     if not fresh:
         rebuild(repo)
-    return sqlite3.connect(path)
+    return _safe_write.connect(path)
 
 
 def consumers(repo: Any, note: str, *, rebuild_first: bool = False) -> list[dict[str, str]]:

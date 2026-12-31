@@ -31,6 +31,7 @@ from typing import Any
 
 from opentine import _eval_coverage as cov
 from opentine import _eval_origin as origin
+from opentine import _json_shallow
 from opentine.kernel import canonical_json
 
 RESULT = "opentine.eval-result/1"
@@ -63,7 +64,7 @@ def open_store(path: Path | str) -> Any:
 def _name_in_summary(path: Path, result: str) -> None:
     from opentine._canon import atomic_write_text
 
-    stored = {**json.loads(path.read_text("utf-8")), "result": result}
+    stored = {**_json_shallow.loads(path.read_text("utf-8")), "result": result}
     text = json.dumps(stored, indent=2, sort_keys=True) + "\n"
     atomic_write_text(path, text, newline="\n")
 
@@ -153,7 +154,7 @@ def claim_signer(key: Any) -> str:
 def load_claim(folder: Path) -> dict[str, Any] | None:
     """The claim of a folder's ``result.json``, which ``verify_eval`` checks; or ``None``."""
     try:
-        claim = json.loads((Path(folder) / FILE).read_text("utf-8"))["claim"]
+        claim = _json_shallow.loads((Path(folder) / FILE).read_text("utf-8"))["claim"]
     except (OSError, ValueError, KeyError, TypeError, RecursionError):
         return None
     return claim if isinstance(claim, dict) else None
@@ -174,7 +175,7 @@ def check_folder(folder: Path, rows: list[Any]) -> list[dict[str, Any]]:
     path = Path(folder) / FILE
     if not path.is_file():
         try:
-            named = json.loads((Path(folder) / SUMMARY).read_text("utf-8")).get("result")
+            named = _json_shallow.loads((Path(folder) / SUMMARY).read_text("utf-8")).get("result")
         except (OSError, ValueError, AttributeError):
             named = None
         why = "result.json is missing" if named else None

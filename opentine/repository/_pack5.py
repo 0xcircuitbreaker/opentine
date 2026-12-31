@@ -103,6 +103,8 @@ def _manifest(raw: bytes) -> tuple[list[list[int]], list]:
         or set(manifest) != {"objects", "shallow"}
     ):
         raise KernelError("non-canonical or unsupported pack")
+    if not isinstance(manifest["shallow"], list):
+        raise KernelError("invalid pack shallow list")
     return _ints(manifest["objects"], 3), manifest["shallow"]
 
 

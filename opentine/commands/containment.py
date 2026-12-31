@@ -16,11 +16,11 @@ OpenTine runs no sandbox itself. Budgets are ``tine budget``
 from __future__ import annotations
 
 import argparse
-import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.commands.case import COMMANDS as CASE_COMMANDS
 from opentine.commands.case import add_case_parsers
 from opentine.commands.common import _terminal, console, resolve_run
@@ -95,7 +95,7 @@ def add_containment_parser(subparsers: argparse._SubParsersAction) -> None:
 
 
 def _json(path: str) -> Any:
-    return json.loads(Path(path).read_bytes())
+    return _json_shallow.loads_file(Path(path).read_bytes())
 
 
 def _key(path: str) -> Any:

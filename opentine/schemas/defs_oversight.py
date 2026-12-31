@@ -41,7 +41,7 @@ _TALLY = closed(["tier", "k", "n", "approvals", "approvers"], {
 _UNCOUNTED = closed(["decision", "signer", "why"], {
     "decision": _ANN, "signer": opt(STR),
     "why": {"enum": ["unsigned", "key-separation", "stale", "policy-unpinned",
-                     "not-an-approver"]}})  # fmt: skip
+                     "not-an-approver", "human-mismatch", "key-withdrawn"]}})  # fmt: skip
 _VIEWED = closed(["evidence", "at"], {"evidence": {"type": "array", "items": STR},
                                         "at": STR})  # fmt: skip
 _ROW = closed(["id", "decision", "signer", "decided_at", "counted", "viewed"], {

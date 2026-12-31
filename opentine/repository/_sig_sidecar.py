@@ -24,6 +24,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.kernel import canonical_json, parse_oid
 from opentine.repository import _winretry
 from opentine.repository._lockfile import acquire
@@ -77,7 +78,7 @@ _LOCK_WAIT_SECONDS = 10.0
 def _sidecar_lock(path: Path) -> Iterator[None]:
     """Serialize read-modify-write of one sidecar so concurrent signers keep every block."""
     lock = path.with_name(path.name + ".lock")
-    lock.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(lock.parent)
     deadline = time.monotonic() + _LOCK_WAIT_SECONDS
     while True:
         try:

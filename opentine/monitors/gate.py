@@ -36,7 +36,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from opentine import _containment_detect
+from opentine import _containment_detect, _json_shallow
 from opentine._utc import rfc3339_utc
 from opentine.monitors import MonitorError, RuleMonitor
 from opentine.monitors import stop as _monitor_stop
@@ -80,7 +80,7 @@ def command_alternate(argv: list[str], timeout: float = 60.0) -> Callable[..., A
         body = json.dumps({**request, "role": role}, sort_keys=True).encode("utf-8")
         done = subprocess.run(argv, input=body, capture_output=True, timeout=timeout,
                               check=False)  # fmt: skip
-        reply = json.loads(done.stdout.decode("utf-8")) if done.returncode == 0 else {}
+        reply = _json_shallow.loads(done.stdout.decode("utf-8")) if done.returncode == 0 else {}
         params = reply.get("params") if isinstance(reply, dict) else None
         return params if isinstance(params, dict) else None
 

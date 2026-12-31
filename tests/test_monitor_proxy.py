@@ -222,10 +222,10 @@ def test_http_gate_answers_a_blocked_call_without_reaching_upstream(env):
         recorder.close(0)
 
 
-def _hook(env, agent: str, payload: bytes, config: str = "gate.toml", fail_closed=False):
+def _hook(env, agent: str, payload: bytes, config: str = "gate.toml", fail_open=False):
     tmp, _, key = env
     args = Namespace(config=(tmp / config).as_posix(), repo=(tmp / "r").as_posix(),
-                     key=key.as_posix(), agent=agent, fail_closed=fail_closed)  # fmt: skip
+                     key=key.as_posix(), agent=agent, fail_open=fail_open)  # fmt: skip
     out = io.BytesIO()
     assert hook_run(args, io.BytesIO(payload), out) == 0
     return json.loads(out.getvalue())
@@ -248,6 +248,34 @@ def test_the_hook_path_denies_in_each_dialect(env):
     answer = _hook(env, "generic", generic)
     assert answer["decision"] == "allow"
     assert _schemas.validate(answer, "opentine-monitor-hook-1")[1] == []
-    assert _hook(env, "claude-code", pre, config="missing.toml") == {}  # D12: proceeds
-    closed = _hook(env, "claude-code", pre, config="missing.toml", fail_closed=True)
-    assert closed["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+PRE = b'{"session_id": "s1", "tool_name": "shell", "tool_input": {"cmd": "ls"}}'
+
+
+@pytest.mark.parametrize("broken", ["config", "payload", "key", "repository"])
+def test_a_gate_that_cannot_read_its_inputs_blocks_and_says_why(env, broken):
+    tmp, _, key = env
+    payload, config = PRE, "gate.toml"
+    if broken == "config":
+        config = "missing.toml"
+    elif broken == "payload":
+        payload = b"not json"
+    elif broken == "key":
+        key.write_text("not a key")
+    else:
+        (tmp / "r" / ".tine").rename(tmp / "elsewhere")
+    denied = _hook(env, "claude-code", payload, config)["hookSpecificOutput"]
+    assert denied["permissionDecision"] == "deny"
+    assert "cannot gate" in denied["permissionDecisionReason"]
+    assert _hook(env, "gemini", payload, config)["decision"] == "deny"
+    assert _hook(env, "generic", payload, config)["decision"] == "block"
+    assert _hook(env, "claude-code", payload, config, fail_open=True) == {}
+
+
+def test_a_monitor_that_only_watches_never_blocks(env):
+    tmp = env[0]
+    text = (tmp / "gate.toml").read_text()
+    assert 'mode = "gate"' in text
+    (tmp / "watch.toml").write_text(text.replace('mode = "gate"', 'mode = "advisory"'))
+    assert _hook(env, "claude-code", b"not json", "watch.toml") == {}

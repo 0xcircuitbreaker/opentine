@@ -16,6 +16,8 @@ import stat
 import tempfile
 from pathlib import Path
 
+from opentine import _safe_write
+
 EXPORT_MODE = 0o600
 
 
@@ -35,7 +37,7 @@ def write_private(path: Path, data: bytes) -> None:
     reason = unsafe_destination(path)
     if reason:
         raise ValueError(f"{reason}: {path}")
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     fd, name = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
     tmp = Path(name)
     try:

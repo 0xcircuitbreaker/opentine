@@ -23,11 +23,10 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _feed_check
+from opentine import _feed_check, _json_shallow
 from opentine import _hub_records as hr
 from opentine._feed import SNAPSHOT, FeedError
 from opentine.kernel import canonical_json
@@ -47,7 +46,7 @@ def _state_path(store: Path, origin: str) -> Path:
 
 def _load(path: Path) -> dict[str, Any] | None:
     try:
-        data = json.loads(path.read_bytes())
+        data = _json_shallow.loads_file(path.read_bytes())
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) and isinstance(data.get("vkey"), str) else None
@@ -131,7 +130,7 @@ def remembered(store: Path | None) -> list[dict[str, Any]]:
     if store is None:
         return []
     try:
-        data = json.loads(_delists_path(store).read_bytes())
+        data = _json_shallow.loads_file(_delists_path(store).read_bytes())
     except (OSError, ValueError):
         return []
     return [p for p in data.values() if isinstance(p, dict)] if isinstance(data, dict) else []

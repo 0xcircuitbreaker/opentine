@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import json
 import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -32,6 +31,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519, rsa
 
+from opentine import _json_shallow
 from opentine._config_home import config_dir
 from opentine._rekor_proof import log_id
 
@@ -180,7 +180,7 @@ def parse_trusted_root(raw: bytes) -> TrustedRoot:
     if len(raw) > MAX_BYTES:
         raise ValueError(f"trusted root exceeds {MAX_BYTES} bytes")
     try:
-        doc = json.loads(raw.decode("utf-8"))
+        doc = _json_shallow.loads_file(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError, RecursionError):
         raise ValueError("trusted root is not JSON") from None
     if not isinstance(doc, dict) or doc.get("mediaType") not in MEDIA_TYPES:

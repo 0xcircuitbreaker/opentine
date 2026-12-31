@@ -19,6 +19,8 @@ import time
 import zipfile
 from pathlib import Path
 
+from opentine import _safe_write
+
 PACKAGE = Path(__file__).resolve().parent
 NAME = "tine-verify.pyz"
 SHEBANG = b"#!/usr/bin/env python3\n"
@@ -73,7 +75,7 @@ def build_bytes(epoch: int | None = None) -> bytes:
 def build(out: Path, epoch: int | None = None) -> Path:
     """Write the zipapp to *out* (a file path, or a directory to hold ``tine-verify.pyz``)."""
     target = out / NAME if out.is_dir() else out
-    target.write_bytes(build_bytes(epoch))
+    _safe_write.write_bytes(target, build_bytes(epoch))
     return target
 
 

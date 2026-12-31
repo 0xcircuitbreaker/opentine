@@ -31,6 +31,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 ABSTAIN = "ABSTAIN"
 STATUSES = ("label", "abstain", "error")
 LABEL_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
@@ -134,7 +136,7 @@ def label_judge(spec: str, labels: list[str], *, prompt: str | None = None,
                   metadata={"eval_judge": meta})  # fmt: skip
         run.add_step(StepKind.model, {"messages": messages}, {"text": reply}, model_info=spec)
         run.status = RunStatus.completed
-        target.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(target)
         run.save(target / f"{run.id}.tine")
         return {**outcome, "judge_run": run.id}
 

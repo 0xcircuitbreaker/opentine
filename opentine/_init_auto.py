@@ -27,6 +27,8 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 LOCAL_KEY = "local"
 OTLP_ENDPOINT = "http://127.0.0.1:4318"
 
@@ -70,7 +72,7 @@ def _key(dry_run: bool) -> dict[str, Any]:
     from opentine.signing import generate_ed25519
 
     seed, public_hex = generate_ed25519()
-    private.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _safe_write.make_dir(private.parent, mode=0o700)
     try:
         write_private(private, Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed)))
     except PassphraseUnavailable:

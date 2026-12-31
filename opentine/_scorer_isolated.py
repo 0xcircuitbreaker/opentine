@@ -87,15 +87,16 @@ def run_child(target: str, pairs: list[tuple[dict[str, Any], Any]], *, inputs: l
                             f"timeout: no result in {limits['timeout_seconds']} s")  # fmt: skip
     if result.stdout_truncated:
         raise ScorerRefused("scorer.isolation-breach", "output-limit: the child wrote too much")
-    report = _framed(result.stdout, nonce)
+    lines = _framed(result.stdout, nonce)
+    breaches = [doc["breach"] for doc in lines if isinstance(doc.get("breach"), dict)]
+    if breaches:  # sent as it happened: a later line cannot take it back
+        kinds = sorted({str(b.get("kind")) for b in breaches})
+        detail = f"{', '.join(kinds)}: {breaches[0].get('detail')}"
+        raise ScorerRefused("scorer.isolation-breach", detail)
+    report = lines[-1] if lines else None
     if report is None:
         detail = f"limit: the child exited {result.returncode} with no result"
         raise ScorerRefused("scorer.isolation-breach", detail)
-    breaches = report.get("breaches") or []
-    if breaches:
-        kinds = sorted({str(b.get("kind")) for b in breaches if isinstance(b, dict)})
-        first = breaches[0].get("detail") if isinstance(breaches[0], dict) else ""
-        raise ScorerRefused("scorer.isolation-breach", f"{', '.join(kinds)}: {first}")
     if report.get("error"):
         raise ScorerError(f"isolated scorer failed: {report['error']}")
     scores = report.get("scores")
@@ -104,17 +105,16 @@ def run_child(target: str, pairs: list[tuple[dict[str, Any], Any]], *, inputs: l
     return report
 
 
-def _framed(stdout: bytes, nonce: str) -> dict[str, Any] | None:
+def _framed(stdout: bytes, nonce: str) -> list[dict[str, Any]]:
+    """Every line the child framed with *nonce*; none when one is not a JSON object."""
     from opentine._json_shallow import loads
 
-    for line in reversed(stdout.decode("utf-8", "replace").splitlines()):
-        if line.startswith(nonce):
-            try:
-                doc = loads(line[len(nonce) :])
-            except ValueError:
-                return None
-            return doc if isinstance(doc, dict) else None
-    return None
+    lines = stdout.decode("utf-8", "replace").splitlines()
+    try:
+        found = [loads(line[len(nonce) :]) for line in lines if line.startswith(nonce)]
+    except ValueError:
+        return []
+    return found if all(isinstance(doc, dict) for doc in found) else []
 
 
 def describe(target: str, report: dict[str, Any], *, inputs: list[Path], limits: dict[str, int],
@@ -124,6 +124,7 @@ def describe(target: str, report: dict[str, Any], *, inputs: list[Path], limits:
     modules = report.get("modules") if isinstance(report.get("modules"), dict) else {}
     data = report.get("data") if isinstance(report.get("data"), list) else []
     full = report.get("network") == "namespace" and report.get("limits") is True
+    full = full and report.get("files") is True  # the kernel holds the file limits too
     version = ".".join(str(n) for n in sys.version_info[:3])
     spec = _posix(target) if target.partition(":")[2].rpartition(":")[0].endswith(".py") else target
     given = {str(p.resolve()) for p in inputs}

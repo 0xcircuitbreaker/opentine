@@ -67,8 +67,8 @@ def blocked(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
         embedded = ip.sixtofour or (ip.teredo or (None, None))[1]
         if embedded is None and ip in _NAT64:
             embedded = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
-        if embedded is not None and blocked(embedded):
-            return True
+        if ip.is_site_local or (embedded is not None and blocked(embedded)):
+            return True  # fec0::/10 is deprecated but may still be routed on-site
     return not ip.is_global or ip.is_multicast or ip.is_reserved or ip.is_unspecified
 
 

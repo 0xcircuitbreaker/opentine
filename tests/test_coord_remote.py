@@ -144,3 +144,64 @@ def test_the_scaled_claim_test_loses_and_duplicates_nothing(remote):
     assert report["lost"] == report["duplicated"] == report["stale_accepted"] == 0, report
     assert report["done"] == 100 and report["crashed"] > 0
     assert report["claims"] >= report["done"] + report["crashed"]
+
+
+def test_a_server_trust_policy_admits_coord_moves_like_any_ref_update(remote):
+    from opentine.remote._admission_policy import PolicyCheck, parse_policy
+    from opentine.remote._vsa import TrustPolicyAdmission
+
+    def policy(name, refs):
+        doc = {"kind": "opentine.admission-policy", "version": 1, "refs": refs, "subjects": ["w"]}
+        return parse_policy(name, json.dumps(doc).encode())
+
+    service, http = remote
+    tasks = "/v1/tenants/acme/coord/tasks"
+    held = service.admission = TrustPolicyAdmission(PolicyCheck([policy("heads", ["heads/*"])]))
+    assert http("w").post(tasks, json={"task": "t", "title": "T"}).status_code == 403
+    assert service.index.list_refs("acme") == {} and not held.recent
+    held = service.admission = TrustPolicyAdmission(PolicyCheck([policy("coord", ["coord/*"])]))
+    assert http("v").post(tasks, json={"task": "t", "title": "T"}).status_code == 403
+    assert http("w").post(tasks, json={"task": "t", "title": "T"}).status_code == 201
+    body = {"holder": "a", "fencing": 0, "ttl": 60}
+    assert http("w").post(f"{tasks}/t/claim", json=body).status_code == 200
+    assert len(held.recent) == 3  # the task, its claim and the lease binding
+    refs = service.index.list_refs("acme")
+    assert {n for n in refs if n.startswith("coord/")} == {"coord/tasks/t", "coord/leases/t"}
+
+
+def test_a_claim_the_policy_refuses_leaves_the_task_open(remote):
+    from opentine.remote._admission_policy import PolicyCheck, parse_policy
+    from opentine.remote._vsa import TrustPolicyAdmission
+
+    doc = {"kind": "opentine.admission-policy", "version": 1, "refs": ["coord/tasks/*"],
+           "subjects": ["w"]}  # fmt: skip
+    service, http = remote
+    tasks, body = "/v1/tenants/acme/coord/tasks", {"holder": "a", "fencing": 0, "ttl": 60}
+    policy = parse_policy("tasks-only", json.dumps(doc).encode())
+    allowed, service.admission = service.admission, TrustPolicyAdmission(PolicyCheck([policy]))
+    assert http("w").post(tasks, json={"task": "t", "title": "T"}).status_code == 201
+    assert http("w").post(f"{tasks}/t/claim", json=body).status_code == 403
+    task = http("w").get(f"{tasks}/t").json()["task"]
+    assert task["status"] == "open" and task["holder"] is None
+    service.admission = allowed
+    assert http("w").post(f"{tasks}/t/claim", json=body).json()["task"]["fencing"] == 2
+
+
+def test_an_import_moves_only_refs_the_policy_admits(remote, tmp_path):
+    from opentine.graph import Run
+    from opentine.remote import Identity
+    from opentine.remote._admission_policy import PolicyCheck, parse_policy
+    from opentine.remote._vsa import TrustPolicyAdmission
+    from opentine.repository import Repo
+
+    service, http = remote
+    local = Repo.init(tmp_path / "import")
+    run = local.put_run(Run(id="r")).run_id
+    service.install_pack(Identity("w", "acme", ("writer",)), "acme", local.pack())
+    body = {"refs": {"heads/x": run}}
+    for refs, status in ((["heads/other"], 403), (["heads/x"], 200)):
+        doc = {"kind": "opentine.admission-policy", "version": 1, "refs": refs, "subjects": ["w"]}
+        policy = parse_policy("p", json.dumps(doc).encode())
+        service.admission = TrustPolicyAdmission(PolicyCheck([policy]))
+        assert http("w").post("/v1/tenants/acme/import", json=body).status_code == status
+    assert service.index.list_refs("acme")["heads/x"] == run

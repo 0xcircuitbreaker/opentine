@@ -27,6 +27,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._lineage import DIGEST_RE, HEX_RE, LOOP_RE, RUN_RE, loads, signed
 from opentine.kernel import canonical_json
 
@@ -193,9 +194,11 @@ def record(key: Any, *, run: str, body: dict[str, Any], store: Path, parents: li
         payload, key, algorithm="ed25519", signed_at=at or _now())}  # fmt: skip
     ident = selection_id(claim)
     path = Path(store) / "selections" / f"{ident}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     if not path.is_file():
-        path.write_bytes((json.dumps(signed_doc, indent=2, sort_keys=True) + "\n").encode())
+        _safe_write.write_bytes(
+            path, (json.dumps(signed_doc, indent=2, sort_keys=True) + "\n").encode()
+        )
         if repo_path is not None and (Path(repo_path) / ".tine").is_dir():
             log(Path(repo_path) / ".tine", ident)
     rejected = sum(1 for c in claim["candidates"] if c["verdict"] == "rejected")

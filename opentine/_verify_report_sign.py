@@ -23,11 +23,10 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
-from opentine import _signed_doc
+from opentine import _json_shallow, _signed_doc
 from opentine._timestamp_sidecar import signature_bound
 from opentine._utc import rfc3339_utc
 from opentine._verify_report import SCHEMA, SCHEMA_V1
@@ -53,7 +52,7 @@ def load(path: str | Path) -> dict[str, Any]:
     if len(raw) > MAX_BYTES:
         raise ValueError(f"{Path(path).name} exceeds {MAX_BYTES} bytes")
     try:
-        doc = json.loads(raw)
+        doc = _json_shallow.loads_file(raw)
     except (RecursionError, ValueError):
         raise ValueError(f"{Path(path).name} is not JSON") from None
     if not isinstance(doc, dict) or doc.get("schema") not in (SCHEMA, SCHEMA_V1):

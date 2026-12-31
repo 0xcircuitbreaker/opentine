@@ -5,15 +5,17 @@
  *
  * --trust-bundle (0.51) pins the signer fingerprints of an owner-signed trust
  * bundle (`tine trust bundle create`, SPEC 8.26) checked against --owner-vkey;
- * it implies --trust-embedded.
+ * it implies --trust-embedded. It applies to a bundle file too: every run a ref names
+ * and every signed run in it must then carry a block by a pinned key.
  *
  * FILE is a `.tine` artifact, (0.45) a `verdicts.jsonl` of `tine-eval-verdict/1`
  * objects, checked under --pubkey or, without it, each verdict's embedded key,
  * or (0.51) a `tine bundle` file (`TINEBUNDLE1`), streamed from disk.
  * `--version` prints the OpenTine release this build was made for.
  *
- * Prints one JSON report. Exit 0: intact, and no signature check failed (an
- * unsigned or unchecked file still passes integrity; read `signature.state`).
+ * Prints one JSON report. Exit 0: intact, and no signature check failed (without a
+ * key or pins an unsigned or unchecked file passes integrity; read `signature.state`.
+ * With one, only a file it verifies passes).
  * Exit 1: integrity or signature failure. Exit 2: usage error.
  */
 
@@ -34,7 +36,8 @@ const USAGE =
   "  annotation chain and its tine-sig/3 signatures. Exactly one key option.\n" +
   "  A FILE ending in .jsonl is a tine eval verdicts.jsonl (Ed25519 verdicts).\n" +
   "  A tine bundle file (TINEBUNDLE1) is verified as `tine bundle verify` does;\n" +
-  "  --pubkey / --hmac-key-file then check its redacted-copy record.\n";
+  "  --pubkey / --hmac-key-file then check its redacted-copy record, and with\n" +
+  "  --trust-bundle every run a ref names must be signed by a pinned key.\n";
 
 function keyMaterial(text: string): Uint8Array {
   const raw = existsSync(text) ? readFileSync(text) : Buffer.from(text, "utf8");
@@ -97,7 +100,7 @@ async function main(argv: string[]): Promise<number> {
   const source = fileSource(file);
   try {
     if (isBundle(await source.read(0, 12))) {
-      const bundle = await verifyBundle(source, { hmacKey: keys.hmacKey, publicKey: keys.publicKey });
+      const bundle = await verifyBundle(source, { hmacKey: keys.hmacKey, publicKey: keys.publicKey, pins: keys.pins });
       process.stdout.write(JSON.stringify(bundle, null, 2) + "\n");
       return bundle.ok ? 0 : 1;
     }

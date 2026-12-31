@@ -1,5 +1,190 @@
 # Changelog
 
+## 0.99.20 — Security hardening (2026-12-31)
+
+Runs, bundles and attestations signed by older releases still verify.
+
+### Changed
+
+- `tine safety monitor gate` blocks a tool call when it cannot read the payload,
+  config, key or repository, and says which. It used to let the call proceed.
+  `--fail-open` restores that; `--fail-closed` is still accepted. A config that is
+  not in gate mode never blocks.
+- A signature verdict names the block it rests on. `--pin`, a trust policy's `pin` and
+  `tine repo migrate --pin` are checked against the key of the block that verified, and
+  that is the key reported. A run signed by several keys passes when one of them is
+  pinned, in whatever order the blocks are stored.
+- One rule applies a key's window (`tine key revoke`, `tine key rotate`) in `tine
+  verify` in every output mode and with `--attestation`, `tine repo verify`, `tine trust
+  verify-tag`, `tine repo migrate`, `tine trust verify-report check`, `tine fleet record
+  FILE`, a bundle's redacted-copy record, proxy witnesses
+  (assurance T2), action manifests, and the recorded prompt of a harness replay. JSON
+  output has a `lifecycle` object when a window names the key; `tine verify --json` exits
+  4 on a refusal, as the text form does. If the key registry cannot be read, no Ed25519
+  key passes.
+- The verified signing time comes only from a timestamp over the block that verified.
+  Without a checked signature the report has no `signing_time`. An attestation's verified
+  Rekor receipt dates it.
+- **A run that no key could be checked against fails when you name a key or a pin**, in `tine
+  verify --offline` (it needed `--strict`), `tine-verify.pyz` and `opentine-verify`: an
+  unsigned file, or one signed with another kind of key. Without a key nothing changes.
+- A key given to `tine bundle verify` fails a bundle in which it checks nothing.
+- `tine migrate --to v4` with `--pubkey` or `--pin` stops when that key did not sign the
+  source; `--force` records the state and migrates.
+- **A key withdrawn with `tine key revoke` leaves every list of trusted keys**: promotion
+  `eval_signers` and `approvers`, oversight approvals (`key-withdrawn`; its rejections still
+  count), lineage signers, and the roles of a trust bundle that grant something.
+- `tine verify --attestation` with both `--pubkey` and `--pin` requires both.
+- **An empty `--pubkey`, `--pin`, `--policy`, key or root option is a usage error** in every
+  command and in `tine-verify.pyz`. `--pubkey "$KEY"` with `KEY` unset was read as "no
+  key given".
+- `tine verify` reads a run once, so every check of a report describes the same bytes.
+- `opentine-verify --trust-bundle` applies its pins to a `tine bundle` file: every run a ref
+  names, and every signed run in it, needs a signature by a pinned key
+  (`bundle.signer-unpinned` otherwise), and so does its redacted-copy record.
+- With `--log-vkey`, a receipt from a log it does not name is refused. The text output
+  says whether the log key was pinned or trusted on first use.
+- In `tine safety oversight`, a `--human` name only makes two approvals count once. It
+  does not replace another key's decision, and an approval under a name that `[humans]`
+  gives to other keys does not count (`human-mismatch`).
+- `tine lineage check` with pinned signers refuses a promotion decision signed by an
+  optimizer key, or by a key without the `verdict` role when that role is pinned
+  (`lineage.signer-untrusted`), and reports `decisions` as `pinned` or `unpinned`.
+- A stopped loop stays stopped while its stop is stored, whatever the holds file says. A stop
+  that came in another repository's bundle does not stop your loop of the same name, unless
+  a pinned `stopper` key signed it.
+- `tine serve token mint` for a tenant somebody has registered names its admins and needs
+  `--registered`.
+- `tine serve --trust-policy` also decides on `coord/*` routes. A policy must name
+  `coord/tasks/*` and `coord/leases/*` for `tine task --remote` to work there.
+- **`tine review runner` reads its configuration from outside the pushed tree.** Name the
+  config with `--config` (`RUNNER_CONFIG` in the container); the evals config, datasets,
+  schemas and scorers it names are read beside it, and `outputs` from the tree. A
+  `.tine/runner.toml` in the tree without `--config`, or `--trust` with a fleet manifest
+  in the tree, is an error. `--trust-tree` (`RUNNER_TRUST_TREE=1`) reads them from a tree
+  that is your own, as before. The VSA records `OPENTINE_EVALS_PASSED` only when evals ran.
+  How to move: [REVIEW-RUNNERS.md](docs/REVIEW-RUNNERS.md#where-its-configuration-comes-from).
+- **The gate action reads `evals-config` from the reviewed base commit**, with its
+  datasets, schemas and scorers: the new input `evals-config-ref` names the commit. For
+  the checkout's own evals, as before, set it to `${{ github.sha }}`. See
+  [CI.md](docs/CI.md#evals).
+- **`tine eval ci` runs a `python:` scorer from the checkout only with `--trust-tree`**,
+  and always in the isolated child process. `--config-from REV` reads the config, datasets
+  and scorers from a git commit. A signing key in a directory the scorer may read is
+  refused. `json-schema:` and `python:` files are relative to `--repo`, like `dataset`.
+- The gate and notes actions and the GitLab template run the installed opentine with
+  `python -I`, by path, and install the release they ship with (they installed 0.46.0
+  unless `opentine-version` said otherwise).
+- An isolated scorer is held to its own files by the kernel on Linux with Landlock, and
+  `isolation.level` is `full` only then; elsewhere it is `partial`. A scorer that calls
+  `sys._getframe` is refused.
+- **`tine serve --open-signup` gives out only names nothing on the server knows**: no data
+  or audited use, no static or scoped token, no CI trust rule, no quota. With
+  `--oidc-issuer` it is off; a tenant's own admin token registers it. A subject that static
+  tokens of several tenants share has no role outside its token's tenant.
+- **`tine feed subscribe --token-env` needs a list on one server.** With several, give each
+  token its server: `--source-token URL=ENV`. A token is sent over HTTPS, or past any proxy
+  to a loopback IP address (`127.0.0.1`, not `localhost`), and feed requests follow no
+  redirect.
+- `tine mcp-proxy --tool-defs block` compares each page of a tool list as it arrives,
+  whatever request it answers. A changed tool stays refused for the session. A message
+  that is not JSON, can be read in two ways or is over 16 MiB is not relayed.
+- `tine mcp-proxy --budget` relays a frame it cannot read, or that can be read in two ways,
+  only while the budget allows calls.
+- The gates of `tine mcp-proxy` (monitor, budget, model organism) do not read a frame whose
+  keys are spelled in another case (`"Method"`), as they do not one with duplicate keys.
+- Git run by OpenTine ignores the programs a repository's own configuration names
+  (filters, diff, merge and signature drivers, ssh commands, credential helpers) and never
+  fetches a missing object by itself. That holds for checked-out submodules too, and a
+  `core.worktree` that names another directory is an error. What you configure globally
+  still applies.
+- The shell tool refuses a path outside its root when it is attached to a short option
+  (`-o../f`), lies below a link to elsewhere, or is the value of an operand
+  (`dd of=../f`), and the options of `sort`, `split`, `rg` and `cpio` that start a program.
+- Webhook deliveries run on four threads, one at a time per tenant, with 20 seconds for
+  an attempt, name lookup and answer included, and a queue per tenant. Alerts keep the
+  same limit. Tenants whose receivers do not answer share two of the threads. A dropped delivery is listed in `GET webhooks`.
+- One tenant can have four event streams open and the server eight (it was four in all).
+  When all are taken, a tenant with none gets one of the tenant with the most. One tenant
+  can have half of the tail streams.
+- `storage_bytes` counts every body the server keeps, not only packs, reserved before the
+  request runs and given back if nothing was stored. It applies to signed-in members as it
+  does to tokens.
+- A tombstone from a caller without the `purge` permission no longer keeps the blob out: a
+  pushed pack that holds it wins. The answer to a push names blobs purged on the server
+  (`tombstoned`), and `tine push` warns about them. An Ed25519 tombstone must verify under
+  the key it embeds.
+- `tine serve --otlp` writes at most 32 runs before it answers a request; the rest is
+  written by later requests and the idle sweep. With 1000 traces open, a new one closes the
+  quietest. A request that does not fit is refused with 503 (gRPC `UNAVAILABLE`), which
+  clients send again, not in part.
+- `tine serve --dev-login` answers JSON requests from the local machine only.
+- **Nothing under `.tine` is written through a link.** A command whose state file, cache,
+  index, log or lock lies behind a symbolic link in the repository stops and names it. If
+  you moved part of `.tine` to another disk by a link, use a bind mount, or link the
+  project folder above it.
+- State files a command writes in place inside a repository are now replaced atomically.
+- `tine repo op verify --vkey` and `tine trust custody verify --vkey` fail when there is no
+  log, and always read the key. Without a key they say that there is no log.
+- When output goes to a terminal, only text, line breaks, tabs and colour reach it.
+  `tine run`, `replay` and `resume` leave it alone: they may run your script. `tine prompt
+  get` cleans the template on a terminal and writes it exactly into a pipe or a file.
+- Decoding a TINEPACK6 parses at most 4 Mi JSON tokens and fills at most 4 Mi holes, plus
+  32 of each per byte of its HEC section, whatever output it declares ([SPEC](docs/SPEC.md),
+  "Work of one decode"), and parses a blob that many events cite once. The writer stays
+  within the fixed part. The TypeScript verifier has the same rule.
+- `tine lineage import`, `snapshot` and `resume-check` inflate a compressed tar only to the
+  archive limit and refuse a header over 1 MiB. `tine rewind` does not replay an edit that
+  grows a file past 64 Mi characters.
+
+### Added
+
+- Redaction and the tools' environment scrub know the keys of Tavily, Fireworks, Cerebras,
+  NVIDIA, ElevenLabs, Amazon Bedrock, Figma, Airtable, PlanetScale, Neon, Fly.io,
+  Sourcegraph, PostHog, Resend, Mapbox, Firecrawl, Bitbucket, RubyGems, crates.io,
+  Artifactory, Pulumi, Prefect, ReadMe, ClickHouse, Discord bots, Docker organizations,
+  Vault batch tokens, OpenAI sessions, and the newer Google, GitLab, Cloudflare and
+  Weights & Biases forms. Long lowercase hex is redacted under a name that says credential.
+- A password whose flag is the argument before it (`-u user:PW`, `--password PW`,
+  `sshpass -p PW`) is redacted in recorded commands and argument lists, as are
+  `curl -uuser:PW` and `https://TOKEN@host` in text.
+
+### Fixed
+
+- An isolated scorer that calls `sys._getframe(1)` is refused, not only `sys._getframe()`,
+  and one whose library looks up a frame is not blamed for it on Python 3.11.
+- An object in a TINEPACK3 pack has one base64 spelling. Python before 3.13 also read
+  one with extra padding, which newer versions and the TypeScript reader refuse.
+- A coordination task whose lease the trust policy refuses stays open.
+- The schema of `tine safety oversight --json` lists `human-mismatch`.
+- Asking for passkey challenges cannot use up a limit: the server stores none.
+- Webhook and mirror targets in `fec0::/10` are refused.
+- The VS Code blame hover shows a commit's author and subject as text.
+- `tine merge`, `tine memory list` and `recall`, `tine feed`, and error lines that repeat an
+  argument remove control, bidi and invisible characters.
+- Long strings in untrusted JSON no longer cost memory per character in the nesting check
+  (`mcp-proxy`, dataset, eval and judge commands), or in the redaction of long values.
+- A TINEPACK3 entry id must be a string, a TINEPACK4 body must be in the codec its header
+  names (or stored) with an integer version, and a TINEPACK5 shallow list must be a list;
+  Python and TypeScript agree on each.
+- A TINEPACK5 or TINEPACK6 block table that cuts a zstd block in two is refused by the
+  Python and the TypeScript reader alike. No writer produces one.
+- `tine gc` and `push` pack an event or a run that holds a whole float above 2^53 (such as
+  `1e20`); they stopped with "canonical JSON integer exceeds 2**53-1".
+- `tine merge-queue add QUEUE RUN` takes a ref, as its help says, not only a run id.
+- `tine bisect reset`, `tine agent trust` and `tine git trailers` answer `--json` with an
+  object of their own, and the schema of `tine prompt --json` names the `sync` action.
+- A `tine repo` command given an object that is not there exits 3 (`not_found`) and says so.
+- `tine clone` with an address it cannot use no longer leaves an empty repository behind.
+- [CLI-REFERENCE](docs/CLI-REFERENCE.md) lists the arguments of `tine plugins export`.
+- The TypeScript verifier checks objects with more than about 100,000 links.
+- An op log that cannot be written is a warning after the command, not a traceback.
+- Malformed dataset, eval, review, monitor, scaffold and merge-history files are refused
+  with a message about the file, and deeply nested JSON before it is parsed. So are the
+  alert, canary, delegation, integrity, uplift, redaction-report and `fork --edit-file`
+  files, and outputs lines without an `id`.
+- A contributor's deny-list is at most 4 MiB, and a term 1,024 letters and digits.
+
 ## 0.99.19 — Safer imports and eval results (2026-12-27)
 
 **`tine import --repo` no longer moves `heads/main`.** Each imported run is stored

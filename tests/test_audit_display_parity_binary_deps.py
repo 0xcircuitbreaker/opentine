@@ -304,6 +304,12 @@ BINARY_DEPENDENT_TEST_MODULES = {
     "tests/test_security_shell_git_allowlist.py": "git",
     "tests/test_trace_capture_bounds.py": "git",
     "tests/test_worktree.py": "git",
+    "tests/test_ci_isolated.py": "bash",
+    "tests/test_eval_ci_config_from.py": "git",
+    "tests/test_git_repository_programs.py": "git",
+    "tests/hostile/fixture.py": "git",
+    "tests/test_cli_e2e_local.py": "git",
+    "tests/packfuzz/compare.py": "node",
 }
 
 #: Modules that reason about a ``.git`` directory.  A ``.git`` that exists is not a
@@ -312,6 +318,7 @@ BINARY_DEPENDENT_TEST_MODULES = {
 CHECKOUT_AWARE_TEST_MODULES = {
     # Plants .git in a workspace to prove snapshots and rewind leave it alone.
     "tests/test_tree_snapshots.py",
+    "tests/test_git_repository_programs.py",
     "tests/test_audit_shipped_tests_and_flags.py",
     # Plants a .git in tmp_path to prove the fs tool refuses writes into one.
     "tests/test_security_kernel_repo_signing_tools.py",

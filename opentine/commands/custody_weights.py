@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 from typing import IO, Any
 
+from opentine import _json_shallow
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import error
 
@@ -123,7 +124,7 @@ def run_weights(args: argparse.Namespace) -> None:
 
 
 def _tool_input(raw: bytes) -> Any:
-    payload = json.loads(raw)
+    payload = _json_shallow.loads_file(raw)
     if not isinstance(payload, dict):
         raise ValueError("the payload is not a JSON object")
     if payload.get("protocol") == PROTOCOL:
@@ -145,7 +146,7 @@ def _log_refusals(repo: Any, raw: bytes, decision: dict[str, Any]) -> None:
     if decision["decision"] != "block":
         return
     try:
-        payload = json.loads(raw)
+        payload = _json_shallow.loads_file(raw)
         tool = payload.get("tool_name") or (payload.get("tool") or {}).get("name")
         for artifact in decision["artifacts"]:
             log_refusal(repo, artifact, decision["reason"],

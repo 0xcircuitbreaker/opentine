@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine.kernel import canonical_json
 from opentine.repository._prune_roots import OID_BYTES, UnsafePlan, read_links
 
@@ -46,7 +47,7 @@ Snapshot = tuple[str, str, int, int, float]
 
 
 def cache_path(store: Path) -> Path:
-    return Path(store) / "query" / "links.sqlite"
+    return _safe_write.confine(Path(store) / "query" / "links.sqlite")
 
 
 def pack(oid: str) -> bytes:
@@ -165,8 +166,8 @@ class LinkCache:
             self.snapshots = {row[0]: tuple(row[1:]) for row in rows}
 
     def _save(self, path: Path, fresh: list[str], gone: list[bytes]) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(path, timeout=10)) as db, db:
+        _safe_write.make_dir(path.parent)
+        with closing(_safe_write.connect(path, timeout=10)) as db, db:
             if db.execute("PRAGMA user_version").fetchone() != (FORMAT,):
                 db.executescript(
                     "DROP TABLE IF EXISTS links; DROP TABLE IF EXISTS snapshots;"

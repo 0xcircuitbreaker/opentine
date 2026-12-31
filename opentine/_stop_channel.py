@@ -22,6 +22,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 ORIGIN_PREFIX = "opentine-stop/"
 FLEET_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 KINDS = ("stop", "continue")
@@ -66,7 +68,7 @@ def init(root: Path, fleet: str) -> str:
     name = origin(fleet)
     root = Path(root)
     if not (root / "vkey").is_file():  # a new channel: its log key is created here, once
-        root.mkdir(parents=True, exist_ok=True)
+        _safe_write.make_dir(root)
         _tlog_note._signer(root, name)
     vkey = _tlog_note.stored_vkey(root)  # an existing one is only read (the key may be elsewhere)
     if _tlog_note.parse_vkey(vkey)[0] != name:

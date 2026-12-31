@@ -70,7 +70,8 @@ def _parse(data: bytes) -> list[dict[str, Any]] | None:
         rows = [_json_shallow.loads(raw.decode("utf-8")) for raw in data.split(b"\n") if raw]
     except (UnicodeDecodeError, ValueError, RecursionError):
         return None
-    ok = all(isinstance(r, dict) and isinstance(r.get("messages"), list) for r in rows)
+    ok = all(isinstance(r, dict) and isinstance(r.get("messages"), list)
+             and isinstance(r.get("metadata") or {}, dict) for r in rows)  # fmt: skip
     return rows if ok else None
 
 
@@ -103,6 +104,12 @@ def verify(manifest: dict[str, Any], sft: bytes, *, holdouts: list[Path] = (),
     if not (isinstance(claim, dict) and claim.get("convention") == CONVENTION
             and all(k in claim for k in keys)):  # fmt: skip
         return {"ok": False, "findings": [*findings, _f("fail", "sft.manifest", "no manifest")],
+                "lines": 0, "excluded": 0, "recomputed": []}  # fmt: skip
+    rows_ok = all(isinstance(claim[k], list) and all(
+        isinstance(r, dict) and isinstance(r.get("run"), str | None) for r in claim[k])
+        for k in ("kept", "excluded"))  # fmt: skip
+    if not (rows_ok and isinstance(claim["proof"], dict)):
+        return {"ok": False, "findings": [*findings, _f("fail", "sft.manifest", "malformed rows")],
                 "lines": 0, "excluded": 0, "recomputed": []}  # fmt: skip
     findings += _lists(claim)
     rows = _parse(sft)

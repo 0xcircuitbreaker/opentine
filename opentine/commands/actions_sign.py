@@ -17,6 +17,7 @@ from opentine import _actions_manifest as manifest_mod
 from opentine._actions_verdict import Trust, load_manifest, save_manifest, verify
 from opentine._agent_identity import run_identity
 from opentine._agent_keys import agent_pins, key_paths, trusted_fingerprints
+from opentine._key_lifecycle_verify import windows
 from opentine._signing_keys import SignatureError, ed25519_private_from_file
 from opentine._signing_pins import key_fingerprint, normalize_pins
 from opentine._usage_error import UsageError
@@ -91,6 +92,7 @@ def _verify(args: argparse.Namespace, run: Any, base: Any, agents: Any) -> None:
             public_key=keys["public_key"],
             pins=pins,
             agent_pins=scoped,
+            windows=windows(args),
         )
     if args.json:
         emit(

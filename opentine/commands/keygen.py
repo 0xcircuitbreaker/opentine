@@ -13,6 +13,7 @@ import argparse
 import secrets
 from pathlib import Path
 
+from opentine import _safe_write
 from opentine._canon import atomic_write_text
 from opentine.commands.common import _terminal, console
 from opentine.commands.errors import REFUSED, USAGE, fail
@@ -85,7 +86,7 @@ def _agent_paths(args: argparse.Namespace) -> None:
         private, public = key_paths(args.agent)
     except ValueError as exc:
         _refuse(_terminal(exc))
-    private.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _safe_write.make_dir(private.parent, mode=0o700)
     args.out, args.pub = str(private), str(public)
 
 

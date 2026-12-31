@@ -6,9 +6,12 @@ The queue view of the same tallies is :mod:`opentine._oversight_queue`.
 counts only when it is signed (Ed25519), its signer is in the tier's
 ``approvers`` *and* holds the pinned ``approver`` role, and the signer holds no
 ``optimizer``, ``monitor`` or ``scorer`` role. A signer's newest decision
-replaces its earlier ones; keys one person holds (``[humans]`` in the policy,
-or the same declared ``human``) count once. A promotion decision is bound to
-the label's holder and history length; a move since makes it stale.
+replaces its earlier ones, and so do keys the pinned policy gives one person
+(``[humans]``). A ``human`` a decision declares is its signer's own word: it can
+only merge approvals, so that two keys count once. It never touches another
+signer's decision, and an approval declaring a name ``[humans]`` gives to other
+keys does not count (``human-mismatch``). A promotion decision is bound to the
+label's holder and history length; a move since makes it stale.
 
 ``promote`` refusals (none when no policy routes the candidate):
 
@@ -33,11 +36,18 @@ from opentine import _oversight, _oversight_policy
 BIND_KEYS = ("label", "candidate", "previous", "sequence")
 
 
-def _identity(policy: dict[str, Any], row: dict[str, Any]) -> str:
+def _person(policy: dict[str, Any], row: dict[str, Any]) -> str:
+    """Whose decision *row* is, by the pinned ``[humans]`` table or else its key."""
     person = policy["humans"].get(row["signer"])
-    if person is None and isinstance(row.get("human"), str) and row["human"]:
-        person = row["human"]
     return f"human:{person}" if person else row["signer"]
+
+
+def _declared(policy: dict[str, Any], row: dict[str, Any]) -> str | None:
+    """The name *row* declares for a key ``[humans]`` does not list."""
+    said = row.get("human")
+    return (
+        said if said and isinstance(said, str) and row["signer"] not in policy["humans"] else None
+    )
 
 
 def _why_not(row: dict[str, Any], state: dict[str, Any], bind: dict | None) -> str | None:
@@ -60,26 +70,33 @@ def _why_not(row: dict[str, Any], state: dict[str, Any], bind: dict | None) -> s
 def tally(state: dict[str, Any], tiers: list[str], rows: list[dict[str, Any]],
           bind: dict | None = None) -> dict[str, Any]:  # fmt: skip
     """``{"tiers", "state", "approvers", "rejected_by", "uncounted"}`` for one item."""
+    from opentine._key_lifecycle_verify import refused, windows
+
+    held = windows()
     policy = state["policy"]
-    latest: dict[str, dict[str, Any]] = {}
+    counted: list[dict[str, Any]] = []
     uncounted = []
     for row in rows:
         if row["decision"] == "request":
             continue
         why = _why_not(row, state, bind)
+        taken = _declared(policy, row) in set(policy["humans"].values())
+        if why is None and row["decision"] == "approve":  # a rejection counts all the same
+            gone = refused(held.judge(row["signer"], claimed=row.get("decided_at")))
+            why = "human-mismatch" if taken else "key-withdrawn" if gone else None
         if why is not None:
             uncounted.append({"decision": row["id"], "signer": row["signer"], "why": why})
             continue
-        latest[row["signer"]] = row
-    people: dict[str, dict[str, Any]] = {}
-    for row in sorted(latest.values(), key=lambda r: rows.index(r)):
-        people[_identity(policy, row)] = row  # one person's newest decision
+        counted.append(row)
+    newest = {_person(policy, row): row for row in counted}
     out_tiers, rejected = [], set()
     for name in tiers:
         tier = policy["tiers"][name]
-        voters = {p: r for p, r in people.items() if r["signer"] in tier["approvers"]}
-        yes = sorted(p for p, r in voters.items() if r["decision"] == "approve")
+        voters = {_person(policy, r): r for r in counted if r["signer"] in tier["approvers"]}
         rejected |= {p for p, r in voters.items() if r["decision"] == "reject"}
+        yes = sorted({f"human:{said}" if (said := _declared(policy, r)) else p
+                      for p, r in voters.items()
+                      if r["decision"] == newest[p]["decision"] == "approve"})  # fmt: skip
         out_tiers.append({"tier": name, "k": tier["k"], "n": len(tier["approvers"]),
                           "approvals": len(yes), "approvers": yes})  # fmt: skip
     if not tiers:

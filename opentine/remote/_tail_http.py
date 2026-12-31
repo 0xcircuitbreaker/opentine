@@ -16,7 +16,8 @@ reconnect is at least once (rows carry their ``event_id``). A cursor this
 server cannot read is answered with ``event: reset`` and the stream starts at
 the present.
 
-Bounded: :data:`MAX_STREAMS` streams in all and :data:`MAX_PER_CLIENT` per
+Bounded: :data:`MAX_STREAMS` streams in all, half of them for one tenant, and
+:data:`MAX_PER_CLIENT` per
 caller (tenant and subject); a ``: heartbeat`` comment every ``HEARTBEAT``
 seconds; streams close after ``STREAM_SECONDS`` with a ``retry:`` hint. Slow
 clients are dropped, not buffered: nothing is queued per stream (rows are read
@@ -52,8 +53,9 @@ _ATTACH = threading.Lock()
 class TailLimits:
     """Global and per-caller counts of open tail streams."""
 
-    def __init__(self, total: int = MAX_STREAMS, per_client: int = MAX_PER_CLIENT):
-        self.total, self.per_client = total, per_client
+    def __init__(self, total: int = MAX_STREAMS, per_client: int = MAX_PER_CLIENT,
+                 per_tenant: int = MAX_STREAMS // 2):  # fmt: skip
+        self.total, self.per_client, self.per_tenant = total, per_client, per_tenant
         self._lock = threading.Lock()
         self._open: dict[tuple[str, str], int] = {}
 
@@ -62,7 +64,8 @@ class TailLimits:
         with self._lock:
             if sum(self._open.values()) >= self.total:
                 return "server"
-            if self._open.get(key, 0) >= self.per_client:
+            tenants = sum(count for (tenant, _), count in self._open.items() if tenant == key[0])
+            if self._open.get(key, 0) >= self.per_client or tenants >= self.per_tenant:
                 return "client"
             self._open[key] = self._open.get(key, 0) + 1
             return None

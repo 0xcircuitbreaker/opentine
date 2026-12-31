@@ -18,10 +18,10 @@ SPEC 4.13, :mod:`opentine.redact.report`. It exits 4 when any report fails.
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.commands.common import console
 from opentine.commands.errors import NOT_FOUND, VERIFICATION_FAILED, fail, note
 from opentine.commands.json import emit
@@ -122,7 +122,7 @@ def _check(args: argparse.Namespace) -> None:
 
 def _reports(path: str) -> list[Any]:
     try:
-        document = json.loads(Path(path).read_bytes().decode("utf-8"))
+        document = _json_shallow.loads_file(Path(path).read_bytes().decode("utf-8"))
     except FileNotFoundError:
         fail(f"cannot read {path}: no such file", NOT_FOUND)
     except (OSError, UnicodeDecodeError, ValueError, RecursionError) as exc:

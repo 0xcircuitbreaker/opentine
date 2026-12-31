@@ -11,6 +11,7 @@ from typing import Any
 
 import opentine._artifact_shapes as artifact_shapes
 from opentine import _codec
+from opentine._artifact_held import held
 from opentine._canon import SUPPORTED_VERSIONS
 from opentine._unicode_text import SURROGATE_TEXT, assert_unicode_text, surrogate_suspect
 from opentine.kernel import KernelError, validate_json_shape
@@ -93,6 +94,8 @@ def artifact_digest(data: dict[str, Any]) -> str | None:
 def read_artifact_bytes(path: str | Path) -> bytes:
     """Read one regular artifact without allowing unbounded client memory use."""
     source = Path(path)
+    if (raw := held(source)) is not None:
+        return raw
     info = source.stat()
     if not stat.S_ISREG(info.st_mode):
         raise ValueError(".tine artifact must be a regular file")

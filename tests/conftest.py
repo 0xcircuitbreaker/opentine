@@ -21,7 +21,8 @@ os.environ["TTY_COMPATIBLE"] = "0"
 os.environ["COLUMNS"] = "200"
 
 #: 0.45: every --json output a test drives must meet its published schema.
-pytest_plugins = ("tests._schema_guard",)
+#: Every (leaf, path) named in tests/data/cli_paths.json is still reached by its test.
+pytest_plugins = ("tests._schema_guard", "tests._cli_paths")
 
 
 def pytest_configure(config):

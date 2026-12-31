@@ -15,7 +15,7 @@ export const REPORT_SCHEMA = "opentine-verify-ts/1";
 export interface Report {
   schema: string;
   path: string;
-  /** `pass` only when the content is intact and no signature check failed. */
+  /** `pass` only when the content is intact and no signature check failed; with a key or pins given, only when one passed. */
   verdict: "pass" | "fail";
   ok: boolean;
   format: string | null;
@@ -59,7 +59,10 @@ export function verifyBytes(raw: Uint8Array, path: string, keys: VerifyKeys = {}
   report.root = integrity.root;
   report.integrity = { ok: integrity.ok, reason: integrity.reason };
   report.signature = verifyArtifactV4(data as JObject, keys);
-  const signatureFailed = report.signature.state === "mismatch" || report.signature.state === "error";
+  // A key or pin the caller gives must check a signature: an unsigned file does not pass under one.
+  const keyed = keys.publicKey != null || keys.hmacKey != null || (keys.pins?.size ?? 0) > 0;
+  const { ok, state } = report.signature;
+  const signatureFailed = state === "mismatch" || state === "error" || (keyed && !ok);
   report.ok = integrity.ok && !signatureFailed;
   report.verdict = report.ok ? "pass" : "fail";
   return report;

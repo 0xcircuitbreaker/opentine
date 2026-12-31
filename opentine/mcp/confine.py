@@ -12,6 +12,7 @@ look at ``\\\\host\\share`` alone signs in to that host.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -112,8 +113,8 @@ def confined_run(root: Path, candidate: Path) -> Path | None:
         return None
 
 
-def own_database(store: str | Path, index: Path) -> Path:
-    """*index*, when neither it nor a file SQLite opens beside it is a link.
+def own_database(store: str | Path, locate: Callable[[], Path]) -> Path:
+    """The index *locate* finds, when neither it nor a file SQLite opens beside it is a link.
 
     ``query`` runs a model's SQL on this file, and a repository can ship a link
     to somebody's browser history under its name.
@@ -121,8 +122,9 @@ def own_database(store: str | Path, index: Path) -> Path:
     from opentine.kernel import KernelError
     from opentine.repository._paths import internal_path
 
-    parts = index.relative_to(store).parts
     try:
+        index = locate()  # refuses a link itself
+        parts = index.relative_to(store).parts
         for suffix in _SIDECARS:
             internal_path(Path(store), *parts[:-1], parts[-1] + suffix)
     except KernelError as exc:

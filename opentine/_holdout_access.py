@@ -27,6 +27,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow, _safe_write
 from opentine._holdout import HoldoutError, load, open_items, require_role, sign, signer
 from opentine._holdout_hold import access_target, keep
 from opentine._holdout_touch import CONTAINMENT, norm, run_flat, run_text, touched
@@ -54,7 +55,7 @@ def _raw_records(folder: Path, repo: Path | None, root_hex: str) -> list[bytes]:
 
 def _parse(raw: bytes) -> Any:
     try:
-        return json.loads(raw.decode("utf-8"))
+        return _json_shallow.loads_file(raw.decode("utf-8"))
     except ValueError:
         return None
 
@@ -144,11 +145,11 @@ def unseal(folder: Path, master: bytes, key: Any, *, repo: Path | None, run: str
     # A file there that no allowed key signed is a squatter: it is replaced, never obeyed.
     data = _record_bytes(sign(key, record, f"sha256:{claim['root']}", at))
     keep(repo, access_target(claim["root"], state["unseals"]), data)  # first: a lost file counts
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    _safe_write.make_dir(path.parent)
+    _safe_write.write_bytes(path, data)
     items = open_items(folder, master, wanted)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with open(out, "w", encoding="utf-8", newline="\n") as handle:
+    _safe_write.make_dir(out.parent)
+    with _safe_write.open_file(out, "w", encoding="utf-8", newline="\n") as handle:
         for item in items:
             handle.write(json.dumps(item, sort_keys=True) + "\n")
     return {"holdout": claim["holdout"], "root": claim["root"], "run": run, "purpose": purpose,

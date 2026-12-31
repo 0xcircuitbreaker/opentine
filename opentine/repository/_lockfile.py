@@ -236,6 +236,9 @@ def acquire(path: Path, mode: int = 0o644) -> int:
     """Create ``path`` exclusively, stamped with this owner; break a provably dead
     lock once. Raises ``FileExistsError`` while a live (or unknown) owner holds it.
     """
+    from opentine._safe_write import confine
+
+    confine(Path(path).parent)
     for attempt in range(2):
         try:
             return _publish(path, mode)

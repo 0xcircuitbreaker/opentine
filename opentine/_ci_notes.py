@@ -4,7 +4,7 @@ A note is attached to a commit id, and a squash or rebase merge writes new
 commit ids, so a PR's attribution notes are orphaned on merge. Given the PR's
 commits (``BASE..HEAD``) and the commit the merge produced::
 
-    python -m opentine._ci_notes --base BASE --head HEAD --merged MERGED
+    python -I -m opentine._ci_notes --base BASE --head HEAD --merged MERGED
 
 re-attaches them:
 
@@ -100,7 +100,7 @@ def apply(cwd: Path, moves: list, ref: str = NOTES_REF) -> list[dict]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="python -m opentine._ci_notes")
+    p = argparse.ArgumentParser(prog="python -I -m opentine._ci_notes")
     p.add_argument("--base", required=True)
     p.add_argument("--head", required=True)
     p.add_argument("--merged", required=True)

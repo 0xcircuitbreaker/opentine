@@ -9,12 +9,13 @@ the keyed half, header and fail-closed verdict of ``_signing_verify``.
   ``upgraded_from`` is deliberately not signed: phase 4 moves it inside the run
   payload, where the root covers it.
 * ``tine-attest/2`` signs ``opentine.attestation.v2:`` + JCS of the attestation
-  payload without ``signature``, plus the signature header (so the algorithm
-  and scheme cannot be swapped). Ed25519 only, and the target must be a run.
+  payload without ``signature``, plus the signature header. Ed25519 only, and
+  the target must be a run.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from opentine._format_v4 import ARTIFACT_V4_KIND, ARTIFACT_V4_VERSION, is_v4_artifact
@@ -114,15 +115,16 @@ def verify_artifact_v4(
     public_key: Any | None = None,
     trust_embedded: bool = False,
     require_pq: bool = False,
+    pins: frozenset[str] = frozenset(),
 ) -> SignatureResult:
     """The §4.7 verdict for a v4 artifact, with the v2 vocabulary.
 
     The signature names only the root, so the content is checked against the
     root first: a tampered envelope under an intact signature is ``mismatch``,
-    exactly what an edited v2 body under a v2 signature reports. With several
-    blocks, the first one the supplied key verifies wins; otherwise the first
-    block's verdict is returned. With *require_pq* only post-quantum blocks
-    (SPEC 4.6.1) count, so a classical block alone is ``unsigned``.
+    exactly what an edited v2 body under a v2 signature reports. Each block is
+    checked on its own, *pins* included; the first that passes wins (``passing``
+    holds them all), otherwise the first block's verdict is returned. With
+    *require_pq* only post-quantum blocks (SPEC 4.6.1) count.
     """
     signatures = data.get("signatures")
     if not isinstance(signatures, list) or len(signatures) > MAX_V4_SIGNATURES:
@@ -149,10 +151,12 @@ def verify_artifact_v4(
             hmac_key=hmac_key,
             public_key=public_key,
             trust_embedded=trust_embedded,
+            pins=pins,
         )
         for block in signatures
     ]
-    return next((result for result in results if result.ok), results[0])
+    passing = tuple(r for r in results if r.ok)
+    return replace(passing[0], passing=passing) if passing else results[0]
 
 
 def append_signature(document: dict[str, Any], key: Any, **header: Any) -> bytes:
@@ -225,18 +229,15 @@ def check_v4_attestation(
     block = record.get("signature")
     if not isinstance(block, dict) or block.get("scheme") != SCHEME_ATTEST_V2:
         return "embedded attestation is not tine-attest/2"
-    if not verify_attestation(record, trust_embedded=True).ok:
+    verdict = verify_attestation(record, trust_embedded=True)
+    if not verdict.ok:
         return "embedded tine-attest/2 signature does not verify"
     if envelope_key is None:
         return None
-    from opentine._signing_pins import used_key_fingerprint
-
     named = record.get("signer_key")
     if named is not None and named != envelope_key:
-        return (
-            f"tine-attest/2 record names signer {named}, the envelope is signed by {envelope_key}"
-        )
-    if used_key_fingerprint(block) != envelope_key:
+        return f"tine-attest/2 record names signer {named}, not the envelope's {envelope_key}"
+    if verdict.key_fingerprint != envelope_key:
         return "tine-attest/2 record is signed by a different key than the envelope"
     return None
 

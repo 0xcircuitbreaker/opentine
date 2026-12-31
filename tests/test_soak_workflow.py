@@ -42,13 +42,19 @@ def test_every_action_is_pinned_to_a_commit_and_checkout_keeps_no_token():
 def test_suite_parity_fuzz_and_bench_feed_one_summary():
     for job, needle in [("suite", "pytest -n auto"), ("parity", "check_parity.py --require-ts"),
                         ("parity", "verify_everywhere.py"), ("fuzz", "scripts/fuzz.py"),
+                        ("packfuzz", "tests.packfuzz --minutes 60"),
+                        ("hostile", "python -m tests.hostile"),
+                        ("hostile", "-p tests.hostile.corpus"),
                         ("bench", "run_bench.py")]:  # fmt: skip
         assert needle in _job(job), (job, needle)
     summary = _job("summary")
-    assert "needs: [suite, parity, fuzz, bench]" in summary and "if: always()" in summary
+    assert (
+        "needs: [suite, parity, fuzz, packfuzz, hostile, bench]" in summary
+        and "if: always()" in summary
+    )
     assert "scripts/nightly_summary.py" in summary and '--title "Nightly soak"' in summary
     assert "--iterations 200000" in _job("fuzz")  # ten times the per-PR 20,000
-    for job in ("suite", "parity", "fuzz", "bench"):
+    for job in ("suite", "parity", "fuzz", "packfuzz", "hostile", "bench"):
         assert "upload-artifact@" in _job(job) and "name: soak-" in _job(job)
 
 
@@ -86,3 +92,10 @@ def test_a_failing_check_piped_into_tee_still_fails_its_step():
     piped = [m for m in re.findall(r"run: \|\n((?:          .*\n)+)", text) if " | " in m]
     assert piped
     assert "defaults:\n  run:\n    shell: bash\n" in text
+
+
+def test_the_hostile_parts_cover_every_generated_case():
+    job = _job("hostile")
+    parts = re.search(r"part: \[(.*)\]", job).group(1).split(", ")
+    assert parts == [f"generated-{i}" for i in range(4)] + ["recorded"]
+    assert '--shard "${PART#generated-}/4"' in job

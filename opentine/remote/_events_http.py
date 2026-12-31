@@ -40,7 +40,8 @@ def events_route(app: Any, identity, tenant: str, environ, start_response):
     last = app._headers(environ).get("last-event-id") or (query.get("last_event_id") or [""])[-1]
     if len(last) > MAX_EVENT_ID:
         raise ValueError("Last-Event-ID is too long")
-    if not hub.streams.acquire(blocking=False):
+    stream = hub.open_stream(tenant)
+    if stream is None:
         body = {"error": "too many event streams"}
         return app._json_response(
             start_response, "503 Service Unavailable", body, [("Retry-After", "5")]
@@ -55,7 +56,7 @@ def events_route(app: Any, identity, tenant: str, environ, start_response):
         ],
     )
     return _Released(
-        hub.streams,
+        lambda: hub.close_stream(stream),
         _stream(
             hub,
             tenant,
@@ -63,6 +64,7 @@ def events_route(app: Any, identity, tenant: str, environ, start_response):
             reset,
             getattr(app, "stream_seconds", STREAM_SECONDS),
             getattr(app, "heartbeat_seconds", HEARTBEAT),
+            stream,
         ),
     )
 
@@ -70,8 +72,8 @@ def events_route(app: Any, identity, tenant: str, environ, start_response):
 class _Released:
     """The stream, releasing its slot exactly once on ``close()`` even if never iterated."""
 
-    def __init__(self, slot, frames):
-        self._slot, self._frames, self._open = slot, frames, True
+    def __init__(self, release, frames):
+        self._release, self._frames, self._open = release, frames, True
 
     def __iter__(self):
         return self._frames
@@ -82,10 +84,11 @@ class _Released:
         finally:
             if self._open:
                 self._open = False
-                self._slot.release()
+                self._release()
 
 
-def _stream(hub, tenant: str, seq: int, reset: bool, seconds: float, heartbeat: float):
+def _stream(hub, tenant: str, seq: int, reset: bool, seconds: float, heartbeat: float,
+            stream: Any = None):  # fmt: skip
     yield b"retry: 2000\n\n"
     end = time.monotonic() + seconds
     beat = time.monotonic() + heartbeat
@@ -98,12 +101,12 @@ def _stream(hub, tenant: str, seq: int, reset: bool, seconds: float, heartbeat: 
             seq = item[0]
             yield _frame(item)
         now = time.monotonic()
-        if now >= end:
+        if now >= end or (stream is not None and stream.ended):
             return
         if now >= beat:
             beat = now + heartbeat
             yield b": heartbeat\n\n"
-        hub.wait(head, min(end, beat) - now)
+        hub.wait(head, min(end, beat) - now, stream)
 
 
 def webhook_routes(app: Any, identity, tenant: str, resource: str, method: str, environ, sr):
@@ -115,7 +118,7 @@ def webhook_routes(app: Any, identity, tenant: str, resource: str, method: str, 
     if resource == "webhooks" and method == "GET":
         listed = hooks.list(tenant)
         ids = {hook["id"] for hook in listed}
-        log = getattr(hooks.dispatcher, "log", ())
+        log = hooks.dispatcher.recent(tenant) if hooks.dispatcher is not None else ()
         recent = [row for row in log if row["webhook"] in ids]
         return app._json_response(sr, "200 OK", {"recent": recent, "webhooks": listed})
     if resource == "webhooks" and method == "POST":

@@ -13,6 +13,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
+
 
 def base() -> Path:
     from opentine._agent_keys import key_dir
@@ -58,7 +60,7 @@ def _retire() -> None:
     if not public.exists():
         return
     retired = base() / "retired"
-    retired.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _safe_write.make_dir(retired, mode=0o700)
     stem = public.read_text(encoding="ascii").strip()[:64] or "unknown"
     public.replace(retired / f"{stem}.pub")
     if private.exists():
@@ -82,7 +84,7 @@ def keygen(force: bool = False, signer: str | None = None) -> tuple[Path, str]:
     raw = private_key.public_key().public_bytes_raw()
     fingerprint = _check_separate(raw)
     private, public = key_paths()
-    private.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _safe_write.make_dir(private.parent, mode=0o700)
     signer_path().unlink(missing_ok=True)
     write_private(private, private_key)
     atomic_write_text(public, raw.hex() + "\n")
@@ -109,7 +111,7 @@ def _adopt(uri: str, *, retire: bool) -> tuple[Path, str]:
     if retire:
         _retire()
     private, public = key_paths()
-    private.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _safe_write.make_dir(private.parent, mode=0o700)
     if private.exists():  # keygen --force --signer: the old file key is replaced
         private.unlink()
     stored = found.uri if uri.startswith("pkcs11:") else uri  # never store a pin-value

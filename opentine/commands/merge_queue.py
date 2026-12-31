@@ -20,6 +20,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
+from opentine.commands.common import resolve_run
 from opentine.commands.errors import VERIFICATION_FAILED, fail
 from opentine.commands.json import emit
 
@@ -83,7 +85,7 @@ def add_merge_queue_parser(sub: Any) -> None:
 
 
 def _load(path: str | None) -> Any:
-    return json.loads(Path(path).read_text(encoding="utf-8")) if path else None
+    return _json_shallow.loads(Path(path).read_text(encoding="utf-8")) if path else None
 
 
 def _key(args: argparse.Namespace) -> Any:
@@ -120,7 +122,7 @@ def _verify(repo: Any, args: argparse.Namespace) -> dict[str, Any]:
     from opentine import _merge_record
 
     if args.file.startswith("blob:"):
-        record = json.loads(repo.get(args.file).body)
+        record = _json_shallow.loads(repo.get(args.file).body)
     else:
         record = _load(args.file)
     key = bytes.fromhex(args.public_key) if args.public_key else None
@@ -153,7 +155,7 @@ def _act(args: argparse.Namespace) -> dict[str, Any]:
     if action == "init":
         return {"queue": q.init(repo, args.queue, args.target, _load(args.gates))}
     if action == "add":
-        return {"queue": q.enqueue(repo, args.queue, args.run, args.by)}
+        return {"queue": q.enqueue(repo, args.queue, resolve_run(repo, args.run), args.by)}
     if action == "claim":
         return {"queue": q.claim(repo, args.queue, args.holder, args.ttl)}
     if action == "heartbeat":

@@ -3,7 +3,9 @@
 The same compare-and-swap rules as a local repository (:mod:`opentine.coord._tasks`),
 run by ``tine serve`` against the tenant's own refs, so every task version is an
 annotation under ``coord/tasks/<id>`` and every move is an ``update_ref`` row of
-the audit chain. Under ``/v1/tenants/<t>/``:
+the audit chain. A server ``--trust-policy`` admits those moves like any other: a
+policy must name ``coord/tasks/*`` and ``coord/leases/*`` for callers to use the
+routes, and each admitted move yields a VSA. Under ``/v1/tenants/<t>/``:
 
 * ``GET coord/tasks`` (``read_ref``): ``{"tasks": [...]}``.
 * ``POST coord/tasks`` (``update_ref``) ``{task, title}``: ``201 {"task": ...}``.
@@ -64,6 +66,9 @@ class CoordRepo:
         return envelope.oid
 
     def update_ref(self, name: str, oid: str, *, expected_old=None, actor: str = "") -> None:
+        # The server's trust policy admits this ref move as it does a PUT (_ref_txn).
+        facts = {"name": name, "new": oid, "tenant": self.tenant, "object_type": "annotation"}
+        self.service.admission.admit(self.identity, "update_ref", facts)
         if not self.service.index.update_ref(self.tenant, name, oid, expected_old):
             raise RefCasMismatch(f"{name} moved")
         details = {"expected_old": expected_old, "name": name, "new": oid}
@@ -93,7 +98,11 @@ def _write(app: Any, repo: CoordRepo, task: str | None, action: str, environ) ->
     tasks.get(repo, task)  # a missing task is the uniform 404, not a lease code
     if action == "claim":
         value = tasks.claim(repo, task, holder, float(ttl))
-        _bind(repo, task, value["fencing"])
+        try:
+            _bind(repo, task, value["fencing"])
+        except BaseException:  # the caller got no lease: leave the task as it was found
+            tasks.release(repo, task, holder, value["fencing"])
+            raise
         return "200 OK", value
     fencing = request.get("fencing")
     if not isinstance(fencing, int) or isinstance(fencing, bool):

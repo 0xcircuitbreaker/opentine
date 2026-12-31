@@ -30,6 +30,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from opentine import _safe_write
 from opentine._lineage import read_folder
 from opentine._lineage_claim import folder_rows
 
@@ -48,7 +49,7 @@ _NODE_COLUMNS = ("variant", "oid", "signer", "signed", "loop")
 
 
 def index_path(folder: Any) -> Path:
-    return Path(folder) / "index" / "lineage.sqlite"
+    return _safe_write.confine(Path(folder) / "index" / "lineage.sqlite")
 
 
 def source_digest(files: dict[str, bytes]) -> str:
@@ -58,7 +59,7 @@ def source_digest(files: dict[str, bytes]) -> str:
 
 def write_index(path: Path, records: Iterable[dict[str, Any]], *, source: str) -> dict[str, int]:
     """Build the index at *path* from *records* (staged, then moved into place)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_write.make_dir(path.parent)
     staged = path.with_name(f"{path.name}.{os.getpid()}.staged")
     for stale in (staged, Path(f"{staged}-journal")):
         stale.unlink(missing_ok=True)
@@ -76,7 +77,7 @@ def write_index(path: Path, records: Iterable[dict[str, Any]], *, source: str) -
         kept_oid = chosen[name]["oid"]
         extra = [("conflict", oid, kept_oid) for oid in sorted(oids - {kept_oid})]
         chosen[name] = {**chosen[name], "evidence": [*chosen[name]["evidence"], *extra]}
-    with closing(sqlite3.connect(staged)) as db:
+    with closing(_safe_write.connect(staged)) as db:
         db.executescript(SCHEMA)
         db.executemany(
             f"INSERT INTO variants VALUES ({','.join('?' * len(_NODE_COLUMNS))})",
@@ -108,11 +109,11 @@ def open_index(folder: Any, *, refresh: bool = True,
         rebuild(folder, files)
     elif refresh:
         files = read_folder(folder) if files is None else files
-        with closing(sqlite3.connect(path)) as db:
+        with closing(_safe_write.connect(path)) as db:
             row = db.execute("SELECT value FROM meta WHERE key = 'source'").fetchone()
         if row is None or row[0] != source_digest(files):
             rebuild(folder, files)
-    return sqlite3.connect(path)
+    return _safe_write.connect(path)
 
 
 def graph(db: sqlite3.Connection, *, loop: str | None = None) -> dict[str, Any]:

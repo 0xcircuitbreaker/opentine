@@ -190,7 +190,7 @@ def tainted(args: argparse.Namespace, files: dict, row: dict) -> dict:
 
 
 def _print(args: argparse.Namespace, row: dict) -> None:
-    from opentine._lineage_trust import UNPINNED_WARNING
+    from opentine._lineage_trust import DECISION_WARNING, UNPINNED_WARNING
     from opentine.commands.lineage_graph import text
 
     command = args.lineage_command
@@ -206,10 +206,10 @@ def _print(args: argparse.Namespace, row: dict) -> None:
         console.print(_terminal(f"RECORDED {row['variant']} {row['record']}"), markup=False)
     elif command == "check":
         verdict = "OK" if row["ok"] else "REFUSED"
-        console.print(_terminal(f"{verdict} {row['variant']} ({len(row['ancestors'])} "
-                                "ancestors)"), markup=False)  # fmt: skip
-        if row["signers"] == "unpinned":
-            console.print(_terminal(f"  warning: {UNPINNED_WARNING}"), markup=False)
+        lines = [f"{verdict} {row['variant']} ({len(row['ancestors'])} ancestors)"]
+        warnings = (("signers", UNPINNED_WARNING), ("decisions", DECISION_WARNING))
+        lines += [f"  warning: {why}" for name, why in warnings if row.get(name) == "unpinned"]
+        console.print(_terminal("\n".join(lines)), markup=False)
         for item in row["findings"]:
             console.print(_terminal(f"  {item['code']} {item['variant']}: {item['detail']}"),
                           markup=False)  # fmt: skip

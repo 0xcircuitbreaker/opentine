@@ -25,16 +25,18 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine.promotion.checks import APPROVAL, refusal
 
 POLICY = "opentine.promotion-policy/1"
 
 
 def _who(doc: dict[str, Any]) -> str | None:
+    """The key that signed *doc*, or ``None``; a signature its key's window refuses is none."""
+    from opentine._key_lifecycle_verify import withdrawn
     from opentine._signing_pins import key_fingerprint
     from opentine.attest_signing import verify_attestation
 
@@ -42,12 +44,14 @@ def _who(doc: dict[str, Any]) -> str | None:
     if not result.ok or result.algorithm != "ed25519":
         return None
     who = key_fingerprint(bytes.fromhex(doc["signature"]["public_key"]))
-    return who if doc.get("signer") == who else None
+    if doc.get("signer") != who or withdrawn(who, doc["signature"].get("signed_at")):
+        return None
+    return who
 
 
 def _read(path: Path) -> tuple[bytes, dict[str, Any] | None]:
     raw = Path(path).read_bytes()
-    doc = json.loads(raw.decode("utf-8"))
+    doc = _json_shallow.loads_file(raw.decode("utf-8"))
     claim = doc.get("claim") if isinstance(doc, dict) else None
     return raw, (doc if isinstance(claim, dict) else None)
 

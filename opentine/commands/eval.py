@@ -67,6 +67,10 @@ def add_eval_parsers(sub: Any) -> None:
     ci.add_argument("--key", required=True, metavar="KEY", help="Ed25519 private key that signs")
     ci.add_argument("--out", metavar="DIR", help="Where eval folders go (default .tine/evals)")
     ci.add_argument("--repo", default=".", help="The directory holding .tine/")
+    ci.add_argument("--config-from", metavar="REV",
+                    help="Read the config, datasets and scorers from this git commit")  # fmt: skip
+    ci.add_argument("--trust-tree", action="store_true",
+                    help="The checkout is your own: run its python: scorers, isolated")  # fmt: skip
     ci.add_argument("--created-at", metavar="TIME", help="YYYY-MM-DDTHH:MM:SSZ (default: now)")
     add_verbs(verbs)  # 0.85: rescore, lint
     planning.add_verbs(verbs)  # 0.86: plan, reveal
@@ -86,6 +90,7 @@ def _pubkey(args: argparse.Namespace) -> bytes | None:
 
 def _ci(args: argparse.Namespace) -> dict[str, Any]:
     from opentine._eval_ci import CONFIG, run_ci
+    from opentine._eval_ci_source import Source, at_commit
     from opentine._signing_keys import ed25519_private_from_file
 
     base = Path(args.repo)
@@ -93,7 +98,17 @@ def _ci(args: argparse.Namespace) -> dict[str, Any]:
     out = Path(args.out or ".tine/evals")
     out = out if out.is_absolute() else base / out
     key = ed25519_private_from_file(args.key, signer=False)
-    return run_ci(config, key, out, repo_path=base, created_at=args.created_at)
+    private = (Path(args.key),)
+    if args.config_from is None:
+        source = Source(base, python=args.trust_tree, private=private)
+        return run_ci(config, key, out, repo_path=base, created_at=args.created_at, source=source)
+    if args.trust_tree:
+        raise ValueError("--config-from and --trust-tree exclude each other")
+    name = args.config or CONFIG.as_posix()
+    with at_commit(base, args.config_from, name) as (config, data):
+        source = Source(data, python=True, private=private)
+        row = run_ci(config, key, out, repo_path=base, created_at=args.created_at, source=source)
+    return {**row, "config": f"{args.config_from}:{name}"}
 
 
 def _human(verb: str, row: dict[str, Any]) -> None:

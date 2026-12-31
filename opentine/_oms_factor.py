@@ -11,10 +11,10 @@ what the key signed, not that the run used them (SPEC 4.26).
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
+from opentine import _json_shallow
 from opentine._signed_record import RecordError
 from opentine._usage_error import UsageError
 
@@ -60,7 +60,7 @@ def model_signature(args: Any) -> dict[str, Any] | None:
     factor: dict[str, Any] = {"factor": _oms.FACTOR, "bundle": Path(bundle_path).as_posix()}
     try:
         try:
-            bundle = json.loads(_read(bundle_path, MAX_BUNDLE_BYTES).decode("utf-8"))
+            bundle = _json_shallow.loads_file(_read(bundle_path, MAX_BUNDLE_BYTES).decode("utf-8"))
         except (RecursionError, UnicodeDecodeError, ValueError) as exc:
             raise RecordError("oms.malformed", f"OMS bundle is not JSON: {exc}") from exc
         key_file = getattr(args, "model_pubkey", None)

@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { checkLineage, type LineageTrust } from "../src/lineage.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
-type Case = { id: string; variant: string; expect: [string, string][]; trust?: LineageTrust };
+type Case = { id: string; variant: string; expect: [string, string][]; trust?: LineageTrust; decisions?: string };
 const fixture = JSON.parse(readFileSync(join(ROOT, "tests", "data", "lineage_check.json"), "utf-8")) as {
   files: Record<string, string>;
   cases: Case[];
@@ -31,6 +31,7 @@ for (const entry of fixture.cases) {
     assert.equal(report.signers, entry.trust ? "pinned" : "unpinned");
     assert.deepEqual(report.findings.map((f) => [f.code, f.variant]), entry.expect);
     assert.equal(report.ok, entry.expect.length === 0);
+    if (entry.trust) assert.equal(report.decisions, entry.decisions);
   });
 }
 
