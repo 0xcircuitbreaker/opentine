@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import collections
 
 import pytest
@@ -10,6 +11,7 @@ from opentine import _codec_long
 from opentine.kernel import ObjectEnvelope
 from opentine.repository import Repo, _gc, _pack5, _run_delta
 from opentine.repository.pack import inspect_pack
+from tests.pack_shape_cases import v3
 from tests.packfuzz import __main__ as command
 from tests.packfuzz import compare, cost, hec, packs
 
@@ -50,6 +52,24 @@ def test_the_cost_oracle_sees_a_reader_that_does_not_meter(monkeypatch):
     monkeypatch.setattr(cost, "work_bound", lambda size: bound)
     monkeypatch.setattr(cost, "METER_BASE", 1 << 40)  # the reader's own meter never stops it
     assert cost.over(many).startswith("work ")
+
+
+def test_the_cost_oracle_sees_a_reader_that_holds_too_much(monkeypatch):
+    many = packs.framed_v6(hec.heavy.holes(1 << 18))
+    assert cost.memory(many) < cost.memory_bound(len(many))
+    bound = cost.memory_bound(len(many))
+    monkeypatch.setattr(cost, "METER_BASE", 1 << 40)
+    assert cost.memory(many) > 2 * bound
+
+
+@pytest.mark.parametrize("item", [[], 1.5, 0, "", {}])
+def test_a_full_json_body_in_a_small_pack_is_within_the_cost(item):
+    count = 190_000 if not isinstance(item, list | dict) else 66_000
+    event = ObjectEnvelope.create("event", {"a": [item] * count})
+    raw = base64.b64encode(event.encode()).decode()
+    pack = v3(id=event.oid, data=raw)
+    assert inspect_pack(pack, max_body=cost.BUDGET)[1] == [(event.oid, event.encode())]
+    assert cost.over(pack) is None
 
 
 def test_a_reader_that_disagrees_or_raises_is_reported_and_kept(tmp_path, monkeypatch, capsys):
