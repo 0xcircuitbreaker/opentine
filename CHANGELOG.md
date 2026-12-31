@@ -151,6 +151,8 @@ Runs, bundles and attestations signed by older releases still verify.
 
 ### Fixed
 
+- An object in a TINEPACK3 pack has one base64 spelling. Python before 3.13 also read
+  one with extra padding, which newer versions and the TypeScript reader refuse.
 - A coordination task whose lease the trust policy refuses stays open.
 - The schema of `tine safety oversight --json` lists `human-mismatch`.
 - Asking for passkey challenges cannot use up a limit: the server stores none.

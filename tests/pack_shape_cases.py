@@ -20,6 +20,12 @@ from opentine.repository import _pack4, _pack5
 PATH = Path(__file__).resolve().parent / "data" / "pack_shapes.json"
 OBJECT = ObjectEnvelope.create("blob", b'{"a":1}' * 200)
 RAW = OBJECT.encode()
+#: Its bytes fill base64 groups of three exactly, so its text ends without padding.
+WHOLE = next(
+    o
+    for o in (ObjectEnvelope.create("blob", b"x" * n) for n in range(3))
+    if len(o.encode()) % 3 == 0
+)
 
 
 def v3(**entry) -> bytes:
@@ -68,12 +74,18 @@ def v5_cut(taken: int = 0, early: int = 0) -> bytes:
     return _frame(_pack5.MAGIC5, header, b"".join(frames))
 
 
+def v3_padded(tail: str) -> bytes:
+    return v3(data=base64.b64encode(WHOLE.encode()).decode() + tail, id=WHOLE.oid)
+
+
 def cases() -> dict[str, tuple[bytes, bool]]:
     zstd = _codec.compress_frame(RAW, "zstd")
     return {
         "v3": (v3(), True),
         "v3-null-id": (v3(id=None), False),
         "v3-number-id": (v3(id=7), False),
+        "v3-number-data": (v3(data=7), False),
+        **{f"v3-data-and-{t!r}": (v3_padded(t), False) for t in ("=", "==", "===", "\n")},
         "v4-zlib": (v4(), True),
         "v4-zstd": (v4(_codec.ZSTD, zstd, codec="zstd"), True),
         "v4-stored": (v4(_codec.RAW, RAW), True),

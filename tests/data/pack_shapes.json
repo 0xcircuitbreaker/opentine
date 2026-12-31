@@ -15,6 +15,31 @@
   "pack": "VElORVBBQ0szAHCIb0zQ51VEpJxO+j5wWufqTlQmvY3mpI2JrNx5MvQOeNrt1cEKgkAQBuB3mbMXOygteCwbQUOEMKPD2irusrrRmibiu7f0Ar3A3Obn+/mvs4KpVfMYLbDbCoKPHBg0S6LrPpuqWL+rBQMckk4saHHIFI8v47XAIC1mKU56rtyNfWLrHco2f4bYH+RZHfduo0NlPm1p5a9f+mRkZGRkZGT/LI8i8EAKYOF298B2XGszuzftwtS8rDQDMH/7AhXpp/g="
  },
  {
+  "name": "v3-number-data",
+  "ok": false,
+  "pack": "VElORVBBQ0szAIhpB1rDxCu6ezZXxl6ukbmdJa4AUpd28YjIgL/HCkbOeNoNjUkKwzAMAP+icw5eJDvWV0oPXiSaYmpoQnMI+Xt9HAZmLhjlLfXYgR8XtHxk4LjA1oCh9FF4f2VHgWl1DSOmYK1RlIqEayrJVGrRO1Jjm5pUijdoVbwEJ0jRk04TNBDczwVmq/dxztWEn3z3bXyA7f0HIkIm4Q=="
+ },
+ {
+  "name": "v3-data-and-'='",
+  "ok": false,
+  "pack": "VElORVBBQ0szADB1nEC6WM40M9GOjakHFzOFRlxFf3FoyHNJBDBMUZqDeNoVjrEKgzAURf/lzQ4aY4yBzm2ECkUo1NIhz0RUopbGKiL+e9PtnjMc7g4T9qaeHYjnDlrNCgSYLbc4FEt1tt9qk0yOeas36eRY9Op8nx+lZNdy7fTFrpXfcsgdEtk1tzc9QQCd9hG0EwrXKpIwESJhnCQ8TikmUURQM0JJonlKuVGUZVkY07/ULEU0hjRZbWjYKB3WGVcIxysA37J2Wv1RD4v5uG4aQUTHDx/6PT0="
+ },
+ {
+  "name": "v3-data-and-'=='",
+  "ok": false,
+  "pack": "VElORVBBQ0szAClPP9XamiWADmFbWixlfDOohD2+robCxXNx3/prmIOPeNoVjkELgjAYhv/Ld+4w1zbnoHNNKAghyOiwz01UlotmikT/vXV7n+fw8H4g4OCaKYK6fcCayYACt5YeH6e53vt3vWqhx7Kzq456PA1mf5mulRbHauntwS912vpRRqS6b89PttvBBnqbKugDqtgZyoUiSIWkXG5zhjzLKFpBGeVW5kw6w0RRkC37SytyROdoWzSOkdZY0hTSIHzvG0gt78OSniaY3Sv2YQSVfX9XrT16"
+ },
+ {
+  "name": "v3-data-and-'==='",
+  "ok": false,
+  "pack": "VElORVBBQ0szAOkRGrDhJkjkI7TkM30jasQAKXkcGKD2xXGe+DsPw7bDeNoVjkELgjAYhv/Ld+6gc5tz4NkmFEQQZHTY5yYqU6NZIuJ/b93e5zk8vBtM2Nt69iAfGxg9a5Bg19LhcP5WhftUq+JqLFuzKq/Gc6+L23y/Kn66Lp05uqUKWw2lR6K65vKieZ7DAToTMugmlL7VhHEZIeGCMJGkFFkcEzScUMKMSKmwmvIsixL6l4aniNaSJqstjRptojoTGmF/HiC0nJuWcDXA1759N40g4/0Hj509tw=="
+ },
+ {
+  "name": "v3-data-and-'\\n'",
+  "ok": false,
+  "pack": "VElORVBBQ0szACFaE3sQHL1Ce31tKCXgVRw9p4lI8UczAwNpvwrciDKOeNoVjkEKgzAUBe/y1y40xhhzgTZChSIUattFvomoRC2NVUS8e9Pdm1kMb4cJe1PPDsRjB61mBQLMllsciqU62W+1SSbHvNWbdHIsenW6zfdSsku5dvps18pvOeQOieya65s+Rwig076CdkLhWkUSJkIkjJOExynFJIoIakYoSTRPKTeKsiwLY/qXmqWIxpAmqw0NG6XDOuMK4XgF4FvWTqt/6mExH9dNI4jo+AF7bD3K"
+ },
+ {
   "name": "v4-zlib",
   "ok": true,
   "pack": "VElORVBBQ0s0ABOtJFsiPvJuh9e0Gwz335M0sizSlLzMJmwhM8wDTSGMiwF7ImNvZGVjIjoiemxpYiIsIm9iamVjdHMiOltbImJsb2I6c2hhMjU2OjU4MmQ0NzQ5NjExMGY0ZWM0NTQ4OWI5MGM1ZDczMjVmMDFkZjA5YmIzMDQxZmUzZTYyZTQ1NzM1ZmYwMTZmNjUiLDE0NDRdXSwic2hhbGxvdyI6W10sInZlcnNpb24iOjF9VElORVoxAAGkC3jaq1ZKzUvOT8nMS1eyUipKLFfSUSpOzkjNTVSyMtRRKqksSAWKJ+XkJynVclUrgURrR6lRapQapUYpOlEAbnWkQA=="
