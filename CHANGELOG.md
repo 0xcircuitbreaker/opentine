@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Types and structure
+## 0.99.21 — Types and structure (2026-12-31)
 
 ### Changed
 
