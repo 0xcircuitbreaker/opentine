@@ -10,10 +10,9 @@ refused by the audit hook only (``network: audit``); it empties and watches
 ``os.environ`` (a read from non-stdlib code is a breach); and its audit hook
 refuses sockets, processes, ``ctypes``, writes, frame lookups by the scorer, and
 reads outside the interpreter, the import paths and the inputs. On Linux with
-Landlock the kernel refuses those file accesses too (``files``). A breach is sent to
-the parent when it happens. It prints ``nonce`` + JSON lines: each ``breach``, then
-``scores`` (``null`` for an item whose scorer raised, when tolerated), ``modules`` and
-``data``: the scorer's word; the parent pins the scorer's whole directory itself.
+Landlock the kernel refuses those file accesses too (``files``). It prints ``nonce`` +
+JSON lines: each ``breach`` as it happens, then ``scores`` (``null`` for a tolerated
+error), ``modules`` and ``data``: the scorer's word; the parent pins its directory itself.
 """
 
 import json
@@ -68,7 +67,7 @@ def _caller():
     try:
         raise LookupError
     except LookupError as exc:
-        return exc.__traceback__.tb_frame.f_back.f_back
+        return exc.__traceback__.tb_frame.f_back.f_back  # type: ignore[union-attr]
 
 
 def _importer(frame):
