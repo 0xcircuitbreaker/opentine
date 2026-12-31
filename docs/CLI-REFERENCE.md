@@ -6434,7 +6434,8 @@ Hook path: decide one tool call read from stdin
 | `--repo PATH` | Where verdicts go |
 | `--key-file KEY (required)` | Monitor Ed25519 key |
 | `--agent {claude-code,codex,gemini,generic}` | Payload dialect (default generic) |
-| `--fail-closed` | Block when the payload or config cannot be read |
+| `--fail-open` | Let the call proceed when the payload or config cannot be read |
+| `--fail-closed` | Block it instead (the default) |
 | `--json` | Accepted; the answer is always the agent hook's own JSON |
 | `--text` | Human-readable output even if output.format=json |
 

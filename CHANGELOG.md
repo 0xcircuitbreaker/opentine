@@ -1,11 +1,15 @@
 # Changelog
 
-## 0.99.20 — Security hardening (2026-12-28)
+## 0.99.20 — Security hardening (2026-12-31)
 
 Runs, bundles and attestations signed by older releases still verify.
 
 ### Changed
 
+- `tine safety monitor gate` blocks a tool call when it cannot read the payload,
+  config, key or repository, and says which. It used to let the call proceed.
+  `--fail-open` restores that; `--fail-closed` is still accepted. A config that is
+  not in gate mode never blocks.
 - A signature verdict names the block it rests on. `--pin`, a trust policy's `pin` and
   `tine repo migrate --pin` are checked against the key of the block that verified, and
   that is the key reported. A run signed by several keys passes when one of them is

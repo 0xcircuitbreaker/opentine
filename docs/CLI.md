@@ -2482,7 +2482,7 @@ has a stop policy. A run that is refused or halted exits 3. `--json` prints
 | Command | What it does |
 | --- | --- |
 | `tine mcp-proxy --monitor CONFIG --monitor-repo PATH --monitor-key KEY [--monitor-agent NAME] ...` | Scores every `tools/call` with the configured monitor; advisory by default, a blocking gate with `mode = "gate"` |
-| `tine safety monitor gate --config CONFIG --key-file KEY [--agent claude-code\|codex\|gemini\|generic] [--fail-closed] --repo PATH` | The hook path: decides one tool call read from stdin and answers in the agent's dialect |
+| `tine safety monitor gate --config CONFIG --key-file KEY [--agent claude-code\|codex\|gemini\|generic] [--fail-open] --repo PATH` | The hook path: decides one tool call read from stdin and answers in the agent's dialect. Blocks when the payload or config cannot be read |
 | `tine safety monitor stop [--scope SCOPE] --key-file KEY [--reason T] --repo PATH` | Signs and holds a stop token; gated calls in SCOPE (`*`, `agent:NAME`, `session:ID`) are blocked |
 | `tine safety monitor stops --repo PATH` | Stop tokens and whether a pinned stopper key signed each |
 | `tine safety monitor verdicts --repo PATH` | Held monitor verdicts and whether a pinned monitor key signed each |

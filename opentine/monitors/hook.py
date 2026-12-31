@@ -20,8 +20,9 @@ paths compare. One JSON object leaves on stdout and the exit status is 0:
 * generic: ``{"protocol", "decision": "allow|block|replace", "verdict",
   "input", "reason"}``.
 
-A payload or config that cannot be read proceeds unless ``--fail-closed``
-(D12); an error while deciding in gate mode blocks.
+A payload, config, key or repository that cannot be read blocks, and the reason
+says which; ``--fail-open`` lets the call proceed. An error while deciding in gate
+mode blocks. A config that is not in gate mode never blocks.
 """
 
 from __future__ import annotations
@@ -79,17 +80,19 @@ def decide(raw: bytes, args: Any) -> dict[str, Any]:
     from opentine.monitors.gate import Gate
     from opentine.repo import Repo
 
-    unreadable = {"outcome": "block" if args.fail_closed else "forward", "verdict": None,
-                  "replacement": None}  # fmt: skip
+    outcome = "forward" if getattr(args, "fail_open", False) else "block"
     try:
+        config = load(args.config)
+        if config["mode"] != "gate":  # it only watches: nothing here may stop the agent
+            outcome = "forward"
         if len(raw) > MAX_PAYLOAD:
             raise ValueError("payload too large")
         event = normalize(_json_shallow.loads(raw.decode("utf-8")))
-        config = load(args.config)
         gate = Gate(config, repo=Repo.open(args.repo), key=ed25519_private(args.key),
                     session=event["session"], agent=args.agent or "generic")  # fmt: skip
     except Exception as exc:  # noqa: BLE001 - a hook never crashes the agent
-        return {**unreadable, "reason": f"cannot gate: {type(exc).__name__}: {exc}"}
+        reason = f"cannot gate: {type(exc).__name__}: {exc}"
+        return {"outcome": outcome, "verdict": None, "replacement": None, "reason": reason}
     if args.agent == "gemini":
         gate.alternate = None
     try:

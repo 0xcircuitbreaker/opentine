@@ -96,7 +96,7 @@ an unreadable holds file, a held tag or untag record that cannot be read, and
 a repository that cannot be opened. Tags are also read from the object store,
 so dropping a tag's hold row (or deleting the holds file) does not untag an
 artifact; only an effective untag record does. A hook payload that cannot be parsed is let
-through by default, as with every OpenTine hook (D12). Pass `--fail-closed` to
+through by default. Pass `--fail-closed` to
 refuse it instead.
 
 ## Untagging
