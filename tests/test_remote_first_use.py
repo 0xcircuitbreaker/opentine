@@ -169,6 +169,7 @@ def test_ssl_cert_file_makes_the_client_trust_a_private_ca(served, tmp_path, mon
     httpd, url, _, _ = served
     pem, key = _self_signed(tmp_path)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(pem, key)
     httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
     url = url.replace("http://", "https://")
