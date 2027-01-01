@@ -82,7 +82,9 @@ execution policies, timeouts, allowlists, and output ceilings are host-owned
 configuration; undeclared model arguments are rejected at runtime. Registering
 `shell.run` or `python.execute` directly therefore remains disabled. To enable
 one, register a small application wrapper that binds an explicit policy instead
-of accepting policy values from a model call.
+of accepting policy values from a model call. An enabled shell or Python call
+that times out has its process group (a Job Object on Windows) ended, and returns only
+bounded partial output, with space kept for stderr.
 
 Configured model/provider endpoints are trusted peers. Native SDKs and the
 OpenAI-compatible transport may buffer or decompress complete responses or

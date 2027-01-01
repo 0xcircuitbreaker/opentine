@@ -339,6 +339,14 @@ list, regional 1.1x), `vertex` (Claude; regional and multi-region 1.1x) and
 OpenAI GPT-6 with Data Zone US 1.1x and EU 1.2x). The 0.11.0 snapshot holds 224
 signed cards, verified 2026-10-15. Use `tine pricing
 list` for the exact effective records rather than copying rates into code.
+Current exact cards include Claude Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.1
+and Mythos 5.1, GPT-6.1 Sol, GPT-6 Astra/Sol/Luna and the GPT-5.6 family, Kimi K3
+(with cache writes), GLM-5.3 and 5.3-Flash/FlashX, Gemini 3.8/3.7/3.6 Flash,
+Grok 4.7, Qwen 3.8 Max/2.4T-A95B/27B/Flash/Omni-Flash, DeepSeek V4.1-Flash and
+V4 Pro (priced peak/off-peak, with Chinese public holidays off-peak), and
+current Mistral/Ministral families. The catalog is not an allowlist: any model
+identifier runs, and a model without an exact card is reported as `unknown`
+instead of getting a guessed price.
 Direct Nous/Hermes rates are dynamic in the upstream service, so that card is
 intentionally `unknown` until a local overlay supplies a price.
 

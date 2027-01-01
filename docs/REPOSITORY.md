@@ -308,6 +308,19 @@ tine repo verify <attestation-oid | run-ref-or-oid> \
     [--repo .] [--json]
 ```
 
+For example, sign an approval and use it as a release gate:
+
+```bash
+tine key generate --hmac --output ~/.keys/release.hmac      # a strong shared secret
+tine trust attest heads/main --signer release-manager --claim '{"kind":"approval"}' \
+    --key-file ~/.keys/release.hmac --key-id release-2026   # signs the claim
+tine eval score heads/main --evaluator judge --score quality=0.9 --score safety=1
+tine trust promote heads/main --name production      # creates the release gate
+tine trust promote <run-oid> --name production --expected-old <current-oid>  # moves it
+tine repo verify heads/main --key-file ~/.keys/release.hmac \
+    --signer release-manager --claim '{"kind":"approval"}'   # the release gate
+```
+
 Each accepts a ref name or a `run:sha256:…` oid and **resolves it first**. That
 resolution is not cosmetic: `attest` hands `target_id` to the object store,
 whose link check requires an object that already exists, and `promote` hands its

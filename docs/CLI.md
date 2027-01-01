@@ -337,10 +337,12 @@ files (`tine COMMAND --help` lists each one's flags):
 
 | Commands | Where |
 | --- | --- |
-| `tine tag`, `tine fork`, `tine diff`, `tine resume` | [GETTING_STARTED.md](GETTING_STARTED.md), [README.md](../README.md) |
+| `tine tag`, `tine fork`, `tine diff`, `tine resume` | [GETTING_STARTED.md](GETTING_STARTED.md), [COMMANDS.md](COMMANDS.md) |
 | `tine repo log`, `tine repo show`, `tine repo diff`, `tine repo verify`, `tine repo fork`, `tine repo resume`, `tine repo context`, `tine repo object` | [REPOSITORY.md](REPOSITORY.md) |
 | `tine pricing` | [PRICING.md](PRICING.md) |
-| `tine bisect`, `tine media`, `tine fork --onto`, `tine repo cherry-pick` | [README.md](../README.md) |
+| `tine bisect`, `tine fork --onto`, `tine repo cherry-pick` | [README.md](../README.md#git-for-agent-runs) |
+| `tine media`, `tine rewind`, and a list of common commands by task | [COMMANDS.md](COMMANDS.md) |
+| `tine run --model` providers and local servers | [MODELS.md](MODELS.md) |
 
 ## Errors, `--json` and exit codes (0.36)
 

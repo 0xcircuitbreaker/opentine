@@ -650,7 +650,13 @@ current backends such as Arize Phoenix and Langfuse render, with the scope's
 `schemaUrl` naming the v1.36.0 conventions. Cost has no GenAI convention, so it
 travels under the one documented `opentine.cost_usd` attribute (billing under
 `opentine.billing`), and the importer reads both back: a run exported priced
-imports priced, with the amount carried as the exact decimal string.
+imports priced, with the amount carried as the exact decimal string. Usage goes
+out as the current conventions spell it: `input_tokens` / `output_tokens` totals
+that *include* the `cache_read.input_tokens`, `cache_creation.input_tokens` and
+`reasoning.output_tokens` sub-counts beside them, so any backend sees every token
+a step consumed. What no convention spells (the 1-hour cache-write TTL, an extra
+dimension) rides exactly in `opentine.usage`. Every key is spelled once, in
+`opentine.trace._genai_semconv`, so import and export cannot drift.
 
 Practical notes for a real backend:
 
