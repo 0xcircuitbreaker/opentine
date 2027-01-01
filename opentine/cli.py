@@ -66,7 +66,7 @@ def parse(argv: list[str], parser=None) -> tuple[argparse.ArgumentParser, argpar
     """Alias expansion and the parse ``main`` does, without running anything."""
     from opentine._user_settings import apply_output_format
     from opentine.commands.canonical_prog import typed
-    from opentine.commands.empty_options import refuse_empty
+    from opentine.commands.empty_options import refuse_empty, refuse_repo_file
     from opentine.commands.rewrites import expand
     from opentine.commands.unify import expand_alias
 
@@ -78,6 +78,7 @@ def parse(argv: list[str], parser=None) -> tuple[argparse.ArgumentParser, argpar
     args.member_command = tail
     args.tine_argv = argv  # `tine run --parallel` re-runs this invocation per member
     refuse_empty(parser, args)  # `--pubkey "$UNSET"` must not mean "no key pinned"
+    refuse_repo_file(parser, args)
     return parser, args
 
 

@@ -1,10 +1,12 @@
 """The ``tine`` argument parser: hidden flag spellings and helpful choice errors.
 
 Subparsers are built with their parent's class, so every ``tine`` command is one
-of these. It changes two things about ``argparse``:
+of these. It changes three things about ``argparse``:
 
 * an abbreviation that matches two spellings of the *same* flag (``--ou`` for
   ``--output`` and the hidden ``--out``) is not ambiguous;
+* an unknown option is reported with its own command's usage and the nearest
+  option: ``did you mean --cost?``;
 * an invalid choice lists canonical names only (no alias, no removed spelling)
   and names the nearest one: ``did you mean `tine trust witness`?``.
 """
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import sys
 from typing import Any, NoReturn
 
 
@@ -23,6 +26,17 @@ class TineParser(argparse.ArgumentParser):
             return found[:1]
         return found
 
+    def parse_args(self, args: Any = None, namespace: Any = None) -> Any:  # type: ignore[override]
+        argv = list(sys.argv[1:] if args is None else args)
+        parsed, unknown = self.parse_known_args(argv, namespace)
+        if unknown:
+            leaf = _typed_command(self, argv)
+            options = [word.partition("=")[0] for word in unknown if word.startswith("-")]
+            near = _nearest(options[0], _options(leaf)) if options else None
+            hint = f" (did you mean {near}?)" if near else ""
+            leaf.error(f"unrecognized arguments: {' '.join(unknown)}{hint}")
+        return parsed
+
     def _check_value(self, action: argparse.Action, value: Any) -> None:
         if action.choices is None or value in action.choices:
             return
@@ -31,6 +45,21 @@ class TineParser(argparse.ArgumentParser):
         names = [str(choice) for choice in action.choices]
         near = _nearest(str(value), names)
         _refuse(action, value, names, repr(near) if near else None)
+
+
+def _typed_command(parser: argparse.ArgumentParser, argv: list[str]) -> argparse.ArgumentParser:
+    """The parser of the (sub)command *argv* names."""
+    for word in argv:
+        for action in parser._actions:
+            if isinstance(action, argparse._SubParsersAction) and word in action.choices:
+                parser = action.choices[word]
+                break
+    return parser
+
+
+def _options(parser: argparse.ArgumentParser) -> list[str]:
+    shown = [action for action in parser._actions if action.help != argparse.SUPPRESS]
+    return [name for action in shown for name in action.option_strings]
 
 
 def _nearest(value: str, names: list[str]) -> str | None:

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import time
+from collections.abc import Mapping
 from pathlib import Path
 
 import httpx
@@ -88,6 +89,10 @@ def _cmd_list(args: argparse.Namespace, console: Console) -> None:
     console.print(table)
 
 
+def _pairs(values: Mapping[str, object], join: str) -> str:
+    return ", ".join(f"{name}{join}{value}" for name, value in values.items())
+
+
 def _cmd_show(args: argparse.Namespace, console: Console) -> None:
     catalog = load_catalogs()
     card = catalog.lookup(args.provider, args.model, effective_at=args.at)
@@ -101,11 +106,15 @@ def _cmd_show(args: argparse.Namespace, console: Console) -> None:
         f"[bold]{_terminal(card.provider)}/{_terminal(card.model)}[/]  {_terminal(card.id)}"
     )
     console.print(f"effective: {card.effective_from} through {card.effective_until or 'open'}")
-    console.print(f"rates / MTok ({_terminal(card.currency)}): {_terminal(data['rates'])}")
+    console.print(
+        f"rates / MTok ({_terminal(card.currency)}): {_terminal(_pairs(data['rates'], ' '))}"
+    )
     if card.context_thresholds:
-        # _terminal escapes the brackets; Rich read them as markup and dropped
-        # the whole line, hiding the >200K context surcharges it announces.
-        console.print(f"context rules: {_terminal(list(card.context_thresholds))}")
+        rules = (
+            f"over {rule['input_tokens']} input tokens: {_pairs(rule.get('multipliers', {}), ' x')}"
+            for rule in card.context_thresholds
+        )
+        console.print(f"context rules: {_terminal('; '.join(rules))}")
     console.print(f"verified: {card.verified_at or '-'}")
     for source in card.source_urls:
         console.print(f"source: {_terminal(source)}")

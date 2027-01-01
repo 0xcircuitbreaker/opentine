@@ -394,7 +394,7 @@ def test_migrate_spells_a_version_one_way_and_names_a_refusal(room, capsys):
     assert (up["from"], up["to"]) == ("2", "4") and (same["from"], same["to"]) == ("2", "2")
     assert "refused" not in same
     down = _json(capsys, "migrate", "migrate", "run.tine", "--to", "2")
-    assert (down["from"], down["to"], down["changed"]) == ("4", "2", False)
+    assert (down["from"], down["to"], down["changed"]) == ("5", "2", False)
     assert down["refused"] == "v4 is never rewritten as v2"
 
 

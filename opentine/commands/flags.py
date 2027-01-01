@@ -179,6 +179,8 @@ def _require_output_slot(output: Path, force: bool) -> None:
     that silently destroyed the artifact already at its destination.
     """
 
+    if output.is_dir():
+        fail(f"{output} is a folder, not a regular file; give a file name")
     # is_symlink too: exists() follows a link, so a dangling one planted at the
     # destination read as a free slot and the write went wherever it pointed.
     if (output.exists() or output.is_symlink()) and not force:

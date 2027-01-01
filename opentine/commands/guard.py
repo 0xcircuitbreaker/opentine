@@ -74,7 +74,7 @@ def guarded_dispatch(run: Callable[[], None]) -> None:
             payload = _cli_errors.error_payload(message, code, kind=kind, reason=reason)
             print(json.dumps(payload, sort_keys=True))
         else:
-            print(f"tine: {message}", file=sys.stderr)
+            print(f"tine: {message}{_cli_errors.next_step(message)}", file=sys.stderr)
         raise SystemExit(code) from exc
     finally:
         catalog.workspace_overlay_hook = previous
