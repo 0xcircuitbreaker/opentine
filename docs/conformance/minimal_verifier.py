@@ -17,8 +17,9 @@ are checked only when the ``cryptography`` package happens to be importable;
 otherwise that check is ``unavailable-offline`` with reason
 ``signature.crypto-unavailable`` -- never a pass, and a failure when
 ``--pubkey`` is given. zstd-compressed artifacts
-need ``compression.zstd`` (Python 3.14+); zlib and uncompressed ones always
-work. Repositories (``.tine/`` directories) are out of scope.
+need ``compression.zstd`` (Python 3.14+); zlib and uncompressed ones work on
+Python 3.11+. ``tine repo storage compress --decompress RUN.tine`` writes a
+compressed file plain. Repositories (``.tine/`` directories) are out of scope.
 
 Format v4 (SPEC Part 9) is read too: every envelope id is recomputed (§1.3),
 the root must name a run the file carries, ``tine-sig/3`` is checked
@@ -26,6 +27,9 @@ the root must name a run the file carries, ``tine-sig/3`` is checked
 ``provenance`` check (§9.9; ``--source`` re-hashes the source file). Link
 closure (every object reachable from the root, §9.4) is the full reader's
 job and is not repeated here.
+
+Format v5 (SPEC Part 10) is v4 with UTF-8 blobs spelled as JSON strings. It is
+rewritten to the v4 document it spells (§10.3) and then checked as v4.
 """
 
 from __future__ import annotations
@@ -44,6 +48,8 @@ MAGIC = b"TINEZ1\0"
 SIG_DOMAIN = b"opentine.signature.v1:"
 SIG3_DOMAIN = b"opentine.signature.v3:"
 V4_KIND = "tine-artifact/4"
+V5_KIND = "tine-artifact/5"
+TEXT_KEYS = {"encoding", "schema", "text", "type"}
 V4_KEYS = {"annotations", "format_version", "kind", "objects", "root", "signatures"}
 MAX_SAFE = 2**53 - 1
 CUSTODY_DOMAIN = b"opentine.custody.v1:"
@@ -82,8 +88,12 @@ def unwrap(raw: bytes) -> bytes:
         try:
             from compression import zstd  # Python 3.14+
         except ImportError as exc:
-            raise ValueError("zstd-compressed artifact: needs Python 3.14+") from exc
-        body = zstd.decompress(frame)
+            detail = "zstd-compressed artifact: use Python 3.14+, or write it plain first"
+            raise ValueError(f"{detail} (tine repo storage compress --decompress)") from exc
+        try:
+            body = zstd.decompress(frame)
+        except zstd.ZstdError as exc:
+            raise ValueError(f"damaged zstd data: {exc}") from exc
     else:
         raise ValueError(f"unknown storage codec {codec}")
     if len(body) != length:
@@ -190,10 +200,17 @@ def digest_check(path: Path) -> tuple[dict, dict | None, str]:
         return check("digest", "fail", "artifact.malformed-json", str(exc)), None, ""
     if not isinstance(data, dict):
         return check("digest", "fail", "digest.unreadable", "root is not an object"), None, ""
-    if data.get("format_version") == 4 and data.get("kind") == V4_KIND:
+    version = data.get("format_version")
+    if type(version) is int and (version, data.get("kind")) == (5, V5_KIND):
+        try:
+            data = v5_to_v4(data)
+        except ValueError as exc:
+            detail = f"invalid v5 artifact: {exc}"
+            return check("digest", "fail", "digest.mismatch", detail), data, ""
+        version = 4
+    if type(version) is int and (version, data.get("kind")) == (4, V4_KIND):
         result, root = v4_digest_check(data)
         return result, data, root
-    version = data.get("format_version")
     if type(version) is not int or version not in SUPPORTED:
         detail = f"unsupported format_version {version!r}"
         return check("digest", "fail", "digest.unsupported-format", detail), data, ""
@@ -290,6 +307,36 @@ def envelope_oid(entry: object, where: str) -> str:
         body = canon_v3(json.loads(json.dumps(entry["body"]), parse_int=_int))
     framed = kind.encode() + b"\0" + str(schema).encode() + b"\0" + body
     return f"{kind}:sha256:{hashlib.sha256(framed).hexdigest()}"
+
+
+def v5_to_v4(data: dict) -> dict:
+    """The v4 document a v5 document spells (§10.3); a blob has one legal spelling (§10.2)."""
+    objects = data.get("objects")
+    if not isinstance(objects, dict):
+        raise ValueError("objects must be an object")
+    out = {}
+    for oid, entry in objects.items():
+        out[oid] = entry
+        encoding = entry.get("encoding") if isinstance(entry, dict) else None
+        if encoding == "text":
+            if set(entry) != TEXT_KEYS or entry["type"] != "blob":
+                raise ValueError(f"objects[{oid}]: text envelope keys or type are wrong")
+            if not isinstance(entry["text"], str):
+                raise ValueError(f"objects[{oid}]: text must be a string")
+            try:
+                body = entry["text"].encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise ValueError(f"objects[{oid}]: text holds a lone surrogate") from exc
+            data64 = base64.b64encode(body).decode("ascii")
+            out[oid] = {"data": data64, "encoding": "raw", "schema": entry["schema"],
+                        "type": "blob"}  # fmt: skip
+        elif encoding == "raw" and isinstance(entry.get("data"), str):
+            try:
+                base64.b64decode(entry["data"], validate=True).decode("utf-8")
+            except ValueError:
+                continue  # not text, or not base64 (envelope_oid refuses that)
+            raise ValueError(f"objects[{oid}]: UTF-8 text must be spelled as text, not base64")
+    return {**data, "format_version": 4, "kind": V4_KIND, "objects": out}
 
 
 def v4_digest_check(data: dict) -> tuple[dict, str]:
@@ -528,7 +575,7 @@ def main(argv: list | None = None) -> int:
     parser.add_argument("mode", choices=("artifact", "evidence", "dataset"))
     parser.add_argument("path")
     parser.add_argument("--pubkey", help="trusted Ed25519 public key file (artifact mode)")
-    parser.add_argument("--source", help="the file a v4 run was upgraded from (artifact mode)")
+    parser.add_argument("--source", help="the file a run was upgraded from (artifact mode)")
     args = parser.parse_args(argv)
     path = Path(args.path)
     if args.mode == "artifact":
