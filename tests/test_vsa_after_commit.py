@@ -144,3 +144,15 @@ def test_an_inner_policy_records_only_what_committed(remote: Remote):
     assert not inner.recent
     assert remote.transaction(("heads/a", remote.run, None)).status_code == 200
     assert len(inner.recent) == remote.written() == 1
+
+
+def test_the_audit_row_names_the_new_object_of_every_ref(remote: Remote):
+    rows = (("heads/a", remote.run, None), ("heads/b", remote.other, None))
+    assert remote.transaction(*rows).status_code == 200
+    refs = {"heads/c": remote.run, "heads/d": remote.other}
+    assert remote.http.post(f"{PREFIX}/import", json={"refs": refs}).status_code == 200
+    with remote.service.index._connect() as database:
+        found = database.execute("SELECT details FROM audit WHERE action='update_ref'").fetchall()
+    moved = [json.loads(details) for (details,) in found]
+    assert [dict(zip(row["names"], row["oids"], strict=True)) for row in moved] == [
+        {"heads/a": remote.run, "heads/b": remote.other}, refs]  # fmt: skip

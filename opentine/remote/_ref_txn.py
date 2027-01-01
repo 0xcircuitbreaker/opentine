@@ -107,7 +107,7 @@ def update_refs(
     outcome = ("forced" if forced else "ok") if changed else "conflict"
     names = [row[0] for row in rows]
     # name/new of the first (head) row: the 0.44 transparency entry a push receipt names
-    head = {"name": rows[0][0], "new": rows[0][1]}
+    head = {"name": rows[0][0], "new": rows[0][1], "oids": [row[1] for row in rows]}
     service._audit(identity, tenant, "update_ref", outcome, {"names": names, "txn": True, **head})
     if changed:
         from opentine.remote._token_roles import note_authors
