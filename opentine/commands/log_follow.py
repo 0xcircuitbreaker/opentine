@@ -18,7 +18,6 @@ from typing import Any
 from opentine._repo_cli_render import _short_oid
 from opentine._tail import RUN_SPACES, Follower
 from opentine.commands.common import _terminal
-from opentine.repo import Repo
 
 SCHEMA = "tine-cli-log-follow/1"
 DEFAULT_INTERVAL = 0.2
@@ -50,6 +49,8 @@ def follow(
     write: Callable[[str], None] | None = None,
 ) -> int:
     """Follow until ``--max-events`` rows were shown (or forever); the number shown."""
+    from opentine.commands.git_log import open_for_log
+
     if getattr(args, "graph", False) or getattr(args, "oneline", False):
         raise ValueError("log -f follows events; it does not combine with --graph/--oneline")
     given = getattr(args, "interval", None)
@@ -62,7 +63,7 @@ def follow(
     limit = getattr(args, "max_events", None)
     if limit is not None and limit < 1:
         raise ValueError("--max-events must be 1 or more")
-    repo = Repo.open(args.repo)
+    repo = open_for_log(args.repo)
     names = None if args.all else [ref_name(args.ref)]
     follower = Follower(repo, repo.list_refs, names=names, backlog=10 if lines is None else lines)
     as_json = bool(getattr(args, "json", False))

@@ -51,7 +51,9 @@ def find_repository(path: str | Path = ".") -> Path:
             except OSError:
                 pass
             return tine
-    raise NoRepository(f"no .tine repository from {path} (`tine init` creates one)")
+    # `tine init` works on the current folder: wrong advice when PATH names another.
+    hint = " (`tine init` creates one)" if str(path) in ("", ".") else ""
+    raise NoRepository(f"no .tine repository from {path or '.'}{hint}")
 
 
 def _is_bare_repo(path: Path) -> bool:

@@ -30,14 +30,13 @@ import time
 from pathlib import Path
 from typing import Any, NoReturn
 
-from rich.console import Console
-
 from opentine.commands.common import _runs_dir, _terminal
 from opentine.commands.errors import fail
 from opentine.commands.flags import _require_output_slot
+from opentine.commands.wide_console import WideConsole
 from opentine.redaction import redact_text
 
-err = Console(stderr=True, emoji=False)
+err = WideConsole(stderr=True, emoji=False)
 
 
 def add_mcp_proxy_parser(sub: Any) -> None:

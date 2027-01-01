@@ -9,7 +9,6 @@ import shlex
 import sys
 from itertools import islice
 from pathlib import Path
-from typing import Any
 
 from rich.console import Console
 from rich.markup import escape
@@ -20,6 +19,7 @@ from opentine._actions_calls import Calls
 from opentine._graph_fork_slice import retained_closure
 from opentine._step_text import MAX_SHOWN_ARGUMENT, step_text
 from opentine.commands.text import displayable
+from opentine.commands.wide_console import WideConsole
 from opentine.core import Run, StepKind, short_id
 from opentine.harnesses import (
     HARNESS_CLASSES,
@@ -43,18 +43,9 @@ STEP_ICONS = {
 }
 
 
-class _Console(Console):
-    """Wraps at the edge of a terminal only: a file or pipe gets whole lines."""
-
-    def print(self, *objects: Any, **options: Any) -> None:
-        if not self.is_terminal and all(isinstance(item, (str, Text)) for item in objects):
-            options.setdefault("soft_wrap", True)
-        super().print(*objects, **options)
-
-
 # Colour on a terminal only (and honor NO_COLOR). emoji=False: escaping leaves ":warning:"-style
 # shortcodes in artifact text live.
-console: Console = _Console(emoji=False)
+console: Console = WideConsole(emoji=False)
 RUNS_DIR = Path(".tine_runs")
 MAX_CLI_SCAN_RUNS = 5_000
 #: Every ``--harness`` name: the two dedicated parsers, ``generic`` (any command),
@@ -162,7 +153,12 @@ def _resolve_step_ref(run: Run, ref: str | None) -> str:
         if index < 0 or index >= len(run.steps):
             raise ValueError(f"Step index {index} out of range (0-{len(run.steps) - 1})")
         return run.steps[index].id
-    return run.graph.resolve(ref)
+    try:
+        return run.graph.resolve(ref)
+    except KeyError as exc:
+        last = len(run.steps) - 1
+        known = f"use 0-{last}, or a step id from `tine show`" if run.steps else "it has no steps"
+        raise ValueError(f"{exc.args[0]} ({known})") from None
 
 
 def _run_context(run: Run, from_step: str | None = None) -> dict:
