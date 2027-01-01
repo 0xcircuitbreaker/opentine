@@ -1978,7 +1978,7 @@ Write one run's deterministic HTML/PDF report
 
 | Argument | Description |
 | --- | --- |
-| `run_id` | Run to export: a .tine file, or an id under .tine_runs |
+| `run_id` | A .tine file, an id under .tine_runs, or a repository ref |
 | `--format {otel-json,otlp,atif,intoto,agent-trace,entire,git-ai,citation,ro-crate,run-crate,langfuse,phoenix,braintrust,langsmith}` | The document to write (default otel-json); otlp pushes to a collector |
 | `-o, --output PATH` | Write the document here, not stdout |
 | `--force` | Replace an existing --output |
@@ -2073,8 +2073,10 @@ A run as one self-contained HTML page
 
 | Argument | Description |
 | --- | --- |
-| `RUN` | Run id, prefix, or .tine path |
+| `RUN` | Run id, prefix, .tine path, or repository ref |
+| `--repo PATH` | A v3 repository (default: discover from .) |
 | `-o, --output FILE` | HTML file to write (default: RUN-ID.html) |
+| `--force` | Replace an existing file |
 | `--open` | Open the page in a web browser |
 | `--json` | Emit the page written (tine-cli-export-html-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -5616,7 +5618,7 @@ Remove a worktree and its directory
 
 | Argument | Description |
 | --- | --- |
-| `name` | The worktree to remove |
+| `name` | The worktree to remove: its name or its path |
 | `--force` | Also delete files in it |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Print one JSON object instead of text |
@@ -8653,7 +8655,7 @@ Print this witness's verifier key
 
 | Argument | Description |
 | --- | --- |
-| `RUN?` | Run id, prefix, or .tine path |
+| `RUN?` | Run id, prefix, .tine path, or repository ref |
 | `--port PORT` | Port on 127.0.0.1 (default: any free) |
 | `--open` | Open the viewer in a web browser |
 | `--repo PATH` | Also serve this repository's oversight queue |
@@ -8773,7 +8775,7 @@ Remove a worktree and its directory
 
 | Argument | Description |
 | --- | --- |
-| `name` | The worktree to remove |
+| `name` | The worktree to remove: its name or its path |
 | `--force` | Also delete files in it |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Print one JSON object instead of text |

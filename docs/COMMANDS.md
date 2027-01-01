@@ -223,7 +223,7 @@ for the same run, so it can be attached to an issue or archived:
 
 ```text
 tine export html 3f9c2a -o run.html
-tine export html run.tine --open
+tine export html heads/main --open   # a repository ref; --force replaces an existing page
 ```
 
 Or browse runs interactively with `tine ui`: a read-only viewer served on

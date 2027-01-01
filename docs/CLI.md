@@ -1662,7 +1662,9 @@ remote, keeping transcripts off the code host.
 ## Local run viewer: `tine ui` (0.45)
 
 `tine ui [RUN] [--port N] [--open]` serves a read-only viewer on 127.0.0.1
-(never another interface; `--port 0`, the default, picks a free port). Without
+(never another interface; `--port 0`, the default, picks a free port). RUN is a
+file, a run id, or a ref or run of the repository here (or at `--repo PATH`); a
+repository run has no artifact file, so its states read `unchecked`. Without
 RUN it lists every run in the runs directory (up to the CLI scan limit). Tabs:
 timeline (prompt, model, tool, human and steer steps; each step's input parts,
 tool arguments and results load when expanded), workspace (files rebuilt from

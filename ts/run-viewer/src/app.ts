@@ -28,6 +28,11 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
   return node;
 }
 
+/** The first 12 digits of a run id; `run:sha256:` says nothing in a list. */
+function shortId(id: string): string {
+  return id.replace(/^run:sha256:/, "").slice(0, 12);
+}
+
 function pretty(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
@@ -138,7 +143,7 @@ function renderFleet(host: HTMLElement, runs: Summary[]): void {
   }
   if (!groups.size) { host.replaceChildren(el("p", "No fleet records among these runs.")); return; }
   const ul = el("ul", undefined, "fleet");
-  for (const [id, members] of groups) ul.append(el("li", `fleet ${id}: ${members.map((m) => m.id.slice(0, 12)).join(", ")}`));
+  for (const [id, members] of groups) ul.append(el("li", `fleet ${id}: ${members.map((m) => shortId(m.id)).join(", ")}`));
   host.replaceChildren(ul);
 }
 
@@ -298,7 +303,7 @@ export async function start(): Promise<void> {
   }
   const ul = el("ul");
   for (const r of runs) {
-    const b = el("button", `${r.id.slice(0, 12)} · ${r.status} · ${r.steps} steps`);
+    const b = el("button", `${shortId(r.id)} · ${r.status} · ${r.steps} steps`);
     b.addEventListener("click", () => void openRun(main, r.id, runs));
     const li = el("li");
     li.append(b);

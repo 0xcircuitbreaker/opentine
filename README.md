@@ -332,7 +332,7 @@ tine fork <run> --onto <model>                        Fork a run onto another mo
 tine cherry-pick <run>:<step> --onto <run>            Copy one step (counted from 1) onto another run
 tine fan-out <run> --vary model=a,b -- CMD ...        Fork N ways from one step, run them concurrently
 tine run --parallel 4 --harness codex --prompt P      Run one invocation N times at once (--jobs, --budget)
-tine repo worktree add <path> <ref> [--git]           An isolated directory per branch; list/remove/prune
+tine repo worktree add <path> <ref> [--git]           An isolated directory per branch; list, remove NAME|PATH, prune
 tine fleet up fleet.toml --trust                      Run a declared fleet (fan-out or supervisor/workers)
 tine fleet status|stop|cost <id>                      Members, a stop that kills every process tree, cost
 tine fleet record run.tine --key-file k --output rec.json  A run's fleet record, signed (--attest: in-toto fleet/v1)

@@ -2,8 +2,9 @@
 
 Serves the viewer assets in ``opentine/data/ui`` (built from ``ts/run-viewer``)
 and a redacted JSON API on 127.0.0.1 only. Nothing is written and no outbound
-connection is made. With RUN it shows that run; otherwise every run in the
-runs directory (bounded by the CLI scan limit).
+connection is made. With RUN it shows that run (a file, or a ref or run of a
+repository); otherwise every run in the runs directory (bounded by the CLI scan
+limit).
 """
 
 from __future__ import annotations
@@ -15,11 +16,14 @@ from typing import Any
 
 from opentine.commands.common import MAX_CLI_SCAN_RUNS, _find_run, _runs_dir, console
 from opentine.commands.errors import USAGE, fail, run_not_found
+from opentine.commands.unify import repository_run
 
 
 def add_ui_parser(sub: Any) -> None:
     ui = sub.add_parser("ui", help="Browse runs in a read-only local web viewer (127.0.0.1)")
-    ui.add_argument("run_id", metavar="RUN", nargs="?", help="Run id, prefix, or .tine path")
+    ui.add_argument(
+        "run_id", metavar="RUN", nargs="?", help="Run id, prefix, .tine path, or repository ref"
+    )
     ui.add_argument("--port", type=int, default=0, help="Port on 127.0.0.1 (default: any free)")
     ui.add_argument("--open", action="store_true", help="Open the viewer in a web browser")
     ui.add_argument("--repo", metavar="PATH", help="Also serve this repository's oversight queue")
@@ -49,7 +53,9 @@ def cmd_ui(args: argparse.Namespace) -> None:
         except (OSError, ValueError) as exc:
             fail(f"Cannot open repository: {exc}", cause=exc)
         repo = Path(args.repo)
-    catalog = Catalog(_paths(args.run_id), repo=repo)
+    stored = repository_run(args) if args.run_id else None
+    paths = [] if stored else _paths(args.run_id)
+    catalog = Catalog(paths, repo=repo, stored=stored)
     catalog.runs()  # read every artifact once, before the first page asks
     try:
         server = make_server(catalog, args.port)

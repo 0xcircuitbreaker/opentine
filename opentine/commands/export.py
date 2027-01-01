@@ -52,6 +52,7 @@ from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 from opentine.commands.intoto import add_intoto_export_args, export_intoto
 from opentine.commands.json import emit, serialize
 from opentine.commands.json_agent import add_document_json, export_receipt, wants_json
+from opentine.commands.unify import repository_run
 from opentine.core import Run
 from opentine.redaction import redact_value
 from opentine.trace._otlp_push import TRACES_PATH
@@ -67,7 +68,8 @@ DEFAULT_SERVICE_NAME = "opentine"
 
 def add_export_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
     parser = subparsers.add_parser("export", help="Export a run as OpenTelemetry GenAI spans")
-    parser.add_argument("run_id", help="Run to export: a .tine file, or an id under .tine_runs")
+    parser.add_argument("run_id",
+        help="A .tine file, an id under .tine_runs, or a repository ref")  # fmt: skip
     parser.add_argument("--format", choices=EXPORT_FORMATS, default="otel-json",
         help="The document to write (default otel-json); otlp pushes to a collector")  # fmt: skip
     parser.add_argument("--output", metavar="PATH", help="Write the document here, not stdout")
@@ -171,13 +173,17 @@ def cmd_export(args: argparse.Namespace) -> None:
         if reason := unsafe_destination(output):
             fail(f"Refusing to export: {reason}: {output}")
     path = _find_run(args.run_id)
-    if not path:
-        run_not_found(args.run_id)
+    # A citation is pinned to a file's digest, so it takes no repository run.
+    stored = None if path or args.format in CITATION_FORMATS else repository_run(args)
+    if path is None:
+        if stored is None:
+            run_not_found(args.run_id)
+        path = Path(args.run_id)
     try:
         # Scrubbed again on the way out (a pre-0.9.1 .tine keeps secrets in prose
         # and under unknown field names) by the writer's own redaction, field names
         # included: the ``gen_ai.prompt`` kvlist splits each name from its value.
-        raw = Run.load(path)
+        raw = stored if stored is not None else Run.load(path)
         run = run_from_dict(run_to_dict(raw, redact=True), type(raw))
         if args.format in CITATION_FORMATS:  # pinned to the digest: _citation_export
             from opentine._citation_export import cli_export
