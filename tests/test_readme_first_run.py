@@ -23,7 +23,19 @@ def test_the_first_run_works_as_written(monkeypatch, tmp_path: Path, capsys) -> 
             cli.main(command.split())
         except SystemExit as stopped:
             assert not stopped.code, command
-    assert "REPRODUCED" in capsys.readouterr().out
+    shown = capsys.readouterr().out
+    assert "REPRODUCED" in shown and "calculator(expression=6 * 7)" in shown
+
+
+def test_a_run_without_a_key_stops_as_the_readme_says(monkeypatch, tmp_path, capsys) -> None:
+    assert "without a key the command stops\nbefore sending anything" in README
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    try:
+        cli.main(["run", "--model", "anthropic", "--prompt", "hi", "--save", "r.tine"])
+    except SystemExit as stopped:
+        assert stopped.code == 1
+    assert "set ANTHROPIC_API_KEY" in capsys.readouterr().err
 
 
 def test_the_remote_commands_use_one_tenant() -> None:

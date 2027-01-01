@@ -9,7 +9,7 @@ legal opinion.
 `tine safety compliance check RUN --profile NAME` reads one of these files and says,
 for each requirement, whether the run's OpenTine evidence shows it
 (`evidenced`), does not (`missing`), or whether no log can show it
-(`out-of-scope`). See [CLI.md](../CLI.md#compliance-profiles-tine-compliance-048)
+(`out-of-scope`). See [CLI.md](../CLI.md#compliance-profiles-tine-safety-compliance-048)
 and SPEC §12.5.
 
 | Profile | Primary texts | Articles and rules cited |

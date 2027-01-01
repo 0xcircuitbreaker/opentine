@@ -74,7 +74,8 @@ Save this as `first.py`. It records a small run by hand; no model is called:
 from opentine import Run, RunStatus, StepKind
 
 run = Run(model_info="example", user_prompt="What is 6 * 7?")
-run.add_step(StepKind.tool, {"tool": "calculator", "expression": "6 * 7"}, {"result": 42})
+run.add_step(StepKind.tool, {"name": "calculator", "arguments": {"expression": "6 * 7"}},
+             {"result": 42})
 run.add_step(StepKind.done, {"text": "6 * 7 is 42."})
 run.status = RunStatus.completed
 run.save("first.tine")
@@ -110,8 +111,8 @@ tine run --model anthropic --prompt "Explain the current branch" --save result.t
 ```
 
 Without the extra the first model call raises
-`ImportError: pip install opentine[anthropic]`; without the key the provider
-rejects the request.
+`ImportError: pip install opentine[anthropic]`; without a key the command stops
+before sending anything and names the variable to set.
 
 `--model` takes `provider` or `provider:model`. The providers are `anthropic`,
 `openai`, `google` and `ollama`; the hosted OpenAI-compatible adapters `bedrock`,
