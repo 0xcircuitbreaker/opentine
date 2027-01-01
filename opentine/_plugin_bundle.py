@@ -37,9 +37,10 @@ from opentine.commands.hook_agents import IMPORT_SESSION
 PLUGIN_NAME = "opentine"
 SKILLS = {
     "tine-runs": (
-        "List and inspect recorded opentine runs of this project (read-only).",
-        "Use the opentine MCP tools `list_runs` and `search_runs` to find runs, then "
-        "`show_run` or `inspect_object` to read one. Summarize steps, models and cost.",
+        "List and inspect the runs in the repository this plugin was exported for (read-only).",
+        "Use the opentine MCP tool `search_runs` to find recorded sessions and `inspect_object` "
+        "to read one. For saved .tine files use `list_runs` and `show_run` instead. "
+        "Summarize steps, models and cost.",
     ),
     "tine-diff": (
         "Compare two recorded opentine runs step by step (read-only).",
@@ -48,7 +49,8 @@ SKILLS = {
     ),
     "tine-actions": (
         "Find which agent ran a program, touched a path or called a host (read-only).",
-        "Use the opentine MCP tool `find_actions` with the filters the user asked for and report "
+        'Use the opentine MCP tool `find_actions` with `source: "repo"`, where this plugin '
+        "records sessions, and the filters the user asked for. Report "
         "the matching actions with their run, agent and time.",
     ),
 }
