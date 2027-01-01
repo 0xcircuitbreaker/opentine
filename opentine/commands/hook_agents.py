@@ -13,8 +13,9 @@ Each CLI documents a JSON hook file with the same three-level shape --
   discarded (google-gemini/gemini-cli ``docs/hooks/index.md``).
 
 Editing rules: the file must parse as a JSON object or nothing is written; a
-symlinked file is refused (an atomic replace would cut the link); the original
-is copied to ``<file>.tine-backup`` before the first change; only entries whose
+symlinked file is refused (an atomic replace would cut the link); each fresh
+install first copies the file to ``<file>.tine-backup``, and an uninstall that
+ends at the same settings puts those bytes back; only entries whose
 command carries :data:`MARKER` are ever replaced or removed, so every other
 hook the user has stays exactly as it was.
 """
@@ -31,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow, _safe_write
-from opentine._canon import atomic_write_text
+from opentine._codec_io import atomic_write_bytes
 
 #: Every command opentine installs carries this, and nothing else is ever touched.
 MARKER = "import latest --from-default-location"
@@ -161,17 +162,32 @@ def with_ours(document: dict[str, Any], agent: Agent, repo: Path) -> dict[str, A
     return updated
 
 
-def write_config(path: Path, document: dict[str, Any]) -> Path | None:
-    """Back up the original once, then replace *path* atomically; the backup's path."""
-    backup = None
-    if path.exists():
-        backup = path.with_name(path.name + BACKUP_SUFFIX)
-        if not backup.exists():
-            shutil.copy2(path, backup)
-    _safe_write.make_dir(path.parent)
+def write_config(path: Path, document: dict[str, Any], *, fresh: bool = False) -> Path | None:
+    """Replace *path* atomically; the path of the backup, when one was just written.
+
+    *fresh* says that *path* holds nothing of opentine's: what is there now is the
+    original to keep, whatever an earlier install had saved.
+    """
+    backup, written = path.with_name(path.name + BACKUP_SUFFIX), None
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
-    atomic_write_text(path, json.dumps(document, indent=2) + "\n", mode=mode)
-    return backup
+    _safe_write.make_dir(path.parent)
+    if path.exists() and (fresh or not os.path.lexists(backup)):
+        written = atomic_write_bytes(backup, path.read_bytes(), mode=mode)
+    data = (json.dumps(document, indent=2) + "\n").encode("utf-8")
+    original = _original(backup, document)
+    atomic_write_bytes(path, data if original is None else original, mode=mode)
+    return written
+
+
+def _original(backup: Path, document: dict[str, Any]) -> bytes | None:
+    """The backed-up bytes, when they hold exactly the settings in *document*."""
+    try:
+        # As text: 1, 1.0 and true are equal to Python, and key order is the user's.
+        if backup.is_file() and json.dumps(read_config(backup)) == json.dumps(document):
+            return backup.read_bytes()
+    except (OSError, ValueError):
+        pass  # an unreadable backup restores nothing
+    return None
 
 
 __all__ = ["AGENTS", "IMPORT_SESSION", "MARKER", "Agent", "command", "read_config", "with_ours",

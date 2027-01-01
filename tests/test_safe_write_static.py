@@ -57,7 +57,6 @@ ALLOWED: dict[str, tuple[int, str]] = {
     "_trust_policy.py": (1, READ),
     "_worktree.py": (1, CONFINED),
     "commands/eval_plan.py": (1, CONFINED),
-    "commands/hook_agents.py": (1, USER),
     "commands/migrate_v4.py": (1, USER),
     "commands/verify_replay.py": (1, CONFINED),
     "fleet/_runner.py": (1, CONFINED),
