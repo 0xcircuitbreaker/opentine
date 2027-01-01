@@ -321,7 +321,7 @@ tine log --commit <sha> | --pr <n>                    The runs behind a commit o
 tine agent blame src/app.py:42 [--git]                Which run, step, model and tool call wrote a line
 tine bisect start <bad> <good> [--runs ...|--steps <run>]
 tine bisect run --eval "pytest -q"                    Find the first bad run or step (or --score NAME>=X)
-tine share remote add origin https://host/tenant      Named remotes; fetch/push/pull accept the name, push --all
+tine share remote add origin https://host/v1/tenants/TENANT  Named remotes; fetch/push/pull accept the name, push --all
 tine share pull origin                                Fetch and fast-forward only
 tine repo branch [-d] <name> [run]                    Branches are heads/* refs
 tine tag <name> [run] [-s]                            Tag a run; -s signs it; tine trust verify-tag <name>

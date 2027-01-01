@@ -1006,7 +1006,7 @@ Unheaded lookups use the non-authoritative target caches in `.tine/indexes/`. `t
 checked on the URL as given, before an embedded tenant
 (`…/v1/tenants/acme`) is split off; pass the token with `--token-file` or
 `TINE_REMOTE_TOKEN` — a remote tenant must match `[a-z0-9][a-z0-9._-]*`, and
-remote errors name only the HTTP status and path. `tine repo serve purge --grace-seconds N` with
+remote errors name only the HTTP status, the path and what to check. `tine repo serve purge --grace-seconds N` with
 N below 60 needs `--force` (or `--dry-run`).
 
 `POST /search` returns `{"objects": [...], "truncated": bool}` — at most 1,000

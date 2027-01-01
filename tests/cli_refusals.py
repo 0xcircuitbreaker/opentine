@@ -83,7 +83,8 @@ REFUSALS: dict[str, Refusal] = {
     "clone": Refusal(
         1,
         "no-such-thing folder",
-        "tine clone: tenant is required unless embedded in the remote URL",
+        "tine clone: tenant is required: pass --tenant TENANT, or give a remote URL like "
+        "https://HOST/v1/tenants/TENANT",
     ),
     "dataset add": Refusal(3, "--from-run no-such-thing data.jsonl", "no run 'no-such-thing'"),
     "dataset audit": Refusal(

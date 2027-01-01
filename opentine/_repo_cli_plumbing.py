@@ -34,6 +34,7 @@ from opentine.commands.git_sync import (
     fetch_one,
     push_hook,
     resolve_remote,
+    save_origin,
 )
 from opentine.commands.json_agent import clone_payload, init_payload, say
 from opentine.commands.purge_verify import fsck_notes
@@ -67,6 +68,7 @@ def cmd_clone(args: argparse.Namespace, console) -> None:
         depth=args.depth,
         allow_insecure=args.allow_insecure,
     )
+    save_origin(repo, args)
     say(args, console, f"Cloned into {_terminal(repo.path)}", clone_payload(args, repo.path))
 
 

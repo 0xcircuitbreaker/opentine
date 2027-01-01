@@ -598,6 +598,18 @@ These verbs take a remote by name (`tine remote add`) or URL, plus `--tenant`,
 `--token-file`, the remote's `token_file` or `TINE_REMOTE_TOKEN` and is never
 printed. The server side is `tine serve` (SPEC §8.14).
 
+A remote URL names its tenant as `https://HOST/v1/tenants/TENANT`, or the tenant comes
+from `--tenant`; `tine share remote add` says so when it gets neither. `tine share
+clone` saves where it cloned from as the remote `origin`: the URL, the tenant and the
+path of the `--token-file`, never a token. Without `--token-file`, set
+`TINE_REMOTE_TOKEN` for the next `pull` or `push`. A clone that fails removes the
+folder it made.
+
+For a server with a private CA or a self-signed certificate, set `SSL_CERT_FILE` to
+the PEM file of that CA or certificate. It replaces the default authorities for the
+remote verbs, as it does for OpenSSL. The certificate and the host name are always
+checked, also with `--allow-insecure`; there is no option to skip that.
+
 * `tine share link create RUN [--ttl 7d] [--remote R] [--json]` asks the remote for
   a read-only link to one run that expires (`--ttl` seconds, or with an
   `s`/`m`/`h`/`d` suffix; at most 90 days). The token is shown once.

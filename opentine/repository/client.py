@@ -14,12 +14,14 @@ import httpx
 
 from opentine.kernel import KernelError, parse_oid
 from opentine.repository import _pack4, _pack_peer, _remote_tlog, _tombstone_sync
+from opentine.repository._clone_target import discard_on_failure
 from opentine.repository._http import client as _client
 from opentine.repository._http import read_pack as _read_pack  # noqa: F401
 from opentine.repository._http import request_json as _request_json
 from opentine.repository._http import request_pack as _request_pack
 from opentine.repository._http import require_secure_remote as _require_secure_remote
 from opentine.repository._http import split_remote as _remote
+from opentine.repository._http_tls import authorities
 from opentine.repository._pack_fit import fitted_pack
 from opentine.repository._push_refs import move_refs
 from opentine.repository._refs import normalize_ref
@@ -95,9 +97,8 @@ def capabilities(
 ) -> dict[str, Any]:
     base = remote.rstrip("/")
     _require_secure_remote(base, allow_insecure)
-    with httpx.Client(
-        base_url=base, timeout=timeout, follow_redirects=False, trust_env=False
-    ) as client:
+    options: dict[str, Any] = {"timeout": timeout, "verify": authorities(base)}
+    with httpx.Client(base_url=base, follow_redirects=False, trust_env=False, **options) as client:
         _, data = _request_json(client, "GET", "/v1/capabilities", max_seconds=timeout)
     if data.get("object_format") != "opentine-v3":
         raise ValueError("remote does not support OpenTine v3 objects")
@@ -233,12 +234,13 @@ def clone(
     from opentine.repository import Repo
 
     _remote(remote, kwargs.get("tenant"))  # a bad address leaves no empty repository behind
-    repo = Repo.init(path)
-    # Cloning into a repository that already held refs re-pointed its heads/main
-    # silently (the compare-and-swap was against the value just read).
-    if repo.list_refs() or repo.iter_oids(limit=1, truncate=True):
-        raise ValueError(f"clone target already holds a repository: {path}; use fetch")
-    fetch(repo, remote, **kwargs)
+    with discard_on_failure(path):
+        repo = Repo.init(path)
+        # Cloning into a repository that already held refs re-pointed its heads/main
+        # silently (the compare-and-swap was against the value just read).
+        if repo.list_refs() or repo.iter_oids(limit=1, truncate=True):
+            raise ValueError(f"clone target already holds a repository: {path}; use fetch")
+        fetch(repo, remote, **kwargs)
     ref = str(kwargs.get("ref", "heads/main"))
     tracking = f"remotes/{kwargs.get('remote_name', 'origin')}/{ref.removeprefix('heads/')}"
     target = repo.read_ref(tracking)

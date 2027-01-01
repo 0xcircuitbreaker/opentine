@@ -165,7 +165,7 @@ def test_remote_http_errors_name_the_path_not_the_url():
     request = httpx.Request("GET", "https://remote.example/v1/tenants/acme/refs?token=abc")
     with pytest.raises(ValueError) as excinfo:
         raise_for_status(httpx.Response(401, request=request))
-    assert "token" not in str(excinfo.value) and "401" in str(excinfo.value)
+    assert "token=" not in str(excinfo.value) and "401" in str(excinfo.value)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")

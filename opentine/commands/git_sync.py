@@ -15,6 +15,7 @@ than overwrite history -- the operator resolves it with ``tine reset``.
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 from typing import Any
 
 from opentine import _hooks
@@ -22,6 +23,7 @@ from opentine import _porcelain_config as porcelain
 from opentine._repo_cli_render import _short_oid
 from opentine._repo_cli_token import _token
 from opentine.commands.common import _terminal
+from opentine.commands.errors import note
 from opentine.commands.json import emit
 from opentine.repo import Repo
 from opentine.repository._refs import normalize_ref
@@ -46,6 +48,22 @@ def resolve_remote(repo: Repo, args: argparse.Namespace, name: str | None = None
     if not getattr(args, "token", None) and not getattr(args, "token_file", None):
         args.token_file = entry.get("token_file")
     return value
+
+
+def save_origin(repo: Repo, args: argparse.Namespace) -> None:
+    """Save where a clone came from as ``origin``: the token's file, never the token."""
+    entry = {"url": porcelain.check_url(args.remote)}
+    if args.tenant:
+        entry["tenant"] = args.tenant
+    if args.token_file:
+        entry["token_file"] = Path(args.token_file).absolute().as_posix()
+    try:
+        settings = porcelain.load(repo.path)
+        if "origin" not in settings["remotes"]:
+            settings["remotes"]["origin"] = entry
+            porcelain.save(repo.path, settings)
+    except (OSError, ValueError) as exc:  # the clone itself is complete
+        note(f"the remote was not saved as origin: {_terminal(exc)}; run `tine share remote add`")
 
 
 def configured_remotes(repo: Repo) -> list[str]:
@@ -148,4 +166,5 @@ __all__ = [
     "is_ancestor",
     "push_hook",
     "resolve_remote",
+    "save_origin",
 ]

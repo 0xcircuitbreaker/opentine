@@ -103,6 +103,12 @@ Use the literal address, or pass `--allow-insecure` to `tine share fetch`, `tine
 and `tine share clone`. Bearer credentials are attached to a plaintext loopback client,
 so confine both forms to development.
 
+## The Remote Client Reports `CERTIFICATE_VERIFY_FAILED`
+
+The server's certificate does not come from a public CA. Set `SSL_CERT_FILE` to the
+PEM file of your private CA, or of the self-signed certificate itself. The certificate
+must name the host in the URL (`subjectAltName`, `IP:127.0.0.1` for an address).
+
 ## `tine repo serve` Exits Before Listening
 
 The server checks its preconditions in this order and exits without starting if
