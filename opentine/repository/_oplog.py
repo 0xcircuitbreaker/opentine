@@ -110,7 +110,8 @@ def operation(command: str | None) -> Iterator[None]:
                 if o != n
             ]
             try:
-                if rows:
+                # A scratch repository (`import --save` without --repo) is deleted by now.
+                if rows and base.exists():
                     record(base, op, rows)
             except Exception as exc:  # noqa: BLE001 - the refs moved, so the verb succeeded: undo sees a gap
                 print(f"tine: warning: op log not written: {plain_text(exc)}", file=sys.stderr)
