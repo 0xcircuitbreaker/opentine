@@ -30,7 +30,13 @@ from opentine.commands.agent import cmd_agent
 from opentine.commands.common import _find_run, _runs_dir
 from opentine.commands.errors import fail, run_not_found
 from opentine.commands.who_parser import _FILTERS, add_actions_parsers
-from opentine.commands.who_render import emit_or_print, print_audit, render_actions, render_groups
+from opentine.commands.who_render import (
+    emit_or_print,
+    is_partial,
+    print_audit,
+    render_actions,
+    render_groups,
+)
 
 
 def _fail(message: str) -> NoReturn:
@@ -46,7 +52,6 @@ def _open(args: argparse.Namespace, *, fresh: bool = False) -> tuple[ActionIndex
         return open_runs_dir(_runs_dir(), fresh=fresh)
     except (OSError, ValueError) as exc:
         _fail(f"Cannot index actions: {exc}")
-        raise  # unreachable
 
 
 def _query(args: argparse.Namespace) -> ActionQuery:
@@ -204,9 +209,7 @@ def cmd_audit(args: argparse.Namespace) -> None:
             "WHERE redacted = 1 AND (verbs LIKE '%,exec,%' OR verbs LIKE '%,other,%')"
         )
         trust = require_signed(args, index)
-    partial = any(
-        coverage[key] for key in ("unreadable_runs", "truncated_runs", "redacted_commands")
-    )
+    partial = is_partial(coverage)
     denied = [v for v in violations if v.rule.level == "deny"]
     rows = [
         {

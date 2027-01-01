@@ -20,6 +20,13 @@ from opentine.commands.common import BRAND, _terminal, console
 from opentine.commands.errors import note
 from opentine.commands.json import emit
 
+#: Coverage counts that mean an audit did not see everything.
+_PARTIAL = ("unreadable_runs", "truncated_runs", "unreadable_calls", "redacted_commands")
+
+
+def is_partial(coverage: dict[str, int]) -> bool:
+    return any(coverage.get(key) for key in _PARTIAL)
+
 
 def emit_or_print(
     args: argparse.Namespace, command: str, payload: dict[str, Any], human: Callable[[], None]
@@ -52,6 +59,11 @@ def _coverage_note(coverage: dict[str, int] | None) -> None:
         notes.append(f"{coverage['unreadable_runs']} run(s) could not be read")
     if coverage.get("truncated_runs"):
         notes.append(f"{coverage['truncated_runs']} run(s) hit the per-run action cap")
+    if coverage.get("unreadable_calls"):
+        notes.append(
+            f"{coverage['unreadable_calls']} tool call(s) were recorded without a readable name "
+            "or arguments, so what they ran is not known"
+        )
     for line in notes:
         console.print(f"[yellow]Note:[/] {line}.")
 
@@ -159,9 +171,7 @@ def print_audit(
     violations: list[Any], rules: int, coverage: dict[str, int], trust: dict | None = None
 ) -> None:
     _signatures(trust)
-    partial = any(
-        coverage.get(key) for key in ("unreadable_runs", "truncated_runs", "redacted_commands")
-    )
+    partial = is_partial(coverage)
     if not violations:
         color = "yellow" if partial else "green"
         console.print(
@@ -181,4 +191,4 @@ def print_audit(
         )
 
 
-__all__ = ["emit_or_print", "print_audit", "render_actions", "render_groups"]
+__all__ = ["emit_or_print", "is_partial", "print_audit", "render_actions", "render_groups"]

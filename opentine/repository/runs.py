@@ -190,14 +190,12 @@ def load_run(repo: _Repo, oid_or_ref: str) -> Run:
         event = repo.get(event_id).payload()
         causal_ids[event_id] = list(event.get("causal_ids") or [])
         raw_kind = str(event.get("kind", "model"))
-        legacy_kind = (
-            StepKind(raw_kind) if raw_kind in StepKind._value2member_map_ else StepKind.model
-        )
+        known_kind = raw_kind in StepKind._value2member_map_
         graph.add(
             Step(
                 id=event_id,
                 parent_ids=list(event.get("parent_ids") or []),
-                kind=legacy_kind,
+                kind=StepKind(raw_kind) if known_kind else StepKind.model,
                 inputs=join_inputs(_blob(repo, blobs, event.get("input_blob")), event, read),
                 outputs=_blob(repo, blobs, event.get("output_blob")),
                 model_info=event.get("model", ""),
@@ -212,6 +210,7 @@ def load_run(repo: _Repo, oid_or_ref: str) -> Run:
                 provider=text_field(event.get("provider")),
                 v3_kind=raw_kind,
                 attributes=as_mapping(event.get("attributes")),
+                actor=text_field(event.get("actor")),
             )
         )
     manifests = as_mapping(payload.get("manifests"))

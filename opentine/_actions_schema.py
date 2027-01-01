@@ -1,4 +1,4 @@
-"""The action index's SQLite schema (``ACTIONS_SCHEMA`` 4 adds agent refs).
+"""The action index's SQLite schema (``ACTIONS_SCHEMA`` 5 counts unread tool calls).
 
 The index is a rebuildable cache: a database stamped by another schema or
 opentine version is replaced wholesale on first use (see ``_actions_db``).
@@ -14,7 +14,8 @@ SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sources (
     source TEXT PRIMARY KEY, stamp TEXT NOT NULL, run_id TEXT NOT NULL DEFAULT '',
-    unreadable INTEGER NOT NULL DEFAULT 0, truncated INTEGER NOT NULL DEFAULT 0);
+    unreadable INTEGER NOT NULL DEFAULT 0, truncated INTEGER NOT NULL DEFAULT 0,
+    unread_calls INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS actions (
     id INTEGER PRIMARY KEY, source TEXT NOT NULL, {", ".join(COLUMNS)});
 CREATE TABLE IF NOT EXISTS paths (

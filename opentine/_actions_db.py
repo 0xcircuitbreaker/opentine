@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from opentine import _actions_trust as trust
-from opentine._actions import ACTIONS_SCHEMA, Action, extract_actions
+from opentine._actions import ACTIONS_SCHEMA, Action, extract_calls
 from opentine._actions_schema import COLUMNS, SCHEMA
 from opentine._version import __version__
 from opentine.graph import Run
@@ -119,7 +119,7 @@ class ActionIndex:
     def _index(self, source: Source, report: SyncReport) -> None:
         try:
             run = source.load()
-            actions, truncated = extract_actions(run)
+            actions, truncated, unread = extract_calls(run)
         except Exception:
             self.db.execute(
                 "INSERT INTO sources (source, stamp, unreadable) VALUES (?, ?, 1)",
@@ -128,8 +128,9 @@ class ActionIndex:
             report.unreadable += 1
             return
         self.db.execute(
-            "INSERT INTO sources (source, stamp, run_id, truncated) VALUES (?, ?, ?, ?)",
-            (source.key, source.stamp, run.id, int(truncated)),
+            "INSERT INTO sources (source, stamp, run_id, truncated, unread_calls) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (source.key, source.stamp, run.id, int(truncated), unread),
         )
         for action in actions:
             self._insert(source.key, action)
@@ -199,12 +200,13 @@ class ActionIndex:
 
     def coverage(self) -> dict[str, int]:
         counts = self.db.execute(
-            "SELECT count(*), sum(unreadable), sum(truncated) FROM sources"
+            "SELECT count(*), sum(unreadable), sum(truncated), sum(unread_calls) FROM sources"
         ).fetchone()
         return {
             "runs": counts[0] or 0,
             "unreadable_runs": counts[1] or 0,
             "truncated_runs": counts[2] or 0,
+            "unreadable_calls": counts[3] or 0,
         }
 
 

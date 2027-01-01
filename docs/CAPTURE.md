@@ -709,7 +709,12 @@ writes count as `file.write` with their paths: redirects (`>`, `>>`, `&>`),
 listed writer. A URL's host is kept even when redaction rewrote its
 userinfo. `tine agent who`,
 `tine agent actions`, `tine agent touched` and `tine agent audit --policy` query them through a
-rebuildable SQLite index; MCP clients use `find_actions`. Gemini output
+rebuildable SQLite index; MCP clients use `find_actions`. The name and arguments
+are read wherever a capture keeps them (a transcript's `tool_calls`, a JSON
+string, a captured event's actor), so runs recorded by earlier releases are
+covered too. A tool call with no readable name or arguments is counted in
+`coverage.unreadable_calls`, and `tine agent audit` then fails as partial unless
+`--allow-partial` is passed. Gemini output
 modalities (image, audio, video) and OpenAI audio/image token details are
 recorded as separate usage dimensions, and OTel
 `gen_ai.usage.<modality>.<side>_tokens` map to the same dimensions.

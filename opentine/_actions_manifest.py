@@ -26,7 +26,7 @@ import hashlib
 from typing import Any
 
 from opentine import _agent_identity as identity
-from opentine._actions import extract_actions
+from opentine._actions import extract_calls
 from opentine._graph_serde import run_to_dict
 from opentine._signing_verify import HEADER_KEYS, sign_block
 from opentine.kernel import canonical_json
@@ -63,7 +63,7 @@ def chain(run_id: str, digests: list[str]) -> list[str]:
 
 def build_body(run: Any) -> dict[str, Any]:
     """The manifest body for *run* (raises on an unreadable run)."""
-    actions, truncated = extract_actions(run)
+    actions, truncated, _ = extract_calls(run, recover=False)
     if truncated:
         raise ValueError("run has more actions than a manifest may cover")
     # Meters (cost, time) are not actions: zeroed so re-pricing never breaks a manifest.
