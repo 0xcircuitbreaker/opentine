@@ -86,6 +86,7 @@ tine repo storage reindex                    Rebuild .tine_runs/index.json
 tine agent who --program rm --by agent,model        Which agents ran a program, grouped
 tine agent who --host '*.amazonaws.com' --by agent  Which agents called a host
 tine agent who --mcp 'github/create_*' --since 7d   Which agents used an MCP tool
+tine agent who --program rm --repo .                 The same over a repository's runs
 tine agent actions <run>                            One run's tool calls in order
 tine agent touched --path 'src/**/secrets*'         Which agents wrote or deleted a path
 tine agent audit --policy agents.toml               Check actions against deny/warn rules; exit 1 on deny
@@ -186,6 +187,7 @@ reason, and a file you changed since the run is left alone unless `--force`:
 tine rewind 3f9c2a@12
 tine rewind 3f9c2a@12 --apply
 tine rewind run.tine --json
+tine rewind heads/main@12 --repo .   # a ref or run of a repository
 ```
 
 Each file is reported with how it was restored (`mode` in `--json`):
