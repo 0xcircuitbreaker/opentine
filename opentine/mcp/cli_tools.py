@@ -123,11 +123,24 @@ def _check_index(repo_path: str | Path, built: bool) -> None:
         raise Refused("no query index: run `tine query index --rebuild`", "no-query-index")
 
 
-def _check_saved(value: str, runs_dir: str | Path) -> None:
+def _saved_run(value: str, runs_dir: str | Path, required: bool) -> str:
+    """*value*, or the file name of the saved run it is the id or path of.
+
+    The command looks a run up by file name; ``list_runs`` gives its stored id.
+    """
     from opentine.mcp_server import find_run
 
-    if not Path(value).is_file():
-        find_run(value, runs_dir)  # "Run not found", as the other tools say it
+    if Path(value).is_file():
+        return value
+    try:
+        found = find_run(value, runs_dir)
+    except FileNotFoundError:
+        if required:
+            raise  # "Run not found", as the other tools say it
+        return value
+    if found.parent != Path(runs_dir).resolve():
+        return str(found)  # in a subfolder, where the command does not look by name
+    return value if found.stem.startswith(value) else found.stem
 
 
 def _tool(spec: ToolSpec, runs_dir: str | Path, repo_path: str | Path) -> Callable[..., Any]:
@@ -137,8 +150,9 @@ def _tool(spec: ToolSpec, runs_dir: str | Path, repo_path: str | Path) -> Callab
                 arguments[param.name] = _confined(param, arguments[param.name], repo_path, runs_dir)
         if spec.indexed:
             _check_index(repo_path, spec.built)
-        if spec.saved:
-            _check_saved(_value(spec.params[0], arguments.get("run_id")) or "", runs_dir)
+        if "run_id" in arguments:
+            value = _value(spec.params[0], arguments["run_id"]) or ""
+            arguments["run_id"] = _saved_run(value, runs_dir, spec.saved)
         return run_cli_json(cli_argv(spec, repo_path, **arguments), runs_dir)
 
     parameters = [
