@@ -257,6 +257,34 @@ def test_serve_admin(room, capsys, monkeypatch):
     assert gone["deleted"] is False
 
 
+def test_serve_check_vsas(room, capsys, monkeypatch):
+    monkeypatch.setenv("TINE_KMS_KEY", base64.b64encode(b"\x11" * 32).decode())
+    from opentine._utc import rfc3339_utc
+    from opentine.intoto import sign_statement
+    from opentine.remote._vsa import build_vsa, directory_sink
+    from opentine.remote.backend import SQLiteBackend
+    from opentine.remote.interfaces import AuditEvent
+    from opentine.remote.security import LocalKeyProvider
+
+    for name, seed in (("old.key", "11"), ("new.key", "22")):
+        (room / name).write_text(seed * 32, encoding="utf-8")
+        (room / name).chmod(0o600)
+    index = SQLiteBackend(room / "srv" / "metadata.sqlite3",
+                          audit_key=LocalKeyProvider.from_env().derive_audit_key())  # fmt: skip
+    oid, when = "run:sha256:" + "a" * 64, rfc3339_utc(1_767_225_600)
+    move = {"expected_old": None, "name": "heads/main", "new": oid}
+    index.append(AuditEvent("1", when, "acme", "dev", "update_ref", "ok", move))
+    statement = build_vsa("acme", "heads/main", oid, ["L"], time_verified=when)
+    directory_sink(room / "vsa")("acme", sign_statement(statement, "11" * 32))
+    check = ("repo", "serve", "--root", "srv", "check-vsas", "--vsa-dir", "vsa")
+    key = ("--vsa-signing-key", "old.key")
+    done = _json(capsys, "serve check-vsas", *check, *key, "-o", "new", "--key-file", "new.key")
+    assert done["ok"] is True and done["signed"]["written"] == 1
+    assert _tine(capsys, *check, *key)[0] == 0
+    unsure = _json(capsys, "serve check-vsas", *check, code=1)
+    assert unsure["counts"]["undetermined"] == 1 and "signed" not in unsure
+
+
 def test_timestamp_and_verify_report(room, capsys, monkeypatch):
     from opentine import _timestamp_sidecar, _tsp, _verify_report_sign
 

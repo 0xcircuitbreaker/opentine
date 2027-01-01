@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opentine.com/schemas/tine-cli-serve-check-vsas-1.schema.json",
+  "title": "tine serve check-vsas --json",
+  "description": "Each admission VSA on disk, checked against the server's audit log. `ok` is true when every record is confirmed. `reason` says why one is not; `ref`, `oid`, `time` and `policy` are absent when the file does not say them. `signed` is present with `--output`: the new folder, and the new public key as a gate pins it.",
+  "type": "object",
+  "required": [
+    "command",
+    "ok",
+    "path",
+    "counts",
+    "records"
+  ],
+  "properties": {
+    "command": {
+      "enum": [
+        "serve check-vsas"
+      ]
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "path": {
+      "type": "string"
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "confirmed",
+        "unsupported",
+        "undetermined",
+        "invalid"
+      ],
+      "properties": {
+        "confirmed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unsupported": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "undetermined": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "invalid": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "state"
+        ],
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "confirmed",
+              "unsupported",
+              "undetermined",
+              "invalid"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "oid": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "policy": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "signed": {
+      "type": "object",
+      "required": [
+        "path",
+        "written",
+        "kid",
+        "public_key"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "written": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kid": {
+          "type": "string"
+        },
+        "public_key": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

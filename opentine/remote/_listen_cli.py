@@ -6,13 +6,18 @@ import argparse
 import os
 
 
+class DefaultTenant(str):
+    """The tenant when ``--tenant`` was not typed, which ``check-vsas`` must know."""
+
+
 def add_listen_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--root", default=".tine-remote",
                         help="Storage directory (default .tine-remote)")  # fmt: skip
     parser.add_argument("--host", default="127.0.0.1",
                         help="Address to listen on (default 127.0.0.1)")  # fmt: skip
     parser.add_argument("--port", type=int, default=8787, help="Port to listen on (default 8787)")
-    parser.add_argument("--tenant", default=os.environ.get("TINE_REMOTE_TENANT", "default"),
+    default = DefaultTenant(os.environ.get("TINE_REMOTE_TENANT", "default"))
+    parser.add_argument("--tenant", default=default,
         help="The tenant to serve (default: $TINE_REMOTE_TENANT, else default)")  # fmt: skip
     parser.add_argument("--role", choices=("reader", "writer", "admin"), default="writer",
                         help="The role of the --token-env token (default writer)")  # fmt: skip

@@ -41,6 +41,8 @@ def _cli(name: str, commands: tuple[str, ...], title: str, text: str, required: 
 _SERVE = tuple(f"serve {verb}" for verb in (
     "refs", "delete-ref", "associations", "delete-objects", "purge", "reseal"))  # fmt: skip
 
+_VSA_STATES = ("confirmed", "unsupported", "undetermined", "invalid")
+
 _DEFS = [
     _cli("archive", ("archive",), "tine repo archive create|restore --json",
          "The archive written (`raw_bytes`, `archive_bytes`), or the repository restored "
@@ -159,6 +161,19 @@ _DEFS = [
               "oid": STR, "installed_at": STR})},
           "action": STR, "dry_run": BOOL, "removed": strs(), "kept": INT, "deferred": INT,
           "retained": strs(), "unreadable": strs(), "rewritten": INT, "unchanged": INT}),
+    _cli("serve-check-vsas", ("serve check-vsas",), "tine serve check-vsas --json",
+         "Each admission VSA on disk, checked against the server's audit log. `ok` is true "
+         "when every record is confirmed. `reason` says why one is not; `ref`, `oid`, `time` "
+         "and `policy` are absent when the file does not say them. `signed` is present with "
+         "`--output`: the new folder, and the new public key as a gate pins it.",
+         ["ok", "path", "counts", "records"],
+         {"ok": BOOL, "path": STR,
+          "counts": open_([*_VSA_STATES], {state: INT for state in _VSA_STATES}),
+          "records": {"type": "array", "items": open_(["file", "state"], {
+              "tenant": STR, "file": STR, "state": _enum(*_VSA_STATES), "reason": STR,
+              "ref": STR, "oid": STR, "time": STR, "policy": STR})},
+          "signed": open_(["path", "written", "kid", "public_key"], {
+              "path": STR, "written": INT, "kid": STR, "public_key": STR})}),
     _cli("timestamp", ("timestamp data", "timestamp attach"), "tine trust timestamp --json",
          "`bound` is the string a token must cover. `attach` adds the token's time, the "
          "file it is stored in, and `added` false when it was there already.",
