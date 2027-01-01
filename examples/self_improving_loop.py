@@ -61,7 +61,7 @@ def main(argv: list[str]) -> int:
                         help="Verify every produced object with python, pyz and TS")  # fmt: skip
     parser.add_argument("--require-ts", action="store_true", help="With --verify: TS is required")
     args = parser.parse_args(argv)
-    work = Path(args.workdir or tempfile.mkdtemp(prefix="reference-loop-"))
+    work = Path(args.workdir or tempfile.mkdtemp(prefix="reference-loop-")).resolve()
     if args.model == "anthropic":
         model = AnthropicModel()
     elif args.no_seeded_faults:
@@ -85,6 +85,9 @@ def main(argv: list[str]) -> int:
     )
     print(f"report: {(work / 'report.json').as_posix()}")
     print(json.dumps({"champion": report["champion"]["variant"]}))
+    if args.steps > 0 and not any("variant" in row for row in report["steps"]):
+        print("no step ran: see the reason above", file=sys.stderr)
+        return 1
     return verify(work, require_ts=args.require_ts) if args.verify else 0
 
 

@@ -16,6 +16,7 @@ it would halt. ``compliance`` lists signed stop-compliance records
 from __future__ import annotations
 
 import argparse
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -59,13 +60,21 @@ def add_stop_parser(subparsers: argparse._SubParsersAction) -> None:
         verb.add_argument("--json", action="store_true", help="Print a JSON object")
 
 
+def _channel_path(channel: str, repo: Any) -> str:
+    """*channel* as the policy stores it: a relative path there is read from the repository's
+    folder, so one typed in another folder is stored in full."""
+    path, here = Path(channel), os.path.abspath(channel)
+    from_repo = os.path.abspath(Path(repo.path).parent / path)
+    return path.as_posix() if here == from_repo else Path(here).as_posix()
+
+
 def _init(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str], int]:
     from opentine import _stop_channel, _stop_policy
 
     vkey = _stop_channel.init(Path(args.channel), args.fleet)
     if args.vkey and args.vkey.strip() != vkey:
         raise ValueError("the channel's verifier key is not the expected --vkey")
-    doc = _stop_policy.make(args.fleet, Path(args.channel).as_posix(), vkey,
+    doc = _stop_policy.make(args.fleet, _channel_path(args.channel, repo), vkey,
                             window_s=args.window, skew_s=args.skew,
                             watchdog_s=args.watchdog)  # fmt: skip
     held = _stop_policy.install(repo, doc)

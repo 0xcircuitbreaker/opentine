@@ -152,6 +152,9 @@ tine record --repo ./repo-b --stop-run job-1 --stop-key runner.key -- ./agent
 tine stop issue --channel /shared/stop --fleet fleet-a --key-file stopper.key --reason "halt"
 ```
 
+`--channel` may be relative to the folder you are in. The policy keeps it relative only
+when that is also right from the repository's folder; otherwise it stores the full path.
+
 A `stop` tripwire (docs/TRIPWIRES.md) that trips in a repository under a stop
 policy publishes a fleet stop to the same channel.
 

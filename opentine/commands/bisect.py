@@ -143,7 +143,7 @@ def cmd_bisect(args: argparse.Namespace) -> None:
     try:
         _dispatch(args)
     except (BisectError, KeyError) as exc:
-        _fail(str(exc).strip("'"))
+        _fail(str(exc.args[0] if exc.args else exc))
 
 
 def _dispatch(args: argparse.Namespace) -> None:
@@ -159,13 +159,16 @@ def _dispatch(args: argparse.Namespace) -> None:
     catalog = _catalog(args)
     if action == "start":
         if args.steps:
-            run = catalog.load(args.steps)
+            run = catalog.load(catalog.resolve(args.steps))
             ids = [step.id for step in run.steps]
             state = start(ids, args.good, args.bad, mode="steps", run=run.id)
         elif args.runs:
-            state = start(list(args.runs), args.good, args.bad, mode="runs")
+            held = {name: catalog.resolve(name) for name in args.runs}
+            good, bad = (held.get(end) or catalog.resolve(end) for end in (args.good, args.bad))
+            state = start(list(held.values()), good, bad, mode="runs")
         else:
-            chain = lineage(catalog.load, args.bad, args.good)
+            bad, good = catalog.resolve(args.bad), catalog.resolve(args.good)
+            chain = lineage(catalog.load, bad, catalog.run_id(good))
             state = start(chain, chain[0], chain[-1], mode="lineage")
         save(path, state)
         return _report(args, state, "bisect start")

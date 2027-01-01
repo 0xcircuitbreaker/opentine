@@ -24,7 +24,7 @@ def add_worktree_parser(sub: argparse._SubParsersAction) -> None:
     )
     actions.add_parser("list", help="List registered worktrees")
     remove = actions.add_parser("remove", help="Remove a worktree and its directory")
-    remove.add_argument("name", help="The worktree to remove")
+    remove.add_argument("name", help="The worktree to remove: its name or its path")
     remove.add_argument("--force", action="store_true", help="Also delete files in it")
     actions.add_parser("prune", help="Forget worktrees whose directory is gone")
     for parser in (tree, *actions.choices.values()):

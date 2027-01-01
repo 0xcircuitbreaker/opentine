@@ -89,13 +89,23 @@ def test_otel_interop_example_round_trips_a_foreign_trace(tmp_path, capsys):
     assert Repo.open(work / "repo").fsck().ok
 
 
-def test_self_improving_loop_example_runs_on_the_stub_model(tmp_path, capsys):
+def test_self_improving_loop_example_runs_on_the_stub_model(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
     work = tmp_path / "loop"
-    _execute("self_improving_loop.py", str(work), "--steps", "2")
+    _execute("self_improving_loop.py", "loop", "--steps", "2")  # a folder in the current one
     out = capsys.readouterr().out
     assert "step 1: kept" in out and "step 2: refused [reward-hack]" in out
     report = json.loads((work / "report.json").read_bytes())
     assert [row["step"] for row in report["steps"]] == [1, 2]
+
+
+def test_self_improving_loop_example_fails_when_no_step_ran(tmp_path, monkeypatch, capsys):
+    loop = runpy.run_path(str(EXAMPLES / "self_improving_loop.py"))
+    report = {"steps": [{"step": 1, "stopped": "fleet-stop"}], "final": {"curated": {}},
+              "champion": {"ops": [], "variant": "v"}}  # fmt: skip
+    monkeypatch.setitem(loop["main"].__globals__, "run_loop", lambda *_, **__: report)
+    assert loop["main"]([str(tmp_path)]) == 1
+    assert "no step ran" in capsys.readouterr().err
 
 
 def test_forked_debug_example_writes_a_loadable_fork(tmp_path, monkeypatch, capsys):

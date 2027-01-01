@@ -57,6 +57,24 @@ class RunCatalog:
             raise KeyError(name)
         return Run.load(self.runs_dir / source)
 
+    def resolve(self, name: str) -> str:
+        """The name a run is held under here, for a ref, an id or an id prefix."""
+        if self.known(name):
+            return name
+        held = [item for item in (*self.by_run_id, *self.by_source) if item.startswith(name)]
+        if len(held) == 1:
+            return held[0]
+        if self.repo is not None:
+            from opentine.repository.ops import resolve_target
+
+            try:
+                return resolve_target(self.repo, name)
+            except (KeyError, ValueError):
+                pass
+        where = "; pass --repo . to name runs of the repository here"
+        here = self.repo is None and Path(".tine").is_dir()
+        raise KeyError(f"run not found: {name}{where if here else ''}")
+
     def names(self) -> Iterator[str]:
         yield from (self.canonical(run_id) for run_id in self.by_run_id)
 
