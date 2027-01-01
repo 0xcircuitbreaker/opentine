@@ -330,6 +330,10 @@ its name: `--save` stores a run as a `.tine` artifact, `--attest-key` and
 `--stop-key` name a second key, `tine trust scitt verify --key` takes a public
 key. The full list, with reasons, is in `opentine/commands/flag_names.py`.
 
+An HMAC `--key-file` that holds an Ed25519 private key is refused when signing. An
+unencrypted private key can only be told from an HMAC secret by its public key, so
+keep the `.pub` file beside it, as `tine key generate` writes it.
+
 On `eval run`, `eval rescore` and `judge classify`, `--output` is where the
 result goes and `--outputs` is the candidate's outputs to score.
 

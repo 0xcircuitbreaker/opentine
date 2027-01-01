@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 from typing import Any
 
 from opentine.remote._quota import QuotaAdmission
@@ -67,10 +66,10 @@ def serve_admission(args: argparse.Namespace) -> Any:
         sink = directory_sink(args.vsa_dir) if getattr(args, "vsa_dir", None) else None
         key = None
         if signing:
-            from opentine._signing_keys import SignatureError, load_ed25519_private
+            from opentine._signing_keys import SignatureError, ed25519_private_from_file
 
             try:
-                key = load_ed25519_private(Path(signing).read_bytes())
+                key = ed25519_private_from_file(signing, signer=False, legacy_warn=False)
             except (OSError, SignatureError) as exc:
                 raise SystemExit(f"tine serve: --vsa-signing-key: {exc}") from exc
         policy = TrustPolicyAdmission(check, sink=sink, inner=policy, private_key=key)

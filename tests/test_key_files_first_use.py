@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+from argparse import Namespace
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ import pytest
 from opentine import _ci_gate, cli
 from opentine._signing_keys import SignatureError, ed25519_private_from_file
 from opentine.graph import Run, RunStatus, StepKind
+from opentine.remote._serve_admission import serve_admission
 
 
 @pytest.fixture(autouse=True)
@@ -150,3 +152,31 @@ def test_locate_on_an_unsigned_run_has_no_signature_to_locate(capsys):
     text = " ".join((out + err).split())
     assert code != 0 and "signature.unsigned" in text
     assert "locate.signature" not in text and "no signature, so there is none to locate" in text
+
+
+def test_an_unencrypted_private_key_is_refused_as_hmac_beside_its_public_key(capsys):
+    _run()
+    _key(capsys, "plain")
+    assert _tine(capsys, "key", "generate", "--output", "a.key", "--pub", "a.pub",
+                 "--unencrypted")[0] == 0  # fmt: skip
+    for name in ("plain", "a.key"):
+        code, _, err = _tine(capsys, "trust", "sign", "a.tine", "--key-file", name)
+        assert code == 1 and "--algorithm ed25519 --ed25519-key-file" in " ".join(err.split())
+    assert _tine(capsys, "key", "generate", "--hmac", "--output", "shared")[0] == 0
+    Path("shared.pub").write_bytes(Path("plain.pub").read_bytes())  # another key's
+    assert _tine(capsys, "trust", "sign", "a.tine", "--key-file", "shared")[0] == 0
+
+
+def test_the_server_refuses_a_public_key_as_its_signing_key(capsys):
+    _key(capsys, "k")
+    assert _tine(capsys, "key", "generate", "--output", "locked")[0] == 0
+    Path("copy").write_bytes(Path("k.pub").read_bytes())
+    Path("copy.pub").write_bytes(Path("k.pub").read_bytes())
+    for name in ("k.pub", "copy"):
+        with pytest.raises(SystemExit, match="--vsa-signing-key: .* is a public key"):
+            serve_admission(Namespace(vsa_dir="v", vsa_signing_key=name))
+    for name in ("k", "locked"):  # a seed, and an encrypted key with its passphrase set
+        keys = serve_admission(Namespace(vsa_dir="v", vsa_signing_key=name)).capabilities()
+        public = bytes.fromhex(Path(f"{name}.pub").read_text(encoding="ascii"))
+        encoded = base64.urlsafe_b64encode(public).rstrip(b"=").decode()
+        assert keys["keys"][0]["public_key"] == encoded
