@@ -38,7 +38,8 @@ def add_admission_arguments(parser: argparse.ArgumentParser) -> None:
         default=[],
         metavar="NAME=FILE",
         help="Admit ref updates only under this named opentine.admission-policy (repeatable, "
-        "first match decides); each VSA records the deciding policy",
+        "first match decides); each VSA records the deciding policy. List annotations/* in its "
+        "refs beside heads/*: a push moves both",
     )
 
 

@@ -453,8 +453,11 @@ least recently used evicted first. Clients retry a 429 at most 3 times,
 honouring `Retry-After` up to 30 seconds and within the request deadline; a
 0.34 client reports `remote returned HTTP 429` and stops. `serve --vsa-dir DIR`
 writes an in-toto SLSA Verification Summary Attestation
-(`https://slsa.dev/verification_summary/v1`) for every admitted push to
-`DIR/<tenant>/<sha256>.json`.
+(`https://slsa.dev/verification_summary/v1`) for every admitted ref move to
+`DIR/<tenant>/<sha256>.json`, once the move has committed: a refused push, a ref
+that changed concurrently or a failed transaction leaves no VSA. If the VSA cannot
+be written after the move, the push still succeeds (the refs have moved) and the
+server reports it on stderr; push the same ref again to get its VSA.
 
 New in 0.46: `serve --trust-policy NAME=FILE` (repeatable) admits ref updates
 only under a named server-side policy (`opentine.admission-policy` version 1,
@@ -463,7 +466,11 @@ schema `docs/schemas/opentine-admission-policy-1.schema.json`): `refs` globs
 `levels` the VSA records. Policies are tried in order and the first whose
 tenants and refs cover the update decides; an update no policy covers, or one
 the deciding policy refuses, gets 403, so naming any policy makes admission
-fail-closed. Each VSA's `predicate.policy` is
+fail-closed. The error names the ref that was refused. A push of a run that has tags
+or metadata also moves its `annotations/<run digest>` ref in the same transaction (a
+migrated run has one), and every ref is checked on its own, so a policy for normal
+pushes lists both: `"refs": ["heads/*", "annotations/*"]`. Each VSA's
+`predicate.policy` is
 `{"uri": "opentine:trust-policy/NAME", "digest": {"sha256": <file sha256>}}`.
 `serve --vsa-signing-key FILE` (a 32-byte seed or 64-char hex) wraps each VSA
 in a DSSE envelope signed by the server's own Ed25519 key, and

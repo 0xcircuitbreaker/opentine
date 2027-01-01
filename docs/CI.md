@@ -106,7 +106,11 @@ The VSA comes from the remote: `tine serve --trust-policy prod=prod.json
 --vsa-dir vsa/ --vsa-signing-key server.key` admits a ref update only when a named
 `opentine.admission-policy` covers it and records that policy's name and file
 digest in the VSA (see [CLI.md](CLI.md) and SPEC 8.17); the key a gate pins is in
-`GET /v1/capabilities` as `vsa.keys`. The
+`GET /v1/capabilities` as `vsa.keys`. Give the policy
+`"refs": ["heads/*", "annotations/*"]`: a push also moves the run's
+`annotations/<run digest>` ref when it has one, and a push with any ref the policy
+does not cover is refused whole (the error names the ref). A VSA is written only after
+the ref has moved, so a refused or conflicting push leaves none. The
 server signs VSAs with its own key, never a user's, and nothing in a pushed
 repository can choose the policy.
 

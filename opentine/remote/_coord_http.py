@@ -29,6 +29,7 @@ from opentine.coord import _tasks as tasks
 from opentine.coord._store import read, swap
 from opentine.kernel import ObjectEnvelope
 from opentine.remote import _hosted_reads as reads
+from opentine.remote._admission import admit_move, settle
 from opentine.repository._ref_retry import RefCasMismatch
 
 NOT_FOUND = {"error": "not found"}
@@ -68,9 +69,10 @@ class CoordRepo:
     def update_ref(self, name: str, oid: str, *, expected_old=None, actor: str = "") -> None:
         # The server's trust policy admits this ref move as it does a PUT (_ref_txn).
         facts = {"name": name, "new": oid, "tenant": self.tenant, "object_type": "annotation"}
-        self.service.admission.admit(self.identity, "update_ref", facts)
+        receipt = admit_move(self.service, self.identity, facts)
         if not self.service.index.update_ref(self.tenant, name, oid, expected_old):
             raise RefCasMismatch(f"{name} moved")
+        settle([receipt])
         details = {"expected_old": expected_old, "name": name, "new": oid}
         self.service._audit(self.identity, self.tenant, "update_ref", "ok", details)
 

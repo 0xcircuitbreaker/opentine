@@ -3873,7 +3873,8 @@ messages are delivered (`decision: "block"` for Claude Code and Codex,
 ## 8.17 Admission VSAs and named server trust policies (0.46.0)
 
 A remote run as `tine serve --vsa-dir DIR` or `--trust-policy NAME=FILE`
-records every admitted ref update as an in-toto Statement v1 whose
+records every admitted ref update, once the ref has
+moved, as an in-toto Statement v1 whose
 `predicateType` is `https://slsa.dev/verification_summary/v1` (a SLSA VSA):
 one `subject` `{"name": <oid>, "digest": {"sha256": <oid hex>}}`, and a
 `predicate` with `verifier.id`, `timeVerified`, `resourceUri`

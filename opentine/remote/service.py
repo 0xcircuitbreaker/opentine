@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from opentine.remote._admission import AllowAdmission
+from opentine.remote._admission import AllowAdmission, settle
 from opentine.remote._association_budget import admitted_associations
 from opentine.remote._audit_verify import audit_report
 from opentine.remote._hosted_reads import match_text
@@ -213,8 +213,11 @@ class RemoteService:
         force: bool = False,
     ) -> bool:
         self._authorize_scoped(identity, "update_ref", tenant)
-        name, rewrite = check_move(self, identity, tenant, name, new_oid, expected_old, force)
+        name, rewrite, receipt = check_move(
+            self, identity, tenant, name, new_oid, expected_old, force
+        )
         changed = self.index.update_ref(tenant, name, new_oid, expected_old)
+        settle([receipt] if changed else [])
         self._audit(
             identity,
             tenant,

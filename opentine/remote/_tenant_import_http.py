@@ -31,6 +31,7 @@ from opentine._signed_record import RecordError
 from opentine.remote import _hosted_reads as reads
 from opentine.remote import _project_store, _review_store
 from opentine.remote import _tenant_import_apply as apply
+from opentine.remote._admission import Receipt, settle
 from opentine.remote._ref_txn import check_move, supported
 from opentine.repository._refs import normalize_ref
 
@@ -48,6 +49,7 @@ class Plan:
     rows: list[tuple[str, str]] = field(default_factory=list)
     reviews: list[tuple[str, list[dict], list[dict]]] = field(default_factory=list)
     project: list[dict[str, Any]] = field(default_factory=list)
+    receipts: list[Receipt] = field(default_factory=list)  # the refs' admission records
 
 
 def capabilities(service: Any) -> dict[str, Any]:
@@ -69,8 +71,9 @@ def _refs(service, identity, tenant: str, refs: Any, plan: Plan) -> None:
             continue
         if have is not None:
             raise Conflict(f"{name} already points elsewhere here ({have})")
-        moved, _ = check_move(service, identity, tenant, name, oid, None, False)
+        moved, _, receipt = check_move(service, identity, tenant, name, oid, None, False)
         plan.rows.append((moved, oid))
+        plan.receipts.append(receipt)
 
 
 def _chain(versions: Any, check: Any, code: str) -> None:
@@ -173,6 +176,7 @@ def route(app: Any, identity: Any, tenant: str, environ: dict, sr) -> Any:
             service._audit(identity, tenant, "update_ref", "conflict", {"name": "import"})
             body = {"imported": False, "conflict": "the tenant changed"}
             return app._json_response(sr, "409 Conflict", body)
+    settle(plan.receipts)  # committed; an import that ``recover`` finished later has none
     _announce(service, identity, tenant, plan)
     body = {"imported": True, "refs": len(plan.rows), "reviews": len(plan.reviews),
             "project_versions": len(plan.project)}  # fmt: skip

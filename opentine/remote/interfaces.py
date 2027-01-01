@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -88,4 +89,8 @@ class RetentionHook(Protocol):
 
 
 class AdmissionPolicy(Protocol):
-    def admit(self, identity: Identity, operation: str, facts: dict[str, Any]) -> None: ...
+    #: Raises ``PermissionError`` to refuse. For a ref move it may return a callable
+    #: that records the move; the server calls it only once the move has committed.
+    def admit(
+        self, identity: Identity, operation: str, facts: dict[str, Any]
+    ) -> Callable[[], None] | None: ...

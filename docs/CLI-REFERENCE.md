@@ -5232,7 +5232,7 @@ Run the minimal self-hosted v3 remote
 | `--quota-max-keys QUOTA_MAX_KEYS` | Buckets tracked before LRU eviction |
 | `--vsa-dir DIR` | Write a SLSA VSA for every admitted push to DIR |
 | `--vsa-signing-key FILE` | Sign each VSA (DSSE, Ed25519) with the server's own key: a 32-byte seed or 64-char hex; its public half is advertised in capabilities.vsa.keys |
-| `--trust-policy NAME=FILE` | Admit ref updates only under this named opentine.admission-policy (repeatable, first match decides); each VSA records the deciding policy |
+| `--trust-policy NAME=FILE` | Admit ref updates only under this named opentine.admission-policy (repeatable, first match decides); each VSA records the deciding policy. List annotations/* in its refs beside heads/*: a push moves both |
 | `--mirror` | Serve a read-only code mirror of linked projects |
 | `--mirror-poll-seconds MIRROR_POLL_SECONDS` | Sync every linked mirror this often (0: webhook-triggered sync only) |
 | `--mirror-max-mb MIRROR_MAX_MB` | Largest upstream a mirror holds (MiB) |
@@ -6963,7 +6963,7 @@ Check a JSON document against its schema
 | `--quota-max-keys QUOTA_MAX_KEYS` | Buckets tracked before LRU eviction |
 | `--vsa-dir DIR` | Write a SLSA VSA for every admitted push to DIR |
 | `--vsa-signing-key FILE` | Sign each VSA (DSSE, Ed25519) with the server's own key: a 32-byte seed or 64-char hex; its public half is advertised in capabilities.vsa.keys |
-| `--trust-policy NAME=FILE` | Admit ref updates only under this named opentine.admission-policy (repeatable, first match decides); each VSA records the deciding policy |
+| `--trust-policy NAME=FILE` | Admit ref updates only under this named opentine.admission-policy (repeatable, first match decides); each VSA records the deciding policy. List annotations/* in its refs beside heads/*: a push moves both |
 | `--mirror` | Serve a read-only code mirror of linked projects |
 | `--mirror-poll-seconds MIRROR_POLL_SECONDS` | Sync every linked mirror this often (0: webhook-triggered sync only) |
 | `--mirror-max-mb MIRROR_MAX_MB` | Largest upstream a mirror holds (MiB) |
