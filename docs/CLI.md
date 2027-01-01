@@ -598,7 +598,9 @@ printed. The server side is `tine serve` (SPEC §8.14).
 * `tine open RUN [--remote R] [--web-url URL] [--print] [--json]` prints the
   run's page in the web app and opens it on a terminal. The base is
   `--web-url`, else `TINE_WEB_URL`, else the trusted `web.url` setting, else the
-  remote's URL. `--json` prints `tine-cli-open/1`.
+  remote's URL. `tine repo serve` has no run pages, only the API, so with such a
+  remote set `web.url` to a web app or browse runs with `tine ui`. `--json`
+  prints `tine-cli-open/1`.
 * `tine repo search QUERY --remote R [--json]` searches the remote's runs
   (`caps.search`) instead of the local repository.
 * `tine remote login NAME --issuer URL --client-id ID` signs in with the OAuth
@@ -836,7 +838,8 @@ manifest (it holds the only timestamp) and names the manifest's SHA-256; with
 `--attestation` (one run only) and `--trusted-root` (only with a keyless
 attestation) feed the attestation checks and are copied into `trust/`.
 `docs/conformance/minimal_verifier.py evidence DIR` re-checks the folder
-without opentine (SPEC Part 8).
+without opentine (SPEC Part 8). zstd-compressed runs need Python 3.14
+there; `tine repo storage compress FILE --decompress` writes one plain.
 
 ```
 tine evidence report RUN --format html|pdf -o PATH [--pubkey P] [--pin FPR]

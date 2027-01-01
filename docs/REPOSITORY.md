@@ -22,7 +22,7 @@ The immutable object types are:
 | `blob` | raw prompts, outputs, patches, tool results, artifacts, and manifests |
 | `event` | normalized model, tool, human, policy, approval, error, or subagent activity |
 | `run` | event roots/tips plus code, environment, policy, budget, and pricing manifests |
-| `attestation` | signatures, evaluations, approvals, and provenance claims; optionally signed at `tine-attest/1` |
+| `attestation` | signatures, evaluations, approvals, and provenance claims; optionally signed (`tine-attest/1` with HMAC, `tine-attest/2` with Ed25519) |
 | `annotation` | separately versioned mutable human/system metadata |
 
 A workspace snapshot (0.38+) is a **tree blob**: a `blob` at schema 2 whose
@@ -230,7 +230,10 @@ sorted, every value passes `json_safe`, and each object carries `command`, which
 names the schema below. Within a major version fields are added, never renamed
 or removed. A failure that stops a verb producing a result — an unresolvable
 ref, a non-event id, a negative depth, a run beyond a shallow boundary — is a
-single `tine <verb>: <message>` line on stderr and exit 1, not JSON.
+error object on stdout under `--json`, and a `tine <verb>: <message>` line on
+stderr otherwise. The exit code says what went wrong (2 for a bad argument, 3 for
+a ref or object that does not exist): see
+[the error contract in CLI.md](CLI.md#errors---json-and-exit-codes-036).
 
 ### The five plumbing verbs have no `--json` flag
 
@@ -329,8 +332,8 @@ rather than silently resolved.
 
 **Signing an attestation.** Given a key — `--key-env`/`--key-file` for HMAC-SHA256,
 `--ed25519-key-file` for Ed25519, plus an optional `--key-id` recorded inside the
-block — `attest` and `evaluate` bind the signer label to that key at
-`tine-attest/1`. The algorithm is inferred from which flag names the key, so
+block — `attest` and `evaluate` bind the signer label to that key:
+HMAC writes `tine-attest/1` and Ed25519 writes `tine-attest/2`. The algorithm is inferred from which flag names the key, so
 there is no `--algorithm` to disagree with it, and two key flags are refused
 rather than resolved by precedence. Given **no** key the verb writes the
 byte-identical unsigned object every release since 0.3.0 wrote, and the receipt
@@ -370,10 +373,10 @@ without stating what it overwrote is not a gate.
 
 Their `--json` object is a **receipt**, emitted only after the write has
 succeeded. A failure that stops the result — a CAS conflict, an unresolvable or
-non-run target, an invalid claim or score — is a single `tine <verb>: <message>`
-line on stderr with exit 1 and *no JSON on stdout*, so a consumer never has to
-parse an object to learn whether the repository changed. A usage error is
-argparse's 2, which these verbs never emit themselves.
+non-run target, an invalid claim or score — is instead one object with an `error`
+key and a non-zero exit code
+([the error contract in CLI.md](CLI.md#errors---json-and-exit-codes-036)), so the exit code
+alone says whether the repository changed.
 
 | Verb | Key | Type | Meaning |
 | --- | --- | --- | --- |
@@ -386,7 +389,7 @@ argparse's 2, which these verbs never emit themselves.
 | | `claim` | object | the claim as stored |
 | | `evidence_ids` | array | supporting object ids, empty by default |
 | | `signed` | bool | whether the stored attestation carries a signature |
-| | `signature` | object or null | the stored `tine-attest/1` block verbatim (`alg`, `key_id`, `scheme`, `signer`, `value`, and `public_key` for Ed25519) |
+| | `signature` | object or null | the stored signature block verbatim (`alg`, `key_id`, `scheme`, `signer`, `value`, and `public_key` for Ed25519) |
 | `evaluate` | `command` | str | `"evaluate"` |
 | | `repo`, `target`, `run_id`, `attestation_id` | str | as above |
 | | `evaluator` | str | stored as the attestation's `signer` |
@@ -413,8 +416,8 @@ argparse's 2, which these verbs never emit themselves.
 
 `repo verify` is a read verb, so unlike the three above its `--json` object is
 emitted whether or not the check passed — `ok` and the exit code carry that. Only
-a refusal (an unresolvable target, an unreadable key, two key flags) stays a
-single stderr line with no JSON.
+a refusal (an unresolvable target, an unreadable key, two key flags) is the error
+object instead.
 
 Appending to a repository written by an older release is a release gate, tested
 the same way reading one is: every verb runs against a copy of every committed
@@ -468,8 +471,8 @@ The CLI still validates the ref name (canonicalizing it *before* the write, so a
 malformed ref is refused rather than reported after the object exists).
 
 Their `--json` object is a **receipt**, emitted only after the write succeeded;
-a refusal is one `tine repo fork: <message>` / `tine repo resume: <message>`
-line on stderr with exit 1 and no JSON on stdout.
+a refusal is the error object of
+[CLI.md](CLI.md#errors---json-and-exit-codes-036) with a non-zero exit code.
 
 | Verb | Key | Type | Meaning |
 | --- | --- | --- | --- |
@@ -565,7 +568,7 @@ Local search retrieves successful runs and evaluation scores. `context_slice`
 walks only parent and causal links needed for an event. Forking can replace
 model, prompt, or policy from the last good event. Evaluations and approvals
 are content-addressed, tamper-evident attestations; the `signer` is self-asserted
-unless the attestation is signed at `tine-attest/1`, which an operator does with
+unless the attestation is signed, which an operator does with
 `tine trust attest --key-file …` and checks with `tine repo verify`. Promotion is a CAS
 ref update.
 

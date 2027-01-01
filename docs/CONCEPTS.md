@@ -101,16 +101,18 @@ under travel with the run.
 ## Refs and reflogs
 
 A **ref** is a mutable name pointing at an immutable object, exactly as in Git.
-Six namespaces are accepted and any other name is refused:
+These namespaces are accepted, and any other name is refused:
 
 | Namespace | Points at | Meaning |
 |---|---|---|
 | `heads/*` | a `run` | mainline work |
+| `runs/*` | a `run` | one per imported run, named by the run's digest; never moves |
 | `experiments/*` | a `run` | branches; the only refs MCP writes; not promoted until evaluated as a normal run |
 | `promotions/*` | a `run` | release gates |
 | `annotations/*` | an `annotation` | versioned metadata for one run |
 | `tags/*` | any object | labels |
 | `remotes/*` | any object | remote-tracking |
+| `project/*`, `prompts/*`, `memory/*`, `coord/*` | records | written by `tine project`, the prompt registry, team memory and the task and merge queues |
 
 Ref updates are **compare-and-swap**: you say which value you expect to replace,
 and a stale expectation is refused rather than silently overwriting another
