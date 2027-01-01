@@ -11,6 +11,7 @@ from opentine.models._chat_request import build_messages, build_tools
 from opentine.models._chat_stream import ChatStreamMixin
 from opentine.models._client import closing_client
 from opentine.models._endpoint_security import require_key_transport
+from opentine.models._missing_key import missing_key
 from opentine.models._provider_meta import model_name, validated_rates
 from opentine.models._sdk_headers import openai_headers
 from opentine.models._stream_content import chat_content
@@ -131,7 +132,12 @@ class ChatCompletions(ChatStreamMixin):
             default_headers=openai_headers(openai.Omit(), self._base_url, keep_env=False),
         )
 
+    #: The variables a hosted preset reads its key from.
+    key_env: tuple[str, ...] = ()
+
     def _client_api_key(self) -> str:
+        if not self._api_key and self.key_env:
+            raise missing_key(self._provider, *self.key_env)
         return self._api_key
 
     _build_tools = staticmethod(build_tools)

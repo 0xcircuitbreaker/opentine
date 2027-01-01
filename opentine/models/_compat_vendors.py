@@ -24,7 +24,6 @@ class _Vendor(ChatCompletions):
     provider_id = ""
     default_model = ""
     base_url = ""
-    key_env: tuple[str, ...] = ()
     base_url_env = ""
     #: ``stream_options`` only with positive evidence: a server that rejects it
     #: fails every streamed call, one that omits it only loses streamed usage.

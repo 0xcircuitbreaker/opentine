@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from opentine.billing import PricingCatalog
 from opentine.models._chat import ChatCompletions
 from opentine.models._client import closing_client
+from opentine.models._missing_key import openai_key
 from opentine.models._model_traits import openai_effort_error
 from opentine.models._responses import ResponsesTransport, omits_temperature
 from opentine.models._sdk_headers import openai_first_party, openai_headers
@@ -68,11 +69,8 @@ class OpenAI(ChatCompletions):
         resolved_provider = (
             provider if provider is not None else ("openai-compatible" if compatible else "openai")
         )
-        resolved_key = (
-            api_key
-            if api_key is not None
-            else os.environ.get("OPENAI_COMPAT_API_KEY" if compatible else "OPENAI_API_KEY", "")
-        )
+        self._key_name = "OPENAI_COMPAT_API_KEY" if compatible else "OPENAI_API_KEY"
+        resolved_key = api_key if api_key is not None else os.environ.get(self._key_name, "")
         super().__init__(
             model,
             provider=resolved_provider,
@@ -120,7 +118,7 @@ class OpenAI(ChatCompletions):
         except ImportError:
             raise ImportError("pip install opentine[openai]") from None
         return openai.AsyncOpenAI(
-            api_key=self._api_key or "local",
+            api_key=openai_key(self._api_key, self._base_url, self._key_name),
             base_url=self._base_url,
             max_retries=0,
             http_client=(
