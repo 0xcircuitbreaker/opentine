@@ -9,8 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _safe_write
+from opentine._step_text import models_of, step_words
 from opentine._usage_error import UsageError
 from opentine.core import Run
+from opentine.mcp.finding import by_stored_id
 from opentine.mcp.readonly import ReadOnlyTools, writes_allowed
 from opentine.mcp.safety import MAX_MCP_RUN_BYTES as MAX_MCP_RUN_BYTES
 from opentine.mcp.safety import clip as _clip
@@ -42,7 +44,7 @@ def _bounded_text(lines: list[str]) -> str:
 
 
 def find_run(run_id: str, runs_dir: str | Path = ".tine_runs") -> Path:
-    """Find a run inside ``runs_dir`` by relative path, exact id, or id prefix."""
+    """Find a run inside ``runs_dir`` by relative path, exact id, or file-name prefix."""
     root = Path(runs_dir).resolve()
     for candidate in (root / run_id, root / f"{run_id}.tine"):
         if found := _confined_run(root, candidate):
@@ -57,9 +59,7 @@ def find_run(run_id: str, runs_dir: str | Path = ".tine_runs") -> Path:
     ]
     if len(matches) > 1:
         raise UsageError(f"Ambiguous run id prefix: {_clip(run_id, 80)}")
-    if matches:
-        return matches[0]
-    raise FileNotFoundError(f"Run not found: {run_id}")
+    return matches[0] if matches else by_stored_id(run_id, root, paths)
 
 
 def list_run_summaries(runs_dir: str | Path = ".tine_runs") -> list[dict[str, Any]]:
@@ -91,7 +91,7 @@ def list_run_summaries(runs_dir: str | Path = ".tine_runs") -> list[dict[str, An
                 {
                     "id": _clip(saved.id),
                     "status": saved.status.value,
-                    "model": _clip(saved.model_info),
+                    "model": _clip(models_of(saved)),
                     "steps": len(saved.steps),
                     "cost": cost,
                     # Relative to the runs directory: a model needs no host layout.
@@ -117,7 +117,7 @@ def format_run_for_llm(run: Run) -> str:
     lines = [
         f"Run: {_clip(run.id)}",
         f"Status: {run.status.value}",
-        f"Model: {_clip(run.model_info)}",
+        f"Model: {_clip(models_of(run))}",
         f"Steps: {len(steps)}",
         f"Cost: ${run.total_cost:.4f}",
     ]
@@ -128,8 +128,7 @@ def format_run_for_llm(run: Run) -> str:
         )
     lines.append("")
     for idx, step in enumerate(steps[:MAX_MCP_RENDER_STEPS]):
-        text = step.inputs.get("text") or step.inputs.get("name") or step.inputs
-        lines.append(f"{idx}. {step.kind.value} {_clip(step.id, 80)}: {_clip(text)}")
+        lines.append(f"{idx}. {step.kind.value} {_clip(step.id, 80)}: {_clip(step_words(step))}")
     if len(steps) > MAX_MCP_RENDER_STEPS:
         lines.append(f"... ({len(steps) - MAX_MCP_RENDER_STEPS} steps omitted)")
     return _bounded_text(lines)
@@ -212,7 +211,7 @@ def create_server(
 
     @mcp.tool()
     def list_runs() -> list[dict[str, Any]]:
-        """List saved opentine runs."""
+        """List saved opentine runs. The other tools take a listed run's id or path."""
         return list_run_summaries(runs_dir)
 
     @mcp.tool()

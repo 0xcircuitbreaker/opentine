@@ -15,6 +15,7 @@ from typing import Any
 
 from opentine import _json_shallow
 from opentine._actions_parse import tool_key, verbs
+from opentine._graph_types import StepKind
 
 _CALL_ID_KEYS = ("tool_use_id", "call_id", "tool_call_id")
 _ARGUMENT_KEYS = ("arguments", "input", "args")
@@ -57,6 +58,13 @@ class Calls:
 
     def __init__(self) -> None:
         self._open: dict[str, dict[str, Any] | None] = {}  # call id -> call; None once used
+
+    def read(self, step: Any) -> dict[str, Any] | None:
+        """The next step of the run: a tool step's completed inputs, else ``None``."""
+        if step.kind == StepKind.tool:
+            return self.inputs(step)
+        self.meet(step)
+        return None
 
     def meet(self, step: Any) -> None:
         """Remember the calls a model step made."""

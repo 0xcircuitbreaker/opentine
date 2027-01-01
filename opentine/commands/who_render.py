@@ -16,7 +16,7 @@ from rich.table import Table
 
 from opentine._actions import Action
 from opentine._agent_identity import lookalike
-from opentine.commands.common import BRAND, _terminal, console
+from opentine.commands.common import BRAND, _hex12, _terminal, console
 from opentine.commands.errors import note
 from opentine.commands.json import emit
 
@@ -93,7 +93,7 @@ def render_groups(
             str(row["run_count"]),
             _when(row["first"]),
             _when(row["last"]),
-            _terminal(", ".join(run[:12] for run in row["sample_runs"])),
+            ", ".join(_hex12(run) for run in row["sample_runs"]),
             *([_terminal(row.get("trust", ""))] if trusted else []),
         )
     console.print(table)
@@ -142,7 +142,7 @@ def render_actions(
             table.add_row(str(action.seq), _when(action.ts), _terminal(action.tool), verbs, detail)
         else:
             table.add_row(
-                _terminal(action.run_id[:12]),
+                _hex12(action.run_id),
                 _agent(action),
                 _terminal((trust or {}).get(action.run_id, "unsigned")),
                 _terminal(action.model or "-"),
@@ -186,7 +186,7 @@ def print_audit(
         detail = action.command or ", ".join(action.paths) or action.tool
         console.print(
             f"[{color}]{violation.rule.level}[/] {_terminal(violation.rule.id)}: "
-            f"{_agent(action)} {_terminal(action.run_id[:16])} "
+            f"{_agent(action)} {_hex12(action.run_id)} "
             f"{_terminal(action.tool)} {_terminal(detail[:200])}"
         )
 
