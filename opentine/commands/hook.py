@@ -3,7 +3,7 @@
 ``tine hook install --global --repo PATH`` adds one session-end hook to each
 agent CLI's own user-level hook file (see :mod:`opentine.commands.hook_agents`), so
 every finished Claude Code, Codex or Gemini CLI session is imported into the
-repository with ``tine import latest --from-default-location``. ``--agent``
+repository with ``tine import latest --from-default-location --session-from-stdin``. ``--agent``
 narrows it (repeatable), ``--dry-run`` prints the change instead of making it,
 and ``uninstall`` removes only what ``install`` added. Installing twice changes
 nothing; a user's other hooks are never edited. ``status`` (no ``--global``

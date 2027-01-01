@@ -230,7 +230,11 @@ Each API call becomes a model step with its model, provider and exact usage, eac
 tool call a tool step, each prompt a human step, so `tine pricing reprice` works on a
 session that never ran under `tine run`. `CLAUDE_CONFIG_DIR`, `CODEX_HOME`,
 `GEMINI_CLI_HOME` and `QWEN_HOME` are honoured; a session-id prefix may stand in
-for `latest`. A run imported from a session log records
+for `latest`. Installed session-end hooks add `--session-from-stdin`: the session is
+the one the CLI's hook event names (its `transcript_path` when that file is inside the
+CLI's own session folder, else its `session_id`), and the newest log only when the
+event names none. A hook or plugin installed by an earlier release imports the newest
+log: run the install or the export again to replace it. A run imported from a session log records
 `metadata.capture = {"method": "transcript-import", "source_format": …,
 "agent_writable": true}`: the agent wrote that log and could have edited it, so
 it is only as trustworthy as the machine it ran on. A Claude Code response

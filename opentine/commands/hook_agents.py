@@ -35,6 +35,9 @@ from opentine._canon import atomic_write_text
 
 #: Every command opentine installs carries this, and nothing else is ever touched.
 MARKER = "import latest --from-default-location"
+#: What the hook runs: the session its event on stdin names, not the newest one. It
+#: starts with MARKER, which alone is what earlier releases installed.
+IMPORT_SESSION = f"{MARKER} --session-from-stdin"
 BACKUP_SUFFIX = ".tine-backup"
 MAX_CONFIG_BYTES = 4 * 1024 * 1024
 
@@ -77,15 +80,16 @@ def _tine() -> list[str]:
 
 
 def command(agent: Agent, repo: Path) -> str:
-    """The shell command the hook runs: import the newest session into *repo*."""
-    argv = [*_tine(), *MARKER.split(), "--format", agent.source_format, "--repo", str(repo)]
+    """The shell command the hook runs: import the session that ended into *repo*."""
+    argv = [*_tine(), *IMPORT_SESSION.split(), "--format", agent.source_format, "--repo", str(repo)]
     if os.name == "nt":
         text = " ".join(f'"{part}"' if " " in part else part for part in argv)
         quiet = " >NUL 2>&1"
         return f'start "" /b {text}{quiet}' if agent.background else text + quiet
     text = shlex.join(argv)
     if agent.background:
-        return f"({text} >/dev/null 2>&1 &)"
+        # A shell gives a background command an empty stdin: hand the event over as fd 3.
+        return f"({text} <&3 >/dev/null 2>&1 &) 3<&0"
     return f"{text} >/dev/null 2>&1" if agent.quiet else text
 
 
@@ -170,5 +174,5 @@ def write_config(path: Path, document: dict[str, Any]) -> Path | None:
     return backup
 
 
-__all__ = ["AGENTS", "MARKER", "Agent", "command", "read_config", "with_ours", "without_ours",
-           "write_config"]  # fmt: skip
+__all__ = ["AGENTS", "IMPORT_SESSION", "MARKER", "Agent", "command", "read_config", "with_ours",
+           "without_ours", "write_config"]  # fmt: skip

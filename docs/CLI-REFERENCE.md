@@ -2744,6 +2744,7 @@ The index of listed feeds' federated verdicts
 | `--repo PATH` | Record the imported run into this v3 repository |
 | `--ref REF` | Ref the --repo import moves (default: runs/ID, a ref of the run's own; heads/main is not moved) |
 | `--force` | Replace an existing --save destination, or a --ref whose run the import does not continue |
+| `--session-from-stdin` | With --from-default-location: import the session named by the hook event on stdin |
 | `--fleet` | Claude Code: one child run per subagent, forked at its spawning step (needs --repo) |
 | `--all` | Entire: import every checkpoint session, one run each (needs --repo) |
 | `--adapter NAME` | Read SOURCE with this adapter (a built-in, or an allowlisted entry point) |

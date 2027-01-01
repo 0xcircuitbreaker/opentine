@@ -11,7 +11,7 @@ and ``.mcp.json`` at the plugin root.
   that exported the bundle (``-I`` keeps the project directory off
   ``sys.path``). Claude Code passes each event's JSON on stdin; no payload field
   is ever placed in an argv.
-* ``SessionEnd`` imports the newest Claude Code session into the repository;
+* ``SessionEnd`` imports the Claude Code session that ended into the repository;
   ``SubagentStart``/``SubagentStop`` append ids to its journal for
   ``tine import --fleet`` (:mod:`opentine._hook_journal`).
 * ``.mcp.json`` starts ``tine mcp serve --repo`` on the same repository, whatever
@@ -32,7 +32,7 @@ from pathlib import Path
 from opentine import _safe_write
 from opentine._owner_write import write_owner_only
 from opentine._version import __version__
-from opentine.commands.hook_agents import MARKER
+from opentine.commands.hook_agents import IMPORT_SESSION
 
 PLUGIN_NAME = "opentine"
 SKILLS = {
@@ -64,7 +64,7 @@ def _hook(args: list[str], timeout: int) -> dict:
 
 
 def hooks(repo: Path) -> dict:
-    session_end = [*MARKER.split(), "--format", "claude-code-transcript", "--repo", str(repo)]
+    session_end = f"{IMPORT_SESSION} --format claude-code-transcript --repo".split() + [str(repo)]
     event = ["hook", "event", "--repo", str(repo)]
     return {
         "description": "opentine: record finished Claude Code sessions and their subagents",
