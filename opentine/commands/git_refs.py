@@ -19,11 +19,13 @@ from opentine._repo_cli_verify import _row
 from opentine._repo_cli_write import _attest, _run_oid
 from opentine.commands import git_settings
 from opentine.commands.common import _terminal
+from opentine.commands.errors import note
 from opentine.commands.json import emit
 from opentine.commands.json_agent import remote_payload, reset_payload, say
 from opentine.commands.json_agent import wants_json as _json
 from opentine.commands.remote_login import cmd_remote_login
 from opentine.repo import Repo
+from opentine.repository._http import split_remote
 from opentine.repository._protected_refs import refuse_protected
 from opentine.repository._reflog import read_reflog
 from opentine.repository._refs import normalize_ref
@@ -49,6 +51,11 @@ def cmd_remote(args: argparse.Namespace, console) -> None:
         for field in ("tenant", "token_file", "project"):  # a token's *path*, read at use
             if getattr(args, field, None):  # project: 0.46.1, pins the remote's project_id
                 entry[field] = getattr(args, field)
+        if "tenant" in entry or "/v1/tenants/" in args.url:
+            split_remote(args.url, entry.get("tenant"))  # a bad tenant is refused now, not at use
+        else:
+            note("this remote names no tenant: add it with --tenant TENANT or as "
+                 "https://HOST/v1/tenants/TENANT, or pass --tenant each time")  # fmt: skip
         remotes[name] = entry
     elif action == "remove":  # `remote rm` was removed in 0.99.16
         if remotes.pop(args.name, None) is None:

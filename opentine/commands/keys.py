@@ -76,7 +76,7 @@ def cmd_keys(args: argparse.Namespace) -> None:
         sys.stdout.write(json.dumps(body, sort_keys=True) + "\n")
     else:
         for row in findings:
-            console.print(_terminal(f"{row['code']}: {row['message']}"), markup=False)
+            console.print(_terminal(f"{row['code']}: {row['message']}"))
         console.print(f"roles: {pinning}", markup=False)
         console.print("key separation: " + ("refused" if blocking else "ok"), markup=False)
     if blocking:

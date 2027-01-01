@@ -17,7 +17,7 @@ from opentine.remote._quota import QuotaExceeded
 from opentine.remote._ref_txn import route as ref_txn_route
 from opentine.remote._request_audit import AuthorizationDenied, FailureAudit, hidden, request_action
 from opentine.remote._uploads import UploadRegistry
-from opentine.remote._wsgi import json_response, request_headers, response
+from opentine.remote._wsgi import json_response, refusal, request_headers, response
 from opentine.remote.interfaces import KeyProvider
 from opentine.remote.service import RemoteService
 from opentine.repository import _pack4, _pack_peer
@@ -151,7 +151,7 @@ class RemoteApp(UploadRoutes):
             for kind, status, message in _REFUSALS:
                 if isinstance(exc, kind):
                     extra = getattr(exc, "headers", ()) if kind is QuotaExceeded else ()
-                    return self._json_response(start_response, status, {"error": message}, extra)
+                    return self._json_response(start_response, status, refusal(message, exc), extra)
             body = internal_error(exc)
             return self._json_response(start_response, "500 Internal Server Error", body)
 

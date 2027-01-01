@@ -22,7 +22,40 @@ A record is named by its digest: `sha256` over the canonical JSON of the whole
 signed payload. A feed carries the payload unchanged, so every node names a
 record the same way. The signer field must name the key that signed.
 
+## Pin a publisher first
+
+With no pinned publisher, `tine hub list` stops with `the publisher role is
+unpinned`. Pin one with an owner-signed trust bundle:
+
+1. Get the publisher key's fingerprint: it is the `key_id` line of
+   `tine key show publisher.key`.
+2. Name the keys in `.tine/key-roles.toml`. An entry is a `sha256:` fingerprint,
+   or the public key as 64 hex digits. `moderator` is optional:
+
+   ```toml
+   version = 1
+
+   [roles]
+   publisher = ["sha256:<64 hex digits>"]
+   moderator = ["sha256:<64 hex digits>"]
+   ```
+3. Sign those roles with the owner key, then pin the owner key outside the
+   repository. `create` prints the value to pin:
+
+   ```bash
+   tine trust bundle create --key-file owner.key --name example.com/trust --serial 1 \
+     --pin "$PUBLISHER_FP" --key-roles .tine/key-roles.toml --output .tine/trust-bundle.note
+   export OPENTINE_TRUST_OWNER='example.com/trust+...'   # the "owner key to pin" line
+   ```
+
+`tine key lint` then prints `roles: pinned`. [EVALS-PROMOTION.md](EVALS-PROMOTION.md#pinning-the-key-roles-059)
+has the rules for bundles. A repository needs no project record to list; if it
+has one, its visibility must be `public` (`hub.private`).
+
 ## Commands
+
+`ITEM` is a full run or attestation oid (`run:sha256:...`), not a ref such as
+`heads/main`. `tine repo branch --json` lists the run each ref names.
 
 ```
 tine hub list ITEM --kind run|verdict --title T [--tag TAG]... --key-file KEY [--at TIME] --repo PATH
@@ -47,7 +80,7 @@ listed feed whose cached verdicts a recheck no longer confirms (`hub.feed-rechec
 
 | Code | When |
 | --- | --- |
-| `hub.private` | the repository's project record is not `public` |
+| `hub.private` | the repository has a project record and it is not `public` |
 | `hub.untrusted` | the key is not a pinned `publisher`, or it is an optimizer key |
 | `hub.redaction` | the redactor would rewrite the title or a tag |
 | `hub.no-item` | the run or attestation is not in this repository, or an eval's verdicts do not all verify under pinned eval signers |

@@ -62,7 +62,9 @@ def _step(events: list[str], step: str) -> str:
     except ValueError:
         raise ValueError(f"step must be a 1-based number or an event id, got {step!r}") from None
     if not 1 <= index <= len(events):
-        raise ValueError(f"step {index} is out of range (the run has {len(events)} steps)")
+        raise ValueError(
+            f"step {index} is out of range: steps are counted from 1, and the run has {len(events)}"
+        )
     return events[index - 1]
 
 

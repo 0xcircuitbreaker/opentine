@@ -27,8 +27,10 @@ from pathlib import Path
 from opentine._signing_keys import (
     SignatureError,
     ed25519_private_from_file,
+    ed25519_public_from_file,
     hmac_key_from_env,
     hmac_key_from_file,
+    load_ed25519_private,
 )
 from opentine.commands.text import plain_text
 
@@ -130,6 +132,40 @@ def hmac_key(key_env: str | None = None, key_file: str | None = None) -> bytes:
     return key
 
 
+def _own_public(raw: bytes, path: str | Path) -> bool:
+    """Whether a ``.pub`` file beside *path* holds the public key of the private key *raw*."""
+    try:
+        mine = load_ed25519_private(raw).public_key().public_bytes_raw()
+    except SignatureError:
+        return False
+    for beside in (Path(f"{path}.pub"), Path(path).with_suffix(".pub")):
+        try:
+            if ed25519_public_from_file(beside).public_bytes_raw() == mine:
+                return True
+        except (OSError, SignatureError):
+            continue
+    return False
+
+
+def hmac_signing_key(
+    key_env: str | None = None, key_file: str | None = None, flags: str = ""
+) -> bytes:
+    """:func:`hmac_key` to sign with: a private key file is not a shared secret.
+
+    Its bytes would sign, and nobody holding the public key could check the result.
+    An unencrypted private key looks like any other 64 hex digits: it is known only by
+    the public key beside it (``FILE.pub``, or ``NAME.pub`` for ``NAME.key``).
+    Verifying keeps reading any file, so a run signed that way before still verifies.
+    """
+    key = hmac_key(key_env, key_file)
+    if b"PRIVATE KEY-----" in key[:4096] or (key_file and _own_public(key, key_file)):
+        raise SignatureError(
+            f"{plain_text(key_file or f'${key_env}')} holds a private key, not an HMAC secret; "
+            f"sign with it using {flags}--ed25519-key-file"
+        )
+    return key
+
+
 def ed25519_private(path: str) -> object:
     """The signing key at *path*, refusing a public key handed over by mistake.
 
@@ -152,6 +188,7 @@ __all__ = [
     "ed25519_private",
     "estimated_bits",
     "hmac_key",
+    "hmac_signing_key",
     "refuse_public_key",
     "warn_exposed",
     "warn_weak_hmac",

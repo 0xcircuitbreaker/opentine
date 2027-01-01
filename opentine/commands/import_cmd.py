@@ -61,6 +61,7 @@ from opentine.commands.errors import USAGE, error, fail
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 from opentine.commands.import_entire_all import import_entire_all
 from opentine.commands.import_fleet import add_extra_args, check_fleet, import_fleet
+from opentine.commands.import_hook_event import add_event_arg, choose_source
 from opentine.commands.import_place import print_refs
 from opentine.commands.import_read import STDIN as STDIN  # re-exported: one spelling of "-"
 from opentine.commands.import_read import VENDOR_FORMATS, detect_and_read
@@ -121,6 +122,7 @@ def add_import_parser(subparsers: argparse._SubParsersAction) -> argparse.Argume
         help="Replace an existing --save destination, or a --ref whose run the import "
         "does not continue",
     )
+    add_event_arg(parser)  # --session-from-stdin
     add_extra_args(parser)  # --fleet, --adapter
     parser.add_argument(
         "--price",
@@ -170,6 +172,8 @@ def _refused(exc: Exception) -> SystemExit:
 
 
 def cmd_import(args: argparse.Namespace) -> None:
+    if not choose_source(args):  # --session-from-stdin: the session a hook event names
+        return
     if args.from_default_location and args.source is None:
         print_sessions(args.format)
         return

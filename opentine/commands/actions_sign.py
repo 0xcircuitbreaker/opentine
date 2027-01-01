@@ -16,7 +16,7 @@ from typing import Any, NoReturn
 from opentine import _actions_manifest as manifest_mod
 from opentine._actions_verdict import Trust, load_manifest, save_manifest, verify
 from opentine._agent_identity import run_identity
-from opentine._agent_keys import agent_pins, key_paths, trusted_fingerprints
+from opentine._agent_keys import agent_pins, private_key_path, trusted_fingerprints
 from opentine._key_lifecycle_verify import windows
 from opentine._signing_keys import SignatureError, ed25519_private_from_file
 from opentine._signing_pins import key_fingerprint, normalize_pins
@@ -37,7 +37,7 @@ def _signing_key(args: argparse.Namespace) -> tuple[Any, str]:
     if getattr(args, "agent", None):
         if any(getattr(args, name, None) for name in ("key_env", "key_file", "ed25519_key_file")):
             raise UsageError("--agent and a key flag cannot be combined: pass one key")
-        return ed25519_private_from_file(key_paths(args.agent)[0]), "ed25519"
+        return ed25519_private_from_file(private_key_path(args.agent)), "ed25519"
     key, algorithm = signing_key(args)
     if key is None:
         raise ValueError("--sign needs a key: --agent NAME, --ed25519-key-file, or an HMAC key")

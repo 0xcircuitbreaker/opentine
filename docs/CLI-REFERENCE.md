@@ -48,7 +48,7 @@ Check what agents did against a policy file
 | --- | --- |
 | `--policy FILE (required)` | TOML or JSON rule file |
 | `--strict` | Exit 1 on warn rules too |
-| `--allow-partial` | Pass even if some runs were not fully read |
+| `--allow-partial` | Pass even if some runs or tool calls could not be fully read |
 | `--require-signed` | Fail unless every run has a verified tine-actions/1 manifest |
 | `--pin FINGERPRINT` | Treat this Ed25519 key fingerprint as trusted (repeatable) |
 | `--repo PATH` | Read a v3 repository instead |
@@ -1978,7 +1978,7 @@ Write one run's deterministic HTML/PDF report
 
 | Argument | Description |
 | --- | --- |
-| `run_id` | Run to export: a .tine file, or an id under .tine_runs |
+| `run_id` | A .tine file, an id under .tine_runs, or a repository ref |
 | `--format {otel-json,otlp,atif,intoto,agent-trace,entire,git-ai,citation,ro-crate,run-crate,langfuse,phoenix,braintrust,langsmith}` | The document to write (default otel-json); otlp pushes to a collector |
 | `-o, --output PATH` | Write the document here, not stdout |
 | `--force` | Replace an existing --output |
@@ -2073,8 +2073,10 @@ A run as one self-contained HTML page
 
 | Argument | Description |
 | --- | --- |
-| `RUN` | Run id, prefix, or .tine path |
+| `RUN` | Run id, prefix, .tine path, or repository ref |
+| `--repo PATH` | A v3 repository (default: discover from .) |
 | `-o, --output FILE` | HTML file to write (default: RUN-ID.html) |
+| `--force` | Replace an existing file |
 | `--open` | Open the page in a web browser |
 | `--json` | Emit the page written (tine-cli-export-html-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
@@ -2587,6 +2589,7 @@ Record runs on a commit under refs/notes/tine
 | Argument | Description |
 | --- | --- |
 | `COMMAND?` | The command to show help for |
+| `WORD ...` | Its subcommand, if it is a group |
 | `--all` | List every command by section |
 | `--json` | Print the command and flag tree as tine-help/1 |
 | `--text` | Human-readable output even if output.format=json |
@@ -2744,6 +2747,7 @@ The index of listed feeds' federated verdicts
 | `--repo PATH` | Record the imported run into this v3 repository |
 | `--ref REF` | Ref the --repo import moves (default: runs/ID, a ref of the run's own; heads/main is not moved) |
 | `--force` | Replace an existing --save destination, or a --ref whose run the import does not continue |
+| `--session-from-stdin` | With --from-default-location: import the session named by the hook event on stdin |
 | `--fleet` | Claude Code: one child run per subagent, forked at its spawning step (needs --repo) |
 | `--all` | Entire: import every checkpoint session, one run each (needs --repo) |
 | `--adapter NAME` | Read SOURCE with this adapter (a built-in, or an allowlisted entry point) |
@@ -3187,7 +3191,7 @@ Print a signer's key id and public key
 
 | Argument | Description |
 | --- | --- |
-| `SIGNER` | file:PATH, ssh-agent:FPR, pkcs11:..., kms: |
+| `SIGNER` | file:PATH (or its .pub), ssh-agent:FPR, pkcs11:..., kms: |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -5232,7 +5236,7 @@ Run the minimal self-hosted v3 remote
 | `--quota-max-keys QUOTA_MAX_KEYS` | Buckets tracked before LRU eviction |
 | `--vsa-dir DIR` | Write a SLSA VSA for every admitted push to DIR |
 | `--vsa-signing-key FILE` | Sign each VSA (DSSE, Ed25519) with the server's own key: a 32-byte seed or 64-char hex; its public half is advertised in capabilities.vsa.keys |
-| `--trust-policy NAME=FILE` | Admit ref updates only under this named opentine.admission-policy (repeatable, first match decides); each VSA records the deciding policy |
+| `--trust-policy NAME=FILE` | Admit ref updates only under this named opentine.admission-policy (repeatable, first match decides); each VSA records the deciding policy. List annotations/* in its refs beside heads/*: a push moves both |
 | `--mirror` | Serve a read-only code mirror of linked projects |
 | `--mirror-poll-seconds MIRROR_POLL_SECONDS` | Sync every linked mirror this often (0: webhook-triggered sync only) |
 | `--mirror-max-mb MIRROR_MAX_MB` | Largest upstream a mirror holds (MiB) |
@@ -5614,7 +5618,7 @@ Remove a worktree and its directory
 
 | Argument | Description |
 | --- | --- |
-| `name` | The worktree to remove |
+| `name` | The worktree to remove: its name or its path |
 | `--force` | Also delete files in it |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Print one JSON object instead of text |
@@ -5836,7 +5840,7 @@ Check a review bundle file (exit 4 on failure)
 | `--allow-control-dirs` | Also restore into .git/, .tine/, .github/workflows/ and other VCS/CI files |
 | `--allow-agent-config` | Also restore .claude/, .mcp.json, .vscode/, .cursor/, .envrc and other agent, editor, shell and tool configuration, which can run commands or grant permissions |
 | `--tree` | Restore the step's workspace snapshot exactly (also shell changes); TARGET may be a tree id |
-| `--repo DIR` | Repository holding the snapshot |
+| `--repo DIR` | Repository with the run or snapshot |
 | `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 
@@ -6963,7 +6967,7 @@ Check a JSON document against its schema
 | `--quota-max-keys QUOTA_MAX_KEYS` | Buckets tracked before LRU eviction |
 | `--vsa-dir DIR` | Write a SLSA VSA for every admitted push to DIR |
 | `--vsa-signing-key FILE` | Sign each VSA (DSSE, Ed25519) with the server's own key: a 32-byte seed or 64-char hex; its public half is advertised in capabilities.vsa.keys |
-| `--trust-policy NAME=FILE` | Admit ref updates only under this named opentine.admission-policy (repeatable, first match decides); each VSA records the deciding policy |
+| `--trust-policy NAME=FILE` | Admit ref updates only under this named opentine.admission-policy (repeatable, first match decides); each VSA records the deciding policy. List annotations/* in its refs beside heads/*: a push moves both |
 | `--mirror` | Serve a read-only code mirror of linked projects |
 | `--mirror-poll-seconds MIRROR_POLL_SECONDS` | Sync every linked mirror this often (0: webhook-triggered sync only) |
 | `--mirror-max-mb MIRROR_MAX_MB` | Largest upstream a mirror holds (MiB) |
@@ -8651,7 +8655,7 @@ Print this witness's verifier key
 
 | Argument | Description |
 | --- | --- |
-| `RUN?` | Run id, prefix, or .tine path |
+| `RUN?` | Run id, prefix, .tine path, or repository ref |
 | `--port PORT` | Port on 127.0.0.1 (default: any free) |
 | `--open` | Open the viewer in a web browser |
 | `--repo PATH` | Also serve this repository's oversight queue |
@@ -8771,7 +8775,7 @@ Remove a worktree and its directory
 
 | Argument | Description |
 | --- | --- |
-| `name` | The worktree to remove |
+| `name` | The worktree to remove: its name or its path |
 | `--force` | Also delete files in it |
 | `--repo REPO` | The .tine repository (default: discover from the current directory) |
 | `--json` | Print one JSON object instead of text |

@@ -328,7 +328,8 @@ def test_a_recorded_gemini_run_is_priceable_after_the_fact(tmp_path):
     assert run.steps[0].kind == StepKind.think, "the launch is a record, not a model call"
     [model] = [step for step in run.steps if step.kind == StepKind.model]
     assert (model.model_info, model.provider) == ("gemini-3.8-flash", "google")
-    assert price_run(run).status_counts == {"complete": 1}
+    # The day the fixture was recorded: that price card ends on 2026-12-31.
+    assert price_run(run, effective_at="2026-10-15").status_counts == {"complete": 1}
 
 
 def test_tine_harnesses_lists_every_harness_as_json(capsys):

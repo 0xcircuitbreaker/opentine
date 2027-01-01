@@ -1,6 +1,7 @@
-"""``python -m opentine.mcp_server``: read-only by default; this module enforces it.
+"""``tine mcp serve``: read-only by default; this module enforces it.
 
-The Claude Code plugin (``tine plugins export``) points its ``.mcp.json`` here.
+The Claude Code plugin (``tine plugins export``) starts that command from its
+``.mcp.json``, and ``python -m opentine.mcp_server`` is held to the same rule.
 Registration goes through an **allowlist** derived from the one tool registry
 (:mod:`opentine.mcp.registry`): a tool without an entry is left out until it is
 reviewed and listed, never exposed by default, and a tool annotated

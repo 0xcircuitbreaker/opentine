@@ -63,9 +63,9 @@ def _signing_key(args: argparse.Namespace):
     if key_file and agent:
         _fail("--key-file and --agent cannot be combined: one envelope, one key.", 2)
     if agent:
-        from opentine._agent_keys import key_paths
+        from opentine._agent_keys import private_key_path
 
-        key_file = str(key_paths(agent)[0])
+        key_file = str(private_key_path(agent))
     if not key_file:
         _fail("--format intoto needs a signing key: --key-file PATH or --agent NAME.")
     return ed25519_private_from_file(key_file)

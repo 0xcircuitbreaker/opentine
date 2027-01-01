@@ -76,7 +76,6 @@ def normalize(payload: Any, hint: str | None = None) -> dict[str, Any] | None:
     if kind not in KINDS or not isinstance(session, str) or not session:
         return None
     tool = payload.get("tool") if isinstance(payload.get("tool"), dict) else {}
-    message = payload.get("message", payload.get("last_assistant_message"))
     return {
         "event": kind,
         "session": session[:512],
@@ -86,7 +85,7 @@ def normalize(payload: Any, hint: str | None = None) -> dict[str, Any] | None:
             "input": tool.get("input", payload.get("tool_input")),
             "output": tool.get("output", payload.get("tool_response")),
         },
-        "message": message,
+        "message": payload.get("message", payload.get("last_assistant_message")),
         "cwd": payload.get("cwd") if isinstance(payload.get("cwd"), str) else "",
     }
 
@@ -147,6 +146,7 @@ def _step(event: dict[str, Any], agent: str, extra: dict[str, Any]):
     elif kind == "tool":
         step_kind, actor = "tool", tool["name"] or "tool"
         inputs, outputs = {"input": tool["input"]}, {"output": tool["output"]}
+        inputs |= {"name": tool["name"]} if tool["name"] else {}
     else:
         step_kind, actor = "model", agent
         outputs = {"message": event["message"]} if event["message"] is not None else {}

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from pathlib import Path
 
 #: The ``dest`` of every option (or argument) that says whom or what to trust, or signs.
 _TRUST = re.compile(
@@ -31,4 +32,12 @@ def refuse_empty(parser: argparse.ArgumentParser, args: argparse.Namespace) -> N
             parser.error(f"{name} is empty: give it a value, or leave it out")
 
 
-__all__ = ["refuse_empty"]
+def refuse_repo_file(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """End with a usage error when ``--repo`` names a file: it is not the repository beside it."""
+    for dest in ("repo", "source_repo"):  # `tine migrate --repo` is the second
+        value = getattr(args, dest, None)
+        if isinstance(value, str) and Path(value).is_file():
+            parser.error(f"--repo {value} is a file, not a repository folder")
+
+
+__all__ = ["refuse_empty", "refuse_repo_file"]

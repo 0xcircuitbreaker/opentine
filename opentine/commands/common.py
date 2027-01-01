@@ -15,8 +15,11 @@ from rich.markup import escape
 from rich.text import Text
 
 from opentine import _safe_write
+from opentine._actions_calls import Calls
 from opentine._graph_fork_slice import retained_closure
+from opentine._step_text import MAX_SHOWN_ARGUMENT, step_text
 from opentine.commands.text import displayable
+from opentine.commands.wide_console import WideConsole
 from opentine.core import Run, StepKind, short_id
 from opentine.harnesses import (
     HARNESS_CLASSES,
@@ -38,11 +41,11 @@ STEP_ICONS = {
     StepKind.done: ("[bold green]+[/]", "green"),
     StepKind.error: ("[bold red]x[/]", "red"),
 }
-# Auto-detect the terminal: colorize for interactive TTYs, but emit clean output when
-# piped/redirected/captured (and honor NO_COLOR) so machine-readable JSON is not corrupted.
-# emoji=False: markup escaping leaves ":warning:"-style shortcodes in artifact text live,
-# and no OpenTine output uses one.
-console = Console(emoji=False)
+
+
+# Colour on a terminal only (and honor NO_COLOR). emoji=False: escaping leaves ":warning:"-style
+# shortcodes in artifact text live.
+console: Console = WideConsole(emoji=False)
 RUNS_DIR = Path(".tine_runs")
 MAX_CLI_SCAN_RUNS = 5_000
 #: Every ``--harness`` name: the two dedicated parsers, ``generic`` (any command),
@@ -150,7 +153,12 @@ def _resolve_step_ref(run: Run, ref: str | None) -> str:
         if index < 0 or index >= len(run.steps):
             raise ValueError(f"Step index {index} out of range (0-{len(run.steps) - 1})")
         return run.steps[index].id
-    return run.graph.resolve(ref)
+    try:
+        return run.graph.resolve(ref)
+    except KeyError as exc:
+        last = len(run.steps) - 1
+        known = f"use 0-{last}, or a step id from `tine show`" if run.steps else "it has no steps"
+        raise ValueError(f"{exc.args[0]} ({known})") from None
 
 
 def _run_context(run: Run, from_step: str | None = None) -> dict:
@@ -201,17 +209,15 @@ def _terminal(value, *, multiline: bool = False) -> str:
     return escape("".join(cleaned))
 
 
-def _step_label(step) -> Text:
+def _step_label(step, inputs: dict | None = None) -> Text:
+    """One line for *step*; *inputs* are a tool step's own, completed by :class:`Calls`."""
     icon, _ = STEP_ICONS.get(step.kind, ("o", "white"))
-    text, name, arguments = (
-        step.inputs.get("text", ""),
-        step.inputs.get("name", ""),
-        step.inputs.get("arguments", {}),
-    )
     if step.kind == StepKind.tool:
+        inputs = Calls().inputs(step) if inputs is None else inputs
+        name, arguments = inputs.get("name", ""), inputs.get("arguments", inputs.get("input", {}))
         if isinstance(arguments, dict):
             rendered = ", ".join(
-                f"{_terminal(key)}={_terminal(_display_value(value))}"
+                f"{_terminal(key)}={_terminal(_display_value(value)[:MAX_SHOWN_ARGUMENT])}"
                 for key, value in arguments.items()
             )
         else:
@@ -220,7 +226,7 @@ def _step_label(step) -> Text:
             f"{icon} [dim]{_terminal(step.short_id)}[/] [bold]tool[/]  "
             f"{_terminal(_display_value(name))}({rendered})"
         )
-    elif text:
+    elif text := step_text(step):
         preview = _display_value(text)[:80].replace("\n", " ")
         label = (
             f"{icon} [dim]{_terminal(step.short_id)}[/] "
@@ -233,3 +239,8 @@ def _step_label(step) -> Text:
 
 def _cost_str(cost: float) -> str:
     return f"${cost:.4f}" if cost < 0.01 else f"${cost:.3f}"
+
+
+def _hex12(digest: str) -> str:
+    """The first 12 hex digits of ``HEX`` or ``run:sha256:HEX``."""
+    return _terminal(digest.rpartition(":")[2][:12])

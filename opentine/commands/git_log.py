@@ -15,7 +15,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from opentine._not_found import RefNotFound
+from opentine._not_found import NoRepository, RefNotFound
 from opentine._repo_cli_json import emit_repo_log
 from opentine._repo_cli_plumbing import cmd_repo_log
 from opentine._repo_cli_render import _short_oid
@@ -110,6 +110,17 @@ def _empty_log(repo: Repo, args: argparse.Namespace, console) -> None:
         console.print("(no runs yet)", highlight=False)
 
 
+def open_for_log(path: str) -> Repo:
+    """The repository at *path*; with none here, point at the runs in ``.tine_runs``."""
+    try:
+        return Repo.open(path)
+    except NoRepository as exc:
+        if Path(path).resolve() != Path.cwd() or not any(Path(".tine_runs").glob("*.tine")):
+            raise
+        # `tine run` and `tine record` save here before there is a repository.
+        raise NoRepository(f"{exc}; `tine log --legacy` lists the runs in .tine_runs") from exc
+
+
 def cmd_log(args: argparse.Namespace, console) -> None:
     if getattr(args, "commit", None) or getattr(args, "pr", None):
         from opentine.commands.gitlink import cmd_git
@@ -126,7 +137,7 @@ def cmd_log(args: argparse.Namespace, console) -> None:
 
         follow(args, console)
         return
-    repo = Repo.open(args.repo)
+    repo = open_for_log(args.repo)
     graph = args.graph or args.all or args.oneline
     # An unborn default branch (a fresh `tine init`) has no history yet: an empty
     # log, exit 0. A ref the caller named and that does not exist is not_found.
@@ -160,4 +171,4 @@ def cmd_log(args: argparse.Namespace, console) -> None:
         console.print(_line(node), highlight=False)
 
 
-__all__ = ["cmd_log", "collect", "graph_lines"]
+__all__ = ["cmd_log", "collect", "graph_lines", "open_for_log"]

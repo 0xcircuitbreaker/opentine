@@ -8,13 +8,13 @@ from pathlib import Path
 
 from opentine._artifact_io import read_artifact_json
 from opentine._canon import FORMAT_VERSION, _integrity_digest
-from opentine._format_v4 import ARTIFACT_V4_KIND, is_v4_artifact, v4_requested, write_format
+from opentine._format_v4 import is_v4_artifact, v4_requested, write_format
 from opentine.commands.common import BRAND, _find_run, _terminal, console
 from opentine.commands.errors import fail, run_not_found
 from opentine.commands.flags import refuse_conflict, refuse_unhonoured
 from opentine.commands.json import emit
 from opentine.commands.json_agent import migrated, wants_json
-from opentine.commands.migrate_v4 import V4, cmd_migrate_v4, refuse_v4_only
+from opentine.commands.migrate_v4 import V4, cmd_migrate_v4, refuse_v4_only, stored_format
 from opentine.core import Run
 from opentine.migrations import is_legacy_linear
 
@@ -56,11 +56,12 @@ def cmd_migrate(args: argparse.Namespace) -> None:
     except (OSError, json.JSONDecodeError, UnicodeDecodeError, RecursionError, ValueError) as exc:
         fail(f"Cannot read {path}: {exc}", cause=exc)
     if is_v4_artifact(raw):
+        held, kind = stored_format(path)
         if wants_json(args):
-            return emit(migrated(path, "4", str(args.to), changed=False, refused=NEVER_DOWN))
+            return emit(migrated(path, held, str(args.to), changed=False, refused=NEVER_DOWN))
         console.print(
-            f"{_terminal(path)} is already format v4 ({ARTIFACT_V4_KIND}); nothing to migrate. "
-            f"{NEVER_DOWN}."
+            f"{_terminal(path)} is already format v{held} ({kind}); "
+            f"nothing to migrate. {NEVER_DOWN}."
         )
         return
     legacy = is_legacy_linear(raw)

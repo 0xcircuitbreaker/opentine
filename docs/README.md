@@ -14,6 +14,7 @@ README or under `docs/` does not resolve.
 
 ## CLI
 
+- [COMMANDS.md](COMMANDS.md): common commands, grouped by task.
 - [CLI.md](CLI.md): canonical and deprecated command spellings.
 - [CLI-REFERENCE.md](CLI-REFERENCE.md): the generated reference for every command.
 
@@ -99,6 +100,7 @@ README or under `docs/` does not resolve.
 - [PLUGINS.md](PLUGINS.md): plugins and `tine agent experts`.
 - [FEED.md](FEED.md): the verified-results feed and hub.
 - [HUB.md](HUB.md): hub listings and the federated index.
+- [MODELS.md](MODELS.md): model providers and local runtimes.
 - [PRICING.md](PRICING.md): pricing and usage accounting.
 
 ## Format and policy

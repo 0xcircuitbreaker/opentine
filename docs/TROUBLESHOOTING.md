@@ -79,7 +79,15 @@ clone silently cover only the events present.
 
 Push uses compare-and-swap. A concurrent writer produces `remote ref changed
 concurrently`. Fetch the remote ref, inspect or merge the semantic run choice,
-then retry; OpenTine will not overwrite another writer silently.
+then retry.
+
+That check covers only writes made while your push runs. The push reads the
+remote ref first and then replaces that value, so a push to a `heads/*` ref
+replaces a diverged head that was already there, with no warning and no
+`--force`. Run `tine share pull` first: it refuses when the two refs have
+diverged. To make the server refuse such a push, start it with
+`tine repo serve --fast-forward-heads`: a head then moves only to a run that
+descends from the one it replaces.
 
 ## The Remote Client Refuses `http://localhost`
 
@@ -95,25 +103,31 @@ Use the literal address, or pass `--allow-insecure` to `tine share fetch`, `tine
 and `tine share clone`. Bearer credentials are attached to a plaintext loopback client,
 so confine both forms to development.
 
+## The Remote Client Reports `CERTIFICATE_VERIFY_FAILED`
+
+The server's certificate does not come from a public CA. Set `SSL_CERT_FILE` to the
+PEM file of your private CA, or of the self-signed certificate itself. The certificate
+must name the host in the URL (`subjectAltName`, `IP:127.0.0.1` for an address).
+
 ## `tine repo serve` Exits Before Listening
 
 The server checks its preconditions in this order and exits without starting if
 any fails:
 
-- `TINE_REMOTE_TOKEN must contain the development bearer token` — the variable
-  named by `--token-env` (default `TINE_REMOTE_TOKEN`) is unset or empty.
-- `TINE_REMOTE_TOKEN holds N bytes of token material; at least 32 are required` —
-  generate a longer token, or pass `--allow-weak-tokens` while rotating it.
 - `TLS --cert and --key-file are required unless --insecure-dev is explicit` — supply
   a certificate and key, or `--insecure-dev` for plain HTTP.
 - `timeout and server limits must be positive` — one of `--timeout`,
   `--request-deadline`, `--max-body-mb`, `--max-upload-mb`, or
   `--max-connections` is below 1.
+- `TINE_REMOTE_TOKEN must contain the development bearer token` — the variable
+  named by `--token-env` (default `TINE_REMOTE_TOKEN`) is unset or empty.
+- `TINE_REMOTE_TOKEN holds N bytes of token material; at least 32 are required` —
+  generate a longer token, or pass `--allow-weak-tokens` while rotating it.
 - `TINE_KMS_KEY is required for encrypted remote storage` — object storage and
   the audit chain are keyed from it. A value that is not base64, or that does not
   decode to 16, 24, or 32 bytes, gives `TINE_KMS_KEY must be a base64 AES key`.
-  This precondition is raised from the application factory, so it arrives as a
-  `RuntimeError`/`ValueError` traceback rather than a one-line message.
+
+Each one is a single line on stderr, and the exit code is 1.
 
 Generate a development key with:
 
@@ -142,7 +156,10 @@ the value can still be repaired.
   rule for the portable artifact.
 - `.tine artifact would exceed the size limit every reader enforces
   (268435456 bytes)` — split the run, or save it into a v3 repository.
-- `integer exceeds the 4096-digit .tine limit; store it as a string`.
+- `run.metadata.n holds a 16610-bit integer, beyond 2**53-1: format v4 refuses it
+  rather than round or stringify it; store it as a string, ...` — the largest
+  integer a v4 or v5 file holds is 2**53-1 (9007199254740991). Store a larger one
+  as a string.
 
 ## An Unpaired UTF-16 Surrogate Is Refused
 
@@ -161,7 +178,7 @@ memory.
 
 ## A CLI Flag Is Refused Instead Of Ignored
 
-Two messages, both exiting 1 before any work is done:
+Two messages, both exiting 2 before any work is done:
 
 - `FLAG has no effect MODE` — the selected mode never reads that flag.
   `tine run --harness ... --autosave-interval` without `--autosave`,
@@ -169,7 +186,7 @@ Two messages, both exiting 1 before any work is done:
   `--compare`, `tine replay --json`/`--ignore-cost-drift` without `--verify`,
   `tine repo migrate --dry-run` with `--save`, `tine trust sign --overwrite`
   without `--save`, `tine key generate --force` without `--output` or `--pub`, and
-  `tine import --force` without `--save` or `--ref` all produce it. `tine import --ref`
+  `tine import --repo ... --force` without `--save` or `--ref` all produce it. `tine import --ref`
   without `--repo` is refused for the same reason in its own words: a `--save`
   artifact is a file, not a ref.
 - `FLAG_A and FLAG_B cannot be combined: only one takes effect` — two flags

@@ -15,7 +15,9 @@ from urllib.parse import urlparse, urlsplit
 import httpx
 
 from opentine.kernel import validate_json_shape
+from opentine.repository._http_errors import raise_for_status as raise_for_status
 from opentine.repository._http_retry import retry_wait
+from opentine.repository._http_tls import authorities, explained
 from opentine.repository.pack import MAX_PACK_BYTES
 
 MAX_CONTROL_BYTES = 1024 * 1024
@@ -62,20 +64,8 @@ def run_request(session: httpx.Client, seconds: float, label: str, operation: Ca
         session.close()
         raise ValueError(f"remote {label} exceeded total request deadline")
     if errors:
-        raise errors[0]
+        raise explained(errors[0])
     return results[0]
-
-
-def raise_for_status(response: httpx.Response) -> None:
-    """Refuse a non-2xx response without echoing the URL's credentials or query.
-
-    httpx's own message carries the full request URL, so a token in a query
-    string or in userinfo travelled into tracebacks, CLI errors and CI logs.
-    """
-    if response.is_success:
-        return
-    path = urlparse(str(response.request.url)).path
-    raise ValueError(f"remote returned HTTP {response.status_code} for {path}")
 
 
 def require_secure_remote(base: str, allow_insecure: bool) -> None:
@@ -116,6 +106,7 @@ def client(
         timeout=timeout,
         follow_redirects=False,
         trust_env=False,
+        verify=authorities(base),
     )
 
 
@@ -237,7 +228,10 @@ def split_remote(remote: str, tenant: str | None) -> tuple[str, str]:
     elif tenant:
         base, name = url, tenant
     else:
-        raise ValueError("tenant is required unless embedded in the remote URL")
+        raise ValueError(
+            "tenant is required: pass --tenant TENANT, or give a remote URL like "
+            "https://HOST/v1/tenants/TENANT"
+        )
     if not _TENANT.fullmatch(name):
         raise ValueError("tenant must match [a-z0-9][a-z0-9._-]*")
     return base, name

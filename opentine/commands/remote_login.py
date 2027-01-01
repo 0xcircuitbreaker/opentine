@@ -52,7 +52,10 @@ def credential_path(url: str, tenant: str | None) -> Path:
 def _http(args):
     import httpx
 
-    return httpx.Client(timeout=args.timeout, follow_redirects=False, trust_env=False)
+    from opentine.repository._http_tls import authorities
+
+    return httpx.Client(timeout=args.timeout, follow_redirects=False, trust_env=False,
+                        verify=authorities(args.issuer))  # fmt: skip
 
 
 def _json(response) -> dict[str, Any]:

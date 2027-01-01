@@ -116,6 +116,26 @@ def note(markup: str) -> None:
         Console(stderr=True, emoji=False).print(markup, highlight=False, soft_wrap=True)
 
 
+#: What to do next, by what the message says. Shown to a person only: ``--json``
+#: keeps the bare message.
+_NEXT = (
+    (re.compile(r"invalid ref name: '[a-z0-9._-]+'$"), "a ref is spelled like `heads/main`"),
+    (
+        re.compile(r"(no such ref|no such ref or object|no such ref or run)\b"),
+        "`tine log --all` lists the runs; a new repository has none until `tine record` "
+        "or `tine import`",
+    ),
+    (
+        re.compile(r"Run not found: "),
+        "`tine log --all` lists a repository's runs, `tine log --legacy` the files in .tine_runs",
+    ),
+)
+
+
+def next_step(text: str) -> str:
+    return next((f" ({hint})" for says, hint in _NEXT if says.search(text)), "")
+
+
 def report(
     message: object,
     code: int = ERROR,
@@ -131,7 +151,9 @@ def report(
     text = f"{prefix}{message}"
     last_error.update(message=text, extra=extra, kind=kind, reason=reason)
     if not quiet():
-        Console(stderr=True, emoji=False).print(f"[red]{_terminal(text)}[/]", soft_wrap=True)
+        Console(stderr=True, emoji=False).print(
+            f"[red]{_terminal(text + next_step(text))}[/]", soft_wrap=True
+        )
     if json_mode():
         payload = {**(extra or {}), **error_payload(text, code, kind=kind, reason=reason)}
         sys.stdout.write(json.dumps(payload, sort_keys=True) + "\n")

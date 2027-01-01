@@ -155,7 +155,10 @@ def assess(path: str | Path, args: Any = None) -> dict[str, Any]:
         run = None
     claimed = claimed_tier(run)
     verified, witness, reasons = ("T1" if claimed == "T1" else "T0"), None, []
-    if not integrity.ok:
+    if Path(path).is_dir():
+        reasons.append("a repository, not a run file: no file proof to check")
+        verified = "T0"
+    elif not integrity.ok:
         reasons.append("integrity failed: no tier above the claim's floor")
         verified = "T0"
     elif claimed in ("T2", "T3") and isinstance(source, dict):

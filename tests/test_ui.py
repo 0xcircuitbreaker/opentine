@@ -206,6 +206,37 @@ def test_render_time_redaction_covers_the_leak_corpus():
         assert needle not in rendered, name
 
 
+def test_a_repository_ref_is_served(tmp_path, monkeypatch):
+    from opentine import _ui_server
+
+    monkeypatch.chdir(tmp_path)
+    main(["init", "."])
+    from opentine.repo import Repo
+
+    Repo.open(".").put_run(Run.load(_run(tmp_path)), ref="heads/main")
+    catalogs = []
+
+    class Stop:
+        server_address = ("127.0.0.1", 1)
+        serve_forever = server_close = lambda self: None
+
+    monkeypatch.setattr(
+        _ui_server, "make_server", lambda found, port: catalogs.append(found) or Stop()
+    )
+    main(["ui", "heads/main"])
+    [row] = _ui_server.api(catalogs[0], "/api/runs", {})[1]
+    assert row["steps"] == 3
+    status, checked = _ui_server.api(catalogs[0], f"/api/run/{row['id']}/verify", {})
+    assert status == 200 and checked["integrity"] == "unchecked"
+    assert _ui_server.artifact_bytes(catalogs[0], row["id"])[0] == 404
+
+
+def test_lists_name_a_run_by_its_digest_and_the_file_picker_fits():
+    app = (UI / "app.js").read_text(encoding="utf-8")
+    assert "id.slice(0, 12)" not in app and app.count("shortId(") == 3
+    assert "nav input{width:100%}" in (UI / "app.css").read_text(encoding="utf-8")
+
+
 def test_assets_are_inert_text_only():
     app = (UI / "app.js").read_text(encoding="utf-8")
     assert "innerHTML" not in app and "eval(" not in app

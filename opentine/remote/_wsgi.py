@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from opentine._canon_json import compact_sorted_ascii
+from opentine.remote._admission import RefRefused
 
 
 def response(
@@ -25,6 +26,11 @@ def response(
         ],
     )
     return [body]
+
+
+def refusal(message: str, exc: BaseException) -> dict[str, str]:
+    """The error body of a refused request; an admission refusal names its ref."""
+    return {"error": f"{message}: {exc}" if isinstance(exc, RefRefused) else message}
 
 
 def json_response(

@@ -19,6 +19,10 @@ function el(tag, text, cls) {
         node.className = cls;
     return node;
 }
+/** The first 12 digits of a run id; `run:sha256:` says nothing in a list. */
+function shortId(id) {
+    return id.replace(/^run:sha256:/, "").slice(0, 12);
+}
 function pretty(value) {
     return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
@@ -151,7 +155,7 @@ function renderFleet(host, runs) {
     }
     const ul = el("ul", undefined, "fleet");
     for (const [id, members] of groups)
-        ul.append(el("li", `fleet ${id}: ${members.map((m) => m.id.slice(0, 12)).join(", ")}`));
+        ul.append(el("li", `fleet ${id}: ${members.map((m) => shortId(m.id)).join(", ")}`));
     host.replaceChildren(ul);
 }
 /**
@@ -322,7 +326,7 @@ export async function start() {
     }
     const ul = el("ul");
     for (const r of runs) {
-        const b = el("button", `${r.id.slice(0, 12)} · ${r.status} · ${r.steps} steps`);
+        const b = el("button", `${shortId(r.id)} · ${r.status} · ${r.steps} steps`);
         b.addEventListener("click", () => void openRun(main, r.id, runs));
         const li = el("li");
         li.append(b);

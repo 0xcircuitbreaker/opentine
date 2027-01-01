@@ -11,12 +11,15 @@ from rich.text import Text
 from rich.tree import Tree
 
 from opentine import _safe_write
+from opentine._actions_calls import Calls
 from opentine._replay_fidelity import render_lines
+from opentine._step_text import models_of
 from opentine.commands.common import (
     BRAND,
     BRAND_DIM,
     _cost_str,
     _display_value,
+    _hex12,
     _runs_dir,
     _step_label,
     _terminal,
@@ -52,15 +55,16 @@ def _print_run_tree(run: Run) -> None:
     color = STATUS_COLORS.get(run.status.value, "white")
     header = (
         f"[bold {BRAND}]#[/] [bold]{_terminal(short_id(run.id))}[/]  "
-        f"model=[dim]{_terminal(run.model_info)}[/]  "
+        f"model=[dim]{_terminal(models_of(run))}[/]  "
         f"steps=[dim]{len(run.steps)}[/]  cost=[dim]{_cost_str(run.total_cost)}[/]  "
         f"[{color}]{run.status.value}[/]"
     )
     tree = Tree(Text.from_markup(header, emoji=False))  # ":lock:" in run text stays literal
     from opentine.commands.replay_mixed import run_line, step_mark
 
+    calls = Calls()
     for step in run.steps:
-        label = _step_label(step)
+        label = _step_label(step, calls.read(step))
         label.append(step_mark(step), style="yellow")
         if step.cost > 0:
             label.append(f"  {_cost_str(step.cost)}", style="dim")
@@ -101,8 +105,7 @@ def _save_run_receipt(run: Run, save: str | None, force: bool = False, quiet: bo
     A named ``--save`` destination goes through the same overwrite guard every
     other artifact-writing verb uses: running the same script twice used to
     destroy the first receipt without a word. The default location is keyed by
-    the run id, which is content-addressed, so re-writing it is idempotent
-    rather than destructive and stays unguarded.
+    the content-addressed run id, so re-writing it is idempotent and unguarded.
     """
     output = Path(save) if save else _runs_dir() / f"{run.id}.tine"
     if save:
@@ -230,7 +233,7 @@ def print_replay_verify(verdict) -> None:
         )
     digest = verdict.integrity.actual or verdict.integrity.expected or ""
     state = "verified" if verdict.integrity.ok else f"FAILED: {verdict.integrity.reason}"
-    console.print(f"round trip sha256:{_terminal(digest[:12])} {_terminal(state)}")
+    console.print(f"round trip sha256:{_hex12(digest)} {_terminal(state)}")
     if not verdict.identity_ok:
         note(f"[red]identity drift:[/] {_terminal(short_id(verdict.second_id))}")
     if verdict.slice_ok is False:

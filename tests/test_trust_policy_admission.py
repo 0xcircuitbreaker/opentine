@@ -171,7 +171,7 @@ def test_a_server_signed_vsa_passes_the_gate_verifier(tmp_path: Path):
     admission = TrustPolicyAdmission(PolicyCheck(policies), private_key=key)
     admission.admit(
         WRITER, "update_ref", {"tenant": "acme", "name": "tags/v9", "new": "run:" + "ab" * 32}
-    )
+    )()
     raw = key.public_key().public_bytes_raw()
     envelope = admission.recent[0]
     ok = _vsa_verify.classify(envelope, raw, "run:" + "ab" * 32, levels=["CI"],

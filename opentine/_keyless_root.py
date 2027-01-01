@@ -108,9 +108,9 @@ def trusted_root_path(args) -> str | None:
 
         fail(f"{reason}; run `tine trust root update`, or pass --allow-stale-root", TRUST_REQUIRED)
     if reason:
-        from rich.console import Console
+        from opentine.commands.wide_console import WideConsole
 
-        Console(stderr=True, emoji=False).print(f"warning: {reason} (--allow-stale-root)")
+        WideConsole(stderr=True, emoji=False).print(f"warning: {reason} (--allow-stale-root)")
     return str(path)
 
 

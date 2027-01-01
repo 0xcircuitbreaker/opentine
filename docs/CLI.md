@@ -230,6 +230,9 @@ directory-descriptor writer; control files are refused without
 or unreadable at capture) are left alone; a file stored redacted is refused.
 `--json` reports `restore`, `remove`, `unchanged`, `refused` and `kept`.
 
+`RUN` is a run in `.tine_runs`, a `.tine` file, or a ref or id in the repository
+here (or in `--repo DIR`).
+
 What `tine rewind` refuses, with or without `--tree` (each refusal is listed
 with its path and reason, and the other files are still restored):
 
@@ -327,6 +330,10 @@ its name: `--save` stores a run as a `.tine` artifact, `--attest-key` and
 `--stop-key` name a second key, `tine trust scitt verify --key` takes a public
 key. The full list, with reasons, is in `opentine/commands/flag_names.py`.
 
+An HMAC `--key-file` that holds an Ed25519 private key is refused when signing. An
+unencrypted private key can only be told from an HMAC secret by its public key, so
+keep the `.pub` file beside it, as `tine key generate` writes it.
+
 On `eval run`, `eval rescore` and `judge classify`, `--output` is where the
 result goes and `--outputs` is the candidate's outputs to score.
 
@@ -337,10 +344,12 @@ files (`tine COMMAND --help` lists each one's flags):
 
 | Commands | Where |
 | --- | --- |
-| `tine tag`, `tine fork`, `tine diff`, `tine resume` | [GETTING_STARTED.md](GETTING_STARTED.md), [README.md](../README.md) |
+| `tine tag`, `tine fork`, `tine diff`, `tine resume` | [GETTING_STARTED.md](GETTING_STARTED.md), [COMMANDS.md](COMMANDS.md) |
 | `tine repo log`, `tine repo show`, `tine repo diff`, `tine repo verify`, `tine repo fork`, `tine repo resume`, `tine repo context`, `tine repo object` | [REPOSITORY.md](REPOSITORY.md) |
 | `tine pricing` | [PRICING.md](PRICING.md) |
-| `tine bisect`, `tine media`, `tine fork --onto`, `tine repo cherry-pick` | [README.md](../README.md) |
+| `tine bisect`, `tine fork --onto`, `tine repo cherry-pick` | [README.md](../README.md#git-for-agent-runs) |
+| `tine media`, `tine rewind`, and a list of common commands by task | [COMMANDS.md](COMMANDS.md) |
+| `tine run --model` providers and local servers | [MODELS.md](MODELS.md) |
 
 ## Errors, `--json` and exit codes (0.36)
 
@@ -451,8 +460,11 @@ least recently used evicted first. Clients retry a 429 at most 3 times,
 honouring `Retry-After` up to 30 seconds and within the request deadline; a
 0.34 client reports `remote returned HTTP 429` and stops. `serve --vsa-dir DIR`
 writes an in-toto SLSA Verification Summary Attestation
-(`https://slsa.dev/verification_summary/v1`) for every admitted push to
-`DIR/<tenant>/<sha256>.json`.
+(`https://slsa.dev/verification_summary/v1`) for every admitted ref move to
+`DIR/<tenant>/<sha256>.json`, once the move has committed: a refused push, a ref
+that changed concurrently or a failed transaction leaves no VSA. If the VSA cannot
+be written after the move, the push still succeeds (the refs have moved) and the
+server reports it on stderr; push the same ref again to get its VSA.
 
 New in 0.46: `serve --trust-policy NAME=FILE` (repeatable) admits ref updates
 only under a named server-side policy (`opentine.admission-policy` version 1,
@@ -461,7 +473,11 @@ schema `docs/schemas/opentine-admission-policy-1.schema.json`): `refs` globs
 `levels` the VSA records. Policies are tried in order and the first whose
 tenants and refs cover the update decides; an update no policy covers, or one
 the deciding policy refuses, gets 403, so naming any policy makes admission
-fail-closed. Each VSA's `predicate.policy` is
+fail-closed. The error names the ref that was refused. A push of a run that has tags
+or metadata also moves its `annotations/<run digest>` ref in the same transaction (a
+migrated run has one), and every ref is checked on its own, so a policy for normal
+pushes lists both: `"refs": ["heads/*", "annotations/*"]`. Each VSA's
+`predicate.policy` is
 `{"uri": "opentine:trust-policy/NAME", "digest": {"sha256": <file sha256>}}`.
 `serve --vsa-signing-key FILE` (a 32-byte seed or 64-char hex) wraps each VSA
 in a DSSE envelope signed by the server's own Ed25519 key, and
@@ -589,6 +605,18 @@ These verbs take a remote by name (`tine remote add`) or URL, plus `--tenant`,
 `--token-file`, the remote's `token_file` or `TINE_REMOTE_TOKEN` and is never
 printed. The server side is `tine serve` (SPEC §8.14).
 
+A remote URL names its tenant as `https://HOST/v1/tenants/TENANT`, or the tenant comes
+from `--tenant`; `tine share remote add` says so when it gets neither. `tine share
+clone` saves where it cloned from as the remote `origin`: the URL, the tenant and the
+path of the `--token-file`, never a token. Without `--token-file`, set
+`TINE_REMOTE_TOKEN` for the next `pull` or `push`. A clone that fails removes the
+folder it made.
+
+For a server with a private CA or a self-signed certificate, set `SSL_CERT_FILE` to
+the PEM file of that CA or certificate. It replaces the default authorities for the
+remote verbs, as it does for OpenSSL. The certificate and the host name are always
+checked, also with `--allow-insecure`; there is no option to skip that.
+
 * `tine share link create RUN [--ttl 7d] [--remote R] [--json]` asks the remote for
   a read-only link to one run that expires (`--ttl` seconds, or with an
   `s`/`m`/`h`/`d` suffix; at most 90 days). The token is shown once.
@@ -598,7 +626,9 @@ printed. The server side is `tine serve` (SPEC §8.14).
 * `tine open RUN [--remote R] [--web-url URL] [--print] [--json]` prints the
   run's page in the web app and opens it on a terminal. The base is
   `--web-url`, else `TINE_WEB_URL`, else the trusted `web.url` setting, else the
-  remote's URL. `--json` prints `tine-cli-open/1`.
+  remote's URL. `tine repo serve` has no run pages, only the API, so with such a
+  remote set `web.url` to a web app or browse runs with `tine ui`. `--json`
+  prints `tine-cli-open/1`.
 * `tine repo search QUERY --remote R [--json]` searches the remote's runs
   (`caps.search`) instead of the local repository.
 * `tine remote login NAME --issuer URL --client-id ID` signs in with the OAuth
@@ -836,7 +866,8 @@ manifest (it holds the only timestamp) and names the manifest's SHA-256; with
 `--attestation` (one run only) and `--trusted-root` (only with a keyless
 attestation) feed the attestation checks and are copied into `trust/`.
 `docs/conformance/minimal_verifier.py evidence DIR` re-checks the folder
-without opentine (SPEC Part 8).
+without opentine (SPEC Part 8). zstd-compressed runs need Python 3.14
+there; `tine repo storage compress FILE --decompress` writes one plain.
 
 ```
 tine evidence report RUN --format html|pdf -o PATH [--pubkey P] [--pin FPR]
@@ -1520,9 +1551,9 @@ verify --json`, `tine verify --offline` (and so the MCP `verify_run` tool) and
 
 | Command | What it does |
 | --- | --- |
-| `tine keygen --output PATH` / `--agent NAME` | Writes the private key as encrypted PKCS#8 (PEM, PBES2/AES-256); `--unencrypted` writes the deprecated plaintext-hex form |
-| `tine key encrypt PATH [--json]` | Rewrites a plaintext-hex private key as encrypted PKCS#8 in place; an encrypted key is left alone (`"changed": false`) |
-| `tine key show SIGNER [--json]` | Opens a signer and prints its `signer`, `algorithm`, `key_id` (`sha256:<hex>`) and `public_key` |
+| `tine keygen --output PATH` / `--agent NAME` | Writes the private key as encrypted PKCS#8 (PEM, PBES2/AES-256); `--unencrypted` writes the deprecated plaintext-hex form. Prints where both halves went and the key id |
+| `tine key encrypt PATH [--json]` | Rewrites a plaintext-hex private key as encrypted PKCS#8 in place; an encrypted key is left alone (`"changed": false`) and a `.pub` file is refused |
+| `tine key show SIGNER [--json]` | Opens a signer, or reads a `.pub` file, and prints its `signer`, `algorithm`, `key_id` (`sha256:<hex>`) and `public_key` |
 | `tine trust proxy keygen --signer URI [--force]` | Makes the key an agent, HSM or KMS holds the proxy witness key; only the URI and the public half are stored |
 | `tine trust proxy migrate --to URI [--json]` | Moves the proxy key into a signer; the old pair goes to `proxy-keys/retired/` and stays trusted for runs it signed |
 
@@ -1567,7 +1598,7 @@ Both `tine key` verbs write only `$XDG_CONFIG_HOME/opentine/key-lifecycle.json`.
 | --- | --- |
 | `tine key delegate KEY --to PUB --agent NAME --action NAME [--max-depth N] [--not-before T] [--not-after T \| --days N] [--parent CHAIN] --output CHAIN [--json]` | KEY signs an `opentine-delegation/1` certificate (SPEC 4.10) giving PUB the named agents and tools (`*` is any) for the window (default now to now + 30 days); `--output` gets the chain, root first, with `--parent`'s certificates before the new one. `--agent` and `--action` repeat |
 | `tine key delegation show CHAIN [--json]` | Each certificate's digest, issuer, subject, window, parent and scope |
-| `tine key delegation verify CHAIN --signer PUB\|FPR [--at T] [--agent NAME] [--action NAME] [--root FPR] [--json]` | Verifies the chain offline for that signer at T (default now); exit 4 and the `delegation.*` code (`expired`, `scope-violation`, `broken-chain`, `wrong-signer`, `bad-signature`, `too-deep`, `malformed`) when it fails |
+| `tine key delegation verify CHAIN --signer PUB\|FPR [--at T] [--agent NAME] [--action NAME] [--root FPR] [--json]` | Verifies the chain offline for that signer at T (default now); exit 4 and the `delegation.*` code (`expired`, `scope-violation`, `broken-chain`, `wrong-signer`, `bad-signature`, `too-deep`, `revoked`, `malformed`) when it fails. A key revoked in `key-lifecycle.json` or a trusted `agents.toml` refuses the chain whatever `--at` says, because nothing proves that time |
 | `tine fleet record RUN.tine [--json]` | The run's `opentine-fleet/1` record (SPEC 4.11), captured from `OPENTINE_FLEET_ID`/`_MEMBER`/`_ROLE`/`_PARENT`, and the length of its delegation chain |
 | `tine fleet record RUN.tine --key-file KEY --output FILE` | Writes an `opentine-fleet-record/1` document: the record bound to the run's id and digest under a `tine-sig/3` block |
 | `tine fleet record RUN.tine --attest OUT --attest-key KEY` | Writes an in-toto `https://opentine.dev/attestation/fleet/v1` DSSE envelope whose subject is the run's digest |
@@ -1635,7 +1666,9 @@ remote, keeping transcripts off the code host.
 ## Local run viewer: `tine ui` (0.45)
 
 `tine ui [RUN] [--port N] [--open]` serves a read-only viewer on 127.0.0.1
-(never another interface; `--port 0`, the default, picks a free port). Without
+(never another interface; `--port 0`, the default, picks a free port). RUN is a
+file, a run id, or a ref or run of the repository here (or at `--repo PATH`); a
+repository run has no artifact file, so its states read `unchecked`. Without
 RUN it lists every run in the runs directory (up to the CLI scan limit). Tabs:
 timeline (prompt, model, tool, human and steer steps; each step's input parts,
 tool arguments and results load when expanded), workspace (files rebuilt from
@@ -1735,7 +1768,7 @@ prefixes, and a `digest` over the ruleset name and rows.
 
 `tine doctor` runs offline checks (opentine and Python versions, platform, git,
 the names of `OPENTINE_*`/`TINE_*` variables, agent keys by name, tine git
-hooks, installed harnesses, the repository and its configured remotes; remote
+hooks, installed harnesses and their capture hooks, the repository and its configured remotes; remote
 capabilities are not probed). It exits 1 only on a `fail` row. `--json` follows
 `tine-cli-doctor-1` (0.45.1 adds `command: "doctor"`). `--bundle PATH`
 writes the report as canonical JSON after `redact_value`, and refuses to write

@@ -30,7 +30,14 @@ from opentine.commands.agent import cmd_agent
 from opentine.commands.common import _find_run, _runs_dir
 from opentine.commands.errors import fail, run_not_found
 from opentine.commands.who_parser import _FILTERS, add_actions_parsers
-from opentine.commands.who_render import emit_or_print, print_audit, render_actions, render_groups
+from opentine.commands.who_render import (
+    emit_or_print,
+    is_partial,
+    print_audit,
+    render_actions,
+    render_groups,
+    store_hint,
+)
 
 
 def _fail(message: str) -> NoReturn:
@@ -43,10 +50,11 @@ def _open(args: argparse.Namespace, *, fresh: bool = False) -> tuple[ActionIndex
             from opentine.repository import Repo
 
             return open_repo(Repo.open(args.repo), fresh=fresh)
-        return open_runs_dir(_runs_dir(), fresh=fresh)
+        opened = open_runs_dir(_runs_dir(), fresh=fresh)
+        store_hint(args, opened[1].sources)
+        return opened
     except (OSError, ValueError) as exc:
         _fail(f"Cannot index actions: {exc}")
-        raise  # unreachable
 
 
 def _query(args: argparse.Namespace) -> ActionQuery:
@@ -96,7 +104,6 @@ def cmd_who(args: argparse.Namespace) -> None:
         keys = _group_keys(args.by)
     except ActionQueryError as exc:
         _fail(str(exc))
-        return
     matched, coverage, states = _matched(args, query)
     limit = args.limit if args.limit and args.limit > 0 else None
     if args.list:
@@ -128,7 +135,6 @@ def cmd_touched(args: argparse.Namespace) -> None:
         keys = _group_keys(args.by)
     except ActionQueryError as exc:
         _fail(str(exc))
-        return
     matched, coverage, states = _matched(args, query)
     groups = group(matched, keys, trust=states)
     emit_or_print(
@@ -191,7 +197,6 @@ def cmd_audit(args: argparse.Namespace) -> None:
         rules = load_policy(args.policy)
     except ActionQueryError as exc:
         _fail(str(exc))
-        return
     # Re-derived from the runs every time: a verdict must never rest on an
     # index file this process did not build (one can arrive with a cloned tree).
     index, report = _open(args, fresh=True)
@@ -203,10 +208,8 @@ def cmd_audit(args: argparse.Namespace) -> None:
         coverage["redacted_commands"] = index.count(
             "WHERE redacted = 1 AND (verbs LIKE '%,exec,%' OR verbs LIKE '%,other,%')"
         )
-        trust = require_signed(args, index)
-    partial = any(
-        coverage[key] for key in ("unreadable_runs", "truncated_runs", "redacted_commands")
-    )
+        trust, unread = require_signed(args, index), index.unread_runs()
+    partial = is_partial(coverage)
     denied = [v for v in violations if v.rule.level == "deny"]
     rows = [
         {
@@ -230,7 +233,7 @@ def cmd_audit(args: argparse.Namespace) -> None:
             "coverage": coverage,
             "signatures": trust,
         },
-        lambda: print_audit(violations, len(rules), coverage, trust),
+        lambda: print_audit(violations, len(rules), coverage, trust, unread),
     )
     if failed:
         raise SystemExit(1)

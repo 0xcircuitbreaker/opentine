@@ -83,7 +83,8 @@ REFUSALS: dict[str, Refusal] = {
     "clone": Refusal(
         1,
         "no-such-thing folder",
-        "tine clone: tenant is required unless embedded in the remote URL",
+        "tine clone: tenant is required: pass --tenant TENANT, or give a remote URL like "
+        "https://HOST/v1/tenants/TENANT",
     ),
     "dataset add": Refusal(3, "--from-run no-such-thing data.jsonl", "no run 'no-such-thing'"),
     "dataset audit": Refusal(
@@ -158,7 +159,7 @@ REFUSALS: dict[str, Refusal] = {
         "--key-file ed.key --reason consent-withdrawn no-such-thing",
         "dataset withdraw: 'no such run ref: no-such-thing'",
     ),
-    "enable": Refusal(1, "", "tine hook install needs --repo PATH (an existing repository)"),
+    "enable": Refusal(1, "", "pass --repo PATH: the existing repository to record sessions into"),
     "eval auditor reveal": Refusal(
         1,
         "--game no-such-thing --key-file ed.key --secret x1 heads/main",

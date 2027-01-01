@@ -372,7 +372,7 @@ def test_schema_4_index_rebuilds_an_old_one(home, capsys):
     _json(capsys, "agent", "who")
     db = sqlite3.connect(home / "actions.sqlite")
     stamp = db.execute("SELECT value FROM meta WHERE key='stamp'").fetchone()[0]
-    assert stamp.startswith(f"{ACTIONS_SCHEMA}:") and ACTIONS_SCHEMA == 4
+    assert stamp.startswith(f"{ACTIONS_SCHEMA}:") and ACTIONS_SCHEMA == 5
     with db:
         db.execute("UPDATE meta SET value = '3:0.12.1:x' WHERE key = 'stamp'")
     db.close()

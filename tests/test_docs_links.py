@@ -116,7 +116,8 @@ def test_the_readme_states_no_release_other_than_the_current_one():
 
 
 def test_relative_links_and_anchors_resolve():
-    broken = {p.relative_to(ROOT).as_posix(): b for p in _pages() if (b := _broken(p))}
+    pages = {*_pages(), *DOCS.glob("**/*.md")}
+    broken = {p.relative_to(ROOT).as_posix(): b for p in sorted(pages) if (b := _broken(p))}
     assert broken == {}
 
 

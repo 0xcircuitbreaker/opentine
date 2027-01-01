@@ -25,6 +25,7 @@ from pathlib import Path
 from opentine._fork_edit import edit_argv
 from opentine.commands.common import _find_run
 from opentine.commands.registry import EXTENDED, GROUPS
+from opentine.core import Run
 from opentine.repo import Repo
 from opentine.repository.ops import resolve_target
 
@@ -59,6 +60,12 @@ def _v3(args: argparse.Namespace, values: list[str]) -> Repo | None:
     if repo is None or any(_legacy_name(value) for value in values):
         return None
     return repo if all(_resolves(repo, value) for value in values) else None
+
+
+def repository_run(args: argparse.Namespace) -> Run | None:
+    """The run ``args.run_id`` names in the repository, where ``tine show`` would read one."""
+    repo = _v3(args, [args.run_id])
+    return repo.load_run(args.run_id) if repo is not None else None
 
 
 def _tail(args: argparse.Namespace, repo: Repo) -> list[str]:

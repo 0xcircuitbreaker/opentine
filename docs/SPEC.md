@@ -3444,13 +3444,15 @@ verify`'s.
 1. Read the file; strip a `TINEZ1\0` wrapper (§2.3: codec 0 raw, 1 zlib, 2
    zstd, uvarint length). Parse JSON refusing duplicate keys and
    `NaN`/`Infinity`.
-2. Accept `format_version` 1 or 2; recompute §3.5 with §0.3 (both versions use
+2. For `format_version` 4 or 5 go to step 4. For 1 or 2, recompute §3.5 with §0.3 (both versions use
    the same digest rule). Map refusals to the `digest.*` codes of §8.2.
 3. With a trusted Ed25519 key, rebuild the five-key header (§4.1) and the view
    for the block's scheme (§4.3/§4.4) and verify `opentine.signature.v1:` ‖
    §0.3 bytes. Without a key the check is `unavailable-offline`
    (`signature.no-key`, or `signature.unsigned` when there is no block).
-4. For a v4 file (§9.3): recompute every envelope id with §1.3 over the §0.2
+4. Rewrite a v5 file (§10.1) to the v4 document it spells (§10.3), refusing
+   the spellings §10.2 forbids with `digest.mismatch`; then check it as v4.
+   For a v4 file (§9.3): recompute every envelope id with §1.3 over the §0.2
    body (doubles in ECMAScript form, §9.2; a wide integer literal read as a
    double) or the base64-decoded blob, require the root to name a carried
    run, and verify `tine-sig/3` (§9.6) with a trusted Ed25519 key. Map a
@@ -3461,7 +3463,12 @@ verify`'s.
 6. For a folder, compute §8.3; for an evidence export, check §8.4.
 
 `docs/conformance/minimal_verifier.py` does steps 1–6 in the standard library
-alone. It leaves the link-closure rule of §9.4 to a full reader.
+alone. It leaves the link-closure rule of §9.4 to a full reader. It runs on
+Python 3.11 and newer, but a zstd-compressed file (the default where zstd is
+available) needs Python 3.14, whose standard library has zstd. On an older
+Python, write the file plain first with
+`tine repo storage compress FILE --decompress`, or record it with
+`tine --no-compress`.
 
 ---
 
@@ -3866,7 +3873,8 @@ messages are delivered (`decision: "block"` for Claude Code and Codex,
 ## 8.17 Admission VSAs and named server trust policies (0.46.0)
 
 A remote run as `tine serve --vsa-dir DIR` or `--trust-policy NAME=FILE`
-records every admitted ref update as an in-toto Statement v1 whose
+records every admitted ref update, once the ref has
+moved, as an in-toto Statement v1 whose
 `predicateType` is `https://slsa.dev/verification_summary/v1` (a SLSA VSA):
 one `subject` `{"name": <oid>, "digest": {"sha256": <oid hex>}}`, and a
 `predicate` with `verifier.id`, `timeVerified`, `resourceUri`
@@ -4421,7 +4429,10 @@ An envelope spells one stored object (§1.2) as JSON:
 `{"encoding": "raw", "schema": N, "type": "blob", "data": <base64>}` for a raw
 blob (RFC 4648 with padding, no line breaks, canonical), or
 `{"encoding": "json", "schema": N, "type": T, "body": <value>}` for a JSON
-object, whose stored body is the §0.2 encoding of `body`. Detection is by
+object, whose stored body is the §0.2 encoding of `body`. `schema` is read by its
+value: a file that spells the integer `1` as `1.0` or `1e0` names the same object,
+because the stored header (§1.2) is the §0.2 encoding of that number. A writer
+MUST write the integer form. Detection is by
 `format_version` **and** `kind` together. Any other top-level key is refused;
 provenance lives inside the root run's payload (§9.9).
 

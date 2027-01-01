@@ -37,7 +37,7 @@ def _vsa(tmp_path: Path) -> tuple[Path, Path]:
     key = Ed25519PrivateKey.generate()
     admission = TrustPolicyAdmission(private_key=key)
     admission.admit(Identity("ci", "acme", ("writer",)), "update_ref",
-                    {"tenant": "acme", "name": "tags/v1", "new": OID})  # fmt: skip
+                    {"tenant": "acme", "name": "tags/v1", "new": OID})()  # fmt: skip
     envelope = tmp_path / "vsa.json"
     envelope.write_text(json.dumps(admission.recent[0]), encoding="utf-8")
     pub = tmp_path / "server.pub"

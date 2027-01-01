@@ -54,6 +54,7 @@ def cmd_run_model(args: argparse.Namespace) -> None:
     # adapter package, and no provider SDK may be touched before a provider is
     # named (the adapters lazy-import theirs inside _get_client).
     from opentine.models import UnknownProvider
+    from opentine.models._missing_key import key_hint
     from opentine.runtime import Agent
 
     try:
@@ -72,6 +73,7 @@ def cmd_run_model(args: argparse.Namespace) -> None:
         # The adapter's own guidance, e.g. "pip install opentine[anthropic]".
         fail(f"Missing dependency: {_display_safe(exc)}", cause=exc)
     except Exception as exc:
+        exc = key_hint(model, exc) or exc
         # A missing key, a refusal, a rate limit: the provider's own rejection,
         # reported as one line rather than as a traceback.
         fail(f"Model run failed: {_display_safe(exc)}", cause=exc)

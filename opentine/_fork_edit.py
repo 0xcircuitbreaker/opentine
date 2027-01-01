@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow
+from opentine._artifact_v4_read import stored_step_id
 from opentine._canon import _canonical_bytes
 from opentine._graph_types import step_id
 
@@ -205,7 +206,10 @@ def edited_step(step: Any, edits: list[tuple[str, Any]]) -> tuple[Any, list[dict
 
 
 def apply_edit(forked: Any, point: str, edits: list[tuple[str, Any]]) -> str:
-    """Swap the fork point in ``forked`` for its edited copy; return the new step id."""
+    """Swap the fork point in ``forked`` for its edited copy; return the new step id.
+
+    ``metadata["edit"]["edited_step"]`` names the step as the saved file will.
+    """
     original = forked.graph.steps[point]
     replacement, changes = edited_step(original, edits)
     graph = forked.graph
@@ -220,7 +224,7 @@ def apply_edit(forked: Any, point: str, edits: list[tuple[str, Any]]) -> str:
     forked.transcript = [item for item in forked.transcript if not _scoped_to(item, point)]
     forked.metadata["edit"] = {
         "step": point,
-        "edited_step": replacement.id,
+        "edited_step": stored_step_id(forked, replacement.id),
         "changes": changes,
         "executed": False,
     }

@@ -391,3 +391,21 @@ def test_without_a_repository_it_says_so_on_stderr_and_exits(tmp_path):
     served = Client(tmp_path, cwd=tmp_path)
     assert served.close() == (1, b"")
     assert b"mcp serve: no .tine repository" in (tmp_path / "stderr.log").read_bytes()
+
+
+def test_a_saved_run_is_read_by_the_id_list_runs_gives(client, world):
+    """Its file may have any name (``tine import --save NAME.tine``)."""
+    saved = world.root / ".tine_runs" / "session.tine"
+    world.repo.load_run(world.oid).save(saved)
+    nested = saved.parent / "sub" / "deep.tine"
+    nested.parent.mkdir()
+    nested.write_bytes(saved.read_bytes())
+    try:
+        for name in (world.oid, "session.tine", "session", "sub/deep.tine"):
+            assert client.call("show_run", run_id=name)["isError"] is False
+            assert client.call("verify_run", run_id=name)["isError"] is False
+            assert client.call("cost", run_id=name)["isError"] is False
+    finally:
+        saved.unlink()
+        nested.unlink()
+        nested.parent.rmdir()

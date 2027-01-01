@@ -23,6 +23,7 @@ def _base(
     url: str,
     kwargs: dict[str, Any],
 ) -> None:
+    instance.key_env = instance.key_env or (key_env,)
     # An explicit ``base_url`` (``tine run --base-url``) replaces the preset's
     # endpoint at construction, so nothing derived from the URL goes stale.
     ChatCompletions.__init__(
@@ -36,6 +37,8 @@ def _base(
 
 
 class Kimi(ChatCompletions):
+    key_env = ("KIMI_API_KEY", "MOONSHOT_API_KEY")
+
     def __init__(self, model: str = "kimi-k3", api_key: str | None = None, **kwargs: Any):
         kwargs.setdefault("omit_temperature", True)
         kwargs.setdefault("include_usage", True)
@@ -112,7 +115,7 @@ class GLM(ChatCompletions):
         _base(self, model, "glm-cn" if china else "glm", raw_key, "GLM_API_KEY", url, kwargs)
 
     def _client_api_key(self) -> str:
-        return glm_jwt(self._glm_jwt_key) if self._glm_jwt_key else self._api_key
+        return glm_jwt(self._glm_jwt_key) if self._glm_jwt_key else super()._client_api_key()
 
     _make_jwt = staticmethod(glm_jwt)
 

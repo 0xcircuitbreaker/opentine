@@ -8,7 +8,9 @@
 * ``tine key delegation show CHAIN`` prints each certificate.
 * ``tine key delegation verify CHAIN --signer PUB|FPR [--at T] [--agent NAME]
   [--action NAME] [--root FPR]`` verifies the chain fully offline; exit 4 and
-  the ``delegation.*`` code when it does not.
+  the ``delegation.*`` code when it does not. A key revoked here (``tine key
+  revoke``, a trusted agents.toml) refuses the chain whatever ``--at`` says: that
+  time is the caller's word, not a verified one.
 
 A run captured with ``OPENTINE_DELEGATION=CHAIN`` carries the chain, and
 ``tine verify --offline`` checks it against the run's signer (``_delegation_check``).
@@ -89,6 +91,7 @@ def _issue(args: argparse.Namespace) -> dict[str, Any]:
 
 def cmd_key_delegate(args: argparse.Namespace) -> None:
     from opentine._delegation import DelegationError, summary
+    from opentine._delegation_check import revocations
     from opentine._delegation_verify import verify_chain
     from opentine._key_store import PassphraseUnavailable
     from opentine._signing_keys import SignatureError
@@ -108,7 +111,8 @@ def cmd_key_delegate(args: argparse.Namespace) -> None:
             root = _fingerprint(args.root) if args.root else None
             row = verify_chain(read_chain(args.chain), signer=_fingerprint(args.signer),
                                at=args.at or now(), agent=args.agent,
-                               actions=args.action or (), root=root)  # fmt: skip
+                               actions=args.action or (), root=root,
+                               revoked=revocations(args), time_verified=False)  # fmt: skip
             row = {"ok": True, **row}
     except DelegationError as exc:
         if args.json:

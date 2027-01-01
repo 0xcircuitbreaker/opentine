@@ -16,7 +16,7 @@ import base64
 from pathlib import Path
 from typing import Any, NoReturn
 
-from opentine.commands.common import BRAND, _find_run, _runs_dir, _terminal, console
+from opentine.commands.common import BRAND, _find_run, _hex12, _runs_dir, _terminal, console
 from opentine.commands.errors import note, run_not_found
 from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 
@@ -153,7 +153,7 @@ def _check(args: argparse.Namespace) -> None:
         for line in problems:
             note(f"[red]x[/] {_terminal(line)}")
         verdict = "checks" if not problems else f"has {len(problems)} finding(s)"
-        console.print(f"[{BRAND}]# Mixed run[/] {_terminal(run.id[:12])} {verdict}")
+        console.print(f"[{BRAND}]# Mixed run[/] {_hex12(run.id)} {verdict}")
     if problems:
         raise SystemExit(1)
 
@@ -206,7 +206,7 @@ def _report(args: argparse.Namespace, mixed: Any, output: Path) -> None:
     from opentine.commands.render import _print_run_tree
 
     _print_run_tree(mixed)
-    console.print(f"[{BRAND}]# Mixed run[/] {_terminal(mixed.id[:12])} served "
+    console.print(f"[{BRAND}]# Mixed run[/] {_hex12(mixed.id)} served "
                   f"{record['served']} recorded step(s), {len(record['faults'])} fault(s): "
                   f"{_terminal(output.as_posix())}")  # fmt: skip
 
@@ -214,12 +214,13 @@ def _report(args: argparse.Namespace, mixed: Any, output: Path) -> None:
 def step_mark(step: Any) -> str:
     """The ``tine show`` suffix flagging a served or faulted step ('' for neither)."""
     from opentine._mixed_replay import FAULT, SERVED
+    from opentine.core import short_id
 
     info = step.tool_info if isinstance(step.tool_info, dict) else {}
     out = []
     claim = info.get(SERVED)
     if isinstance(claim, dict):
-        out.append(f"served from {str(claim.get('source_step', '?'))[:12]}")
+        out.append(f"served from {short_id(str(claim.get('source_step', '?')))}")
     fault = info.get(FAULT)
     if isinstance(fault, dict):
         out.append(f"fault {fault.get('kind', '?')}")

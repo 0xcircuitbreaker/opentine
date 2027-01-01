@@ -52,21 +52,24 @@ def asset(name: str) -> bytes:
 
 
 class Catalog:
-    """The runs this server shows: one explicit file, or a runs directory."""
+    """The runs shown: one file, one repository run (*stored*), or a runs directory."""
 
-    def __init__(self, paths: list[Path], repo: Path | None = None) -> None:
+    def __init__(self, paths: list[Path], repo: Path | None = None, stored: Any = None) -> None:
         self.paths = paths
         self.repo = repo  # 0.64: the repository whose oversight queue is shown
-        self._runs: dict[str, tuple[Path, Any]] | None = None
+        self.stored = stored  # no artifact file, so nothing for the browser to re-check
+        self._runs: dict[str, tuple[Path | None, Any]] | None = None
         self._docs: dict[str, dict[str, Any]] = {}
         self._lock = threading.Lock()
 
-    def runs(self) -> dict[str, tuple[Path, Any]]:
+    def runs(self) -> dict[str, tuple[Path | None, Any]]:
         with self._lock:
             if self._runs is None:
                 from opentine.core import Run
 
-                found: dict[str, tuple[Path, Any]] = {}
+                found: dict[str, tuple[Path | None, Any]] = {}
+                if self.stored is not None:
+                    found[self.stored.id] = (None, self.stored)
                 for path in self.paths:
                     try:
                         run = Run.load(path)
@@ -76,7 +79,7 @@ class Catalog:
                 self._runs = found
             return self._runs
 
-    def get(self, run_id: str) -> tuple[Path, Any] | None:
+    def get(self, run_id: str) -> tuple[Path | None, Any] | None:
         runs = self.runs()
         if run_id in runs:
             return runs[run_id]
@@ -104,6 +107,8 @@ def artifact_bytes(catalog: Catalog, run_id: str) -> tuple[int, bytes]:
     found = catalog.get(run_id)
     if found is None:
         return 404, b"run not found"
+    if found[0] is None:
+        return 404, b"a repository run has no artifact file"
     try:
         with found[0].open("rb") as handle:
             raw = handle.read(MAX_TINE_ARTIFACT_BYTES + 1)

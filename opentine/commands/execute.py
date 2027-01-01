@@ -69,10 +69,12 @@ def cmd_run(args: argparse.Namespace) -> None:
     script = Path(args.script)
     if not script.exists():
         fail(f"File not found: {script}")
-    console.print(f"[{BRAND}]# Running {_terminal(script.name)}...[/]\n")
     spec = importlib.util.spec_from_file_location("__tine_script__", str(script))
     if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load {script}")
+        if script.suffix == ".tine":
+            fail(f"{script} is a run file, not a script: use `tine show` or `tine replay`")
+        fail(f"{script} is not a Python script: `tine run` takes a .py file")
+    console.print(f"[{BRAND}]# Running {_terminal(script.name)}...[/]\n")
     module = importlib.util.module_from_spec(spec)
     sys.modules["__tine_script__"] = module
     spec.loader.exec_module(module)
@@ -149,6 +151,10 @@ def _loaded_run(run_id: str) -> tuple[Path, Run]:
     # KernelError is a ValueError. A refusing artifact is a typed refusal here,
     # never a traceback: the exception text is artifact-derived, and Python's
     # default hook printed it raw (escape sequences and all) onto the terminal.
+    except KeyError:  # a repository folder with no run on heads/main yet
+        if not path.is_dir():
+            raise
+        run_not_found(run_id)
     except (OSError, RecursionError, ValueError) as exc:
         reason = "unreadable" if isinstance(exc, OSError) else "corrupt"
         fail(f"Cannot load run {path}: {exc}", cause=exc, reason=reason)
@@ -158,12 +164,14 @@ def cmd_show(args: argparse.Namespace) -> None:
     from opentine._assurance import assess, line
 
     path, run = _loaded_run(args.run_id)
+    folder = Path(path).is_dir()  # a repository: no run file to assess, as for a ref
     tier = assess(path)  # the verified tier, never the run's own claim
     if getattr(args, "json", False):
         emit_show(run, path, tier)
         return
     _print_run_tree(run)
-    console.print(line(tier))
+    if not folder:
+        console.print(line(tier))
 
 
 def cmd_cost(args: argparse.Namespace) -> None:

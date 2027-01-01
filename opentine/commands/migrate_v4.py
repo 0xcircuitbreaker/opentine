@@ -10,6 +10,7 @@ source's own bytes and the verdict ``verify_artifact`` gives at upgrade time.
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 from pathlib import Path
 from typing import Any, NoReturn
@@ -117,8 +118,16 @@ def _from_repo(args: argparse.Namespace) -> tuple[bytes, Path]:
     return encoded, Path(f"{oid.rsplit(':', 1)[-1][:12]}.v4.tine")
 
 
+def stored_format(path: Path) -> tuple[str, str]:
+    """``(version, kind)`` a v4 or v5 file holds; the parsed form is always the v4 view."""
+    from opentine._artifact_io import read_artifact_bytes
+
+    data = json.loads(read_artifact_bytes(path))
+    return str(data["format_version"]), str(data["kind"])
+
+
 def _from_file(args: argparse.Namespace, path: Path) -> tuple[Any, dict[str, Any], Path] | None:
-    from opentine._format_v4 import ARTIFACT_V4_KIND, is_v4_artifact
+    from opentine._format_v4 import is_v4_artifact
     from opentine._graph_serde import load_run_data
     from opentine._provenance_source import read_source, upgrade_record
     from opentine.commands.common import _terminal
@@ -130,12 +139,13 @@ def _from_file(args: argparse.Namespace, path: Path) -> tuple[Any, dict[str, Any
     except _READ_ERRORS as exc:
         _fail(f"Cannot read {_terminal(path)}: {_terminal(exc)}", exc)
     if is_v4_artifact(data):
+        held, kind = stored_format(path)
         from opentine.commands.common import console
 
         if wants_json(args):
-            emit(migrated(path, "4", "4", changed=False))
+            emit(migrated(path, held, held, changed=False))
             return None
-        console.print(f"{_terminal(path)} is already format v4 ({ARTIFACT_V4_KIND}).")
+        console.print(f"{_terminal(path)} is already format v{held} ({kind}).")
         return None
     if not is_legacy_linear(data):
         result = Run.verify_integrity(data)

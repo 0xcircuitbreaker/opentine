@@ -74,12 +74,13 @@ def _runs(repo: Any, wanted: list[str] | None) -> list[str]:
 
 def _signer(args: argparse.Namespace):
     from opentine import _push_gate
-    from opentine._signing_keys import ed25519_private_from_file, hmac_key_from_file
+    from opentine._key_hygiene import hmac_signing_key
+    from opentine._signing_keys import ed25519_private_from_file
 
     if args.key_id and not (args.key_file or args.ed25519_key_file):
         raise ValueError("--key-id needs --key-file or --ed25519-key-file")
     if args.key_file:
-        key, algorithm = hmac_key_from_file(args.key_file), "hmac-sha256"
+        key, algorithm = hmac_signing_key(None, args.key_file), "hmac-sha256"
     elif args.ed25519_key_file:
         key, algorithm = ed25519_private_from_file(args.ed25519_key_file), "ed25519"
     else:

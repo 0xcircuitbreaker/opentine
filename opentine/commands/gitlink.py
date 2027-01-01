@@ -25,13 +25,13 @@ from opentine.commands.attribute import HANDLERS as GIT_EXTRAS
 from opentine.commands.attribute import add_git_extras
 from opentine.commands.blame import COMMANDS as BLAME_COMMANDS
 from opentine.commands.blame import add_blame_parser, cmd_blame_lines, wants_lines
-from opentine.commands.common import RUNS_DIR, _runs_dir, _terminal, console
+from opentine.commands.common import RUNS_DIR, _hex12, _runs_dir, _terminal, console
 from opentine.commands.errors import fail
 from opentine.commands.evidence import add_evidence_parser
 from opentine.commands.git_trailers import cmd_trailers
 from opentine.commands.rewind import add_rewind_parser
 from opentine.commands.view import add_view_parser
-from opentine.commands.who_render import emit_or_print
+from opentine.commands.who_render import emit_or_print, store_hint
 
 
 def _fail(message: str) -> NoReturn:
@@ -40,7 +40,9 @@ def _fail(message: str) -> NoReturn:
 
 def _catalog(args: argparse.Namespace) -> RunCatalog:
     try:
-        return open_catalog(getattr(args, "repo", None), _runs_dir())
+        catalog = open_catalog(getattr(args, "repo", None), _runs_dir())
+        store_hint(args, catalog.report.sources)
+        return catalog
     except (OSError, ValueError) as exc:
         _fail(f"Cannot index runs: {exc}")
         raise  # unreachable
@@ -179,7 +181,7 @@ def cmd_blame(args: argparse.Namespace) -> None:
             console.print("No recorded agent write matches.")
         for hit in hits:
             console.print(
-                f"{_terminal(hit.run_id)}  step {hit.seq} ({_terminal(hit.step_id[:12])})  "
+                f"{_terminal(hit.run_id)}  step {hit.seq} ({_hex12(hit.step_id)})  "
                 f"{_terminal(hit.tool)}  {_terminal(hit.model)}  "
                 f"{_terminal(hit.agent)}  [{hit.match}]"
             )

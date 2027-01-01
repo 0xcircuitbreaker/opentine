@@ -27,7 +27,7 @@ from opentine.commands.registry import (
 )
 from opentine.commands.schema import COMMANDS as SCHEMA_COMMANDS
 from opentine.commands.schema import add_schema_parser
-from opentine.commands.surface import hide_removed
+from opentine.commands.surface import hide_removed, kinds, subparsers, target, typable
 
 _HINT = "Run `tine help --all` for every command, `tine help COMMAND` for one."
 
@@ -60,6 +60,7 @@ def finish_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     add_schema_parser(sub)  # 0.45: the published JSON Schemas
     helper = sub.add_parser("help", help="Show help for tine or one command")
     helper.add_argument("topic", nargs="?", metavar="COMMAND", help="The command to show help for")
+    helper.add_argument("words", nargs="*", metavar="WORD", help="Its subcommand, if it is a group")
     helper.add_argument("--all", action="store_true", help="List every command by section")
     helper.add_argument(
         "--json", action="store_true", help="Print the command and flag tree as tine-help/1"
@@ -83,12 +84,26 @@ def finish_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     return hide_removed(parser)  # usage lists no removed spelling (`tine feed --help`)
 
 
+def _nested(parser: argparse.ArgumentParser, path: tuple[str, ...]):
+    """The parser ``tine WORD WORD...`` reaches, or None."""
+    node = parser
+    for depth, word in enumerate(path):
+        above, sub = path[:depth], subparsers(node)
+        found = {name: kind for name, kind, _ in kinds(parser, above)}
+        found |= {name: sub.choices[name] for name in typable(above, sub.choices)} if sub else {}
+        if word not in found:
+            return None
+        node = target(parser, path[: depth + 1], found[word])
+    return node
+
+
 def cmd_help(args: argparse.Namespace) -> None:
     from opentine.commands.parser import _build_parser
 
     parser = _build_parser()
     sub = _subparsers(parser)
     summaries = parser.tine_summaries  # type: ignore[attr-defined]
+    path = (args.topic, *getattr(args, "words", ())) if args.topic else ()
     if getattr(args, "json", False):
         from opentine.commands.help_json import help_tree
         from opentine.commands.json import emit
@@ -96,21 +111,24 @@ def cmd_help(args: argparse.Namespace) -> None:
         tree = help_tree(parser)
         if args.topic:
             tree["commands"] = [c for c in tree["commands"] if c["name"] == args.topic]
+            for word in path[1:]:
+                below = [c for found in tree["commands"] for c in found["subcommands"]]
+                tree["commands"] = [c for c in below if c["name"] == word]
             if not tree["commands"]:
                 from opentine.commands.errors import NOT_FOUND, fail, set_json_mode
 
                 set_json_mode(True)  # `help` takes --json itself, not via the fallback
-                fail(f"tine help: no such command {args.topic!r}", NOT_FOUND)
+                fail(f"tine help: no such command {' '.join(path)!r}", NOT_FOUND)
         emit(tree)
     elif args.topic:
         from opentine.commands.removed import reject
 
-        reject([args.topic])  # `tine help witness`: removed in 0.99.16, names the new one
-        target = sub.choices.get(args.topic)
-        if target is None:
-            print(f"tine help: no such command {args.topic!r}", file=sys.stderr)
+        reject(list(path))  # `tine help witness`: removed in 0.99.16, names the new one
+        found = _nested(parser, path) if path[1:] else sub.choices.get(args.topic)
+        if found is None:
+            print(f"tine help: no such command {' '.join(path)!r}", file=sys.stderr)
             raise SystemExit(2)
-        target.print_help()
+        found.print_help()
     elif args.all:
         lines = ["Everyday:", *_everyday(summaries), "", "Plumbing (hidden `tine repo` members):"]
         lines += [*_plumbing(summaries), "", "Advanced:"]

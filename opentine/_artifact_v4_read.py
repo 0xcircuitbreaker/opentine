@@ -19,6 +19,7 @@ from opentine._format_v4 import (
     MAX_V4_OBJECTS,
     V4_KEYS,
     is_v4_artifact,
+    v4_requested,
 )
 from opentine._hash_tag import parse_oid
 from opentine._provenance_v4 import require_upgraded_from
@@ -127,6 +128,20 @@ def _restore_step_ids(run: Any, objects: dict[str, ObjectEnvelope]) -> None:
     run.transcript = [_renamed_turn(item, names) for item in run.transcript]
     causal = getattr(run, "_v3_causal_ids", {})
     run._v3_causal_ids = {names.get(k, k): [names.get(c, c) for c in v] for k, v in causal.items()}
+
+
+def stored_step_id(run: Any, step: str) -> str:
+    """The id *step* has once *run* is saved and read back.
+
+    The same id, except in a run whose steps are named by event id (an imported
+    one): there a saved file names every step that way, a new one included.
+    """
+    from opentine._artifact_v4 import write_v4
+
+    if not v4_requested() or not any(item.startswith("event:") for item in run.graph.order):
+        return step
+    stored = read_v4(write_v4(run)).graph.order
+    return stored[run.graph.order.index(step)]
 
 
 def _renamed_turn(item: Any, names: dict[str, str]) -> Any:

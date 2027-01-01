@@ -66,6 +66,8 @@ class Step:
     #: e.g. every OTel span attribute). Carried so export can write them back;
     #: like ``v3_kind`` it is no part of the step id and no part of equality.
     attributes: dict[str, Any] = field(default_factory=dict, compare=False)
+    #: The v3 event's actor, for reading only: no part of the step id, never serialized.
+    actor: str = field(default="", compare=False)
 
     def __post_init__(self) -> None:
         for name, value in (("cost", self.cost), ("duration", self.duration)):

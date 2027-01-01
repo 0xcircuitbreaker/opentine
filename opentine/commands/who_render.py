@@ -16,9 +16,16 @@ from rich.table import Table
 
 from opentine._actions import Action
 from opentine._agent_identity import lookalike
-from opentine.commands.common import BRAND, _terminal, console
+from opentine.commands.common import BRAND, _hex12, _terminal, console
 from opentine.commands.errors import note
 from opentine.commands.json import emit
+
+#: Coverage counts that mean an audit did not see everything.
+_PARTIAL = ("unreadable_runs", "truncated_runs", "unreadable_calls", "redacted_commands")
+
+
+def is_partial(coverage: dict[str, int]) -> bool:
+    return any(coverage.get(key) for key in _PARTIAL)
 
 
 def emit_or_print(
@@ -30,11 +37,25 @@ def emit_or_print(
         human()
 
 
+def store_hint(args: argparse.Namespace, runs: int) -> None:
+    """Say so when an empty runs directory was read and a repository is right here."""
+    if runs or getattr(args, "repo", None):
+        return
+    from opentine.repository._discovery import find_repository
+
+    try:
+        find_repository(".")
+    except (OSError, ValueError):
+        return
+    note("[yellow]Note:[/] no runs in .tine_runs. To read the repository here, add --repo .")
+
+
 def _when(ts: float | None) -> str:
     return time.strftime("%Y-%m-%d %H:%M", time.gmtime(ts)) if ts else "-"
 
 
-def _coverage_note(coverage: dict[str, int] | None) -> None:
+def _coverage_note(coverage: dict[str, int] | None, unread: list[str] | None = None) -> None:
+    """What was not fully read; *unread*: for an audit, the first runs with unread calls."""
     if not coverage:
         return
     notes = []
@@ -52,6 +73,18 @@ def _coverage_note(coverage: dict[str, int] | None) -> None:
         notes.append(f"{coverage['unreadable_runs']} run(s) could not be read")
     if coverage.get("truncated_runs"):
         notes.append(f"{coverage['truncated_runs']} run(s) hit the per-run action cap")
+    if coverage.get("unreadable_calls"):
+        notes.append(
+            f"{coverage['unreadable_calls']} tool call(s) were recorded without a readable name, "
+            "arguments or result, so what they did is not known"
+        )
+        if unread:
+            shown = [_terminal(run) if run.endswith(".tine") else _hex12(run) for run in unread]
+            more = " and others" if len(unread) > 3 else ""
+            notes.append(
+                f"These calls are in {', '.join(shown[:3])}{more}; "
+                "pass --allow-partial to accept this"
+            )
     for line in notes:
         console.print(f"[yellow]Note:[/] {line}.")
 
@@ -81,7 +114,7 @@ def render_groups(
             str(row["run_count"]),
             _when(row["first"]),
             _when(row["last"]),
-            _terminal(", ".join(run[:12] for run in row["sample_runs"])),
+            ", ".join(_hex12(run) for run in row["sample_runs"]),
             *([_terminal(row.get("trust", ""))] if trusted else []),
         )
     console.print(table)
@@ -130,7 +163,7 @@ def render_actions(
             table.add_row(str(action.seq), _when(action.ts), _terminal(action.tool), verbs, detail)
         else:
             table.add_row(
-                _terminal(action.run_id[:12]),
+                _hex12(action.run_id),
                 _agent(action),
                 _terminal((trust or {}).get(action.run_id, "unsigned")),
                 _terminal(action.model or "-"),
@@ -156,29 +189,38 @@ def _signatures(trust: dict[str, Any] | None) -> None:
 
 
 def print_audit(
-    violations: list[Any], rules: int, coverage: dict[str, int], trust: dict | None = None
+    violations: list[Any],
+    rules: int,
+    coverage: dict[str, int],
+    trust: dict | None = None,
+    unread: list[str] | None = None,
 ) -> None:
     _signatures(trust)
-    partial = any(
-        coverage.get(key) for key in ("unreadable_runs", "truncated_runs", "redacted_commands")
-    )
+    partial = is_partial(coverage)
     if not violations:
         color = "yellow" if partial else "green"
         console.print(
             f"[{color}]No violations[/] of {rules} rule(s) across {coverage['runs']} run(s)"
             + (", but not every action could be checked." if partial else ".")
         )
-        _coverage_note(coverage)
+        _coverage_note(coverage, unread)
         return
-    _coverage_note(coverage)
+    _coverage_note(coverage, unread)
     for violation in violations:
         action, color = violation.action, "red" if violation.rule.level == "deny" else "yellow"
         detail = action.command or ", ".join(action.paths) or action.tool
         console.print(
             f"[{color}]{violation.rule.level}[/] {_terminal(violation.rule.id)}: "
-            f"{_agent(action)} {_terminal(action.run_id[:16])} "
+            f"{_agent(action)} {_hex12(action.run_id)} "
             f"{_terminal(action.tool)} {_terminal(detail[:200])}"
         )
 
 
-__all__ = ["emit_or_print", "print_audit", "render_actions", "render_groups"]
+__all__ = [
+    "emit_or_print",
+    "is_partial",
+    "print_audit",
+    "render_actions",
+    "render_groups",
+    "store_hint",
+]

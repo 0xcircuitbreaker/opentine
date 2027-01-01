@@ -230,7 +230,11 @@ Each API call becomes a model step with its model, provider and exact usage, eac
 tool call a tool step, each prompt a human step, so `tine pricing reprice` works on a
 session that never ran under `tine run`. `CLAUDE_CONFIG_DIR`, `CODEX_HOME`,
 `GEMINI_CLI_HOME` and `QWEN_HOME` are honoured; a session-id prefix may stand in
-for `latest`. A run imported from a session log records
+for `latest`. Installed session-end hooks add `--session-from-stdin`: the session is
+the one the CLI's hook event names (its `transcript_path` when that file is inside the
+CLI's own session folder, else its `session_id`), and the newest log only when the
+event names none. A hook or plugin installed by an earlier release imports the newest
+log: run the install or the export again to replace it. A run imported from a session log records
 `metadata.capture = {"method": "transcript-import", "source_format": …,
 "agent_writable": true}`: the agent wrote that log and could have edited it, so
 it is only as trustworthy as the machine it ran on. A Claude Code response
@@ -637,6 +641,7 @@ the same shape `--format otel-json` reads, so import and export are inverses:
 tine export run.tine --output spans.json
 tine export run.tine --format atif --output trajectory.json
 tine export run.tine --endpoint http://127.0.0.1:4318 --service-name my-agent
+tine key generate --agent me                                               # once: the signing key
 tine export run.tine --format intoto --agent me --output run.intoto.jsonl  # signed provenance
 ```
 
@@ -650,7 +655,13 @@ current backends such as Arize Phoenix and Langfuse render, with the scope's
 `schemaUrl` naming the v1.36.0 conventions. Cost has no GenAI convention, so it
 travels under the one documented `opentine.cost_usd` attribute (billing under
 `opentine.billing`), and the importer reads both back: a run exported priced
-imports priced, with the amount carried as the exact decimal string.
+imports priced, with the amount carried as the exact decimal string. Usage goes
+out as the current conventions spell it: `input_tokens` / `output_tokens` totals
+that *include* the `cache_read.input_tokens`, `cache_creation.input_tokens` and
+`reasoning.output_tokens` sub-counts beside them, so any backend sees every token
+a step consumed. What no convention spells (the 1-hour cache-write TTL, an extra
+dimension) rides exactly in `opentine.usage`. Every key is spelled once, in
+`opentine.trace._genai_semconv`, so import and export cannot drift.
 
 Practical notes for a real backend:
 
@@ -702,7 +713,13 @@ writes count as `file.write` with their paths: redirects (`>`, `>>`, `&>`),
 listed writer. A URL's host is kept even when redaction rewrote its
 userinfo. `tine agent who`,
 `tine agent actions`, `tine agent touched` and `tine agent audit --policy` query them through a
-rebuildable SQLite index; MCP clients use `find_actions`. Gemini output
+rebuildable SQLite index; MCP clients use `find_actions`. The name and arguments
+are read wherever a capture keeps them (a transcript's `tool_calls`, a JSON
+string, a captured event's actor), so runs recorded by earlier releases are
+covered too. A tool call with no readable name or arguments, or that a model
+made and no result was recorded for, is counted in `coverage.unreadable_calls`.
+`tine agent audit` then fails as partial, names the first such runs, and passes
+with `--allow-partial`. Gemini output
 modalities (image, audio, video) and OpenAI audio/image token details are
 recorded as separate usage dimensions, and OTel
 `gen_ai.usage.<modality>.<side>_tokens` map to the same dimensions.

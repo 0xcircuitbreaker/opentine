@@ -11,11 +11,11 @@ and ``.mcp.json`` at the plugin root.
   that exported the bundle (``-I`` keeps the project directory off
   ``sys.path``). Claude Code passes each event's JSON on stdin; no payload field
   is ever placed in an argv.
-* ``SessionEnd`` imports the newest Claude Code session into the repository;
+* ``SessionEnd`` imports the Claude Code session that ended into the repository;
   ``SubagentStart``/``SubagentStop`` append ids to its journal for
   ``tine import --fleet`` (:mod:`opentine._hook_journal`).
-* ``.mcp.json`` starts ``opentine.mcp_server --read-only``: allowlisted read
-  tools only (:mod:`opentine.mcp.readonly`).
+* ``.mcp.json`` starts ``tine mcp serve --repo`` on the same repository, whatever
+  project Claude Code is in: read tools only (:mod:`opentine.mcp.readonly`).
 * The bundle is **machine-local**: it names this interpreter and the
   repository by absolute path (so the user name and directory layout too).
   Export it on each machine; do not publish or share it. Files are written
@@ -32,14 +32,15 @@ from pathlib import Path
 from opentine import _safe_write
 from opentine._owner_write import write_owner_only
 from opentine._version import __version__
-from opentine.commands.hook_agents import MARKER
+from opentine.commands.hook_agents import IMPORT_SESSION
 
 PLUGIN_NAME = "opentine"
 SKILLS = {
     "tine-runs": (
-        "List and inspect recorded opentine runs of this project (read-only).",
-        "Use the opentine MCP tools `list_runs` and `search_runs` to find runs, then "
-        "`show_run` or `inspect_object` to read one. Summarize steps, models and cost.",
+        "List and inspect the runs in the repository this plugin was exported for (read-only).",
+        "Use the opentine MCP tool `search_runs` to find recorded sessions and `inspect_object` "
+        "to read one. For saved .tine files use `list_runs` and `show_run` instead. "
+        "Summarize steps, models and cost.",
     ),
     "tine-diff": (
         "Compare two recorded opentine runs step by step (read-only).",
@@ -48,7 +49,8 @@ SKILLS = {
     ),
     "tine-actions": (
         "Find which agent ran a program, touched a path or called a host (read-only).",
-        "Use the opentine MCP tool `find_actions` with the filters the user asked for and report "
+        'Use the opentine MCP tool `find_actions` with `source: "repo"`, where this plugin '
+        "records sessions, and the filters the user asked for. Report "
         "the matching actions with their run, agent and time.",
     ),
 }
@@ -64,7 +66,7 @@ def _hook(args: list[str], timeout: int) -> dict:
 
 
 def hooks(repo: Path) -> dict:
-    session_end = [*MARKER.split(), "--format", "claude-code-transcript", "--repo", str(repo)]
+    session_end = f"{IMPORT_SESSION} --format claude-code-transcript --repo".split() + [str(repo)]
     event = ["hook", "event", "--repo", str(repo)]
     return {
         "description": "opentine: record finished Claude Code sessions and their subagents",
@@ -87,14 +89,9 @@ def files(repo: Path) -> dict[str, str]:
         "license": "Apache-2.0",
         "keywords": ["opentine", "tracing", "agents"],
     }
-    mcp = {
-        "mcpServers": {
-            PLUGIN_NAME: {
-                "command": sys.executable,
-                "args": ["-I", "-m", "opentine.mcp_server", "--read-only"],
-            }
-        }
-    }
+    python, *rest = _python()
+    server = {"command": python, "args": [*rest, "mcp", "serve", "--repo", str(repo)]}
+    mcp = {"mcpServers": {PLUGIN_NAME: server}}
     out = {
         ".claude-plugin/plugin.json": manifest,
         "hooks/hooks.json": hooks(repo),

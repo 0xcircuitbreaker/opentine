@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import Any
 
 from opentine.kernel import parse_oid
+from opentine.remote._admission import Receipt, admit_move, settle
 from opentine.remote._ref_policy import FORCE, fast_forward_violation, ref_permission
 from opentine.remote._tenant_repo import TenantRepo, admit_annotation_ref
 from opentine.remote._token_scope import check_ref
@@ -36,8 +37,11 @@ def check_move(
     new_oid: str,
     expected_old: str | None,
     force: bool,
-) -> tuple[str, bool]:
-    """``(normalized name, whether it is a forced rewrite)``; raises when refused."""
+) -> tuple[str, bool, Receipt]:
+    """``(normalized name, whether it is a forced rewrite, receipt)``; raises when refused.
+
+    The caller hands *receipt* to ``_admission.settle`` only once the move has committed.
+    """
     name = normalize_ref(name)
     try:
         check_ref(identity, name)  # a namespace-limited token (_token_scope)
@@ -69,8 +73,7 @@ def check_move(
             raise PermissionError("non-fast-forward update of a protected head")
         service._authorize(identity, FORCE, tenant)
     facts = {"name": name, "new": new_oid, "tenant": tenant, "object_type": target.object_type}
-    service.admission.admit(identity, "update_ref", facts)
-    return name, rewrite
+    return name, rewrite, admit_move(service, identity, facts)
 
 
 def supported(index: Any) -> bool:
@@ -85,18 +88,22 @@ def update_refs(
         raise ValueError("this server's index cannot apply ref transactions")
     if not isinstance(updates, list) or not 1 <= len(updates) <= MAX_TXN_UPDATES:
         raise ValueError(f"a ref transaction moves 1 to {MAX_TXN_UPDATES} refs")
-    rows, moved, forced = [], [], False
+    rows, moved, receipts, forced = [], [], [], False
     for update in updates:
         if not isinstance(update, dict) or set(update) - {"expected_old", "name", "new"}:
             raise ValueError("a ref transaction update is {name, new, expected_old}")
         new, old = update.get("new"), update.get("expected_old")
         if not isinstance(new, str) or not (old is None or isinstance(old, str)):
             raise ValueError("a ref transaction update needs a new oid")
-        name, rewrite = check_move(service, identity, tenant, update.get("name"), new, old, force)
+        name, rewrite, receipt = check_move(
+            service, identity, tenant, update.get("name"), new, old, force
+        )
+        receipts.append(receipt)
         rows.append((name, new, old))
         moved.append(rewrite)
         forced = forced or rewrite
     changed = service.index.update_refs(tenant, rows)
+    settle(receipts if changed else ())
     outcome = ("forced" if forced else "ok") if changed else "conflict"
     names = [row[0] for row in rows]
     # name/new of the first (head) row: the 0.44 transparency entry a push receipt names

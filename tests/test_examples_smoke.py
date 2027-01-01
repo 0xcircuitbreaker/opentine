@@ -89,13 +89,23 @@ def test_otel_interop_example_round_trips_a_foreign_trace(tmp_path, capsys):
     assert Repo.open(work / "repo").fsck().ok
 
 
-def test_self_improving_loop_example_runs_on_the_stub_model(tmp_path, capsys):
+def test_self_improving_loop_example_runs_on_the_stub_model(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
     work = tmp_path / "loop"
-    _execute("self_improving_loop.py", str(work), "--steps", "2")
+    _execute("self_improving_loop.py", "loop", "--steps", "2")  # a folder in the current one
     out = capsys.readouterr().out
     assert "step 1: kept" in out and "step 2: refused [reward-hack]" in out
     report = json.loads((work / "report.json").read_bytes())
     assert [row["step"] for row in report["steps"]] == [1, 2]
+
+
+def test_self_improving_loop_example_fails_when_no_step_ran(tmp_path, monkeypatch, capsys):
+    loop = runpy.run_path(str(EXAMPLES / "self_improving_loop.py"))
+    report = {"steps": [{"step": 1, "stopped": "fleet-stop"}], "final": {"curated": {}},
+              "champion": {"ops": [], "variant": "v"}}  # fmt: skip
+    monkeypatch.setitem(loop["main"].__globals__, "run_loop", lambda *_, **__: report)
+    assert loop["main"]([str(tmp_path)]) == 1
+    assert "no step ran" in capsys.readouterr().err
 
 
 def test_forked_debug_example_writes_a_loadable_fork(tmp_path, monkeypatch, capsys):
@@ -126,3 +136,22 @@ def test_harness_comparison_example_records_one_run_per_harness(tmp_path, monkey
 def test_credential_dependent_examples_still_compile(name):
     source = (EXAMPLES / name).read_text(encoding="utf-8")
     compile(source, str(EXAMPLES / name), "exec")
+
+
+def test_an_audit_can_read_every_call_of_the_offline_examples(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Path("p.toml").write_text('[[rule]]\nid = "r"\nprogram = "rm"\n', encoding="utf-8")
+    for name in CWD_EXAMPLES:
+        _execute(name)
+    Path(".tine_runs").mkdir(exist_ok=True)
+    for path in tmp_path.glob("*.tine"):
+        path.rename(Path(".tine_runs") / path.name)
+    for name in WORKDIR_EXAMPLES:
+        _execute(name, name.removesuffix(".py"))
+    scopes = [[], *(["--repo", p.parent.name] for p in tmp_path.glob("*/.tine"))]
+    assert len(scopes) > 1
+    for scope in scopes:
+        capsys.readouterr()
+        cli.main(["agent", "audit", "--policy", "p.toml", *scope, "--json"])
+        coverage = json.loads(capsys.readouterr().out)["coverage"]
+        assert coverage["runs"] and not coverage["unreadable_calls"], scope

@@ -10,7 +10,9 @@ import pytest
 from opentine import Run
 from opentine._view_html import FIELD_CAP
 from opentine.cli import main
+from opentine.commands.view import _file_name
 from opentine.core import StepKind
+from opentine.repo import Repo
 
 #: Pins the deprecated v2 writer (tests/conftest.py legacy_v2_writer).
 pytestmark = pytest.mark.usefixtures("legacy_v2_writer")
@@ -89,6 +91,41 @@ def test_default_output_name(saved, tmp_path, capsys):
     run = Run.load(saved)
     assert (tmp_path / f"{run.id[:12]}.html").is_file()
     assert "Wrote" in capsys.readouterr().out
+
+
+def test_default_names_differ_and_are_legal_everywhere(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    ids = ["run:sha256:" + digit * 64 for digit in "ab"] + ["run:sha256:a1" + "b" * 62]
+    names = [_file_name(run_id) for run_id in ids]
+    assert names == ["aaaaaaaaaaaa.html", "bbbbbbbbbbbb.html", "a1bbbbbbbbbb.html"]
+    assert _file_name("../a:b?[c]") == "b--c-.html" and _file_name("") == "run.html"
+
+
+def test_an_existing_page_is_kept_without_force(saved, tmp_path, capsys):
+    page = tmp_path / "mine.html"
+    page.write_text("other", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        main(["export", "html", str(saved), "-o", str(page)])
+    assert exc.value.code == 1 and "Pass --force" in capsys.readouterr().err
+    assert page.read_text(encoding="utf-8") == "other"
+    main(["export", "html", str(saved), "-o", str(page), "--force"])
+    assert "fix the bug" in page.read_text(encoding="utf-8")
+
+
+def test_a_repository_ref_or_run_is_opened(saved, tmp_path, capsys):
+    main(["init", "."])
+    oid = Repo.open(".").put_run(Run.load(saved), ref="heads/main").run_id
+    for name in ("heads/main", oid):
+        main(["export", "html", name, "-o", "v.html", "--force"])
+        assert "fix the bug" in Path("v.html").read_text(encoding="utf-8")
+    main(["init", "other"])
+    main(["export", "html", "heads/main", "-o", "w.html", "--repo", "."])
+    with pytest.raises(SystemExit) as exc:
+        main(["export", "html", "heads/main", "-o", "x.html", "--repo", "other"])
+    assert exc.value.code == 3
+    capsys.readouterr()
+    main(["export", "heads/main", "--format", "atif"])
+    assert "model-a" in capsys.readouterr().out
 
 
 def test_unknown_run_is_refused(saved, tmp_path):

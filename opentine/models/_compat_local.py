@@ -6,6 +6,7 @@ import os
 from typing import Any
 
 from opentine.models._chat import ChatCompletions
+from opentine.models._missing_key import openai_key
 from opentine.models._sdk_headers import openai_headers
 
 
@@ -60,8 +61,9 @@ class OpenAICompatible(ChatCompletions):
             import openai
         except ImportError:
             raise ImportError("pip install opentine[openai]") from None
+        placeholder = getattr(self, "default_key", None)
         return openai.AsyncOpenAI(
-            api_key=self._api_key or "local",
+            api_key=openai_key(self._api_key, self._base_url, placeholder=placeholder),
             base_url=self._base_url,
             max_retries=0,
             http_client=openai.DefaultAsyncHttpxClient(

@@ -19,6 +19,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from typing import Any
 
+from opentine.remote._admission import Receipt
 from opentine.remote.interfaces import AdmissionPolicy, Identity
 
 
@@ -63,7 +64,7 @@ class QuotaAdmission:
         extra = size // self.bytes_per_token if isinstance(size, int) and size > 0 else 0
         return min(self.burst, 1.0 + extra)
 
-    def admit(self, identity: Identity, operation: str, facts: dict[str, Any]) -> None:
+    def admit(self, identity: Identity, operation: str, facts: dict[str, Any]) -> Receipt:
         tenant = str(facts.get("tenant") or identity.tenant)
         key = (tenant, identity.subject)
         need = self.cost(operation, facts)
@@ -77,8 +78,7 @@ class QuotaAdmission:
                 raise QuotaExceeded(math.ceil((need - tokens) / self.rate))
             self._buckets[key] = (tokens - need, now)
             self._evict()
-        if self.inner is not None:
-            self.inner.admit(identity, operation, facts)
+        return None if self.inner is None else self.inner.admit(identity, operation, facts)
 
     def _evict(self) -> None:
         while len(self._buckets) > self.max_keys:

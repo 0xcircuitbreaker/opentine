@@ -145,9 +145,30 @@ def _state(repo, entry: dict) -> str:
     return "ok" if same and not linklike(target) else "foreign"
 
 
+def _named(repo, name: str) -> str:
+    """*name*, or the name registered for it when it is a worktree's path."""
+    if NAME.fullmatch(name):
+        return name
+    if name:
+        raw = Path(name).expanduser()
+        path = str(raw.parent.resolve() / raw.name if raw.name else raw.resolve())
+        for row in list_worktrees(repo):
+            if row.get("path") == path:
+                return row["name"]
+    try:
+        return _name(name)
+    except ValueError as exc:
+        raise ValueError(f"{exc}; `tine repo worktree list` shows the names and paths") from None
+
+
 def remove(repo, name: str, *, force: bool = False) -> dict:
-    entry_path = _registry(repo, name)
-    entry = _read(entry_path)
+    entry_path = _registry(repo, _named(repo, name))
+    try:
+        entry = _read(entry_path)
+    except FileNotFoundError:
+        raise ValueError(
+            f"no worktree named {name!r}; `tine repo worktree list` shows the names and paths"
+        ) from None
     state = _state(repo, entry)
     if state in {"unmarked", "foreign"}:
         raise ValueError(

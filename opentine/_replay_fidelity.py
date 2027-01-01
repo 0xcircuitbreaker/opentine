@@ -79,6 +79,7 @@ def _content(step: Any) -> dict[str, Any]:
     """The recorded fields; ``v3_kind`` is folded into the effective kind because a
     loader may spell a legacy kind either way without changing the step."""
     fields = asdict(step)
+    del fields["actor"]  # only a repository read fills it in
     fields["v3_kind"] = step.v3_kind or step.kind.value
     return fields
 

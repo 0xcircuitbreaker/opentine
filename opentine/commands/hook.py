@@ -3,7 +3,7 @@
 ``tine hook install --global --repo PATH`` adds one session-end hook to each
 agent CLI's own user-level hook file (see :mod:`opentine.commands.hook_agents`), so
 every finished Claude Code, Codex or Gemini CLI session is imported into the
-repository with ``tine import latest --from-default-location``. ``--agent``
+repository with ``tine import latest --from-default-location --session-from-stdin``. ``--agent``
 narrows it (repeatable), ``--dry-run`` prints the change instead of making it,
 and ``uninstall`` removes only what ``install`` added. Installing twice changes
 nothing; a user's other hooks are never edited. ``status`` (no ``--global``
@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine._enable_native import NATIVE
+from opentine._enable_shims import SHIM_MARKER
 from opentine._hook_dialects import HINTS
 from opentine.commands.common import BRAND, _terminal, console
 from opentine.commands.enable import COMMANDS as ENABLE_COMMANDS
@@ -82,7 +83,7 @@ def _fail(message: str) -> SystemExit:
 
 def _repo(value: str | None) -> Path:
     if not value:
-        raise _fail("tine hook install needs --repo PATH (an existing repository)")
+        raise _fail("pass --repo PATH: the existing repository to record sessions into")
     from opentine.repo import Repo
 
     path = Path(value).expanduser().resolve()
@@ -93,14 +94,14 @@ def _repo(value: str | None) -> Path:
 
 
 def _ours_by_event(document: dict) -> list[str]:
-    """The hook events holding an opentine command (``MARKER`` or ``hook event``)."""
+    """The hook events holding an opentine command: import, per-turn capture or journal."""
     hooks = document.get("hooks") if isinstance(document.get("hooks"), dict) else {}
     found = []
     for event, groups in hooks.items():
         for group in groups if isinstance(groups, list) else []:
             inner = group.get("hooks") if isinstance(group, dict) else None
             text = json.dumps(inner) if isinstance(inner, list) else ""
-            if MARKER in text or "opentine.cli" in text:
+            if any(mark in text for mark in (MARKER, SHIM_MARKER, "opentine.cli")):
                 found.append(str(event))
                 break
     return found
@@ -164,7 +165,8 @@ def _apply(name: str, args: argparse.Namespace, repo: Path | None) -> dict[str, 
             return {**row, "state": "unchanged"}
         if args.dry_run:
             return {**row, "state": "preview", "hooks": updated.get("hooks", {})}
-        backup = write_config(path, updated)
+        fresh = args.action == "install" and not without_ours(document)[1]
+        backup = write_config(path, updated, fresh=fresh)
         if repo is not None:  # 0.85: a hook file inside the repository is a default pin
             from opentine._integrity_defaults import pin
 

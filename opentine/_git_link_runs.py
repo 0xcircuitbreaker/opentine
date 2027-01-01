@@ -16,6 +16,7 @@ from typing import Any
 
 from opentine._actions_db import ActionIndex, SyncReport
 from opentine._actions_source import open_repo, open_runs_dir
+from opentine._not_found import RefNotFound
 from opentine.graph import Run
 
 
@@ -56,6 +57,38 @@ class RunCatalog:
         if source is None or self.runs_dir is None:
             raise KeyError(name)
         return Run.load(self.runs_dir / source)
+
+    def resolve(self, name: str) -> str:
+        """The name a run is held under here, for a ref, an id or an id prefix.
+
+        In a repository the prefix may be of the digest alone, as ``tine log --all`` prints it.
+        """
+        if name in self.by_run_id or (self.repo is not None and name in self.by_source):
+            return name
+        missing: type[KeyError] = KeyError
+        if self.repo is not None:
+            from opentine.repository.ops import resolve_target
+
+            try:
+                return resolve_target(self.repo, name)
+            except KeyError:
+                pass
+            except ValueError:
+                missing = RefNotFound  # no ref can have this name
+        bare = name.removeprefix("run:").removeprefix("sha256:")
+        held = set()  # runs, not names: an imported run's id and its object id are the same
+        for source, run_id in self.by_source.items():
+            if self.repo is None and self.by_run_id[run_id] != source:
+                continue  # a second file with this id: load() reads the first
+            digest = source.rpartition(":")[2] if self.repo is not None else ""
+            if (source.startswith(name) or run_id.startswith(name)
+                    or (bare and digest.startswith(bare))):  # fmt: skip
+                held.add(source if self.repo is not None else run_id)
+        if len(held) == 1:
+            return held.pop()
+        where = "; pass --repo . to name runs of the repository here"
+        here = self.repo is None and Path(".tine").is_dir()
+        raise missing(f"run not found: {name}{where if here else ''}")
 
     def names(self) -> Iterator[str]:
         yield from (self.canonical(run_id) for run_id in self.by_run_id)

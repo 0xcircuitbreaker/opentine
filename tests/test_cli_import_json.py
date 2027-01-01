@@ -540,3 +540,10 @@ def test_human_rendering_is_unchanged_when_json_is_absent(workspace, capsys):
     assert "# Cost" in capsys.readouterr().out
     cli.main(["verify", str(path)])
     assert "OK" in capsys.readouterr().out
+
+
+def test_a_save_only_import_prints_nothing_on_stderr(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Path("trace.json").write_text(json.dumps(LANGCHAIN_RECORDS), encoding="utf-8")
+    cli.main(["import", "trace.json", "--format", "langchain", "--save", "a.tine"])
+    assert Path("a.tine").is_file() and capsys.readouterr().err == ""

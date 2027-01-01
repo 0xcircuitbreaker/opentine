@@ -90,16 +90,17 @@ def cmd_fork(args: argparse.Namespace) -> None:
                 forked.save(output)
                 fail(f"Harness failed after fork: {exc}", cause=exc)
     forked.save(output)
+    edited = forked.metadata["edit"]["edited_step"] if edits else tip
     if wants_json(args):
-        return emit_fork(run, forked, step.id, output, tip if edits else None)
+        return emit_fork(run, forked, step.id, output, edited if edits else None)
     console.print(
         f"[{BRAND}]# Forked[/] {_terminal(short_id(run.id))} -> "
         f"{_terminal(short_id(forked.id))} from {_terminal(short_id(step.id))}"
     )
     if edits:
         paths = ", ".join(change["path"] for change in forked.metadata["edit"]["changes"])
-        console.print(f"Edited step -> {_terminal(short_id(tip))}: {_terminal(paths)}")
-    _print_run_tree(forked)
+        console.print(f"Edited step -> {_terminal(short_id(edited))}: {_terminal(paths)}")
+    _print_run_tree(Run.load(output))  # an imported run's new steps are renamed when saved
 
 
 def cmd_diff(args: argparse.Namespace) -> None:

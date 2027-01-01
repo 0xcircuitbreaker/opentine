@@ -32,7 +32,9 @@ class ScriptedHarness:
                 step_callback(
                     HarnessStep(
                         kind=StepKind.think if idx == 1 else StepKind.tool,
-                        inputs={"text": text} if idx == 1 else {"name": "edit", "arguments": text},
+                        inputs={"text": text}
+                        if idx == 1
+                        else {"name": "edit", "arguments": {"task": text}},
                         outputs={"ok": True},
                         cost=self.cost_per_step,
                     )

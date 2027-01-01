@@ -17,8 +17,9 @@ are checked only when the ``cryptography`` package happens to be importable;
 otherwise that check is ``unavailable-offline`` with reason
 ``signature.crypto-unavailable`` -- never a pass, and a failure when
 ``--pubkey`` is given. zstd-compressed artifacts
-need ``compression.zstd`` (Python 3.14+); zlib and uncompressed ones always
-work. Repositories (``.tine/`` directories) are out of scope.
+need ``compression.zstd`` (Python 3.14+); zlib and uncompressed ones work on
+Python 3.11+. ``tine repo storage compress --decompress RUN.tine`` writes a
+compressed file plain. Repositories (``.tine/`` directories) are out of scope.
 
 Format v4 (SPEC Part 9) is read too: every envelope id is recomputed (§1.3),
 the root must name a run the file carries, ``tine-sig/3`` is checked
@@ -26,6 +27,9 @@ the root must name a run the file carries, ``tine-sig/3`` is checked
 ``provenance`` check (§9.9; ``--source`` re-hashes the source file). Link
 closure (every object reachable from the root, §9.4) is the full reader's
 job and is not repeated here.
+
+Format v5 (SPEC Part 10) is v4 with UTF-8 blobs spelled as JSON strings. It is
+rewritten to the v4 document it spells (§10.3) and then checked as v4.
 """
 
 from __future__ import annotations
@@ -34,6 +38,7 @@ import argparse
 import base64
 import hashlib
 import json
+import re
 import sys
 import zlib
 from pathlib import Path
@@ -44,10 +49,18 @@ MAGIC = b"TINEZ1\0"
 SIG_DOMAIN = b"opentine.signature.v1:"
 SIG3_DOMAIN = b"opentine.signature.v3:"
 V4_KIND = "tine-artifact/4"
+V5_KIND = "tine-artifact/5"
+TEXT_KEYS = {"encoding", "schema", "text", "type"}
 V4_KEYS = {"annotations", "format_version", "kind", "objects", "root", "signatures"}
 MAX_SAFE = 2**53 - 1
+MAX_UVARINT_BYTES = 10
+MAX_SIGNATURES, MAX_ANNOTATIONS = 16, 1024  # §9.3
 CUSTODY_DOMAIN = b"opentine.custody.v1:"
 HEADER_KEYS = ("alg", "key_id", "scheme", "signed_at", "signer")
+BLOCK_KEYS = {*HEADER_KEYS, "value", "public_key"}
+#: §4.1, §4.6.1: hex digits of ``value``; the post-quantum values are not checked here.
+VALUE_DIGITS = {"ed25519": 128, "hmac-sha256": 64, "ml-dsa-65": None, "ed25519+ml-dsa-65": None}
+NO_KEY = "signature present but no trusted Ed25519 key was given: pass --pubkey"
 V1_METADATA = (
     "model_info", "system_prompt", "user_prompt", "forked_from", "fork_point", "warnings",
     "replay", "context", "next_harness", "migration", "fork",
@@ -67,8 +80,10 @@ def unwrap(raw: bytes) -> bytes:
     if not raw.startswith(MAGIC):
         return raw
     codec, pos, length, shift = raw[len(MAGIC)], len(MAGIC) + 1, 0, 0
-    while True:  # uvarint: the declared uncompressed length
+    while True:  # uvarint: the declared uncompressed length, in its shortest form
         byte = raw[pos]
+        if shift >= 7 * MAX_UVARINT_BYTES or (byte == 0 and shift):
+            raise ValueError("the declared length is malformed")
         length |= (byte & 0x7F) << shift
         pos, shift = pos + 1, shift + 7
         if byte < 0x80:
@@ -77,17 +92,29 @@ def unwrap(raw: bytes) -> bytes:
     if codec == 0:
         body = frame
     elif codec == 1:
-        body = zlib.decompress(frame)
+        engine = zlib.decompressobj()
+        body = engine.decompress(frame, min(length, sys.maxsize - 1) + 1)
+        if not engine.eof or engine.unused_data:
+            raise ValueError("compressed data has trailing or missing bytes")
     elif codec == 2:
         try:
             from compression import zstd  # Python 3.14+
         except ImportError as exc:
-            raise ValueError("zstd-compressed artifact: needs Python 3.14+") from exc
-        body = zstd.decompress(frame)
+            detail = "zstd-compressed artifact: use Python 3.14+, or write it plain first"
+            raise ValueError(f"{detail} (tine repo storage compress --decompress)") from exc
+        try:
+            engine = zstd.ZstdDecompressor()
+            body = engine.decompress(frame, min(length, sys.maxsize - 1) + 1)
+        except zstd.ZstdError as exc:
+            raise ValueError(f"damaged zstd data: {exc}") from exc
+        if not engine.eof or engine.unused_data:
+            raise ValueError("compressed data has trailing or missing bytes")
     else:
         raise ValueError(f"unknown storage codec {codec}")
     if len(body) != length:
         raise ValueError("decompressed length does not match the declared length")
+    if body.startswith(MAGIC):
+        raise ValueError("a compressed file may not hold another one")
     return body
 
 
@@ -110,10 +137,12 @@ def _int(text: str) -> object:
 
 
 def parse(raw: bytes) -> object:
-    """JSON with the reader's refusals: duplicate keys and NaN/Infinity."""
+    """JSON with the reader's refusals: duplicate keys, NaN/Infinity, half a character (§0.1)."""
     if b"\0" in raw:
         raise ValueError("artifacts must be UTF-8 JSON")
-    return json.loads(raw, object_pairs_hook=_pairs, parse_constant=_no_constant)
+    value = json.loads(raw, object_pairs_hook=_pairs, parse_constant=_no_constant)
+    json.dumps(value, ensure_ascii=False).encode("utf-8")  # an unpaired surrogate raises
+    return value
 
 
 # --------------------------------------------------------- canonical forms (§0.2/§0.3)
@@ -190,10 +219,17 @@ def digest_check(path: Path) -> tuple[dict, dict | None, str]:
         return check("digest", "fail", "artifact.malformed-json", str(exc)), None, ""
     if not isinstance(data, dict):
         return check("digest", "fail", "digest.unreadable", "root is not an object"), None, ""
-    if data.get("format_version") == 4 and data.get("kind") == V4_KIND:
+    version = data.get("format_version")
+    if type(version) is int and (version, data.get("kind")) == (5, V5_KIND):
+        try:
+            data = v5_to_v4(data)
+        except ValueError as exc:
+            detail = f"invalid v5 artifact: {exc}"
+            return check("digest", "fail", "digest.mismatch", detail), data, ""
+        version = 4
+    if type(version) is int and (version, data.get("kind")) == (4, V4_KIND):
         result, root = v4_digest_check(data)
         return result, data, root
-    version = data.get("format_version")
     if type(version) is not int or version not in SUPPORTED:
         detail = f"unsupported format_version {version!r}"
         return check("digest", "fail", "digest.unsupported-format", detail), data, ""
@@ -225,6 +261,25 @@ def _hex(text: str) -> bool:
     return True
 
 
+def block_problem(block: dict) -> dict | None:
+    """The failing check for a block no writer makes: one signature has one spelling (§4.1)."""
+    alg, value = block.get("alg"), block.get("value")
+    digits = VALUE_DIGITS.get(alg, 0) if isinstance(alg, str) else 0
+    if set(block) - BLOCK_KEYS or (alg == "hmac-sha256" and "public_key" in block):
+        detail = "it has fields a signature block may not have"
+    elif any(not isinstance(item, str) for item in block.values()):
+        detail = "every field must be a string, and an unused one is left out"
+    elif digits == 0:
+        detail = f"unsupported algorithm {alg!r}"
+    elif digits and not re.fullmatch(f"[0-9a-f]{{{digits}}}", value or ""):
+        detail = f"value must be {digits} lower-case hex digits"
+    elif alg == "ed25519" and not re.fullmatch("[0-9a-f]{64}", block.get("public_key", "")):
+        detail = "public_key must be 64 lower-case hex digits"
+    else:
+        return None
+    return check("signature", "fail", "signature.error", f"malformed block: {detail}")
+
+
 def signature_check(data: dict | None, digest_ok: bool, pubkey: str | None) -> dict:
     if not digest_ok or data is None:
         return check("signature", "not-applicable", "signature.integrity-failed", "digest failed")
@@ -232,22 +287,27 @@ def signature_check(data: dict | None, digest_ok: bool, pubkey: str | None) -> d
     block = meta["integrity"].get("signature")
     if block is None:
         return check("signature", "unavailable-offline", "signature.unsigned", "no signature")
-    if not isinstance(block, dict) or block.get("alg") != "ed25519" or pubkey is None:
-        detail = "signature present but no trusted Ed25519 key was given: pass --pubkey"
-        return check("signature", "unavailable-offline", "signature.no-key", detail)
+    if pubkey is None:
+        return check("signature", "unavailable-offline", "signature.no-key", NO_KEY)
+    if not isinstance(block, dict):
+        return check("signature", "fail", "signature.error", "the signature is not an object")
+    scheme = block.get("scheme")
+    if scheme not in ("tine-sig/1", "tine-sig/2"):
+        return check("signature", "fail", "signature.error", f"unknown scheme {scheme!r}")
+    if problem := block_problem(block):
+        return problem
+    if block["alg"] != "ed25519":
+        return check("signature", "unavailable-offline", "signature.no-key", NO_KEY)
     try:
         from cryptography.exceptions import InvalidSignature
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     except ImportError:
         detail = "the cryptography package is not importable; nothing was checked"
         return check("signature", "unavailable-offline", "signature.crypto-unavailable", detail)
-    scheme = block.get("scheme")
     if scheme == "tine-sig/2":
         signed_meta = {k: v for k, v in meta.items() if k != "integrity"}
-    elif scheme == "tine-sig/1":
-        signed_meta = {k: meta[k] for k in V1_METADATA if k in meta}
     else:
-        return check("signature", "fail", "signature.error", f"unknown scheme {scheme!r}")
+        signed_meta = {k: meta[k] for k in V1_METADATA if k in meta}
     view = {
         "body": {k: v for k, v in data.items() if k != "metadata"},
         "header": {k: block.get(k) for k in HEADER_KEYS},
@@ -280,6 +340,8 @@ def envelope_oid(entry: object, where: str) -> str:
         raise ValueError(f"{where}: envelope keys are encoding, schema, type and data|body")
     if raw != (kind == "blob") or encoding not in ("raw", "json"):
         raise ValueError(f"{where}: encoding must be raw exactly for a blob")
+    if isinstance(schema, float) and schema.is_integer():
+        schema = int(schema)  # §9.3: a number is its value, so 1.0 is the integer 1
     if type(schema) is not int or not 1 <= schema <= MAX_SAFE or not isinstance(kind, str):
         raise ValueError(f"{where}: bad type or schema")
     if raw:
@@ -292,11 +354,44 @@ def envelope_oid(entry: object, where: str) -> str:
     return f"{kind}:sha256:{hashlib.sha256(framed).hexdigest()}"
 
 
+def v5_to_v4(data: dict) -> dict:
+    """The v4 document a v5 document spells (§10.3); a blob has one legal spelling (§10.2)."""
+    objects = data.get("objects")
+    if not isinstance(objects, dict):
+        raise ValueError("objects must be an object")
+    out = {}
+    for oid, entry in objects.items():
+        out[oid] = entry
+        encoding = entry.get("encoding") if isinstance(entry, dict) else None
+        if encoding == "text":
+            if set(entry) != TEXT_KEYS or entry["type"] != "blob":
+                raise ValueError(f"objects[{oid}]: text envelope keys or type are wrong")
+            if not isinstance(entry["text"], str):
+                raise ValueError(f"objects[{oid}]: text must be a string")
+            try:
+                body = entry["text"].encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise ValueError(f"objects[{oid}]: text holds a lone surrogate") from exc
+            data64 = base64.b64encode(body).decode("ascii")
+            out[oid] = {"data": data64, "encoding": "raw", "schema": entry["schema"],
+                        "type": "blob"}  # fmt: skip
+        elif encoding == "raw" and isinstance(entry.get("data"), str):
+            try:
+                base64.b64decode(entry["data"], validate=True).decode("utf-8")
+            except ValueError:
+                continue  # not text, or not base64 (envelope_oid refuses that)
+            raise ValueError(f"objects[{oid}]: UTF-8 text must be spelled as text, not base64")
+    return {**data, "format_version": 4, "kind": V4_KIND, "objects": out}
+
+
 def v4_digest_check(data: dict) -> tuple[dict, str]:
     """The ``digest`` check of a v4 file: every id re-derives and the root is a run."""
     try:
         if set(data) != V4_KEYS or not isinstance(data["objects"], dict):
             raise ValueError("v4 keys must be exactly " + ", ".join(sorted(V4_KEYS)))
+        for name, most in (("signatures", MAX_SIGNATURES), ("annotations", MAX_ANNOTATIONS)):
+            if not isinstance(data[name], list) or len(data[name]) > most:
+                raise ValueError(f"{name} must be a list of at most {most}")
         for oid, entry in data["objects"].items():
             if envelope_oid(entry, f"objects[{oid}]") != oid:
                 raise ValueError(f"objects[{oid}]: the envelope does not re-derive its id")
@@ -348,16 +443,18 @@ def v4_signature_check(data: dict | None, digest_ok: bool, pubkey: str | None) -
         return check("signature", "unavailable-offline", "signature.unsigned", "no signature")
     if any(not isinstance(b, dict) or b.get("scheme") != "tine-sig/3" for b in blocks):
         return check("signature", "fail", "signature.error", "unsupported signature scheme")
-    usable = [b for b in blocks if b.get("alg") == "ed25519"]
-    if not usable or pubkey is None:
-        detail = "signature present but no trusted Ed25519 key was given: pass --pubkey"
-        return check("signature", "unavailable-offline", "signature.no-key", detail)
     head = data["annotations"][-1]["id"] if data["annotations"] else None
     first = None
-    for block in usable:
+    if pubkey is None:  # as with `tine verify --offline`, nothing in a block is judged
+        return check("signature", "unavailable-offline", "signature.no-key", NO_KEY)
+    for block in blocks:
         view = {"annotations_head": head, "format_version": 4, "kind": V4_KIND,
                 "header": {k: block.get(k) for k in HEADER_KEYS}, "root": data["root"]}  # fmt: skip
-        failed = _verify_ed25519(block, SIG3_DOMAIN + canon_v3(view), pubkey)
+        failed = block_problem(block)
+        if failed is None and block["alg"] != "ed25519":
+            failed = check("signature", "unavailable-offline", "signature.no-key", NO_KEY)
+        elif failed is None:
+            failed = _verify_ed25519(block, SIG3_DOMAIN + canon_v3(view), pubkey)
         if failed is None:
             return check("signature", "pass", "signature.verified", "tine-sig/3 under the key")
         first = first or failed
@@ -528,7 +625,7 @@ def main(argv: list | None = None) -> int:
     parser.add_argument("mode", choices=("artifact", "evidence", "dataset"))
     parser.add_argument("path")
     parser.add_argument("--pubkey", help="trusted Ed25519 public key file (artifact mode)")
-    parser.add_argument("--source", help="the file a v4 run was upgraded from (artifact mode)")
+    parser.add_argument("--source", help="the file a run was upgraded from (artifact mode)")
     args = parser.parse_args(argv)
     path = Path(args.path)
     if args.mode == "artifact":

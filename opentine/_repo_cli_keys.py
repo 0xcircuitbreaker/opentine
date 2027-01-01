@@ -33,7 +33,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from opentine._key_hygiene import ed25519_private, hmac_key
+from opentine._key_hygiene import ed25519_private, hmac_key, hmac_signing_key
 from opentine._signing_keys import SignatureError, ed25519_public_from_file
 from opentine._signing_pins import normalize_pins
 from opentine._usage_error import UsageError
@@ -69,9 +69,8 @@ def signing_key(args: argparse.Namespace) -> tuple[Any | None, str]:
     try:
         if getattr(args, "ed25519_key_file", None):
             return ed25519_private(args.ed25519_key_file), "ed25519"
-        return hmac_key(getattr(args, "key_env", None), getattr(args, "key_file", None)), (
-            "hmac-sha256"
-        )
+        secret = hmac_signing_key(getattr(args, "key_env", None), getattr(args, "key_file", None))
+        return secret, "hmac-sha256"
     except (OSError, SignatureError) as exc:
         raise _unreadable(exc) from exc
 

@@ -2,11 +2,14 @@
 
 A push lands as a ref update. Before it is admitted, ``check(identity,
 operation, facts)`` decides it: it returns the verified levels (a list of
-strings) to admit, or raises :class:`PermissionError` to refuse (403). Each
-admitted ``update_ref`` then yields an in-toto Statement v1 whose predicate is a
-SLSA Verification Summary Attestation (``verification_summary/v1``) naming the
-pushed object, the policy and the verifier. With ``private_key`` the statement
-is wrapped in a DSSE envelope (:func:`opentine.intoto.sign_statement`).
+strings) to admit, or raises :class:`PermissionError` to refuse (403).
+``admit`` returns the admitted ``update_ref``'s statement as a callable, which the
+server calls once the ref has really moved (:mod:`opentine.remote._admission`):
+a refused, conflicting or failed move leaves no VSA. Each statement is an
+in-toto Statement v1 whose predicate is a SLSA Verification Summary Attestation
+(``verification_summary/v1``) naming the pushed object, the policy and the
+verifier. With ``private_key`` the statement is wrapped in a DSSE envelope
+(:func:`opentine.intoto.sign_statement`).
 
 A check may instead return ``(levels, policy)`` where *policy* is the deciding
 named policy's ``{"uri", "digest"}`` (:mod:`opentine.remote._admission_policy`);
@@ -26,6 +29,7 @@ from typing import Any
 
 from opentine._canon_json import compact_sorted_ascii
 from opentine._utc import rfc3339_utc
+from opentine.remote._admission import Receipt
 from opentine.remote.interfaces import AdmissionPolicy, Identity
 
 STATEMENT_TYPE = "https://in-toto.io/Statement/v1"
@@ -110,9 +114,11 @@ class TrustPolicyAdmission:
         caps["policies"] = [f"opentine:trust-policy/{policy.name}" for policy in policies]
         return caps
 
-    def admit(self, identity: Identity, operation: str, facts: dict[str, Any]) -> None:
+    def admit(self, identity: Identity, operation: str, facts: dict[str, Any]) -> Receipt:
+        """Decide, and return what writes the VSA once the move has committed."""
+        inner = None
         if self.inner is not None:
-            self.inner.admit(identity, operation, facts)
+            inner = self.inner.admit(identity, operation, facts)
         levels: Any = self.check(identity, operation, facts)
         policy = None  # a named check returns (levels, {"uri", "digest"}) of the deciding policy
         if isinstance(levels, tuple) and len(levels) == 2:
@@ -120,7 +126,7 @@ class TrustPolicyAdmission:
         if not isinstance(levels, list):
             raise PermissionError("trust policy refused the push")
         if operation != "update_ref":
-            return
+            return None
         tenant = str(facts.get("tenant") or identity.tenant)
         statement = build_vsa(
             tenant,
@@ -136,6 +142,12 @@ class TrustPolicyAdmission:
             from opentine.intoto import sign_statement
 
             document = sign_statement(statement, self.private_key)
-        self.recent.append(document)
-        if self.sink is not None:
-            self.sink(tenant, document)
+
+        def record() -> None:
+            if callable(inner):
+                inner()
+            self.recent.append(document)
+            if self.sink is not None:
+                self.sink(tenant, document)
+
+        return record

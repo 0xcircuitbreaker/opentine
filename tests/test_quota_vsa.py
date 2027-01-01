@@ -125,7 +125,7 @@ def test_trust_policy_admission_emits_a_vsa_for_admitted_pushes(tmp_path: Path):
     assert json.loads(saved.read_text()) == statement
 
     signed = TrustPolicyAdmission(private_key=Ed25519PrivateKey.generate())
-    signed.admit(WRITER, "update_ref", {"tenant": "acme", "name": "tags/x", "new": oid})
+    signed.admit(WRITER, "update_ref", {"tenant": "acme", "name": "tags/x", "new": oid})()
     envelope = signed.recent[0]
     assert json.loads(base64.b64decode(envelope["payload"]))["predicateType"] == VSA_TYPE
 
