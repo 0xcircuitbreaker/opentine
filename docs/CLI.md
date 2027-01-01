@@ -230,6 +230,9 @@ directory-descriptor writer; control files are refused without
 or unreadable at capture) are left alone; a file stored redacted is refused.
 `--json` reports `restore`, `remove`, `unchanged`, `refused` and `kept`.
 
+`RUN` is a run in `.tine_runs`, a `.tine` file, or a ref or id in the repository
+here (or in `--repo DIR`).
+
 What `tine rewind` refuses, with or without `--tree` (each refusal is listed
 with its path and reason, and the other files are still restored):
 
@@ -1759,7 +1762,7 @@ prefixes, and a `digest` over the ruleset name and rows.
 
 `tine doctor` runs offline checks (opentine and Python versions, platform, git,
 the names of `OPENTINE_*`/`TINE_*` variables, agent keys by name, tine git
-hooks, installed harnesses, the repository and its configured remotes; remote
+hooks, installed harnesses and their capture hooks, the repository and its configured remotes; remote
 capabilities are not probed). It exits 1 only on a `fail` row. `--json` follows
 `tine-cli-doctor-1` (0.45.1 adds `command: "doctor"`). `--bundle PATH`
 writes the report as canonical JSON after `redact_value`, and refuses to write

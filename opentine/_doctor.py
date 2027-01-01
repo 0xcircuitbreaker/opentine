@@ -108,16 +108,18 @@ def _hooks(start: Path) -> list[dict[str, str]]:
 
 
 def _harnesses() -> list[dict[str, str]]:
-    from opentine._agent_detect import present
+    from opentine._agent_detect import NO_HOOKS, NOT_SET_UP, capture_states
     from opentine.commands.harnesses import harness_rows
 
     found = [row["name"] for row in harness_rows() if row["installed"]]
-    agents = present()
+    states = capture_states()
+    capturing = any(state not in (NOT_SET_UP, NO_HOOKS) for _, state in states)
+    detail = "; ".join(f"{name}: {state}" for name, state in states) or "no agent CLI found"
+    if states and not capturing:
+        detail += " (`tine enable --repo PATH` records every turn)"
     return [
         _row("harnesses", "ok" if found else "warn", ", ".join(found) or "none on PATH"),
-        _row(
-            "agent-capture", "ok" if agents else "warn", ", ".join(agents) or "no agent CLI found"
-        ),
+        _row("agent-capture", "ok" if capturing else "warn", detail),
     ]
 
 

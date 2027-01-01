@@ -157,7 +157,10 @@ def test_doctor_lists_agent_capture(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
     (tmp_path / ".factory").mkdir()
     (tmp_path / ".pi" / "agent").mkdir(parents=True)
-    assert _agent_detect.present() == ["droid (hooks)", "pi (import)"]
+    assert _agent_detect.capture_states() == [
+        ("droid", "no hook installed"),
+        ("pi", "has no hooks, import by hand"),
+    ]
 
 
 def test_copilot_strip_keeps_user_settings_when_only_our_hooks_remain(tmp_path):
