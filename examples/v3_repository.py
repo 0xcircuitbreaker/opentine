@@ -64,7 +64,7 @@ def record_baseline(repo: Repo) -> tuple[str, str]:
             trace_id="trace-1",
             span_id="read",
             actor="read_file",
-            inputs={"path": "CHANGELOG.md"},
+            inputs={"name": "read_file", "arguments": {"path": "CHANGELOG.md"}},
             outputs={"text": "0.7.0 — Interop & Adoption"},
         )
     )

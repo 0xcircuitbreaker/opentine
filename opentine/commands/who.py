@@ -208,7 +208,7 @@ def cmd_audit(args: argparse.Namespace) -> None:
         coverage["redacted_commands"] = index.count(
             "WHERE redacted = 1 AND (verbs LIKE '%,exec,%' OR verbs LIKE '%,other,%')"
         )
-        trust = require_signed(args, index)
+        trust, unread = require_signed(args, index), index.unread_runs()
     partial = is_partial(coverage)
     denied = [v for v in violations if v.rule.level == "deny"]
     rows = [
@@ -233,7 +233,7 @@ def cmd_audit(args: argparse.Namespace) -> None:
             "coverage": coverage,
             "signatures": trust,
         },
-        lambda: print_audit(violations, len(rules), coverage, trust),
+        lambda: print_audit(violations, len(rules), coverage, trust, unread),
     )
     if failed:
         raise SystemExit(1)

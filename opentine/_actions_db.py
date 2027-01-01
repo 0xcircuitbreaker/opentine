@@ -188,6 +188,11 @@ class ActionIndex:
     def run_ids(self) -> list[str]:
         return [row[0] for row in self.db.execute("SELECT run_id FROM sources WHERE run_id != ''")]
 
+    def unread_runs(self, limit: int = 4) -> list[str]:
+        """The first runs, by source key, with a call ``coverage.unreadable_calls`` counts."""
+        sql = "SELECT source FROM sources WHERE unread_calls > 0 ORDER BY source LIMIT ?"
+        return [row[0] for row in self.db.execute(sql, (limit,))]
+
     def source_file(self, run_id: str, runs_dir: Path) -> Path | None:
         """The runs-directory file indexed for *run_id* (legacy sources only)."""
         row = self.db.execute("SELECT source FROM sources WHERE run_id = ?", (run_id,)).fetchone()

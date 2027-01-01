@@ -64,7 +64,9 @@ def add_actions_parsers(sub: Any) -> None:
     audit.add_argument("--policy", required=True, metavar="FILE", help="TOML or JSON rule file")
     audit.add_argument("--strict", action="store_true", help="Exit 1 on warn rules too")
     audit.add_argument(
-        "--allow-partial", action="store_true", help="Pass even if some runs were not fully read"
+        "--allow-partial",
+        action="store_true",
+        help="Pass even if some runs or tool calls could not be fully read",
     )
     audit.add_argument(
         "--require-signed",

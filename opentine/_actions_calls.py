@@ -11,6 +11,8 @@ recorded earlier read the same as new ones.
 
 from __future__ import annotations
 
+import json
+from collections import Counter
 from typing import Any
 
 from opentine import _json_shallow
@@ -48,9 +50,18 @@ def as_arguments(value: Any, name: str = "") -> dict[str, Any] | None:
         except (ValueError, RecursionError):
             return None
         return parsed if isinstance(parsed, dict) else None
-    if text.startswith("*** ") or tool_key(name) == "apply_patch":
+    if tool_key(name) == "apply_patch":
         return {"patch": value}
-    return {"command": value} if "exec" in verbs(name, None, []) else None
+    if tool_key(name) == "exec_command" or "exec" in verbs(name, None, []):
+        # Run by a shell, whatever it looks like (Codex's exec_command has no verb of its
+        # own: a signed action manifest holds the verbs, so their table stays as it is).
+        return {"command": value}
+    return {"patch": value} if text.startswith("*** Begin Patch") else None
+
+
+def _same(name: Any, arguments: Any) -> str:
+    """What a call and a step that names no call id have in common."""
+    return json.dumps([name, arguments], sort_keys=True, default=str)
 
 
 class Calls:
@@ -58,6 +69,9 @@ class Calls:
 
     def __init__(self) -> None:
         self._open: dict[str, dict[str, Any] | None] = {}  # call id -> call; None once used
+        self._waiting: dict[str, dict[str, Any]] = {}  # call id -> call with no result yet
+        self._replaced = 0  # calls whose id another call took before they had a result
+        self._loose: list[dict[str, Any]] = []  # inputs of tool steps that name no call
 
     def read(self, step: Any) -> dict[str, Any] | None:
         """The next step of the run: a tool step's completed inputs, else ``None``."""
@@ -71,7 +85,26 @@ class Calls:
         listed = _dict(step.outputs).get("tool_calls")
         for call in listed if isinstance(listed, list) else []:
             if isinstance(call, dict) and isinstance(call.get("id"), str) and call["id"]:
-                self._open[call["id"]] = call
+                self._replaced += self._waiting.get(call["id"], call) != call
+                self._open[call["id"]] = self._waiting[call["id"]] = call
+
+    def unanswered(self) -> int:
+        """How many calls met so far have no tool step: what became of them is not known.
+
+        A step that names no call id answers a call with its name and arguments.
+        """
+        loose = Counter(
+            _same(inputs.get("name"), _given(inputs, _ARGUMENT_KEYS)) for inputs in self._loose
+        )
+        left = self._replaced
+        for call in self._waiting.values():
+            function = _dict(call.get("function"))
+            given = _given(call, _ARGUMENT_KEYS)
+            given = _given(function, _ARGUMENT_KEYS) if given is None else given
+            key = _same(call.get("name") or function.get("name"), given)
+            left += not loose[key]
+            loose[key] -= bool(loose[key])
+        return left
 
     def inputs(self, step: Any) -> dict[str, Any]:
         """A tool step's inputs with its name and arguments filled in; no ``arguments``
@@ -84,6 +117,10 @@ class Calls:
         call_id = _given(inputs, _CALL_ID_KEYS)
         known = isinstance(call_id, str) and call_id in self._open
         call = _dict(self._open.get(call_id)) if known else {}
+        if known:
+            self._waiting.pop(call_id, None)
+        elif not call_id:
+            self._loose.append(inputs)
         function = _dict(call.get("function"))
         if not inputs.get("name"):
             actor = step.actor if step.actor != "tool" else ""  # "tool": no name was known

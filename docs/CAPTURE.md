@@ -716,9 +716,10 @@ userinfo. `tine agent who`,
 rebuildable SQLite index; MCP clients use `find_actions`. The name and arguments
 are read wherever a capture keeps them (a transcript's `tool_calls`, a JSON
 string, a captured event's actor), so runs recorded by earlier releases are
-covered too. A tool call with no readable name or arguments is counted in
-`coverage.unreadable_calls`, and `tine agent audit` then fails as partial unless
-`--allow-partial` is passed. Gemini output
+covered too. A tool call with no readable name or arguments, or that a model
+made and no result was recorded for, is counted in `coverage.unreadable_calls`.
+`tine agent audit` then fails as partial, names the first such runs, and passes
+with `--allow-partial`. Gemini output
 modalities (image, audio, video) and OpenAI audio/image token details are
 recorded as separate usage dimensions, and OTel
 `gen_ai.usage.<modality>.<side>_tokens` map to the same dimensions.

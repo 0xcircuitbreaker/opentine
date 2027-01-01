@@ -54,7 +54,8 @@ def _when(ts: float | None) -> str:
     return time.strftime("%Y-%m-%d %H:%M", time.gmtime(ts)) if ts else "-"
 
 
-def _coverage_note(coverage: dict[str, int] | None) -> None:
+def _coverage_note(coverage: dict[str, int] | None, unread: list[str] | None = None) -> None:
+    """What was not fully read; *unread*: for an audit, the first runs with unread calls."""
     if not coverage:
         return
     notes = []
@@ -74,9 +75,16 @@ def _coverage_note(coverage: dict[str, int] | None) -> None:
         notes.append(f"{coverage['truncated_runs']} run(s) hit the per-run action cap")
     if coverage.get("unreadable_calls"):
         notes.append(
-            f"{coverage['unreadable_calls']} tool call(s) were recorded without a readable name "
-            "or arguments, so what they ran is not known"
+            f"{coverage['unreadable_calls']} tool call(s) were recorded without a readable name, "
+            "arguments or result, so what they did is not known"
         )
+        if unread:
+            shown = [_terminal(run) if run.endswith(".tine") else _hex12(run) for run in unread]
+            more = " and others" if len(unread) > 3 else ""
+            notes.append(
+                f"These calls are in {', '.join(shown[:3])}{more}; "
+                "pass --allow-partial to accept this"
+            )
     for line in notes:
         console.print(f"[yellow]Note:[/] {line}.")
 
@@ -181,7 +189,11 @@ def _signatures(trust: dict[str, Any] | None) -> None:
 
 
 def print_audit(
-    violations: list[Any], rules: int, coverage: dict[str, int], trust: dict | None = None
+    violations: list[Any],
+    rules: int,
+    coverage: dict[str, int],
+    trust: dict | None = None,
+    unread: list[str] | None = None,
 ) -> None:
     _signatures(trust)
     partial = is_partial(coverage)
@@ -191,9 +203,9 @@ def print_audit(
             f"[{color}]No violations[/] of {rules} rule(s) across {coverage['runs']} run(s)"
             + (", but not every action could be checked." if partial else ".")
         )
-        _coverage_note(coverage)
+        _coverage_note(coverage, unread)
         return
-    _coverage_note(coverage)
+    _coverage_note(coverage, unread)
     for violation in violations:
         action, color = violation.action, "red" if violation.rule.level == "deny" else "yellow"
         detail = action.command or ", ".join(action.paths) or action.tool

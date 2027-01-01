@@ -131,6 +131,8 @@ def test_audit_reports_calls_it_could_not_read(repo, capsys):
         cli.main(["agent", "audit", "--policy", "pol.toml", "--repo", "."])
     shown = " ".join(capsys.readouterr().out.split())
     assert "not every action could be checked" in shown and "2 tool call(s) were recorded" in shown
+    oid = Repo.open(repo).read_ref("heads/main")
+    assert f"These calls are in {oid.rpartition(':')[2][:12]}; pass --allow-partial" in shown
 
 
 def test_recovered_arguments_are_redacted(repo, capsys):
@@ -186,6 +188,9 @@ def test_a_second_result_of_a_call_does_not_copy_its_arguments():
         ("", "shell", {}),
         ("ls -la", "shell", {"command": "ls -la"}),
         ("*** Begin Patch", "x", {"patch": "*** Begin Patch"}),
+        ("*** Begin Patch", "shell", {"command": "*** Begin Patch"}),
+        ("*** a", "apply_patch", {"patch": "*** a"}),
+        ("*** a", "x", None),
         ("plain", "think", None),
         ("{broken", "shell", None),
         ('{"a":' * 5000, "shell", None),
@@ -195,3 +200,51 @@ def test_a_second_result_of_a_call_does_not_copy_its_arguments():
 )
 def test_arguments_are_read_as_a_mapping_or_not_at_all(value, name, expected):
     assert as_arguments(value, name) == expected
+
+
+def test_text_sent_to_a_shell_tool_is_a_command_whatever_it_looks_like(repo, capsys):
+    rows = [
+        ("session_meta", {"id": "c1"}),
+        ("response_item", {"type": "custom_tool_call", "call_id": "k1", "name": "exec_command",
+                           "input": "*** ; git push"}),
+        ("response_item", {"type": "custom_tool_call_output", "call_id": "k1", "output": "ok"}),
+    ]  # fmt: skip
+    lines = [json.dumps({"type": kind, "payload": payload}) for kind, payload in rows]
+    (repo / "rollout-1.jsonl").write_text("\n".join(lines), encoding="utf-8")
+    cli.main(["import", "rollout-1.jsonl", "--repo", "."])
+    code, body = _audit(capsys)
+    assert code == 1 and [v["rule"] for v in body["violations"]] == ["no-git"]
+
+
+def test_a_call_with_no_recorded_result_is_counted(repo, capsys):
+    path = _claude(repo)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(lines[:2]), encoding="utf-8")  # killed before any result
+    cli.main(["import", str(path), "--repo", "."])
+    code, body = _audit(capsys)
+    assert (code, body["partial"], body["coverage"]["unreadable_calls"]) == (1, True, 2)
+    assert _audit(capsys, "--allow-partial")[0] == 0
+
+
+def _calls(*calls, results=()):
+    run = Run(run_id="r", model_info="m")
+    run.add_step(StepKind.model, {}, outputs={"tool_calls": list(calls)})
+    for inputs in results:
+        run.add_step(StepKind.tool, inputs)
+    return extract_calls(run)[2]
+
+
+def test_two_calls_under_one_id_are_not_answered_by_one_result():
+    calls = [{"id": "t", "name": "Bash", "input": {"command": line}} for line in ("rm x", "ls")]
+    result = {"name": "Bash", "tool_use_id": "t"}
+    assert _calls(*calls, results=[result]) == 1
+    assert _calls(calls[1], calls[1], results=[result]) == 0  # the same call, written twice
+
+
+def test_a_step_without_a_call_id_answers_the_call_it_repeats():
+    """A run of opentine's own agent loop: its tool steps hold a name and arguments only."""
+    call = {"id": "t", "name": "sh", "arguments": {"command": "ls"}}
+    same, other = ({"name": "sh", "arguments": {"command": line}} for line in ("ls", "pwd"))
+    assert _calls(call, results=[same]) == 0
+    assert _calls(call, results=[other]) == 1
+    assert _calls(call, {**call, "id": "u"}, results=[same]) == 1

@@ -136,3 +136,22 @@ def test_harness_comparison_example_records_one_run_per_harness(tmp_path, monkey
 def test_credential_dependent_examples_still_compile(name):
     source = (EXAMPLES / name).read_text(encoding="utf-8")
     compile(source, str(EXAMPLES / name), "exec")
+
+
+def test_an_audit_can_read_every_call_of_the_offline_examples(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Path("p.toml").write_text('[[rule]]\nid = "r"\nprogram = "rm"\n', encoding="utf-8")
+    for name in CWD_EXAMPLES:
+        _execute(name)
+    Path(".tine_runs").mkdir(exist_ok=True)
+    for path in tmp_path.glob("*.tine"):
+        path.rename(Path(".tine_runs") / path.name)
+    for name in WORKDIR_EXAMPLES:
+        _execute(name, name.removesuffix(".py"))
+    scopes = [[], *(["--repo", p.parent.name] for p in tmp_path.glob("*/.tine"))]
+    assert len(scopes) > 1
+    for scope in scopes:
+        capsys.readouterr()
+        cli.main(["agent", "audit", "--policy", "p.toml", *scope, "--json"])
+        coverage = json.loads(capsys.readouterr().out)["coverage"]
+        assert coverage["runs"] and not coverage["unreadable_calls"], scope

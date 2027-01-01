@@ -192,7 +192,8 @@ def extract_actions(run: Run) -> tuple[list[Action], bool]:
 
 
 def extract_calls(run: Run, *, recover: bool = True) -> tuple[list[Action], bool, int]:
-    """:func:`extract_actions`, and how many tool calls kept no readable name or arguments.
+    """:func:`extract_actions`, and how many tool calls kept no readable name, arguments
+    or result.
 
     *recover* reads a call's name and arguments wherever the capture put them
     (:mod:`opentine._actions_calls`). A ``tine-actions/1`` manifest is made without it:
@@ -223,7 +224,7 @@ def extract_calls(run: Run, *, recover: bool = True) -> tuple[list[Action], bool
                 unread += 1
             if action is not None:
                 actions.append(action)
-    return actions, False, unread
+    return actions, False, unread + (calls.unanswered() if recover else 0)
 
 
 __all__ = ["ACTIONS_SCHEMA", "Action", "MAX_ACTIONS_PER_RUN", "extract_actions"]

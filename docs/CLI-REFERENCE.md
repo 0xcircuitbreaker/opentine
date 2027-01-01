@@ -48,7 +48,7 @@ Check what agents did against a policy file
 | --- | --- |
 | `--policy FILE (required)` | TOML or JSON rule file |
 | `--strict` | Exit 1 on warn rules too |
-| `--allow-partial` | Pass even if some runs were not fully read |
+| `--allow-partial` | Pass even if some runs or tool calls could not be fully read |
 | `--require-signed` | Fail unless every run has a verified tine-actions/1 manifest |
 | `--pin FINGERPRINT` | Treat this Ed25519 key fingerprint as trusted (repeatable) |
 | `--repo PATH` | Read a v3 repository instead |
