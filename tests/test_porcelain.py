@@ -186,6 +186,13 @@ def test_rebase_and_cherry_pick_show_in_graph(repo, capsys):
     assert not is_ancestor(repo, picked["run_id"], main)
 
 
+def test_cherry_pick_says_that_steps_count_from_one(repo, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        cli.main(["cherry-pick", "heads/main:0", "--onto", "heads/main"])
+    message = f"{stopped.value.code} {capsys.readouterr().err}"
+    assert "step 0 is out of range: steps are counted from 1, and the run has 3" in message
+
+
 def test_rebase_rejects_out_of_range_step(repo):
     _fails(["fork", "heads/main", "--onto", "m", "--from-step", "99"])
 
