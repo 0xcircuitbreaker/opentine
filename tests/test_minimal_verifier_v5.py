@@ -7,6 +7,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import pytest
@@ -144,6 +145,113 @@ def test_a_changed_v5_file_fails_in_both(room, capsys, edit):
     edit(data)
     (room / "bad.tine").write_text(json.dumps(data), encoding="utf-8")
     assert not _agree(capsys, "bad.tine", "--pubkey", "ed.pub")["ok"]
+
+
+def _unsigned_field(block: dict) -> None:
+    block["junk"] = 1
+
+
+def _null_header(block: dict) -> None:
+    block.update(key_id=None, signer=None, signed_at=None)
+
+
+def _upper_case(block: dict) -> None:
+    block["value"] = block["value"].upper()
+
+
+def _spaced(block: dict) -> None:
+    block["value"] = " ".join(block["value"][i : i + 2] for i in range(0, 128, 2))
+
+
+def _upper_case_key(block: dict) -> None:
+    block["public_key"] = block["public_key"].upper()
+
+
+def _unknown_algorithm(block: dict) -> None:
+    block["alg"] = "none"
+
+
+@pytest.mark.parametrize("name", ["signed.tine", "v2.tine"])
+@pytest.mark.parametrize(
+    "edit",
+    (
+        _unsigned_field,
+        _null_header,
+        _upper_case,
+        _spaced,
+        _upper_case_key,
+        _unknown_algorithm,
+    ),
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_a_respelled_signature_block_fails_in_both(room, capsys, monkeypatch, edit, name):
+    if name == "v2.tine":
+        monkeypatch.setenv("OPENTINE_FORMAT", "2")
+        seed, public = generate_ed25519()
+        (room / "ed.pub").write_text(public + "\n", encoding="utf-8")
+        Run.load("run.tine").save("v2.tine", sign_key=seed, sign_algorithm="ed25519")
+    data = json.loads((room / name).read_text("utf-8"))
+    assert (data["format_version"] == 2) is (name == "v2.tine")
+    assert _agree(capsys, name, "--pubkey", "ed.pub")["ok"]
+    edit(
+        data["signatures"][0]
+        if "signatures" in data
+        else data["metadata"]["integrity"]["signature"]
+    )
+    (room / "bad.tine").write_text(json.dumps(data), encoding="utf-8")
+    report = _agree(capsys, "bad.tine", "--pubkey", "ed.pub")
+    assert report["reasons"]["signature"] == "signature.error" and not report["ok"]
+    assert _agree(capsys, "bad.tine")["reasons"]["signature"] == "signature.no-key"
+
+
+def test_half_a_character_in_a_signature_block_is_refused_by_both(room, capsys):
+    data = json.loads((room / "signed.tine").read_text("utf-8"))
+    data["signatures"][0]["key_id"] = "\ud800"
+    (room / "bad.tine").write_text(json.dumps(data), encoding="utf-8")
+    report = _agree(capsys, "bad.tine", "--pubkey", "ed.pub")
+    assert report["reasons"]["digest"] == "artifact.malformed-json" and not report["ok"]
+
+
+@pytest.mark.parametrize("value", [1, True, 1.5, {}, None, "x", "17 blocks"])
+def test_signatures_must_be_a_short_list_in_both(room, capsys, value):
+    data = json.loads((room / "signed.tine").read_text("utf-8"))
+    data["signatures"] = data["signatures"] * 17 if value == "17 blocks" else value
+    (room / "bad.tine").write_text(json.dumps(data), encoding="utf-8")
+    for flags in ((), ("--pubkey", "ed.pub")):
+        report = _agree(capsys, "bad.tine", *flags)
+        assert report["reasons"]["digest"] == "digest.mismatch" and not report["ok"]
+
+
+def _wrapped(body: bytes, length: bytes | None = None, tail: bytes = b"") -> bytes:
+    size, declared = len(body), b""
+    while size > 0x7F:
+        declared, size = declared + bytes([size & 0x7F | 0x80]), size >> 7
+    declared += bytes([size])
+    return b"TINEZ1\0\x01" + (length or declared) + zlib.compress(body) + tail
+
+
+def test_a_compressed_file_has_one_spelling_in_both(room, capsys):
+    body = (room / "signed.tine").read_bytes()
+    (room / "z.tine").write_bytes(_wrapped(body))
+    assert _agree(capsys, "z.tine", "--pubkey", "ed.pub")["ok"]
+    size = len(body)
+    assert 1 << 7 < size < 1 << 14
+    long = bytes([size & 0x7F | 0x80, size >> 7 | 0x80, 0])
+    for bad in (_wrapped(body, tail=b"JUNK"), _wrapped(body, length=long),
+                _wrapped(body, length=b"\xff" * 12 + b"\x01"), _wrapped(body)[:-3],
+                _wrapped(_wrapped(body))):  # fmt: skip
+        (room / "bad.tine").write_bytes(bad)
+        assert not _agree(capsys, "bad.tine", "--pubkey", "ed.pub")["ok"]
+
+
+@pytest.mark.parametrize(("spelled", "ok"), [("1.0", True), ("1e0", True), ("1.5", False),
+                                             ("true", False), ('"1"', False)])  # fmt: skip
+def test_schema_is_read_by_its_value_in_both(room, capsys, spelled, ok):
+    """SPEC 9.3: the stored header is the canonical encoding of the number."""
+    text = (room / "signed.tine").read_text("utf-8")
+    (room / "s.tine").write_text(text.replace('"schema":1,', f'"schema":{spelled},'), "utf-8")
+    assert spelled in (room / "s.tine").read_text("utf-8")
+    assert _agree(capsys, "s.tine", "--pubkey", "ed.pub")["ok"] is ok
 
 
 def test_duplicate_keys_fail_in_both(room, capsys):

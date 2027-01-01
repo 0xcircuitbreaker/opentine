@@ -4429,7 +4429,10 @@ An envelope spells one stored object (§1.2) as JSON:
 `{"encoding": "raw", "schema": N, "type": "blob", "data": <base64>}` for a raw
 blob (RFC 4648 with padding, no line breaks, canonical), or
 `{"encoding": "json", "schema": N, "type": T, "body": <value>}` for a JSON
-object, whose stored body is the §0.2 encoding of `body`. Detection is by
+object, whose stored body is the §0.2 encoding of `body`. `schema` is read by its
+value: a file that spells the integer `1` as `1.0` or `1e0` names the same object,
+because the stored header (§1.2) is the §0.2 encoding of that number. A writer
+MUST write the integer form. Detection is by
 `format_version` **and** `kind` together. Any other top-level key is refused;
 provenance lives inside the root run's payload (§9.9).
 
