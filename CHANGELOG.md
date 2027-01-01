@@ -1,5 +1,82 @@
 # Changelog
 
+## 0.99.22 — First use (2027-01-01)
+
+0.99.21 was tagged but never published to PyPI. Its changes, listed below, are part of
+this release. Runs, bundles and attestations signed by older releases still verify.
+
+Gemini 3.8, 3.7 and 3.6 Flash show their cost as `unknown` from 2027-01-01: the rates in
+the bundled price list ended on 2026-12-31. Runs and token counts are not affected. To
+price them now, pass `rates=` or a local catalog (`docs/PRICING.md`).
+
+### Changed
+
+- `tine agent audit` exits 1 (partial) when it cannot read a tool call, when a call has
+  no recorded result, or when two calls share an id. A job that passed before can now
+  fail. The output names the first runs concerned, `coverage.unreadable_calls` counts
+  the calls, and `--allow-partial` accepts them.
+- Session-end hooks and the exported plugin import the session that ended, not the
+  newest log on disk, and only from inside the agent's session folder. Run the hook
+  install or the plugin export again to get this.
+- A model call with no API key stops on your machine and names the variable to set.
+  Local and compatible servers still need no key.
+- `tine repo serve` writes a VSA after the ref has moved, so a push that is refused or fails
+  leaves none. `TrustPolicyAdmission.admit()` now returns a function that writes the
+  VSA; code that calls it directly must call that function.
+- `tine export html` needs `--force` to replace an existing file. Its default file name
+  is 12 digits of the run's digest, which every system allows.
+- `tine show` in an empty repository exits 3, run not found; it exited 1. A file given
+  as `--repo` is refused with exit 2. `tine export REF --format citation`, `ro-crate` or
+  `run-crate` on a repository run says it needs a .tine file and exits 1; it exited 3.
+- The README is much shorter and starts with a run that needs no API key. Common
+  commands moved to `docs/COMMANDS.md`, and providers and local servers to
+  `docs/MODELS.md`.
+
+### Added
+
+- `tine export html`, `tine ui`, `tine export`, `tine rewind` and `tine bisect start`
+  take refs and runs of a repository. Bisect also takes short run ids.
+- The standalone verifier (`docs/conformance/minimal_verifier.py`) reads format v5. A
+  zstd-compressed file needs Python 3.14, or `tine repo storage compress FILE
+  --decompress` first.
+- The remote client honours `SSL_CERT_FILE` for a private CA or a self-signed
+  certificate. The certificate and host name are always checked.
+- `tine share clone` saves the remote as `origin`: URL, tenant and token file path, never
+  a token.
+- `tine repo integrate hook status` and `tine doctor` list every installed capture hook.
+- `tine help` takes nested commands, for example `tine help repo integrate`.
+- `docs/HUB.md` shows how to pin a publisher, with a complete `key-roles.toml`.
+
+### Fixed
+
+- The exported plugin starts its MCP server on the repository it records into, and its
+  skills read that repository.
+- `tine agent who`, `touched`, `blame` and `audit`, `tine show` and the MCP tools read
+  the name, arguments, text and model of every recorded call, also in runs already
+  recorded. Shell text is always read as a command.
+- The MCP tools `show_run`, `verify_run` and `cost` take the ids `list_runs` gives, and
+  a stored id always means the saved run.
+- `tine key delegation verify` refuses a chain with a revoked key.
+- A public key file is refused where a private key is needed, also by `tine repo serve
+  --vsa-signing-key`, and a private key file is refused as an HMAC signing key.
+  `tine key show` reads `.pub` files, and `tine key generate` prints where the keys went.
+- The CI gate accepts a 64-digit hex public key file and refuses a key that is not 32
+  bytes.
+- The standalone verifier refuses changed or malformed signature blocks and compressed
+  files with extra bytes, as `tine verify` does, and no longer ends in a traceback.
+- Output sent to a file or pipe keeps whole lines and table cells.
+- A push the trust policy refuses names the ref. Errors for a wrong token or tenant say
+  what to check, and a failed clone removes only what it created.
+- `tine fork --set` on an imported run records and prints the step ids of the saved file.
+- `tine migrate` reports the format a file really has.
+- `tine repo integrate hook uninstall` puts back the original bytes of a config file when
+  nothing else in it changed.
+- `tine repo worktree remove` takes a path as well as a name, and `tine stop init
+  --channel` with a relative path works from any folder.
+- Messages for unknown runs, refs, steps, options and folders say what to do next.
+- SPEC 9.3 says that an envelope's `schema` is read by its value (`1.0` is `1`) and that
+  writers must write the integer.
+
 ## 0.99.21 — Types and structure (2026-12-31)
 
 ### Changed
