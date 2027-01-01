@@ -74,8 +74,9 @@ def test_repo_refuses_a_file(tine):
     tine("init")
     Path("notes.txt").write_text("x\n", encoding="utf-8")
     _run().save("a.tine")
-    code, _, err = tine("import", "a.tine", "--repo", "notes.txt")
-    assert code == 2 and "--repo notes.txt is a file, not a repository folder" in err
+    for argv in (("import", "a.tine"), ("migrate", "heads/main")):
+        code, _, err = tine(*argv, "--repo", "notes.txt")
+        assert code == 2 and "--repo notes.txt is a file, not a repository folder" in err
     assert not Repo.open(".").list_refs()
 
 

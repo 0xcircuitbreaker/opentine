@@ -34,9 +34,10 @@ def refuse_empty(parser: argparse.ArgumentParser, args: argparse.Namespace) -> N
 
 def refuse_repo_file(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     """End with a usage error when ``--repo`` names a file: it is not the repository beside it."""
-    value = getattr(args, "repo", None)
-    if isinstance(value, str) and Path(value).is_file():
-        parser.error(f"--repo {value} is a file, not a repository folder")
+    for dest in ("repo", "source_repo"):  # `tine migrate --repo` is the second
+        value = getattr(args, dest, None)
+        if isinstance(value, str) and Path(value).is_file():
+            parser.error(f"--repo {value} is a file, not a repository folder")
 
 
 __all__ = ["refuse_empty", "refuse_repo_file"]
