@@ -29,8 +29,8 @@ from opentine.repository._search_scores import MAX_UNSIGNED_SCORE, _signed
 MAX_RUN_ROUNDS = 64
 
 
-def _fail(message: str) -> NoReturn:
-    fail(message, 2)
+def _fail(message: str, reason: str | None = None) -> NoReturn:
+    fail(message, 2, reason=reason)
 
 
 def _state_path(args: argparse.Namespace) -> Path:
@@ -143,7 +143,7 @@ def cmd_bisect(args: argparse.Namespace) -> None:
     try:
         _dispatch(args)
     except (BisectError, KeyError) as exc:
-        _fail(str(exc.args[0] if exc.args else exc))
+        _fail(str(exc.args[0] if exc.args else exc), getattr(exc, "reason", None))
 
 
 def _dispatch(args: argparse.Namespace) -> None:

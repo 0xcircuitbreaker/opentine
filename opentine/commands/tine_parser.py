@@ -64,8 +64,9 @@ def _options(parser: argparse.ArgumentParser) -> list[str]:
 
 def _nearest(value: str, names: list[str]) -> str | None:
     folded = {name.lower(): name for name in reversed(names)}
-    hits = difflib.get_close_matches(value.lower(), list(folded), n=1, cutoff=0.6)
-    return folded[hits[0]] if hits else None
+    bare = {name.lstrip("-"): name for name in folded}  # the dashes are no likeness
+    hits = difflib.get_close_matches(value.lower().lstrip("-"), list(bare), n=1, cutoff=0.6)
+    return folded[bare[hits[0]]] if hits else None
 
 
 def _refuse(action: argparse.Action, value: Any, names: list[str], near: str | None) -> NoReturn:

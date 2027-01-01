@@ -163,7 +163,12 @@ def _named(repo, name: str) -> str:
 
 def remove(repo, name: str, *, force: bool = False) -> dict:
     entry_path = _registry(repo, _named(repo, name))
-    entry = _read(entry_path)
+    try:
+        entry = _read(entry_path)
+    except FileNotFoundError:
+        raise ValueError(
+            f"no worktree named {name!r}; `tine repo worktree list` shows the names and paths"
+        ) from None
     state = _state(repo, entry)
     if state in {"unmarked", "foreign"}:
         raise ValueError(

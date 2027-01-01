@@ -75,6 +75,46 @@ def test_bisect_says_which_run_it_cannot_find(tine):
     assert code == 2 and "run not found: heads/main; pass --repo ." in err
 
 
+def test_bisect_takes_the_digits_of_an_imported_run(tine):
+    tine("init")
+    oids = []
+    for name in ("one", "two", "three"):
+        Path("s.json").write_text(json.dumps(to_otel_genai_document(_run(name))), "utf-8")
+        assert tine("import", "s.json", "--format", "otel-json", "--repo", ".")[0] == 0
+        oids += set(Repo.open(".").list_refs().values()) - set(oids)
+    good, middle, bad = (oid.rpartition(":")[2][:12] for oid in oids)
+    for spelled in (good, f"run:{good}", f"run:sha256:{good}"):
+        code, out, err = tine("bisect", "start", bad, spelled, "--runs", spelled, middle, bad,
+                              "--repo", ".")  # fmt: skip
+        assert code == 0 and oids[1] in out, err
+    code, _, err = tine("bisect", "start", "", good, "--runs", good, bad, "--repo", ".")
+    assert code == 2 and "run not found" in err  # every run starts with nothing
+
+
+def test_bisect_takes_the_start_of_a_default_file_name(tine):
+    names = [digit * 64 for digit in "abc"]
+    Path(".tine_runs").mkdir()
+    for name in names:
+        _run(name).save(f".tine_runs/{name}.tine")
+    good, middle, bad = (name[:12] for name in names)
+    code, out, err = tine("bisect", "start", bad, good, "--runs", good, middle, bad)
+    assert code == 0 and names[1] in out, err
+    assert tine("bisect", "run", "--eval", "git --version")[0] == 0
+    _run("abba").save(".tine_runs/abba.tine")
+    code, _, err = tine("bisect", "start", bad, "ab", "--runs", "ab", bad)
+    assert code == 0, err
+    code, _, err = tine("bisect", "start", bad, "a", "--runs", "a", bad)
+    assert code == 2 and "run not found: a" in err  # two runs
+
+
+def test_bisect_says_when_a_name_can_be_no_ref(tine):
+    tine("init")
+    _stored("one")
+    code, out, _ = tine("bisect", "start", "zz", "yy", "--repo", ".", "--json")
+    error = json.loads(out)["error"]
+    assert (code, error["reason"], error["message"]) == (2, "ref", "run not found: zz")
+
+
 # --- worktree, stop channel, edited step ----------------------------------------
 
 
@@ -84,6 +124,8 @@ def test_a_worktree_is_removed_by_the_path_it_was_added_with(tine):
     assert tine("repo", "worktree", "add", "../wt", "heads/main")[0] == 0
     code, _, err = tine("repo", "worktree", "remove", "../other")
     assert code == 1 and "`tine repo worktree list` shows the names" in err
+    code, _, err = tine("repo", "worktree", "remove", "nope")
+    assert code == 1 and "no worktree named 'nope'; `tine repo worktree list` shows" in err
     assert tine("repo", "worktree", "remove", "../wt")[0] == 0 and not Path("../wt").exists()
 
 
@@ -111,3 +153,14 @@ def test_an_edited_step_of_an_imported_run_is_named_as_saved(tine):
     assert saved.metadata["edit"]["edited_step"] == saved.steps[-1].id
     assert json.loads(out)["edited_step"] == saved.steps[-1].id
     assert tine("fork", "e.tine", "--from-step", saved.steps[-1].id, "--save", "f.tine")[0] == 0
+
+
+def test_the_tree_fork_prints_has_the_ids_of_the_saved_file(tine):
+    Path("spans.json").write_text(json.dumps(to_otel_genai_document(_run())), encoding="utf-8")
+    assert tine("import", "spans.json", "--format", "otel-json", "--save", "i.tine")[0] == 0
+    code, out, err = tine("fork", "i.tine", "--from-step", 1, "--set", "inputs.arguments.c=z",
+                          "--save", "e.tine")  # fmt: skip
+    assert code == 0, err
+    steps = Run.load("e.tine").steps
+    assert all(f"{step.short_id} tool" in out for step in steps)
+    assert f"Edited step -> {steps[-1].short_id}" in out

@@ -80,6 +80,10 @@ def test_a_wrong_token_or_tenant_says_what_to_check_and_leaves_no_folder(
     code, _, err = _tine(capsys, "share", "clone", url, "one", "--tenant", "nobody")
     assert code == 1 and "tenant nobody was not found, or this token may not read it" in err
     assert not Path("one").exists()
+    Path("kept").mkdir()
+    for target in ("t/u/one", "kept/u/one"):
+        assert _tine(capsys, "share", "clone", url, target, "--tenant", "nobody")[0] == 1
+    assert not Path("t").exists() and list(Path("kept").iterdir()) == []
     monkeypatch.setenv("TINE_REMOTE_TOKEN", "wrong-" + "x" * 28)
     Path("mine").mkdir()
     Path("mine/notes.txt").write_text("keep", encoding="utf-8")

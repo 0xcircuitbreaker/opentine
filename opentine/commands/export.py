@@ -174,7 +174,9 @@ def cmd_export(args: argparse.Namespace) -> None:
             fail(f"Refusing to export: {reason}: {output}")
     path = _find_run(args.run_id)
     # A citation is pinned to a file's digest, so it takes no repository run.
-    stored = None if path or args.format in CITATION_FORMATS else repository_run(args)
+    stored = None if path else repository_run(args)
+    if stored is not None and args.format in CITATION_FORMATS:
+        fail(f"--format {args.format} needs a .tine file; {args.run_id} is a repository run")
     if path is None:
         if stored is None:
             run_not_found(args.run_id)

@@ -100,7 +100,7 @@ def cmd_fork(args: argparse.Namespace) -> None:
     if edits:
         paths = ", ".join(change["path"] for change in forked.metadata["edit"]["changes"])
         console.print(f"Edited step -> {_terminal(short_id(edited))}: {_terminal(paths)}")
-    _print_run_tree(forked)
+    _print_run_tree(Run.load(output))  # an imported run's new steps are renamed when saved
 
 
 def cmd_diff(args: argparse.Namespace) -> None:

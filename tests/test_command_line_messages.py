@@ -88,8 +88,22 @@ def test_an_unknown_option_shows_its_own_command_and_the_nearest_option(tine):
     code, _, err = tine("show", "a.tine", "--cots")
     assert code == 2 and "usage: tine show" in err
     assert "unrecognized arguments: --cots (did you mean --cost?)" in err
+    code, _, err = tine("show", "a.tine", "--hepl")
+    assert code == 2 and "(did you mean --help?)" in err
+    code, _, err = tine("share", "remote", "ls", "--repo", "../alice")
+    assert code == 2 and "unrecognized arguments: --repo" in err and "did you mean" not in err
     code, _, err = tine("repo", "log", "--zzzzzz")
     assert code == 2 and "usage: tine repo log" in err and "did you mean" not in err
+
+
+def test_a_citation_of_a_repository_run_says_it_needs_a_file(tine):
+    tine("init")
+    Repo.open(".").put_run(_run(), ref="heads/main")
+    code, _, err = tine("export", "heads/main", "--format", "citation", "--output", "c.cff")
+    assert code == 1 and not Path("c.cff").exists()
+    assert "--format citation needs a .tine file; heads/main is a repository run" in err
+    code, _, err = tine("export", "heads/nope", "--format", "citation", "--output", "c.cff")
+    assert code == 3 and "Run not found: heads/nope" in err
 
 
 def test_an_unknown_step_says_which_there_are(tine):
