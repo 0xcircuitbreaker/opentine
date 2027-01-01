@@ -130,6 +130,23 @@ def hmac_key(key_env: str | None = None, key_file: str | None = None) -> bytes:
     return key
 
 
+def hmac_signing_key(
+    key_env: str | None = None, key_file: str | None = None, flags: str = ""
+) -> bytes:
+    """:func:`hmac_key` to sign with: a private key file is not a shared secret.
+
+    Its bytes would sign, and nobody holding the public key could check the result.
+    Verifying keeps reading any file, so a run signed that way before still verifies.
+    """
+    key = hmac_key(key_env, key_file)
+    if b"PRIVATE KEY-----" in key[:4096]:
+        raise SignatureError(
+            f"{plain_text(key_file or f'${key_env}')} holds a private key, not an HMAC secret; "
+            f"sign with it using {flags}--ed25519-key-file"
+        )
+    return key
+
+
 def ed25519_private(path: str) -> object:
     """The signing key at *path*, refusing a public key handed over by mistake.
 
@@ -152,6 +169,7 @@ __all__ = [
     "ed25519_private",
     "estimated_bits",
     "hmac_key",
+    "hmac_signing_key",
     "refuse_public_key",
     "warn_exposed",
     "warn_weak_hmac",

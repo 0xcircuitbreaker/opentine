@@ -153,6 +153,7 @@ def _chain(args: argparse.Namespace, path: Path, report: Report) -> None:
             data,
             integrity,
             signature_ok=None if signature.outcome != "fail" else False,
+            unsigned=signature.reason == "signature.unsigned",
             manifest=stored,
             run=run,
             attested_digest=_attested_digest(args, report),

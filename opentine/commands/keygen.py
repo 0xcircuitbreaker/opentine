@@ -70,7 +70,7 @@ def _claim(force: bool, *paths: str | None) -> None:
     # identity, and every artifact it signed becomes unverifiable.
     for existing in named:
         if Path(existing).exists() and not force:
-            _refuse(f"{_terminal(existing)} already exists; pass --force.")
+            _refuse(f"{existing} already exists; pass --force.")
 
 
 def _agent_paths(args: argparse.Namespace) -> None:
@@ -85,7 +85,7 @@ def _agent_paths(args: argparse.Namespace) -> None:
     try:
         private, public = key_paths(args.agent)
     except ValueError as exc:
-        _refuse(_terminal(exc))
+        _refuse(str(exc))
     _safe_write.make_dir(private.parent, mode=0o700)
     args.out, args.pub = str(private), str(public)
 
@@ -100,13 +100,24 @@ def _write_private(args: argparse.Namespace, seed: str) -> None:
     try:
         write_private(args.out, private, plaintext=getattr(args, "unencrypted", False))
     except PassphraseUnavailable as exc:
-        _refuse(f"{_terminal(exc)}; or pass --unencrypted for a legacy plaintext key")
+        _refuse(f"{exc}; or pass --unencrypted for a legacy plaintext key")
 
 
 def _emit(algorithm: str, **body: str | None) -> None:
     """Where the new key went and its public half; never the private one (JSON gets logged)."""
     emit({"command": "keygen", "algorithm": algorithm,
           **{name: value for name, value in body.items() if value is not None}})  # fmt: skip
+
+
+def _report(args: argparse.Namespace, target_pub: str, public: str) -> None:
+    """Where both halves went, and the id that names the key in a pin."""
+    from opentine._signing_pins import key_fingerprint
+
+    if args.out:
+        kind = "unencrypted" if getattr(args, "unencrypted", False) else "encrypted"
+        console.print(f"Wrote the {kind} private key to {_terminal(args.out)}", soft_wrap=True)
+    console.print(f"Wrote the public key to {_terminal(target_pub)}", soft_wrap=True)
+    console.print(f"key id {key_fingerprint(bytes.fromhex(public))}", soft_wrap=True)
 
 
 def cmd_keygen(args: argparse.Namespace) -> None:
@@ -129,7 +140,7 @@ def cmd_keygen(args: argparse.Namespace) -> None:
     try:
         seed, public = generate_ed25519()
     except SignatureError as exc:
-        _refuse(_terminal(exc))
+        _refuse(str(exc))
     target_pub = args.pub or (args.out + ".pub" if args.out else None)
     _claim(args.force, args.out, target_pub)
     if args.out:
@@ -142,6 +153,8 @@ def cmd_keygen(args: argparse.Namespace) -> None:
         _emit("ed25519", path=args.out, public_path=target_pub, public=public)
     elif not target_pub:
         console.print(f"public (hex): {public}")
+    else:
+        _report(args, target_pub, public)
 
 
 def add_keygen_parser(sub) -> None:

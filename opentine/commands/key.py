@@ -4,8 +4,8 @@
   key as encrypted PKCS#8 (passphrase from ``OPENTINE_KEY_PASSPHRASE``, the OS
   keyring or a prompt). An already encrypted key is left alone (X24).
 * ``tine key show SIGNER`` opens a signer URI (``file:``, ``ssh-agent:``,
-  ``pkcs11:``, ``kms:``) and prints its algorithm, key id and public key -- the
-  values to pin in ``agents.toml`` or hand to a verifier.
+  ``pkcs11:``, ``kms:``) or reads a ``.pub`` file, and prints its algorithm, key
+  id and public key -- the values to pin in ``agents.toml`` or hand to a verifier.
 * ``tine key rotate KEY [--output NEW]`` / ``--agent NAME`` / ``--proxy``: a new
   Ed25519 key, written encrypted, replaces *KEY*; the old key gets
   ``not_after = now`` and endorses the new one (``_key_rotate``, X23). A rotated
@@ -40,7 +40,9 @@ def add_key_parser(sub: Any) -> None:
                          help="The plaintext private key file to encrypt in place")  # fmt: skip
     encrypt.add_argument("--json", action="store_true", help="Print a JSON object")
     show = verbs.add_parser("show", help="Print a signer's key id and public key")
-    show.add_argument("signer", metavar="SIGNER", help="file:PATH, ssh-agent:FPR, pkcs11:..., kms:")
+    show.add_argument(
+        "signer", metavar="SIGNER", help="file:PATH (or its .pub), ssh-agent:FPR, pkcs11:..., kms:"
+    )
     show.add_argument("--json", action="store_true", help="Print a JSON object")
     rotate = verbs.add_parser("rotate", help="Replace a key; the old one endorses the new")
     rotate.add_argument("key", nargs="?", metavar="KEY", help="Ed25519 private key file")
@@ -117,6 +119,21 @@ def _lifecycle(args: argparse.Namespace, verb: str) -> None:
         console.print(f"revoked {result['key']} at {result['revoked_at']}", highlight=False)
 
 
+def _public_half(signer: str) -> Any:
+    """The public key in a ``.pub`` file, or ``None``: read as a private seed it is another key."""
+    from types import SimpleNamespace
+
+    from opentine._signing_keys import ed25519_public_from_file
+    from opentine._signing_pins import key_fingerprint
+
+    path = signer.removeprefix("file:")
+    if Path(path).suffix.lower() != ".pub" or not Path(path).is_file():
+        return None
+    raw = ed25519_public_from_file(path).public_bytes_raw()
+    return SimpleNamespace(uri=f"file:{path}", algorithm="ed25519", public_key=raw,
+                           key_id=key_fingerprint(raw))  # fmt: skip
+
+
 def cmd_key(args: argparse.Namespace) -> None:
     from opentine._key_store import PassphraseUnavailable, encrypt_file
     from opentine._signer import resolve
@@ -150,7 +167,7 @@ def cmd_key(args: argparse.Namespace) -> None:
         console.print(f"{state} {_terminal(args.path)}")
         return
     try:
-        found = resolve(args.signer)
+        found = _public_half(args.signer) or resolve(args.signer)
         public = bytes(found.public_key).hex()
     except (OSError, SignatureError, ValueError) as exc:
         fail(exc, ERROR, prefix=prefix)

@@ -148,8 +148,16 @@ def write_private(path: str | Path, private: Any, *, plaintext: bool = False) ->
 
 def encrypt_file(path: str | Path) -> bool:
     """Rewrite the key at *path* as encrypted PKCS#8; False when it already was."""
-    from opentine._signing_keys import ed25519_private_from_file, hmac_key_from_file
+    from opentine._signing_keys import (
+        SignatureError,
+        ed25519_private_from_file,
+        hmac_key_from_file,
+    )
 
+    if Path(path).suffix.lower() == ".pub":  # its 64 hex characters would load as a seed
+        raise SignatureError(
+            f"{path} is a public key, which needs no encryption; name the private key file"
+        )
     raw = hmac_key_from_file(path)
     if raw.lstrip().startswith(PEM_ENCRYPTED):
         return False

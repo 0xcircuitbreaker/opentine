@@ -111,6 +111,7 @@ def ed25519_private_from_file(path: str | Path, *, signer: bool = True, legacy_w
     seed still loads, with a ``PlaintextKeyWarning`` unless *legacy_warn* is off.
     """
     from opentine import _key_store, _signer
+    from opentine._key_hygiene import refuse_public_key
 
     if _signer.is_uri(str(path)) and not str(path).startswith("file:"):
         if not signer:
@@ -118,6 +119,7 @@ def ed25519_private_from_file(path: str | Path, *, signer: bool = True, legacy_w
         return _signer.key_for(path)
     path = str(path)[5:] if str(path).startswith("file:") else path
     raw = hmac_key_from_file(path)
+    refuse_public_key(raw, path, secret="an Ed25519 signing key")
     if _key_store.is_pem(raw):
         private = _key_store.load_pem(raw, str(path))
     else:

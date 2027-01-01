@@ -42,7 +42,8 @@ def refuse_keys(args: argparse.Namespace) -> None:
 def create_public(
     repo: Any, args: argparse.Namespace, counts: dict[str, dict[str, int]] | None = None
 ) -> bytes:
-    from opentine._signing_keys import ed25519_private_from_file, hmac_key_from_file
+    from opentine._key_hygiene import hmac_signing_key
+    from opentine._signing_keys import ed25519_private_from_file
     from opentine.redact.derive import public_bundle
     from opentine.repository._refs import normalize_ref
 
@@ -56,7 +57,7 @@ def create_public(
     if not run or not run.startswith("run:"):
         raise KeyError(f"no such run ref: {name}")
     if args.key_file:
-        key, algorithm = hmac_key_from_file(args.key_file), "hmac-sha256"
+        key, algorithm = hmac_signing_key(None, args.key_file), "hmac-sha256"
     elif args.ed25519_key_file:
         key, algorithm = ed25519_private_from_file(args.ed25519_key_file), "ed25519"
     else:

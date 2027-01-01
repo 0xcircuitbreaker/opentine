@@ -3187,7 +3187,7 @@ Print a signer's key id and public key
 
 | Argument | Description |
 | --- | --- |
-| `SIGNER` | file:PATH, ssh-agent:FPR, pkcs11:..., kms: |
+| `SIGNER` | file:PATH (or its .pub), ssh-agent:FPR, pkcs11:..., kms: |
 | `--json` | Print a JSON object |
 | `--text` | Human-readable output even if output.format=json |
 

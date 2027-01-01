@@ -50,12 +50,13 @@ def add_purge_parser(sub: Any) -> None:
 
 def _signed(args: argparse.Namespace, oid: str) -> dict[str, Any]:
     from opentine import _tombstone
-    from opentine._signing_keys import ed25519_private_from_file, hmac_key_from_file
+    from opentine._key_hygiene import hmac_signing_key
+    from opentine._signing_keys import ed25519_private_from_file
 
     if not args.reason or not args.reason.strip():
         raise ValueError("tine repo storage purge needs --reason TEXT")
     if args.key_file:
-        key, algorithm = hmac_key_from_file(args.key_file), "hmac-sha256"
+        key, algorithm = hmac_signing_key(None, args.key_file), "hmac-sha256"
     elif args.ed25519_key_file:
         key, algorithm = ed25519_private_from_file(args.ed25519_key_file), "ed25519"
     else:

@@ -1544,9 +1544,9 @@ verify --json`, `tine verify --offline` (and so the MCP `verify_run` tool) and
 
 | Command | What it does |
 | --- | --- |
-| `tine keygen --output PATH` / `--agent NAME` | Writes the private key as encrypted PKCS#8 (PEM, PBES2/AES-256); `--unencrypted` writes the deprecated plaintext-hex form |
-| `tine key encrypt PATH [--json]` | Rewrites a plaintext-hex private key as encrypted PKCS#8 in place; an encrypted key is left alone (`"changed": false`) |
-| `tine key show SIGNER [--json]` | Opens a signer and prints its `signer`, `algorithm`, `key_id` (`sha256:<hex>`) and `public_key` |
+| `tine keygen --output PATH` / `--agent NAME` | Writes the private key as encrypted PKCS#8 (PEM, PBES2/AES-256); `--unencrypted` writes the deprecated plaintext-hex form. Prints where both halves went and the key id |
+| `tine key encrypt PATH [--json]` | Rewrites a plaintext-hex private key as encrypted PKCS#8 in place; an encrypted key is left alone (`"changed": false`) and a `.pub` file is refused |
+| `tine key show SIGNER [--json]` | Opens a signer, or reads a `.pub` file, and prints its `signer`, `algorithm`, `key_id` (`sha256:<hex>`) and `public_key` |
 | `tine trust proxy keygen --signer URI [--force]` | Makes the key an agent, HSM or KMS holds the proxy witness key; only the URI and the public half are stored |
 | `tine trust proxy migrate --to URI [--json]` | Moves the proxy key into a signer; the old pair goes to `proxy-keys/retired/` and stays trusted for runs it signed |
 
@@ -1591,7 +1591,7 @@ Both `tine key` verbs write only `$XDG_CONFIG_HOME/opentine/key-lifecycle.json`.
 | --- | --- |
 | `tine key delegate KEY --to PUB --agent NAME --action NAME [--max-depth N] [--not-before T] [--not-after T \| --days N] [--parent CHAIN] --output CHAIN [--json]` | KEY signs an `opentine-delegation/1` certificate (SPEC 4.10) giving PUB the named agents and tools (`*` is any) for the window (default now to now + 30 days); `--output` gets the chain, root first, with `--parent`'s certificates before the new one. `--agent` and `--action` repeat |
 | `tine key delegation show CHAIN [--json]` | Each certificate's digest, issuer, subject, window, parent and scope |
-| `tine key delegation verify CHAIN --signer PUB\|FPR [--at T] [--agent NAME] [--action NAME] [--root FPR] [--json]` | Verifies the chain offline for that signer at T (default now); exit 4 and the `delegation.*` code (`expired`, `scope-violation`, `broken-chain`, `wrong-signer`, `bad-signature`, `too-deep`, `malformed`) when it fails |
+| `tine key delegation verify CHAIN --signer PUB\|FPR [--at T] [--agent NAME] [--action NAME] [--root FPR] [--json]` | Verifies the chain offline for that signer at T (default now); exit 4 and the `delegation.*` code (`expired`, `scope-violation`, `broken-chain`, `wrong-signer`, `bad-signature`, `too-deep`, `revoked`, `malformed`) when it fails. A key revoked in `key-lifecycle.json` or a trusted `agents.toml` refuses the chain whatever `--at` says, because nothing proves that time |
 | `tine fleet record RUN.tine [--json]` | The run's `opentine-fleet/1` record (SPEC 4.11), captured from `OPENTINE_FLEET_ID`/`_MEMBER`/`_ROLE`/`_PARENT`, and the length of its delegation chain |
 | `tine fleet record RUN.tine --key-file KEY --output FILE` | Writes an `opentine-fleet-record/1` document: the record bound to the run's id and digest under a `tine-sig/3` block |
 | `tine fleet record RUN.tine --attest OUT --attest-key KEY` | Writes an in-toto `https://opentine.dev/attestation/fleet/v1` DSSE envelope whose subject is the run's digest |

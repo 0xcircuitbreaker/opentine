@@ -7,7 +7,7 @@ from pathlib import Path
 
 from opentine._artifact_held import held_bytes
 from opentine._assurance_cli import assurance_for, cmd_compare_capture, enforce_floor
-from opentine._key_hygiene import ed25519_private, hmac_key
+from opentine._key_hygiene import ed25519_private, hmac_key, hmac_signing_key
 from opentine._key_lifecycle_verify import enforce, refused, settle, windows
 from opentine._repo_cli_keys import verification_armed
 from opentine._signing_pins import normalize_pins
@@ -214,7 +214,7 @@ def cmd_sign(args: argparse.Namespace) -> None:
                 raise SignatureError("--ed25519-key-file is required for ed25519")
             key = ed25519_private(args.ed25519_key_file)
         elif args.key_env or args.key_file:
-            key = hmac_key(args.key_env, args.key_file)
+            key = hmac_signing_key(args.key_env, args.key_file, "--algorithm ed25519 ")
         else:
             raise SignatureError("provide --key-env or --key-file for HMAC signing")
         run = Run.load(path)

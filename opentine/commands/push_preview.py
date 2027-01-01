@@ -10,7 +10,8 @@ from typing import Any
 
 from opentine import _push_preview
 from opentine._codec_io import atomic_write_bytes
-from opentine._signing_keys import ed25519_private_from_file, hmac_key_from_file
+from opentine._key_hygiene import hmac_signing_key
+from opentine._signing_keys import ed25519_private_from_file
 
 
 def add_push_parser(subparsers, remote_args: Callable[[argparse.ArgumentParser], None]) -> None:
@@ -67,7 +68,7 @@ def manifest(repo: Any, args: argparse.Namespace, tracking: str, refs: list[str]
     body = _push_preview.outgoing(repo, args.remote, tracking, refs, remote_ref)
     if getattr(args, "key_file", None):
         body = _push_preview.sign(
-            body, hmac_key_from_file(args.key_file), algorithm="hmac-sha256", key_id=args.key_id
+            body, hmac_signing_key(None, args.key_file), algorithm="hmac-sha256", key_id=args.key_id
         )
     elif getattr(args, "ed25519_key_file", None):
         key = ed25519_private_from_file(args.ed25519_key_file)

@@ -227,6 +227,7 @@ def test_key_rotate_agent_key(room, monkeypatch, capsys):
 
     assert tine(monkeypatch, "keygen", "--agent", "coder") == 0
     before = local_fingerprints()
+    assert "coder.key" in capsys.readouterr().out
     assert tine(monkeypatch, "key", "rotate", "--agent", "coder", "--json") == 0
     out = json.loads(capsys.readouterr().out)
     assert out["private_key"] == str(key_paths("coder")[0])

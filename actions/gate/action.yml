@@ -63,7 +63,7 @@ inputs:
     required: false
     default: ""
   vsa-key:
-    description: The remote's pinned Ed25519 VSA public key (PEM, raw or base64url).
+    description: The remote's pinned Ed25519 VSA public key (PEM, raw, base64url or 64 hex digits).
     required: false
     default: ""
   subject:

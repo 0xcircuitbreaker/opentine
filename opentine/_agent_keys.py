@@ -58,6 +58,16 @@ def key_paths(name: str) -> tuple[Path, Path]:
     return base.with_suffix(".key"), base.with_suffix(".pub")
 
 
+def private_key_path(name: str) -> Path:
+    """The private key of agent *name*, or how to make one when there is none."""
+    path = key_paths(name)[0]
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"no agent key named {name!r}; create one with: tine key generate --agent {name}"
+        )
+    return path
+
+
 def local_fingerprints() -> frozenset[str]:
     """Fingerprints of this user's own agent public keys."""
     found: set[str] = set()
@@ -189,6 +199,7 @@ __all__ = [
     "key_paths",
     "load_pins",
     "local_fingerprints",
+    "private_key_path",
     "scoped_allows",
     "trust",
     "trusted",

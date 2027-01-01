@@ -67,7 +67,7 @@ def _tool_check(kind: str, path: str) -> dict[str, Any]:
 
 
 def public_key_bytes(path: str) -> bytes:
-    """A raw 32-byte Ed25519 key, base64url text, or a PEM public key file."""
+    """A raw 32-byte Ed25519 key, its 64 hex digits, base64url text, or a PEM public key file."""
     raw = Path(path).read_bytes()
     if b"-----BEGIN" in raw:
         from cryptography.hazmat.primitives.serialization import load_pem_public_key
@@ -76,9 +76,14 @@ def public_key_bytes(path: str) -> bytes:
     if len(raw) == 32:
         return raw
     text = raw.decode("ascii").strip()
-    return base64.urlsafe_b64decode(
+    if re.fullmatch(r"[0-9a-fA-F]{64}", text):  # the .pub file of ``tine key generate``
+        return bytes.fromhex(text)
+    key = base64.urlsafe_b64decode(
         text.replace("+", "-").replace("/", "_") + "=" * (-len(text) % 4)
     )
+    if len(key) != 32:
+        raise ValueError("not an Ed25519 public key")
+    return key
 
 
 def _vsa_check(args: argparse.Namespace) -> dict[str, Any]:

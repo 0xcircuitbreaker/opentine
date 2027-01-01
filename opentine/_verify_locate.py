@@ -146,6 +146,7 @@ def locate(
     integrity: Any,
     *,
     signature_ok: bool | None = None,
+    unsigned: bool = False,
     manifest: Any = None,
     run: Any = None,
     attested_digest: str | None = None,
@@ -160,6 +161,9 @@ def locate(
                 f"the run is intact; the stored action manifest disagrees: {claims.detail}",
                 field_path="action-manifest.body.entries",
             )
+        if unsigned:
+            detail = "the run has no signature, so there is none to locate; its digest matches"
+            return _result(None, "locate.nothing-to-locate", detail)
         if signature_ok is False:
             return _result(
                 "signature",
