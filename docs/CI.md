@@ -115,6 +115,12 @@ the ref has moved, so a refused or conflicting push leaves none. The
 server signs VSAs with its own key, never a user's, and nothing in a pushed
 repository can choose the policy.
 
+Servers from 0.44 to 0.99.20 wrote the VSA before the ref moved, so a refused or
+conflicting push could leave a VSA that passes this gate. If your server ran one of them,
+run `tine repo serve check-vsas` there, and pin a new key once the good records are signed
+again. Until the gate stops trusting the old key, copies of a wrong VSA still pass. The
+steps are in [CLI.md](CLI.md#checking-old-vsas).
+
 ## Preserving attribution through squash and rebase
 
 ```yaml

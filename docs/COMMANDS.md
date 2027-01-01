@@ -434,6 +434,7 @@ tine repo serve --root DIR [--tenant T] --cert cert.pem --key-file key.pem [--in
 tine repo serve --root DIR [--tenant T] refs | delete-ref NAME [--expect OID] | associations OID
 tine repo serve --root DIR [--tenant T] delete-objects OID... [--from FILE|-] [--dry-run]
 tine repo serve --root DIR [--tenant T] purge [--grace-seconds N] [--dry-run]
+tine repo serve --root DIR [--tenant T] check-vsas --vsa-dir DIR (--pubkey FILE ... | --vsa-signing-key FILE) [--output NEWDIR --key-file KEY]
 tine share fetch <remote> --repo . [--tenant T] [--token-file PATH] [--ref R] [--depth N]
 tine share push <remote> --repo . [--tenant T] [--token-file PATH] [--ref R] [--remote-ref R]
 tine share clone <remote> <path> [--tenant T] [--token-file PATH] [--ref R] [--depth N]

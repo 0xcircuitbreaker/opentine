@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `tine repo serve check-vsas` checks the VSAs in a server's `--vsa-dir` against its
+  audit log. Servers from 0.44 to 0.99.20 could leave a signed VSA for a push that was
+  refused or lost to another one. The check changes nothing and exits 4 when a record is
+  unsupported or invalid, 1 when the log cannot tell. With `--output` and `--key-file` it
+  signs the confirmed records again under a new key, in a new folder. Copies of wrong
+  records keep passing until your gates stop trusting the old key
+  ([steps](docs/CLI.md#checking-old-vsas)).
+
+### Changed
+
+- The audit row of a ref transaction or a tenant import records the new object of every
+  ref (`oids`), not only the first, so each of its VSAs can be checked later.
+
 ## 0.99.22 — First use (2027-01-01)
 
 0.99.21 was tagged but never published to PyPI. Its changes, listed below, are part of
