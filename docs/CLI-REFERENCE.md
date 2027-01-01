@@ -2587,6 +2587,7 @@ Record runs on a commit under refs/notes/tine
 | Argument | Description |
 | --- | --- |
 | `COMMAND?` | The command to show help for |
+| `WORD ...` | Its subcommand, if it is a group |
 | `--all` | List every command by section |
 | `--json` | Print the command and flag tree as tine-help/1 |
 | `--text` | Human-readable output even if output.format=json |
