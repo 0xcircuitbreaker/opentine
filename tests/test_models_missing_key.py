@@ -38,8 +38,9 @@ def no_keys(monkeypatch):
 @pytest.mark.parametrize(
     "base_url", [None, "https://api.openai.com/v1", "https://eu.api.openai.com/v1"]
 )
-def test_openai_itself_is_never_called_with_a_made_up_key(base_url):
-    pytest.importorskip("openai")
+def test_openai_itself_is_never_called_with_a_made_up_key(base_url, monkeypatch):
+    openai = pytest.importorskip("openai")
+    monkeypatch.setattr(openai, "AsyncOpenAI", lambda **_: pytest.fail("a client was built"))
     name = "OPENAI_COMPAT_API_KEY" if base_url and "eu." not in base_url else "OPENAI_API_KEY"
     with pytest.raises(ValueError, match=f"no API key for openai: set {name}"):
         asyncio.run(OpenAI(base_url=base_url).complete(MESSAGES))
