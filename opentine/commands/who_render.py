@@ -37,6 +37,19 @@ def emit_or_print(
         human()
 
 
+def store_hint(args: argparse.Namespace, runs: int) -> None:
+    """Say so when an empty runs directory was read and a repository is right here."""
+    if runs or getattr(args, "repo", None):
+        return
+    from opentine.repository._discovery import find_repository
+
+    try:
+        find_repository(".")
+    except (OSError, ValueError):
+        return
+    note("[yellow]Note:[/] no runs in .tine_runs. To read the repository here, add --repo .")
+
+
 def _when(ts: float | None) -> str:
     return time.strftime("%Y-%m-%d %H:%M", time.gmtime(ts)) if ts else "-"
 
@@ -191,4 +204,11 @@ def print_audit(
         )
 
 
-__all__ = ["emit_or_print", "is_partial", "print_audit", "render_actions", "render_groups"]
+__all__ = [
+    "emit_or_print",
+    "is_partial",
+    "print_audit",
+    "render_actions",
+    "render_groups",
+    "store_hint",
+]

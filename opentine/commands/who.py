@@ -36,6 +36,7 @@ from opentine.commands.who_render import (
     print_audit,
     render_actions,
     render_groups,
+    store_hint,
 )
 
 
@@ -49,7 +50,9 @@ def _open(args: argparse.Namespace, *, fresh: bool = False) -> tuple[ActionIndex
             from opentine.repository import Repo
 
             return open_repo(Repo.open(args.repo), fresh=fresh)
-        return open_runs_dir(_runs_dir(), fresh=fresh)
+        opened = open_runs_dir(_runs_dir(), fresh=fresh)
+        store_hint(args, opened[1].sources)
+        return opened
     except (OSError, ValueError) as exc:
         _fail(f"Cannot index actions: {exc}")
 
@@ -101,7 +104,6 @@ def cmd_who(args: argparse.Namespace) -> None:
         keys = _group_keys(args.by)
     except ActionQueryError as exc:
         _fail(str(exc))
-        return
     matched, coverage, states = _matched(args, query)
     limit = args.limit if args.limit and args.limit > 0 else None
     if args.list:
@@ -133,7 +135,6 @@ def cmd_touched(args: argparse.Namespace) -> None:
         keys = _group_keys(args.by)
     except ActionQueryError as exc:
         _fail(str(exc))
-        return
     matched, coverage, states = _matched(args, query)
     groups = group(matched, keys, trust=states)
     emit_or_print(
@@ -196,7 +197,6 @@ def cmd_audit(args: argparse.Namespace) -> None:
         rules = load_policy(args.policy)
     except ActionQueryError as exc:
         _fail(str(exc))
-        return
     # Re-derived from the runs every time: a verdict must never rest on an
     # index file this process did not build (one can arrive with a cloned tree).
     index, report = _open(args, fresh=True)

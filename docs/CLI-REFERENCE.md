@@ -5837,7 +5837,7 @@ Check a review bundle file (exit 4 on failure)
 | `--allow-control-dirs` | Also restore into .git/, .tine/, .github/workflows/ and other VCS/CI files |
 | `--allow-agent-config` | Also restore .claude/, .mcp.json, .vscode/, .cursor/, .envrc and other agent, editor, shell and tool configuration, which can run commands or grant permissions |
 | `--tree` | Restore the step's workspace snapshot exactly (also shell changes); TARGET may be a tree id |
-| `--repo DIR` | Repository holding the snapshot |
+| `--repo DIR` | Repository with the run or snapshot |
 | `--json` | Print one JSON object instead of text |
 | `--text` | Human-readable output even if output.format=json |
 

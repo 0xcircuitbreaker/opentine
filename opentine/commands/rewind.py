@@ -25,7 +25,7 @@ from opentine._rewind import (
 )
 from opentine._rewind_paths import PathGuard
 from opentine._rewind_write import write_confined
-from opentine.commands.common import _find_run, _resolve_step_ref, _terminal, console
+from opentine.commands.common import _find_run, _resolve_step_ref, _terminal, console, resolve_run
 from opentine.commands.errors import fail, note
 from opentine.commands.who_render import emit_or_print
 
@@ -62,7 +62,11 @@ def add_rewind_parser(sub: Any) -> None:
         help="Restore the step's workspace snapshot exactly (also shell changes); "
         "TARGET may be a tree id",
     )
-    rewind.add_argument("--repo", metavar="DIR", help="Repository holding the snapshot")
+    rewind.add_argument(
+        "--repo",
+        metavar="DIR",
+        help="Repository with the run or snapshot",
+    )
     rewind.add_argument("--json", action="store_true")
 
 
@@ -70,12 +74,25 @@ def _fail(message: str) -> NoReturn:
     fail(message, 2)
 
 
-def _refuse_held(root: Path, run: Any, name: str) -> None:
+def _stored_run(args: argparse.Namespace, name: str) -> tuple[Any, str] | None:
+    """The repository (``--repo``, else the one here) and object id *name* means in it."""
+    from opentine.repository import Repo
+
+    try:
+        repo = Repo.open(args.repo or ".")
+        return repo, resolve_run(repo, name)
+    except (KeyError, OSError, ValueError):
+        return None
+
+
+def _refuse_held(root: Path, run: Any, name: str, stored: tuple[Any, str] | None) -> None:
     """A held run (``tine repo hold``) is kept as it was: ``--apply`` is refused (0.35)."""
     from opentine.repository._holds import refuse_held_names
 
     try:
-        refuse_held_names(root, {name, str(run.id)}, f"rewind of {name}")
+        names = {name, str(run.id), stored[1] if stored else None}
+        for place in (root, *((Path(stored[0].path),) if stored else ())):
+            refuse_held_names(place, names, f"rewind of {name}")
     except ValueError as exc:  # HoldError, or an unreadable holds file
         _fail(str(exc))
 
@@ -125,11 +142,15 @@ def cmd_rewind(args: argparse.Namespace) -> None:
         return
     name, at, step_ref = args.target.rpartition("@") if "@" in args.target else ("", "", "")
     name = name if at else args.target
-    found = _find_run(name)
-    if found is None:
-        _fail(f"No run matches {name}")
+    saved = _find_run(name)
+    stored = None if saved else _stored_run(args, name)
     try:
-        run = Run.load(found)
+        if stored is not None:
+            run = stored[0].load_run(stored[1])
+        elif saved is not None:
+            run = Run.load(saved)
+        else:
+            _fail(f"No run matches {name}")
         step_id = _resolve_step_ref(run, step_ref) if step_ref else ""
     except (OSError, ValueError, KeyError) as exc:
         _fail(f"Cannot read {name}: {exc}")
@@ -139,7 +160,7 @@ def cmd_rewind(args: argparse.Namespace) -> None:
         if (tree := step_tree(run, until)) is None:
             _fail(f"No workspace snapshot is linked from {args.target}")
         if args.apply:
-            _refuse_held(Path(args.root or ".").resolve(), run, name)
+            _refuse_held(Path(args.root or ".").resolve(), run, name, stored)
         rewind_tree(args, tree, {"run": run.id, "step": step_id or None, "step_index": until})
         return
     root = Path(args.root or ".").resolve()
@@ -182,7 +203,7 @@ def cmd_rewind(args: argparse.Namespace) -> None:
     blocked = bool(rows["conflict"])
     applied = bool(args.apply) and not blocked
     if applied:
-        _refuse_held(root, run, name)
+        _refuse_held(root, run, name, stored)
         try:
             for path, content in writes:
                 write_confined(root, path, content.encode("utf-8"))

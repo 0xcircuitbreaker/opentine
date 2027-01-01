@@ -31,7 +31,7 @@ from opentine.commands.evidence import add_evidence_parser
 from opentine.commands.git_trailers import cmd_trailers
 from opentine.commands.rewind import add_rewind_parser
 from opentine.commands.view import add_view_parser
-from opentine.commands.who_render import emit_or_print
+from opentine.commands.who_render import emit_or_print, store_hint
 
 
 def _fail(message: str) -> NoReturn:
@@ -40,7 +40,9 @@ def _fail(message: str) -> NoReturn:
 
 def _catalog(args: argparse.Namespace) -> RunCatalog:
     try:
-        return open_catalog(getattr(args, "repo", None), _runs_dir())
+        catalog = open_catalog(getattr(args, "repo", None), _runs_dir())
+        store_hint(args, catalog.report.sources)
+        return catalog
     except (OSError, ValueError) as exc:
         _fail(f"Cannot index runs: {exc}")
         raise  # unreachable
