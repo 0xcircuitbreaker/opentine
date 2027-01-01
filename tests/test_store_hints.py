@@ -21,7 +21,7 @@ def work(tmp_path, monkeypatch):
         payload = {"session_id": "s", "hook_event_name": "PostToolUse", "tool_name": "Write",
                    "tool_input": {"file_path": "new.py", "content": text}}  # fmt: skip
         ref = record(repo, normalize(payload), "claude-code")["ref"]
-    (tmp_path / "new.py").write_text("two\n", encoding="utf-8")
+    (tmp_path / "new.py").write_bytes(b"two\n")  # byte-exact: no CRLF translation on Windows
     return repo, ref
 
 
