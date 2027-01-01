@@ -15,7 +15,7 @@ from urllib.parse import urlparse, urlsplit
 import httpx
 
 from opentine.kernel import validate_json_shape
-from opentine.repository._http_errors import raise_for_status
+from opentine.repository._http_errors import raise_for_status as raise_for_status
 from opentine.repository._http_retry import retry_wait
 from opentine.repository._http_tls import authorities, explained
 from opentine.repository.pack import MAX_PACK_BYTES
