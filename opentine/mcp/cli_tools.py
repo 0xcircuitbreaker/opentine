@@ -124,9 +124,11 @@ def _check_index(repo_path: str | Path, built: bool) -> None:
 
 
 def _saved_run(value: str, runs_dir: str | Path, required: bool) -> str:
-    """*value*, or the file name of the saved run it is the id or path of.
+    """*value*, or the full path of the saved run it is the stored id or path of.
 
-    The command looks a run up by file name; ``list_runs`` gives its stored id.
+    The command looks a run up by file name; ``list_runs`` gives its stored id. Only a
+    full path names the file found here: the command reads a bare name as a path in the
+    current folder first, and that one was not checked.
     """
     from opentine.mcp_server import find_run
 
@@ -138,9 +140,8 @@ def _saved_run(value: str, runs_dir: str | Path, required: bool) -> str:
         if required:
             raise  # "Run not found", as the other tools say it
         return value
-    if found.parent != Path(runs_dir).resolve():
-        return str(found)  # in a subfolder, where the command does not look by name
-    return value if found.stem.startswith(value) else found.stem
+    named = found.parent == Path(runs_dir).resolve() and found.stem.startswith(value)
+    return value if named else str(found)
 
 
 def _tool(spec: ToolSpec, runs_dir: str | Path, repo_path: str | Path) -> Callable[..., Any]:

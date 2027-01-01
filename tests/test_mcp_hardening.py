@@ -355,3 +355,17 @@ def test_a_gate_claim_is_refused_however_its_key_is_spelled(claim):
 
 def test_an_ordinary_claim_is_still_written():
     identity.refuse_gate_claims({"kind": "note", "Text": "Gr\u00f6\u00dfe", "deep": {"\u00e9": 1}})
+
+
+@pytest.mark.parametrize("tool", ["cost", "verify_run"])
+def test_a_stored_id_reads_the_saved_run_and_nothing_of_that_name_here(room, tool):
+    runs = room.root / ".tine_runs"
+    for name in ("docs", "evil"):
+        _save(runs, f"stored-{name}").replace(runs / f"{name}.tine")
+    before = {name: _call(room, tool, run_id=f"stored-{name}") for name in ("docs", "evil")}
+    (room.root / "docs").mkdir()
+    assert _call(room, tool, run_id="stored-docs") == before["docs"]
+    _link(room.root / "evil", _save(room.outside, "private-run"))
+    assert _call(room, tool, run_id="stored-evil") == before["evil"]
+    with pytest.raises(Refused):
+        _call(room, tool, run_id="evil")
