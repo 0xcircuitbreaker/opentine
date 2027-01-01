@@ -163,3 +163,29 @@ def test_hooks_of_earlier_releases_are_still_ours(tmp_path):
                  command(AGENTS["codex"], tmp_path)):  # fmt: skip
         document = {"hooks": {"SessionEnd": [{"hooks": [{"type": "command", "command": line}]}]}}
         assert without_ours(document) == ({}, 1)
+
+
+def test_a_log_in_a_linked_project_folder_is_not_imported(home, tmp_path):
+    session = "eeeeeeee-5555-4555-8555-555555555555"
+    outside = _session(tmp_path / "elsewhere" / f"{session}.jsonl", session, 1_700_000_200)
+    try:
+        (home.parent / "linked").symlink_to(outside.parent, target_is_directory=True)
+    except OSError:
+        pytest.skip("no symlinks here")
+    linked = str(home.parent / "linked" / outside.name)
+    for event in ({"session_id": session}, {"session_id": session, "transcript_path": linked}):
+        with pytest.raises(ValueError, match="no log"):
+            ended_session(CLAUDE, event)
+    assert ended_session(CLAUDE, {}) == str(home / f"{B}.jsonl")  # not the newer one outside
+    for name in (A, B):
+        (home / f"{name}.jsonl").unlink()
+    with pytest.raises(ValueError, match="no agent session logs"):
+        ended_session(CLAUDE, {})
+
+
+@pytest.mark.parametrize("value", [12345678, ["x"], {"id": A}, 0, False])
+def test_an_unreadable_session_id_is_not_the_newest_session(home, value):
+    for key in ("session_id", "transcript_path"):
+        with pytest.raises(ValueError, match="no log"):
+            ended_session(CLAUDE, {key: value})
+    assert ended_session(CLAUDE, {"session_id": None, "transcript_path": ""}) is not None

@@ -8,8 +8,8 @@ running, so the event decides:
 2. ``session_id``, matched against the names of the logs in that folder;
 3. the newest log, only when the event names no session at all.
 
-The event is untrusted input: it is read up to a size limit, and a path outside
-the session folder (also through a link) is never opened.
+The event is untrusted input: it is read up to a size limit, and a log outside
+the session folder (also through a linked file or folder) is never imported.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from typing import IO, Any
 
 from opentine import _json_shallow
 from opentine.commands.errors import fail, note
-from opentine.commands.import_sessions import _locations, resolve, sessions
+from opentine.commands.import_sessions import Session, _locations, sessions
 
 MAX_EVENT_BYTES = 1024 * 1024
 _MAX_ID = 128
@@ -76,9 +76,22 @@ def _transcript(value: Any, source_format: str) -> tuple[Path | None, bool]:
     return None, False
 
 
+def _logs(source_format: str) -> list[Session]:
+    """:func:`sessions` without a log that a linked folder puts outside the session folder."""
+    roots: dict[str, list[Path]] = {}
+    for name, root, _pattern in _locations():
+        roots.setdefault(name, []).append(root.resolve())
+    return [
+        item
+        for item in sessions(source_format)  # OpenCode's are rows of its one database
+        if item.source_format not in roots
+        or _inside(item.path.resolve(), roots[item.source_format])
+    ]
+
+
 def _by_id(session: str, source_format: str) -> Path | None:
     """The newest log whose name carries *session* whole (Gemini CLI: its first 8 characters)."""
-    for item in sessions(source_format):
+    for item in _logs(source_format):
         stem = item.path.name.split(".", 1)[0]
         wanted = session[:8] if item.source_format == "gemini-session" else session
         if stem == wanted or stem.endswith(f"-{wanted}"):
@@ -93,13 +106,16 @@ def ended_session(source_format: str, event: dict[str, Any]) -> str | None:
         return str(path)
     value = event.get("session_id")
     session = value if isinstance(value, str) else ""
+    named = any(event.get(key) not in (None, "") for key in ("session_id", "transcript_path"))
     if 8 <= len(session) <= _MAX_ID and (found := _by_id(session, source_format)):
         return str(found)
     if ours:
         return None
-    if session or event.get("transcript_path"):
+    if named:
         raise ValueError("the session the hook event names has no log in the default location")
-    return str(resolve("latest", source_format).path)
+    if not (logs := _logs(source_format)):
+        raise ValueError("no agent session logs found in the default locations")
+    return str(logs[0].path)
 
 
 def choose_source(args: argparse.Namespace) -> bool:
