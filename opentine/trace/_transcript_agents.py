@@ -13,10 +13,10 @@ hangs under the tool step that started the run.
 Bounded: at most :data:`MAX_AGENT_FILES` files, in real folders at most
 :data:`MAX_DEPTH` deep, real files only (no symlinks),
 each file on disk read once (a hard link or second path to the same inode, or to
-the session itself, is skipped), the session's byte budget shared across all of
-them and charged before a file is parsed -- whether its import then succeeds or
-not -- and the transcript event cap across the whole session. Whatever is left
-out is counted in a warning on the first event, never silently dropped.
+the session itself, is skipped), each at most as large as a session may be, a byte
+budget for all of them charged before a file is parsed -- whether its import then
+succeeds or not -- and the transcript event cap across the whole session. Whatever
+is left out is counted in a warning on the first event, never silently dropped.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine.trace._import_helpers import note_import_warning
+from opentine.trace._import_notes import note_left_out
 from opentine.trace._transcript_common import (
     MAX_EVENTS,
     MAX_SOURCE_BYTES,
@@ -43,6 +44,8 @@ MAX_AGENT_FILES = 1_000
 #: session's folders may hold before the search stops.
 MAX_DEPTH = 6
 MAX_ENTRIES = 50_000
+#: All of a session's agent files together. They are read line by line, one at a time.
+MAX_AGENT_BYTES = 2 * 1024 * 1024 * 1024
 
 
 def build(source: Any, builder: Any, *, total_limit: int = MAX_SOURCE_BYTES) -> int:
@@ -117,7 +120,7 @@ def with_subagents(
     """*events* followed by every subagent's events, each linked to its spawner."""
     files, unread = find_agents(session)
     trace_id = events[0].trace_id
-    budget = MAX_SOURCE_BYTES - _size(session)
+    budget = MAX_AGENT_BYTES
     combined = list(events)
     left_out = unread + max(0, len(files) - MAX_AGENT_FILES)
     seen = {_identity(session)}
@@ -137,7 +140,7 @@ def with_subagents(
         names.add(name)
         edge = _edge(trace_id, agent, name, links.get(agent) or links.get(run), combined)
         builder = make_builder(trace_id, f"agent-{name}/", edge.span_id)
-        if size > budget:
+        if size > min(budget, MAX_SOURCE_BYTES):
             left_out += 1
             continue
         budget -= size  # charged up front: a file that then fails still cost a read
@@ -165,7 +168,8 @@ def with_subagents(
     if left_out:
         first = combined[0]
         attributes = dict(first.attributes or {})
-        note_import_warning(attributes, f"{left_out} subagent transcript(s) not imported")
+        # at least one call each
+        note_left_out(attributes, left_out, f"{left_out} subagent transcript(s) not imported")
         combined[0] = replace(first, attributes=attributes)
     return combined
 

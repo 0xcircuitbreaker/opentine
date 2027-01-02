@@ -38,6 +38,8 @@ that finished.
                          the human rendering counts and **may exceed**
                          ``run.step_count``: an importer may fold several events
                          into one step
+    ``warnings``         list of str — what the import could not read, keep or
+                         tell, such as subagents that were left out
 
 ``tine tag RUN --json``
     Covers ``--list`` *and* the implicit list default: ``tag RUN`` with neither
@@ -73,6 +75,7 @@ def emit_import(
     ref: str | None,
     refs: list[str],
     already_imported: bool,
+    warnings: list[str],
 ) -> None:
     """Write the one object describing a completed import."""
     payload: dict[str, Any] = {
@@ -90,6 +93,7 @@ def emit_import(
         "refs": refs,
         "already_imported": already_imported,
         "events_imported": int(events_imported),
+        "warnings": warnings,
     }
     emit(payload)
 

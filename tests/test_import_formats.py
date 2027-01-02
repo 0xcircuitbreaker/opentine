@@ -1320,15 +1320,14 @@ def test_hard_linked_subagent_transcripts_are_read_once(tmp_path, monkeypatch):
     assert any("5 duplicate subagent transcript(s) skipped" in w for w in warnings)
 
 
-def test_a_failing_subagent_file_still_spends_the_session_byte_budget(tmp_path, monkeypatch):
+def test_a_failing_subagent_file_still_spends_the_agents_byte_budget(tmp_path, monkeypatch):
     from opentine.trace import _transcript_agents
 
     main = _session_with_agent(tmp_path, agents=3)
     folder = tmp_path / "s1" / "subagents"
     sizes = [path.stat().st_size for path in sorted(folder.glob("agent-*.jsonl"))]
-    # Room for the session and two subagent files, not three.
-    budget = main.stat().st_size + sizes[0] + sizes[1]
-    monkeypatch.setattr(_transcript_agents, "MAX_SOURCE_BYTES", budget)
+    # Room for two subagent files, not three.
+    monkeypatch.setattr(_transcript_agents, "MAX_AGENT_BYTES", sizes[0] + sizes[1])
     parsed = []
     original = _transcript_agents.build
 

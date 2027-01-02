@@ -16,8 +16,13 @@ from opentine import _agent_identity as identity
 from opentine._file_originals import KEY, hoist_events
 from opentine._import_known import importing, known_import
 from opentine._import_target import ImportTarget, as_target
-from opentine.repository._annotations import annotation_ref, write_run_annotation
+from opentine.repository._annotations import (
+    annotation_ref,
+    load_run_annotation,
+    write_run_annotation,
+)
 from opentine.repository._write_batch import batched
+from opentine.trace._import_notes import LEFT_OUT, lift_left_out
 from opentine.trace.recorder import Recorder
 from opentine.trace.schema import TraceEvent
 
@@ -69,6 +74,14 @@ def annotate(repo: Any, run_id: str, metadata: dict[str, Any]) -> None:
         write_run_annotation(repo, run_id, kept, [])
 
 
+def _renote(repo: Any, run_id: str, note: dict[str, Any] | None) -> None:
+    """Bring a stored import's left-out *note* up to date: its events alone did not change."""
+    metadata, tags = load_run_annotation(repo, run_id)
+    if metadata.get(LEFT_OUT) != note:
+        kept = {key: value for key, value in metadata.items() if key != LEFT_OUT}
+        write_run_annotation(repo, run_id, {**kept, LEFT_OUT: note} if note else kept, tags)
+
+
 class _Known(Exception):
     """The session is stored already, as the run in ``args[0]``."""
 
@@ -86,6 +99,7 @@ def record(
     nothing of this import is written: the batch is dropped with the exception.
     """
     target = as_target(ref)
+    events, left_out = lift_left_out(events)
     events, originals = hoist_events(events)  # file originals: run metadata, not steps
     target.check()  # before any object is written
     # Built off-ref, then published in one rebasing CAS: parallel importers on
@@ -103,6 +117,7 @@ def record(
         run_id, target.reused = found.args[0], True
         target.publish(repo, run_id)
         if repo.read_ref(annotation_ref(run_id)):
+            _renote(repo, run_id, left_out)
             return run_id
     # A transcript is the agent's own, agent-writable account of itself.
     annotate(
@@ -112,6 +127,7 @@ def record(
             "capture": capture,
             "agent_identity": import_identity(source_format, events) if capture else None,
             KEY: originals,
+            LEFT_OUT: left_out,
         },
     )
     return run_id

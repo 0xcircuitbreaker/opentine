@@ -171,7 +171,7 @@ def _status(args: argparse.Namespace) -> int:
 
 def _cost(args: argparse.Namespace) -> int:
     if args.repo:
-        from opentine._import_fleet import fleet_cost
+        from opentine.commands.import_fleet import cost_report
         from opentine.repo import Repo
 
         repo = Repo.open(args.repo)
@@ -183,20 +183,19 @@ def _cost(args: argparse.Namespace) -> int:
         manifest = run.metadata.get("opentine.fleet") if isinstance(run.metadata, dict) else None
         if not isinstance(manifest, dict) or "members" not in manifest:
             raise _fail("that run is not the root of an imported fleet")
-        total, unknown, fleet_id = fleet_cost(repo, manifest), 0, manifest["root"]
+        out, shown = cost_report(repo, manifest)
     else:
         from opentine.fleet._runner import cost
         from opentine.parallel._state import State
 
         state = State.load(_directory(args), args.target or "")
-        (total, unknown), fleet_id = cost(state), state.id
+        total, unknown = cost(state)
+        out = {"fleet": state.id, "cost_usd": str(total), "unknown_members": unknown}
+        shown = f"${total}" + (f" ({unknown} member(s) reported no cost)" if unknown else "")
     if args.json:
-        out = {"command": "fleet cost", "fleet": fleet_id, "cost_usd": str(total),
-               "unknown_members": unknown}  # fmt: skip
-        sys.stdout.write(json.dumps(out) + "\n")
+        sys.stdout.write(json.dumps({"command": "fleet cost", **out}) + "\n")
     else:
-        note = f" ({unknown} member(s) reported no cost)" if unknown else ""
-        console.print(f"fleet {_terminal(fleet_id)}: ${_terminal(total)}{note}")
+        console.print(f"fleet {_terminal(out['fleet'])}: {_terminal(shown)}")
     return 0
 
 

@@ -7,7 +7,7 @@ from typing import Any
 
 from rich.table import Table
 
-from opentine._cost_known import Known, run_facts, run_known, run_tokens, summarize
+from opentine._cost_known import Known, run_facts, run_known, run_left_out, run_tokens, summarize
 from opentine.billing import CatalogError, load_catalogs
 from opentine.commands.common import BRAND, BRAND_DIM, _cost_str, _terminal, console
 from opentine.commands.render import _budget_str
@@ -39,11 +39,13 @@ def _print_checked(run: Run) -> None:
 
 def print_cost(run: Run) -> None:
     breakdown, tokens = run.cost_breakdown(), run_tokens(run)
+    left_out = sum(note.calls for note in run_left_out(run))
+    bound = ">= " if left_out else ""
     facts = list(zip(run.steps, run_facts(run), strict=True))
     console.print(
         f"[{BRAND}]# Cost[/] {_terminal(short_id(run.id))} "
         f"total={run_known(run).text()} "
-        f"tokens={tokens['all_total_tokens']} "
+        f"tokens={bound}{tokens['all_total_tokens']} "
         f"(in {tokens['all_input_tokens']} / out {tokens['all_output_tokens']})"
     )
     groups = (
@@ -59,6 +61,8 @@ def print_cost(run: Run) -> None:
         for name, _ in sorted(values.items(), key=lambda item: item[1], reverse=True):
             known = summarize(fact for step, fact in facts if key(step) == name)
             table.add_row(_terminal(name or "-"), known.text())
+        if left_out:
+            table.add_row("(not imported)", f"unknown ({left_out} calls)")
         console.print(table)
     if run.budget():
         console.print(f"[{BRAND_DIM}]Budget:[/] {_budget_str(run.budget())}")

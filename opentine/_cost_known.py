@@ -8,6 +8,7 @@ calls are priced, and prints as ``unknown``, ``>= $1.23 (2 of 9 calls unpriced)`
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -18,6 +19,8 @@ from opentine._local_providers import harness_run, unmetered_call
 from opentine._pricing_record import CALL_KINDS, read_record, recorded_status
 from opentine.billing._context import billing_context
 from opentine.billing._price_notes import PROMISED
+from opentine.trace._import_notes import LeftOut, missing_calls, read_left_out
+from opentine.trace._transcript_claude_lines import FORMAT as CLAUDE_CODE
 
 PRICED = "priced"
 PARTIAL = "partial"
@@ -32,6 +35,7 @@ class StepFact(NamedTuple):
     cost: Decimal
     state: str  #: "" for a step that is no model call
     late: bool  #: priced after the day until which the provider promised the price
+    session: str = ""  #: the imported session it is a call of, if that is known
 
 
 def usd(cost: float | Decimal) -> str:
@@ -111,29 +115,52 @@ def step_facts(steps: Iterable[Any], *, harness: bool = False) -> list[StepFact]
             if read_record(step)[0] in ("done", "error"):
                 states = [PRICED if item is None else item for item in states]
         states.append(state)
-    return [
-        StepFact(
-            f"{step.id}@{getattr(step, 'timestamp', 0)}",
-            _step_cost_decimal(step),
-            UNKNOWN if state is None else state,
-            _late(step),
-        )
-        for step, state in zip(seen, states, strict=True)
-    ]
+    facts = []
+    for step, state in zip(seen, states, strict=True):
+        key, session = _identity(step)
+        priced = UNKNOWN if state is None else state
+        facts.append(StepFact(key, _step_cost_decimal(step), priced, _late(step), session))
+    return facts
 
 
-def summarize(facts: Iterable[StepFact]) -> Known:
-    """The facts as one total; a step that several runs share counts once."""
-    once = {fact.key: fact for fact in facts}.values()
-    states = [fact.state for fact in once if fact.state]
+def _identity(step: Any) -> tuple[str, str]:
+    """``(key, session)`` of *step*.
+
+    Claude Code names each response, so two imports of one session share the key even
+    where the steps before it, and so the step's id, differ.
+    """
+    when, attributes = getattr(step, "timestamp", 0), getattr(step, "attributes", None)
+    session, span = getattr(step, "trace_id", None), getattr(step, "span_id", None)
+    known = isinstance(attributes, Mapping) and attributes.get("source") == CLAUDE_CODE
+    if known and isinstance(session, str) and isinstance(span, str) and session and span:
+        return f"{session}/{span}@{when}", session
+    return f"{step.id}@{when}", ""
+
+
+def sum_exact(facts: Iterable[StepFact]) -> Decimal:
     with billing_context():
-        total = float(sum((fact.cost for fact in once), Decimal("0")))
+        return sum((fact.cost for fact in facts), Decimal("0"))
+
+
+def summarize(facts: Iterable[StepFact], left_out: Iterable[LeftOut] = ()) -> Known:
+    """The facts as one total; a step that several runs share counts once.
+
+    Of two copies the later one counts, unless only the earlier one has a price. Calls
+    that an import left out (*left_out*) and no fact is about are unpriced calls.
+    """
+    once: dict[str, StepFact] = {}
+    for fact in facts:
+        if fact.state != UNKNOWN or once.get(fact.key, fact).state == UNKNOWN:
+            once[fact.key] = fact
+    counted = [fact for fact in once.values() if fact.state]
+    missing = missing_calls(left_out, Counter(fact.session for fact in counted if fact.session))
+    states = [fact.state for fact in counted]
     return Known(
-        total,
-        len(states),
-        states.count(UNKNOWN),
+        float(sum_exact(once.values())),
+        len(states) + missing,
+        states.count(UNKNOWN) + missing,
         states.count(PARTIAL),
-        sum(1 for fact in once if fact.state and fact.late),
+        sum(1 for fact in counted if fact.late),
     )
 
 
@@ -141,8 +168,13 @@ def run_facts(run: Any) -> list[StepFact]:
     return step_facts(run.steps, harness=harness_run(run))
 
 
+def run_left_out(run: Any) -> list[LeftOut]:
+    note = read_left_out(run.metadata)
+    return [note] if note else []
+
+
 def run_known(run: Any) -> Known:
-    return summarize(run_facts(run))
+    return summarize(run_facts(run), run_left_out(run))
 
 
 def _count(value: Any) -> int:
@@ -187,8 +219,10 @@ __all__ = [
     "all_tokens",
     "run_facts",
     "run_known",
+    "run_left_out",
     "run_tokens",
     "step_facts",
+    "sum_exact",
     "summarize",
     "usd",
 ]

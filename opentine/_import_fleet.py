@@ -6,7 +6,8 @@ A plain import keeps every subagent inside the session's one run. With
 spawned it -- so ``tine diff``, ``cost`` and ``replay`` work per subagent. A
 nested subagent forks from its parent subagent's run. A subagent whose spawning
 step is unknown (no ``agentId`` in a tool result: an orphan) becomes a
-standalone child, still linked to the root.
+standalone child, still linked to the root. So does every subagent of a session too
+large for one run: each holds its own steps only, and names the step that spawned it.
 
 Every member run carries an ``opentine-agent/1`` record with lineage (``parent``
 = the spawner's agent ref, ``parent_run``, ``spawn_step``) and the root carries
@@ -28,8 +29,18 @@ from decimal import Decimal
 from typing import Any
 
 from opentine import _agent_identity as identity
+from opentine._cost_known import (
+    Known,
+    StepFact,
+    run_facts,
+    run_left_out,
+    sum_exact,
+    summarize,
+)
 from opentine._import_target import ImportTarget, as_target
 from opentine._import_write import annotate, import_identity, record
+from opentine.trace import recorder as recorder_limits
+from opentine.trace._import_notes import LEFT_OUT, LeftOut, lift_left_out
 from opentine.trace._span_state import span_key
 from opentine.trace.recorder import Recorder
 from opentine.trace.schema import TraceEvent
@@ -58,12 +69,12 @@ def split(events: list[TraceEvent]) -> tuple[list[TraceEvent], dict[str, list[Tr
     return main, groups
 
 
-def _spawner(group: list[TraceEvent]) -> str | None:
+def spawner_of(group: list[TraceEvent]) -> str | None:
     edge = next((item for item in group if item.kind == "subagent"), None)
     return edge.parent_span_id if edge is not None else None
 
 
-def _owner(span: str | None) -> str:
+def owner_of(span: str | None) -> str:
     match = _PREFIX.match(span or "")
     return match.group(1) if match else ""
 
@@ -91,6 +102,7 @@ def record_fleet(
     journal: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Record the root and one child per subagent; the fleet manifest."""
+    events, left_out = lift_left_out(events)
     main, groups = split(events)
     if not main:
         raise ValueError("the session has no events of its own to root a fleet")
@@ -111,7 +123,9 @@ def record_fleet(
     used: set[str] = set()
     pending = list(groups)
     while pending:
-        ready = [a for a in pending if _owner(_spawner(groups[a])) in runs or not _waits(a, groups)]
+        ready = [
+            a for a in pending if owner_of(spawner_of(groups[a])) in runs or not _waits(a, groups)
+        ]
         if not ready:  # a spawn cycle: break it with standalone children
             ready = pending[:1]
         for agent in ready:
@@ -119,20 +133,21 @@ def record_fleet(
             members.append(_child(repo, agent, groups[agent], runs, events, tag, used, journal))
             runs[agent] = members[-1].pop("_state")
     manifest = {"format": FORMAT, "root": root, "members": members}
-    metadata = {"capture": capture, "agent_identity": root_identity, "opentine.fleet": manifest}
+    metadata = {"capture": capture, "agent_identity": root_identity, "opentine.fleet": manifest,
+                LEFT_OUT: left_out}  # fmt: skip
     annotate(repo, root, metadata)
     return manifest
 
 
 def _waits(agent: str, groups: dict[str, list[TraceEvent]]) -> bool:
     """True while the agent's spawner is another subagent not yet recorded."""
-    owner = _owner(_spawner(groups[agent]))
+    owner = owner_of(spawner_of(groups[agent]))
     return bool(owner) and owner in groups and owner != agent
 
 
 def _child(repo, agent, group, runs, events, tag, used, journal) -> dict[str, Any]:
-    spawner = _spawner(group)
-    owner_run, span_map, owner_identity = runs.get(_owner(spawner), runs[""])
+    spawner = spawner_of(group)
+    owner_run, span_map, owner_identity = runs.get(owner_of(spawner), runs[""])
     trace_id = group[0].trace_id
     spawn_event = span_map.get(span_key(trace_id, spawner)) if spawner else None
     name = ref_component(agent)
@@ -140,10 +155,10 @@ def _child(repo, agent, group, runs, events, tag, used, journal) -> dict[str, An
         name = f"{name[:56]}-{len(used)}"
     used.add(name)
     child_ref = f"heads/fleet/{tag}/{name}"
-    if spawn_event:
+    if spawn_event and len(events) <= recorder_limits.MAX_RECORDED_EVENTS:
         fork_id = repo.fork(owner_run, spawn_event, ref=child_ref)
         recorder = Recorder.resume(repo, fork_id, ref=child_ref)
-    else:  # orphan: no spawning step to fork from
+    else:  # no spawning step to fork from, or a session too large to repeat
         group = [replace(group[0], parent_span_id=None), *group[1:]]
         recorder = Recorder.start(repo, ref=child_ref, capture=False)
     recorder.import_events(group, trusted_billing=True)
@@ -179,21 +194,30 @@ def _child(repo, agent, group, runs, events, tag, used, journal) -> dict[str, An
     return {**member, "_state": (run_id, dict(recorder.span_map), record_)}
 
 
+def fleet_known(repo: Any, manifest: dict[str, Any]) -> tuple[Decimal, Known]:
+    """What the stored fleet cost, each step counted once, and what that leaves out."""
+    runs = [manifest["root"], *(m["run_id"] for m in manifest.get("members") or [])]
+    facts: dict[str, StepFact] = {}
+    left_out: list[LeftOut] = []
+    for run_id in runs:
+        run = repo.load_run(run_id)
+        facts.update((step.id, fact) for step, fact in zip(run.steps, run_facts(run), strict=True))
+        left_out += run_left_out(run)
+    return sum_exact(facts.values()), summarize(facts.values(), left_out)
+
+
 def fleet_cost(repo: Any, manifest: dict[str, Any]) -> Decimal:
-    """The fleet's cost, each step counted once across its member runs."""
-    from opentine._graph_run import _step_cost_decimal
-    from opentine.billing._context import billing_context
-
-    seen: set[str] = set()
-    total = Decimal(0)
-    run_ids = [manifest["root"], *(m["run_id"] for m in manifest.get("members") or [])]
-    with billing_context():
-        for run_id in run_ids:
-            for step in repo.load_run(run_id).steps:
-                if step.id not in seen:
-                    seen.add(step.id)
-                    total += _step_cost_decimal(step)
-    return total
+    return fleet_known(repo, manifest)[0]
 
 
-__all__ = ["FORMAT", "fleet_cost", "record", "record_fleet", "ref_component", "split"]
+__all__ = [
+    "FORMAT",
+    "fleet_cost",
+    "fleet_known",
+    "owner_of",
+    "record",
+    "record_fleet",
+    "ref_component",
+    "spawner_of",
+    "split",
+]

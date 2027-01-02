@@ -17,17 +17,15 @@ from every other number, mirroring the legacy mode's corrupt-row rule.
 from __future__ import annotations
 
 import argparse
-import json
 from datetime import UTC, datetime
-from decimal import Decimal
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
-from opentine._cost_known import StepFact, step_facts, summarize
+from opentine._cost_known import summarize
 from opentine.commands.common import BRAND, BRAND_DIM, _terminal, console
 from opentine.commands.errors import fail
 from opentine.commands.json import emit
+from opentine.commands.stats_collect import collect, number
 from opentine.commands.stats_show import row_cost
 
 STATS_REPO_SCOPE = "v3-repository"
@@ -48,11 +46,8 @@ def wants_repo(args: argparse.Namespace) -> bool:
     return (Path(".tine") / "config.json").is_file()
 
 
-def _number(value: Any) -> float:
-    try:
-        return float(value or 0)
-    except (TypeError, ValueError):
-        return 0.0
+def _born(row: dict[str, Any]) -> float:
+    return number(row["created_at"])
 
 
 def _day(created_at: float | None) -> str:
@@ -62,97 +57,13 @@ def _day(created_at: float | None) -> str:
         return "(undated)"
 
 
-def _harness(repo, payload: dict[str, Any]) -> bool:
-    """Whether ``tine run --harness`` recorded this run (:func:`harness_run`)."""
-    manifests = payload.get("manifests")
-    oid = manifests.get("run") if isinstance(manifests, dict) else None
-    try:
-        manifest = json.loads(repo.get(oid).body) if isinstance(oid, str) else None
-    except Exception:
-        return False
-    return isinstance(manifest, dict) and manifest.get("kind") == "external-harness"
-
-
-def _facts(
-    listed: list[str], events: dict[str, dict[str, Any]], costs: dict[str, float], harness: bool
-) -> list[StepFact]:
-    steps = [
-        SimpleNamespace(
-            id=oid,
-            kind=str(events[oid].get("kind") or "model"),
-            provider=events[oid].get("provider"),
-            model=events[oid].get("model"),
-            usage=_mapping(events[oid].get("usage")),
-            billing=_mapping(events[oid].get("billing")),
-            cost=costs[oid],
-        )
-        for oid in listed
-        if oid in costs
-    ]
-    facts = step_facts(steps, harness=harness)
-    return [
-        fact._replace(cost=Decimal(str(step.cost))) for step, fact in zip(steps, facts, strict=True)
-    ]
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def collect(repo) -> dict[str, Any]:
-    """Ground facts for every object: per-run rows plus store-wide counts."""
-    from opentine.repository._du import object_sizes
-    from opentine.repository._live_runs import live_runs
-
-    counted = set(live_runs(repo))
-    sizes = object_sizes(repo)
-    events: dict[str, dict[str, Any]] = {}
-    run_payloads: dict[str, dict[str, Any]] = {}
-    unreadable = 0
-    for oid in sorted(sizes):
-        kind = oid.split(":", 1)[0]
-        if kind not in ("run", "event"):
-            continue
-        try:
-            payload = repo.get(oid).payload()
-        except Exception:
-            unreadable += 1
-            continue
-        (run_payloads if kind == "run" else events)[oid] = payload
-    runs = []
-    for oid, payload in run_payloads.items():
-        if oid not in counted:
-            continue
-        listed = [item for item in payload.get("events") or [] if isinstance(item, str)]
-        costs = {i: _number(events[i].get("cost")) for i in listed if i in events}
-        runs.append(
-            {
-                "run": oid,
-                "model": str(payload.get("model") or "(none)"),
-                "status": str(payload.get("status") or "(none)"),
-                "created_at": payload.get("created_at"),
-                "events": len(listed),
-                "cost": sum(costs[item] for item in listed if item in costs),
-                "facts": _facts(listed, events, costs, _harness(repo, payload)),
-            }
-        )
-    blobs = [oid for oid in sizes if oid.startswith("blob:")]
-    return {
-        "runs": runs,
-        "objects": len(sizes),
-        "events": len(events),
-        "blobs": len(blobs),
-        "blob_bytes": sum(sizes[oid][0] for oid in blobs),
-        "bytes": sum(value[0] for value in sizes.values()),
-        "stored_bytes": sum(value[1] for value in sizes.values()),
-        "unreadable": unreadable,
-    }
-
-
 def aggregate(runs: list[dict[str, Any]]) -> dict[str, Any]:
     count = len(runs)
     costs = [row["cost"] for row in runs]
-    known = summarize(fact for row in runs for fact in row["facts"])
+    known = summarize(
+        (fact for row in sorted(runs, key=_born) for fact in row["facts"]),
+        [note for row in runs for note in row["left_out"]],
+    )
     steps = sum(row["events"] for row in runs)
     times = [float(row["created_at"]) for row in runs if row["created_at"] is not None]
     return {

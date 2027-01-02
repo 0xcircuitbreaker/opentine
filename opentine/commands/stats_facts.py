@@ -11,15 +11,17 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from opentine._cost_known import Known, StepFact, all_tokens, run_facts, summarize
+from opentine._cost_known import Known, StepFact, all_tokens, run_facts, run_left_out, summarize
 from opentine.core import Run
 from opentine.index import IndexEntry
+from opentine.trace._import_notes import LeftOut
 
 
 class RunFacts(NamedTuple):
     steps: list[StepFact]
     #: Per step: input, output, all input, all output and all tokens, and seconds.
     meters: list[tuple[int, int, int, int, int, float]]
+    left_out: list[LeftOut]
 
 
 def _meters(step: Any) -> tuple[int, int, int, int, int, float]:
@@ -66,7 +68,9 @@ def load_facts(
             continue
         try:
             run = Run.load(runs_dir / entry.file)
-            loaded[entry.file] = RunFacts(run_facts(run), [_meters(step) for step in run.steps])
+            loaded[entry.file] = RunFacts(
+                run_facts(run), [_meters(step) for step in run.steps], run_left_out(run)
+            )
         except Exception:
             failed += 1
     return loaded, shared & set(loaded), failed
@@ -87,8 +91,13 @@ def total_known(
 ) -> Known:
     """The cost of *entries* together, a step that forks share counted once."""
     parts = [entry_known(entry) for entry in entries if entry.file not in shared]
-    steps = [step for entry in entries if entry.file in shared for step in facts[entry.file].steps]
-    parts.append(summarize(steps))
+    loaded = [facts[entry.file] for entry in entries if entry.file in shared]
+    parts.append(
+        summarize(
+            (step for run in loaded for step in run.steps),
+            [note for run in loaded for note in run.left_out],
+        )
+    )
     return Known(
         sum(part.cost for part in parts),
         sum(part.calls for part in parts),
@@ -106,7 +115,7 @@ def deep_totals(
     for entry in entries:
         if entry.file not in facts:
             continue
-        steps, meters = facts[entry.file]
+        steps, meters, _ = facts[entry.file]
         scope = "" if entry.file in shared else entry.file
         once.update({(scope, step.key): meter for step, meter in zip(steps, meters, strict=True)})
         seconds.append(sum(meter[5] for meter in meters))
