@@ -49,11 +49,11 @@ def typescript_answers(packs: list[bytes]) -> list[str]:
         path = Path(scratch) / "packs"
         path.write_bytes(b"".join(struct.pack(">I", len(p)) + p for p in packs))
         script = Path(__file__).with_name("verdicts.mjs")
-        argv = ["node", str(script), str(DIST), str(path), str(MAX_BODY)]
         limit = LIMIT if len(packs) > 1 else 10
         try:
-            done = subprocess.run(argv, check=True, capture_output=True, timeout=limit,
-                                  stdin=subprocess.DEVNULL)  # fmt: skip
+            done = subprocess.run(
+                ["node", str(script), str(DIST), str(path), str(MAX_BODY)], timeout=limit,
+                check=True, capture_output=True, stdin=subprocess.DEVNULL)  # fmt: skip
         except subprocess.TimeoutExpired:  # one pack never ends: halve until it is alone
             if len(packs) == 1:
                 return ["hang"]
