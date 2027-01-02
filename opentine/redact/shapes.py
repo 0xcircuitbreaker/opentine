@@ -11,6 +11,12 @@ import re
 
 from opentine.redact.vendors import VENDOR_NEEDLES, VENDOR_SHAPES
 
+# The first part of a JWT, up to its dot. Past 256 characters it stops before the next
+# ``-eyJ`` that can start one itself, so a run of ``eyJ-`` is not read again from each one.
+_JWT_HEAD = (
+    rb"eyJ(?:[A-Za-z0-9_-]{8,256}"
+    rb"|(?=[A-Za-z0-9_-]{8})(?:[A-Za-z0-9_]++|-(?!eyJ[A-Za-z0-9_-]{8}))*+)"
+)
 # High-confidence secret token shapes, scrubbed regardless of the surrounding field name.
 TOKEN_SHAPES = re.compile(
     rb"(?i)\b(?:"
@@ -39,7 +45,7 @@ TOKEN_SHAPES = re.compile(
     rb"|pypi-[A-Za-z0-9_-]{40,}"  # PyPI upload token
     rb"|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}"  # SendGrid
     rb"|hvs\.[A-Za-z0-9_-]{20,}"  # HashiCorp Vault service token
-    rb"|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"  # JWT
+    rb"|" + _JWT_HEAD + rb"\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"  # JWT
     rb"|hooks\.slack\.com/(?:services|workflows|triggers)/[A-Za-z0-9/_-]{20,}"  # Slack webhook
     rb"|discord(?:app)?\.com/api/webhooks/[0-9]{5,}/[A-Za-z0-9_-]{20,}"  # Discord webhook
     # Redaction ruleset 2 (0.35): vendor shapes the first set missed.
