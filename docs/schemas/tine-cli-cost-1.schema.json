@@ -52,6 +52,19 @@
         "type": "number"
       }
     },
+    "prices_checked": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
     "budget": {
       "anyOf": [
         {

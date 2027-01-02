@@ -81,6 +81,8 @@ exits 1.
     ``output_tokens``  int
     ``by_model``       object — model id -> cost
     ``by_kind``        object — step kind -> cost
+    ``prices_checked``  object — price card id -> the day that price was last read
+                       (null when not recorded), for cards in the current catalog
     ``budget``         object or null — ``max_cost``, ``max_steps``,
                        ``max_duration``, ``max_usage``, ``on_breach``,
                        ``strict_cost``
@@ -192,6 +194,8 @@ def emit_entries(command: str, entries: list[Any], *, query: str | None = None) 
 
 def emit_cost(run: Run) -> bool:
     """Emit the cost object; return whether the run records a budget breach."""
+    from opentine.commands.cost_show import prices_checked
+
     breakdown = run.cost_breakdown()
     budget = run.budget()
     state = run.metadata.get("budget_state")
@@ -207,6 +211,7 @@ def emit_cost(run: Run) -> bool:
             "output_tokens": breakdown.output_tokens,
             "by_model": dict(breakdown.by_model),
             "by_kind": dict(breakdown.by_kind),
+            "prices_checked": prices_checked(run),
             "budget": None
             if budget is None
             else {

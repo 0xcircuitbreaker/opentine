@@ -35,9 +35,10 @@ Resolution order is:
 
 1. an explicit adapter/run `rates=` override, when the model check below allows it;
 2. an explicitly selected catalog or `TINE_PRICING_CATALOG`;
-3. workspace `.tine/pricing.json`, when signed or opted in with `OPENTINE_TRUST_WORKSPACE_PRICING=1`;
-4. user `$XDG_CONFIG_HOME/opentine/pricing.json` (a signed one only if no older than the bundled snapshot);
-5. the bundled signed snapshot;
+3. an unsigned workspace `.tine/pricing.json`, when opted in with `OPENTINE_TRUST_WORKSPACE_PRICING=1`;
+4. your own unsigned `$XDG_CONFIG_HOME/opentine/pricing.json`;
+5. the newest signed catalog: the bundled snapshot, the one `tine pricing update` installed, or a
+   signed user or workspace `pricing.json`;
 6. an `unknown` result—never another provider's price.
 
 A `rates=` override wins only when the model the provider reports resolves to the
@@ -339,9 +340,19 @@ Prices are never downloaded during inference. Catalog updates are explicit and
 must verify their Ed25519 signature before installation, and a catalog older
 (`generated_at`) than the bundled snapshot or the one it would replace is
 refused, so an update can never roll prices back. A signed user catalog older
-than the bundled one (say, left over from before an upgrade) is skipped at load:
+than the bundled one (say, left over from before an upgrade) is skipped at load. One
+dated more than a day ahead is refused too.
+
+Without an argument `tine pricing update` fetches the catalog the project publishes in
+its GitHub repository; nothing else ever fetches it. It is installed as
+`pricing-signed.json`, beside your own `pricing.json`, which it never changes. The newest
+signed catalog replaces older signed ones as a whole, so a price it withdraws is no
+longer used; your own overlay still applies on top. `pricing list`, `pricing show` and
+`tine cost` show when a price was last checked. A run after a price ended says `this
+price ended on DATE`, and its cost stays unknown.
 
 ```bash
+tine pricing update
 tine pricing list
 tine pricing show anthropic claude-sonnet-5 --at 2026-08-31
 tine pricing check /path/to/catalog.json

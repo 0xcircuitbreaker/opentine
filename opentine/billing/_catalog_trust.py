@@ -71,22 +71,9 @@ def rolls_back(candidate: Any, latest: tuple[datetime | None, str] | None) -> bo
     return candidate.generated_at == at and candidate.hash != digest
 
 
-def newest(
-    latest: tuple[datetime | None, str] | None, candidate: Any
-) -> tuple[datetime | None, str]:
-    """The (``generated_at``, hash) of the newer of *latest* and *candidate*."""
-    mine = (candidate.generated_at, candidate.hash)
-    if latest is None or latest[0] is None:
-        return mine
-    if candidate.generated_at is None or candidate.generated_at < latest[0]:
-        return latest
-    return mine
-
-
 __all__ = [
     "TRUST_WORKSPACE_PRICING_ENV",
     "generated_at",
-    "newest",
     "older",
     "rolls_back",
     "workspace_pricing_trusted",

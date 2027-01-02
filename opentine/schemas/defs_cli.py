@@ -125,6 +125,7 @@ SCHEMAS: dict[str, dict[str, Any]] = {
             "total_tokens": INT, "input_tokens": INT, "output_tokens": INT,
             "by_model": {"type": "object", "additionalProperties": NUM},
             "by_kind": {"type": "object", "additionalProperties": NUM},
+            "prices_checked": {"type": "object", "additionalProperties": opt(STR)},
             "budget": opt(_BUDGET), "budget_state": opt(_BUDGET), "over_budget": BOOL})),
     "tine-search-results-1": doc("tine-search-results-1", "tine repo-search --json",
         "Search results over a v3 repository with the filters that produced them.",

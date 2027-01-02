@@ -489,6 +489,7 @@ def test_cost_json_carries_the_documented_fields(workspace, capsys):
         "budget",
         "budget_state",
         "over_budget",
+        "prices_checked",
     }
     assert payload["command"] == "cost"
     assert payload["total_tokens"] == 12

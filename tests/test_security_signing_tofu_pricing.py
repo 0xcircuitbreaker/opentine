@@ -12,6 +12,7 @@ import base64
 import hashlib
 import json
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -277,6 +278,9 @@ def test_the_cli_says_which_overlay_it_ignored(workspace, capsys, monkeypatch):
 # --- C-H4b: no catalog rollback -------------------------------------------------- #
 
 
+IN_2099 = datetime(2099, 1, 1, tzinfo=UTC)  # a catalog from the future is refused
+
+
 @pytest.fixture
 def release_key(monkeypatch):
     """A test key trusted as a catalog signer, and a signer for catalogs."""
@@ -311,9 +315,9 @@ def test_an_older_signed_catalog_cannot_be_installed(workspace, release_key):
     with pytest.raises(CatalogError, match="roll prices back"):
         install_catalog(release_key("2026-01-01T00:00:00Z"), dest)
     assert not dest.exists()
-    install_catalog(release_key("2099-01-01T00:00:00Z"), dest)
+    install_catalog(release_key("2099-01-01T00:00:00Z"), dest, now=IN_2099)
     with pytest.raises(CatalogError, match="installed catalog is newer"):
-        install_catalog(release_key("2098-01-01T00:00:00Z"), dest)
+        install_catalog(release_key("2098-01-01T00:00:00Z"), dest, now=IN_2099)
 
 
 def test_an_older_signed_user_catalog_is_skipped_at_load(workspace, release_key, monkeypatch):

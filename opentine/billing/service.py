@@ -7,39 +7,11 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+from opentine.billing._price_notes import UNPRICED_PROVIDERS as UNPRICED_PROVIDERS
+from opentine.billing._price_notes import explained
 from opentine.billing.catalog import PricingCatalog, load_catalogs
 from opentine.billing.engine import calculate
 from opentine.billing.types import BillingResult, RateCard, Usage, billing_moment, decimal
-
-#: Providers a catalog miss can never be a catalog *gap* for: the public catalog
-#: deliberately carries no card, so every run against them is unknown until the
-#: operator installs a local overlay. Naming the reason turns a bare "price is
-#: unknown" — which reads as "opentine is behind on the catalog" — into the one
-#: fact the operator can act on. Keyed by the provider string adapters record.
-UNPRICED_PROVIDERS: dict[str, str] = {
-    "glm-cn": (
-        "glm-cn is the GLM China endpoint (open.bigmodel.cn), which the public "
-        "catalog does not card: only the international z.ai provider 'glm' is "
-        "priced, and its USD rates are deliberately not applied to this endpoint. "
-        "Install a local pricing overlay to price these runs."
-    ),
-}
-
-
-def _past_promise(card: RateCard | None, when: date) -> str | None:
-    """A warning for a run after the last day its price was promised, and never re-read since."""
-    try:
-        promised = date.fromisoformat(card.metadata["guaranteed_through"]) if card else None
-    except (KeyError, TypeError, ValueError):
-        return None
-    if card is None or promised is None or when <= promised:
-        return None
-    if card.verified_at is not None and card.verified_at > promised:
-        return None
-    return (
-        f"the provider promised this price until {promised}; it may have changed since "
-        "(run `tine pricing update`)"
-    )
 
 
 def override_card(
@@ -98,12 +70,8 @@ def bill(
         service_tier=service_tier,
         catalog_provenance=selected.provenance,
     )
-    note = (
-        UNPRICED_PROVIDERS.get(provider.strip().casefold())
-        if card is None
-        else _past_promise(card, when)
-    )
-    if note is None:
+    warnings = explained(result.warnings, card, selected, provider, model, when)
+    if warnings == result.warnings:
         return result
     # Only the warning line changes, never the status or the amount: an unpriced run
     # still fails a completeness gate, and a price past its promise is still our best one.
@@ -115,7 +83,7 @@ def bill(
         result.catalog_hash,
         result.rate_card_id,
         result.effective_at,
-        (*result.warnings, note),
+        warnings,
         result.calculation,
         result.catalog_provenance,
     )

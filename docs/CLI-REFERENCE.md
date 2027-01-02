@@ -4141,12 +4141,12 @@ Show the selected exact rate card
 
 #### `tine pricing update`
 
-Install a signed catalog from file or URL
+Install the newest signed catalog
 
 | Argument | Description |
 | --- | --- |
-| `source` | HTTPS URL or local JSON file |
-| `-o, --output PATH` | Where to install the catalog (default: the user catalog) |
+| `source?` | HTTPS URL or local JSON file (default: the project's published catalog) |
+| `-o, --output PATH` | Where to install the catalog (default: beside your own pricing.json) |
 | `--json` | Emit one JSON object on stdout |
 | `--text` | Human-readable output even if output.format=json |
 

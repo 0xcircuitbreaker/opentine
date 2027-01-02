@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -11,10 +10,11 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from opentine._canon import atomic_write_text
 from opentine._config_home import config_dir
 from opentine.billing import _catalog_trust as _trust
 from opentine.billing._catalog_file import read_regular
+from opentine.billing._catalog_install import install_catalog as install_catalog
+from opentine.billing._catalog_install import installed_catalog_path
 from opentine.billing._catalog_json import parse_catalog_json
 from opentine.billing._catalog_verify import SUPPORTED_SCHEMAS as SUPPORTED_SCHEMAS
 from opentine.billing._catalog_verify import TRUSTED_KEYS as TRUSTED_KEYS
@@ -148,7 +148,7 @@ class PricingCatalog:
 
 
 def user_catalog_path() -> Path:
-    """The per-user overlay path, honouring ``XDG_CONFIG_HOME``.
+    """The per-user overlay path, honouring ``XDG_CONFIG_HOME``: the user's own prices.
 
     Writers must resolve this the same way the loader does, or an install lands
     where nothing reads it. ``or`` rather than a ``get()`` default because the
@@ -170,7 +170,7 @@ def workspace_catalog_path(workspace: str | Path | None = None) -> Path:
 
 
 def catalog_paths(workspace: str | Path | None = None) -> list[Path]:
-    paths = [BUNDLED_CATALOG]
+    paths = [BUNDLED_CATALOG, installed_catalog_path()]
     user = os.environ.get("TINE_PRICING_CATALOG")
     paths.extend([user_catalog_path(), workspace_catalog_path(workspace)])
     if user:
@@ -181,30 +181,46 @@ def catalog_paths(workspace: str | Path | None = None) -> list[Path]:
 def load_catalogs(
     paths: Iterable[str | Path] | None = None, *, workspace: str | Path | None = None
 ) -> PricingCatalog:
+    """The newest signed catalog, with the unsigned overlays (or given *paths*) on top.
+
+    Signed catalogs are never mixed: the newest replaces the others as a whole, so a
+    card it withdraws stops pricing.
+    """
     selected = [Path(item) for item in paths] if paths is not None else catalog_paths(workspace)
     overlay = workspace_catalog_path(workspace) if paths is None else None
+    installed = installed_catalog_path() if paths is None else None
     user = user_catalog_path() if paths is None else None
-    catalog, latest = None, None  # (generated_at, hash) of the newest signed layer applied
+    signed: PricingCatalog | None = None
+    overlays: list[PricingCatalog] = []
     for index, path in enumerate(selected):
         if not path.exists():
             continue
-        bundled = index == 0 and path == BUNDLED_CATALOG
-        current = (
-            _workspace_overlay(path)
-            if path == overlay
-            else PricingCatalog.load(path, require_signature=bundled)
-        )
+        official = path == installed or (index == 0 and path == BUNDLED_CATALOG)
+        try:
+            current = (
+                _workspace_overlay(path)
+                if path == overlay
+                else PricingCatalog.load(path, require_signature=official)
+            )
+        except CatalogError as exc:
+            repair = "; run `tine pricing update` to replace it" if path == installed else ""
+            named = str(exc) if str(path) in str(exc) else f"pricing catalog {path}: {exc}"
+            raise CatalogError(named + repair) from exc
         if current is None:
             continue
-        if path == BUNDLED_CATALOG or (path in (user, overlay) and current.signed):
-            if path != BUNDLED_CATALOG and _trust.rolls_back(current, latest):
-                if stale_catalog_hook is not None:
-                    stale_catalog_hook(path)
-                continue
-            latest = _trust.newest(latest, current)
-        catalog = current if catalog is None else catalog.overlay(current)
-    if catalog is None:
+        if not (path == BUNDLED_CATALOG or (path in (installed, user, overlay) and current.signed)):
+            overlays.append(current)
+        elif signed is None or not _trust.rolls_back(current, (signed.generated_at, signed.hash)):
+            signed = current
+        # A release newer than the installed update is the normal case: no notice.
+        elif path != installed and stale_catalog_hook is not None:
+            stale_catalog_hook(path)
+    layers = overlays if signed is None else [signed, *overlays]
+    if not layers:
         raise CatalogError("no pricing catalog found")
+    catalog = layers[0]
+    for layer in layers[1:]:
+        catalog = catalog.overlay(layer)
     return catalog
 
 
@@ -222,27 +238,3 @@ def _workspace_overlay(path: Path) -> PricingCatalog | None:
     if workspace_overlay_hook is not None:
         workspace_overlay_hook(path)
     return None
-
-
-def _signed(path: Path) -> PricingCatalog | None:
-    try:
-        return PricingCatalog.load(path) if path.exists() else None
-    except CatalogError:
-        return None  # an unsigned or damaged file is nothing to roll back from
-
-
-def install_catalog(data: bytes, path: str | Path) -> PricingCatalog:
-    if len(data) > MAX_CATALOG_BYTES:
-        raise CatalogError("pricing catalog exceeds maximum size")
-    raw = parse_catalog_json(data, CatalogError)
-    catalog = PricingCatalog.from_dict(raw, source=str(path), verify=True, require_signature=True)
-    for name, reference in (("bundled", BUNDLED_CATALOG), ("installed", Path(path))):
-        held = _signed(reference)
-        if held is not None and _trust.rolls_back(catalog, (held.generated_at, held.hash)):
-            when = raw.get("generated_at") or "at no date"
-            raise CatalogError(
-                f"refusing a pricing catalog generated {when}: the {name} catalog is newer "
-                f"({held.generated_at}), and installing this one would roll prices back"
-            )
-    atomic_write_text(path, json.dumps(raw, indent=2, sort_keys=True) + "\n", fsync=True)
-    return catalog

@@ -7,13 +7,9 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from rich.table import Table
-
 from opentine._pricing_pass import price_run
 from opentine.commands.common import (
     BRAND,
-    BRAND_DIM,
-    _cost_str,
     _find_run,
     _harness_from_args,
     _runs_dir,
@@ -21,6 +17,7 @@ from opentine.commands.common import (
     console,
 )
 from opentine.commands.cost_export import handle_cost_export
+from opentine.commands.cost_show import print_cost, print_price
 from opentine.commands.errors import fail, note, run_not_found
 from opentine.commands.flags import (
     AUTOSAVE_FLAGS,
@@ -30,9 +27,9 @@ from opentine.commands.flags import (
 )
 from opentine.commands.json import emit_cost, emit_show
 from opentine.commands.json_pricing import emit_price
-from opentine.commands.render import _budget_str, _print_run_tree, _save_run_receipt
+from opentine.commands.render import _print_run_tree, _save_run_receipt
 from opentine.commands.run_model import cmd_run_model, refuse_model_flags
-from opentine.core import Run, short_id
+from opentine.core import Run
 from opentine.harnesses import OpentineHarness
 
 
@@ -183,24 +180,7 @@ def cmd_cost(args: argparse.Namespace) -> None:
         if emit_cost(run):
             raise SystemExit(1)
         return
-    breakdown = run.cost_breakdown()
-    console.print(
-        f"[{BRAND}]# Cost[/] {_terminal(short_id(run.id))} "
-        f"total={_cost_str(breakdown.total_cost)} "
-        f"tokens={breakdown.total_tokens} "
-        f"(in {breakdown.input_tokens} / out {breakdown.output_tokens})"
-    )
-    for title, values in (("By model", breakdown.by_model), ("By step kind", breakdown.by_kind)):
-        if not values:
-            continue
-        table = Table(title=title, border_style=BRAND_DIM)
-        table.add_column(title.removeprefix("By ").title())
-        table.add_column("Cost", justify="right")
-        for name, cost in sorted(values.items(), key=lambda item: item[1], reverse=True):
-            table.add_row(_terminal(name or "-"), _cost_str(cost))
-        console.print(table)
-    if run.budget():
-        console.print(f"[{BRAND_DIM}]Budget:[/] {_budget_str(run.budget())}")
+    print_cost(run)
     state = run.metadata.get("budget_state")
     if isinstance(state, dict) and state.get("breached"):
         fail(
@@ -225,22 +205,4 @@ def cmd_price(args: argparse.Namespace) -> None:
     if getattr(args, "json", False):
         emit_price(run, pricing)
         return
-    console.print(
-        f"[{BRAND}]# Price[/] {_terminal(short_id(run.id))} "
-        f"total={_cost_str(pricing.total_cost)} "
-        f"priced={pricing.priced_steps} unknown={pricing.unknown_steps} "
-        f"[{BRAND_DIM}]at[/] {_terminal(pricing.effective_at)}"
-    )
-    if pricing.by_model:
-        table = Table(title="By model (post-hoc)", border_style=BRAND_DIM)
-        table.add_column("Model")
-        table.add_column("Cost", justify="right")
-        for name, cost in sorted(pricing.by_model.items(), key=lambda item: item[1], reverse=True):
-            table.add_row(_terminal(name or "-"), _cost_str(cost))
-        console.print(table)
-    if pricing.unknown_models:
-        console.print(
-            f"[yellow]Unpriced:[/] {_terminal(', '.join(pricing.unknown_models))} "
-            f"[{BRAND_DIM}](no rate card; unknown, not free)[/]"
-        )
-    console.print(f"[{BRAND_DIM}]Catalog:[/] {_terminal(pricing.catalog_id)}")
+    print_price(run, pricing)

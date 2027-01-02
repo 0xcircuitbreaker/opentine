@@ -384,7 +384,7 @@ budget as `"over_budget": true`, both exiting 1.
 tine pricing list [--provider P] [--model M] [--at YYYY-MM-DD] [--json]
 tine pricing show <provider> <model> [--at YYYY-MM-DD] [--json]
 tine pricing check [path] [--allow-unsigned] [--json]
-tine pricing update <file-or-https-url> [--output PATH] [--json]
+tine pricing update [file-or-https-url] [--output PATH] [--json]
 ```
 
 All four take `--json`; every payload names the `catalog_id` and `catalog_hash`

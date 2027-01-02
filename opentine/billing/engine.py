@@ -9,6 +9,7 @@ from typing import Any
 
 from opentine.billing._context import billing_context
 from opentine.billing._media import resolve_rate
+from opentine.billing._price_notes import NO_CARD
 from opentine.billing._schedule import window_rates
 from opentine.billing.types import BillingResult, RateCard, Usage, billing_moment, decimal
 
@@ -71,7 +72,7 @@ def _calculate(
             catalog_id,
             catalog_hash,
             effective_at=iso_when,
-            warnings=("no exact provider/model rate card; price is unknown",),
+            warnings=(NO_CARD,),
             calculation=calculation,
             catalog_provenance=catalog_provenance,
         )
