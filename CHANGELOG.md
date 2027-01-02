@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.99.25 — Accurate pricing (2027-01-02)
 
 ### Changed
 
