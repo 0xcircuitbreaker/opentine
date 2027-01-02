@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
+import random
+import string
+import subprocess
 import tarfile
 import zipfile
 from pathlib import Path
@@ -16,6 +20,7 @@ from scripts.check_release_inventory import (
     check_wheel,
     release_artifacts,
 )
+from scripts.release_contents import key_kind, made_up, private_name
 
 
 def _sdist(path: Path, names: tuple[str, ...], body: bytes = b"content") -> None:
@@ -39,7 +44,7 @@ def test_sdist_inventory_rejects_untracked_local_state(tmp_path: Path):
     check_sdist(path, expected, "opentine", "0.3.0")
 
     _sdist(path, ("README.md", "PKG-INFO", ".claude/settings.local.json"))
-    with pytest.raises(InventoryError, match=r"unexpected: \.claude/settings\.local\.json"):
+    with pytest.raises(InventoryError, match=r"\.claude/settings\.local\.json"):
         check_sdist(path, expected, "opentine", "0.3.0")
 
 
@@ -206,3 +211,112 @@ def test_every_tracked_compat_fixture_is_force_included_in_the_sdist():
         f"tracked .tine fixtures not force-included in [tool.hatch.build.targets.sdist] "
         f"artifacts, so they will be dropped from the sdist: {missing}"
     )
+
+
+def _random_key(prefix: str) -> str:
+    """A key of the provider's shape, made here so that no file holds one."""
+    alphabet = string.ascii_letters + string.digits
+    return prefix + "".join(random.Random(11).choices(alphabet, k=64))
+
+
+@pytest.mark.parametrize("name", [
+    ".claude/settings.local.json", "docs/.Codex/a", ".env", ".env.local", "a/.ENV.production",
+    "deploy/id_rsa", "id_ed25519", ".github/hooks/a.json", ".config/fish/config.fish",
+    "opentine.code-workspace",
+])  # fmt: skip
+def test_settings_folders_are_refused_even_when_tracked(tmp_path: Path, name: str):
+    path = tmp_path / "opentine-0.3.0.tar.gz"
+    _sdist(path, (name, "PKG-INFO"))
+    with pytest.raises(InventoryError, match="private content: .*settings or logins"):
+        check_sdist(path, {name}, "opentine", "0.3.0")
+
+    wheel = tmp_path / "opentine-0.3.0-py3-none-any.whl"
+    _wheel(wheel, (f"opentine/{name}",))
+    with pytest.raises(InventoryError, match="private content: .*settings or logins"):
+        check_wheel(wheel, {f"opentine/{name}"}, "opentine", "0.3.0")
+
+
+@pytest.mark.parametrize(
+    ("prefix", "kind"),
+    [("sk-kimi-", "Kimi"), ("sk-ant-api03-", "Anthropic"), ("sk-proj-", "OpenAI"), ("hf_", "Hug")],
+)
+def test_provider_keys_are_refused_and_never_shown(tmp_path: Path, prefix: str, kind: str):
+    key = _random_key(prefix)
+    body = f'"env": "API_KEY={key}"'.encode()
+    path = tmp_path / "opentine-0.3.0.tar.gz"
+    _sdist(path, ("README.md", "PKG-INFO"), body)
+    with pytest.raises(InventoryError, match=f"README.md: holds what .* real {kind}") as sdist:
+        check_sdist(path, {"README.md"}, "opentine", "0.3.0")
+
+    wheel = tmp_path / "opentine-0.3.0-py3-none-any.whl"
+    _wheel(wheel, ("opentine/a.py",), body)
+    with pytest.raises(InventoryError, match=f"opentine/a.py: holds what .* real {kind}") as whl:
+        check_wheel(wheel, {"opentine/a.py"}, "opentine", "0.3.0")
+    assert key[:20] not in str(sdist.value) + str(whl.value)
+
+
+def test_names_that_only_look_private_pass():
+    for name in (".env.example", ".github/workflows/ci.yml", "id_rsa.py", "hooks/a.json", "env.py"):
+        assert private_name(tuple(name.split("/"))) is None
+
+
+@pytest.mark.parametrize(
+    "wrap",
+    [
+        lambda key: json.dumps({"log": f"my key:\n{key}"}).encode(),
+        lambda key: json.dumps(f"a\t{key}").encode(),
+        lambda key: json.dumps(json.dumps(f"a\r{key}\n")).encode(),
+        lambda key: json.dumps(f"\u00e9{key}").encode(),
+        lambda key: f"b'a\\x00{key}'".encode(),
+        lambda key: f"?next=%3D{key}".encode(),
+        lambda key: f"API_KEY={key}\n".encode("utf-16"),
+        lambda key: f"\u00e9 = \u201c{key}\u201d".encode("utf-16-le"),
+        lambda key: f"API_KEY={key}\r\n".encode("utf-16-be"),
+        lambda key: key.encode("utf-32"),
+        lambda key: b"\x89PNG\0\0\1" + key.encode("utf-16-le"),
+    ],
+    ids=[
+        "newline",
+        "tab",
+        "nested",
+        "unicode",
+        "repr",
+        "url",
+        "utf-16",
+        "le",
+        "be",
+        "utf-32",
+        "binary",
+    ],
+)
+def test_a_key_is_found_after_an_escape_and_in_wide_text(wrap):
+    assert key_kind(wrap(_random_key("sk-kimi-"))) == "Kimi"
+    assert key_kind(wrap("sk-kimi-FAKE" + "x7Qz" * 9)) is None
+
+
+def test_made_up_keys_in_tests_and_docs_pass():
+    for key in ("sk-kimi-FAKE" + "x7Qz" * 9, "sk-proj-" + "a1b2c3d4e5f6", "sk-test-never-in-a-log"):
+        assert made_up(key), key
+
+
+@pytest.mark.parametrize(
+    ("prefix", "extra", "length"),
+    [("sk-", "", 48), ("sk-ant-api03-", "-_", 93), ("AIza", "-_", 35), ("glpat-", "-_", 20)],
+)
+def test_a_generated_key_hardly_ever_looks_made_up(prefix: str, extra: str, length: int):
+    generated = random.Random(3)
+    alphabet = string.ascii_letters + string.digits + extra
+    keys = (prefix + "".join(generated.choices(alphabet, k=length)) for _ in range(4_000))
+    assert sum(made_up(key) for key in keys) <= 4
+
+
+def test_no_tracked_file_of_the_release_holds_private_content():
+    from scripts.check_release_inventory import ROOT, _private_content, _tracked, sdist_expected
+
+    try:
+        tracked = _tracked()
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip("needs the git checkout")
+    names = [n for n in sdist_expected(tracked) if (ROOT / n).is_file()]
+    found = [_private_content(n, tuple(n.split("/")), (ROOT / n).read_bytes()) for n in names]
+    assert len(names) > 1_000 and [problem for problem in found if problem] == []

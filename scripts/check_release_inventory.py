@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import stat
 import subprocess
+import sys
 import tarfile
 import tomllib
 import zipfile
@@ -14,6 +16,10 @@ from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
 ROOT = Path(__file__).resolve().parents[1]
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
+
+from scripts.release_contents import key_kind, private_name  # noqa: E402
 
 #: Tracked trees that are deliberately not part of the Python sdist: the
 #: TypeScript verifier (ts/) is its own npm package with its own build and CI
@@ -65,13 +71,6 @@ def _tracked() -> set[str]:
 _CHUNK = 1024 * 1024
 
 
-def _digest(stream: BinaryIO) -> bytes:
-    value = hashlib.sha256()
-    while chunk := stream.read(_CHUNK):
-        value.update(chunk)
-    return value.digest()
-
-
 def _digest_pair(stream: BinaryIO, chunk_size: int = _CHUNK) -> tuple[bytes, bytes]:
     """Return (raw sha256, sha256 of the bytes with CRLF normalized to LF).
 
@@ -120,6 +119,20 @@ def _parts(name: str) -> tuple[str, ...]:
     return path.parts
 
 
+def _private_content(name: str, parts: tuple[str, ...], body: bytes) -> str | None:
+    """Why this member may not be published; the message never holds the key itself."""
+    if found := private_name(parts):
+        return f"{name}: {found} holds settings or logins of one machine"
+    if kind := key_kind(body):
+        return f"{name}: holds what looks like a real {kind} key"
+    return None
+
+
+def _refuse_private(problems: list[str]) -> None:
+    if problems:
+        raise InventoryError("private content: " + "; ".join(problems))
+
+
 def _content_mismatch(
     mismatched: list[str],
     normalized: Mapping[str, bytes],
@@ -160,6 +173,7 @@ def check_sdist(
     names: list[str] = []
     hashes: dict[str, bytes] = {}
     normalized: dict[str, bytes] = {}
+    private: list[str | None] = []
     with tarfile.open(path, "r:gz") as archive:
         for member in archive.getmembers():
             parts = _parts(member.name)
@@ -176,7 +190,10 @@ def check_sdist(
             if stream is None:
                 raise InventoryError(f"cannot read sdist member: {member.name}")
             names.append(name)
-            hashes[name], normalized[name] = _digest_pair(stream)
+            body = stream.read()
+            private.append(_private_content(name, parts[1:], body))
+            hashes[name], normalized[name] = _digest_pair(io.BytesIO(body))
+    _refuse_private([problem for problem in private if problem])
     if len(names) != len(set(names)):
         raise InventoryError("sdist contains duplicate paths")
     expected = sdist_expected(tracked)
@@ -208,17 +225,20 @@ def check_wheel(
     expected = {name for name in tracked if name.startswith("opentine/")} | generated | set(forced)
     names: list[str] = []
     hashes: dict[str, bytes] = {}
+    private: list[str | None] = []
     with zipfile.ZipFile(path) as archive:
         for member in archive.infolist():
-            _parts(member.filename)
+            parts = _parts(member.filename)
             if member.is_dir():
                 continue
             kind = (member.external_attr >> 16) & 0o170000
             if kind and not stat.S_ISREG(kind):
                 raise InventoryError(f"wheel member is not a regular file: {member.filename}")
             names.append(member.filename)
-            with archive.open(member) as stream:
-                hashes[member.filename] = _digest(stream)
+            body = archive.read(member)
+            private.append(_private_content(member.filename, parts, body))
+            hashes[member.filename] = hashlib.sha256(body).digest()
+    _refuse_private([problem for problem in private if problem])
     if len(names) != len(set(names)):
         raise InventoryError("wheel contains duplicate paths")
     _difference(set(names), expected)
