@@ -256,17 +256,22 @@ cost either: it is kept as the `opentine.source_reported_cost` attribute, and th
 catalog prices the step. The library path, `Recorder.import_events`, applies the
 same rule unless called with `trusted_billing=True`.
 Claude Code writes each subagent's transcript beside the session, in
-`<session>/subagents/agent-*.jsonl`; those are imported with the session
+`<session>/subagents/agent-*.jsonl`, and a workflow's agents in
+`subagents/workflows/<run id>/`; those are imported with the session
 (whether the format is detected or named), each
-subagent's steps hung under the tool step that spawned it (at most 1,000 files,
+subagent's steps hung under the tool step that spawned it or started its workflow (at most 1,000 files,
 real files only, each file on disk read once so hard links are skipped, the
 session's byte budget charged before a file is parsed, and the event cap; any left out
 are counted in `opentine.import_warnings`), and `--from-default-location` shows
 how many each session has. Each API response is billed once across the whole session, so a
 subagent transcript that repeats the response which spawned it is not counted
-twice. Fast-mode and US-only calls (`usage.speed`,
+twice. One message id on two request ids is two responses: some gateways reuse
+message ids. Responses a forked session copied from its parent (`forkedFrom`) are
+kept as context without usage. Fast-mode and US-only calls (`usage.speed`,
 `inference_geo`) keep their `fast` / `fast_us` / `us` tier, in transcripts and
-in Claude Code OTel logs alike. OpenCode keeps its sessions
+in Claude Code OTel logs alike. Claude Code telemetry that gives a cache-write total
+without its 5-minute and 1-hour split is priced as 5-minute writes, with an import
+warning. OpenCode keeps its sessions
 in a SQLite database whose schema is still changing and is not imported yet.
 
 ## 2. Serialized framework logs

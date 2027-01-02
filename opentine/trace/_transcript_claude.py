@@ -7,8 +7,10 @@ skipped. A response with several content blocks is written as several
 ``assistant`` lines sharing ``message.id``; every one repeats the response's
 usage, so the lines are folded back into one model event and its usage is
 counted once -- across the whole session: a subagent transcript repeats the
-parent's response that spawned it (and siblings share some), so a response id
-already billed is not recorded again (final pass 4, #6). Claude Code runs a tool
+parent's response that spawned it (and siblings share some), so a response
+already billed is not recorded again (final pass 4, #6). A forked session starts
+with lines copied from its parent (``forkedFrom``); their responses are kept as
+context, without usage: the parent session paid for them. Claude Code runs a tool
 while the response is still streaming, so
 ``user`` tool-result lines can arrive between two lines of one response; they
 are held back and recorded after its model event rather than splitting it.
@@ -18,7 +20,7 @@ Older Claude Code versions wrote a message-start placeholder for
 Usage follows the Anthropic convention (cache reads and writes beside
 ``input_tokens``; the TTL split under ``cache_creation``). Current Claude Code
 writes each subagent's transcript beside the session, in
-``<session>/subagents/agent-*.jsonl``; those are imported too, each hung under
+``<session>/subagents/**/agent-*.jsonl``; those are imported too, each hung under
 the tool step that spawned it (:mod:`opentine.trace._transcript_agents`).
 """
 
@@ -53,16 +55,16 @@ class _Builder:
         trace_id: str = "",
         prefix: str = "",
         parent: str | None = None,
-        billed: set[str] | None = None,
+        billed: lines_.Billed | None = None,
     ) -> None:
         self.chain: Chain | None = None
-        self.billed = set() if billed is None else billed  # response ids, session-wide
+        self.billed = lines_.Billed() if billed is None else billed  # session-wide
         self.pending: list[dict[str, Any]] = []
         self.held: list[dict[str, Any]] = []  # tool results inside an open response
         self.tool_names: dict[str, str] = {}
         self.tool_inputs: dict[str, Any] = {}  # file tools only: what rewind replays
         self.originals = Originals()
-        self.agents: dict[str, str] = {}  # subagent id -> the tool step that spawned it
+        self.agents: dict[str, str] = {}  # subagent or workflow id -> the step that spawned it
         self._chain_args = (trace_id, prefix, parent)
 
     def _chain(self, record: dict[str, Any]) -> Chain:
@@ -85,7 +87,7 @@ class _Builder:
             }
             record = {**record, "message": message}
         if kind == "assistant" and isinstance(message, dict):
-            if self.pending and self.pending[0]["message"].get("id") != message.get("id"):
+            if self.pending and not lines_.same_response(self.pending[0], record):
                 self.flush()
             self.pending.append(record)
             return
@@ -123,8 +125,10 @@ class _Builder:
                 attributes=lines_.flags(record),
             )
             spawned = record.get("toolUseResult")
-            if isinstance(spawned, dict) and isinstance(spawned.get("agentId"), str):
-                self.agents[bounded_id(spawned["agentId"], "agentId")] = chain.events[-1].span_id
+            for key in ("agentId", "runId"):
+                named = spawned.get(key) if isinstance(spawned, dict) else None
+                if isinstance(named, str):
+                    self.agents[bounded_id(named, key)] = chain.events[-1].span_id
         if results:
             return
         text = text_of(content)
@@ -174,14 +178,8 @@ class _Builder:
                     if call["name"] in FILE_TOOLS and isinstance(call["input"], dict):
                         self.tool_inputs[str(block.get("id") or "")] = call["input"]
         synthetic = model == "<synthetic>" or bool(first.get("isApiErrorMessage"))
-        keys = {
-            bounded_id(key, "response")
-            for key in (message.get("id"), first.get("requestId"))
-            if isinstance(key, str) and key
-        }
-        if not synthetic and keys & self.billed:
+        if self.billed.repeated(first) and not synthetic:
             return  # a context copy of a response this session already recorded
-        self.billed |= keys
         attributes = lines_.flags(first)
         if isinstance(raw_usage, dict) and raw_usage.get("speed") not in (None, "standard"):
             attributes["speed"] = label(raw_usage.get("speed"))[:32]
@@ -190,6 +188,16 @@ class _Builder:
         outputs: dict[str, Any] = {"text": "".join(texts)}
         if calls:
             outputs["tool_calls"] = calls
+        if lines_.copied(first):
+            self._chain(first).add(
+                "human",
+                first.get("timestamp"),
+                f"message:{message.get('id') or first.get('uuid') or ''}",
+                actor="assistant",
+                inputs={"role": "assistant", **outputs},
+                attributes=attributes,
+            )
+            return
         self._chain(first).add(
             "error" if synthetic else "model",
             first.get("timestamp"),

@@ -33,109 +33,10 @@ from __future__ import annotations
 from typing import Any
 
 from opentine._local_providers import cloud_model
-from opentine.trace._transcript_common import count, gemini_usage, inclusive_usage
-from opentine.trace._transcript_usage import claude_tier
+from opentine.trace._otel_claude import claude_log, claude_span, claude_usage, ms
+from opentine.trace._transcript_common import gemini_usage, inclusive_usage
 
 Fields = dict[str, Any]
-
-
-def _present(**dimensions: int | None) -> dict[str, int]:
-    return {name: value for name, value in dimensions.items() if value}
-
-
-def claude_usage(attributes: dict[str, Any]) -> dict[str, int]:
-    """Claude Code's bare counters: input excludes cache reads and writes."""
-    return _present(
-        input=count(attributes.get("input_tokens")),
-        output=count(attributes.get("output_tokens")),
-        cache_read=count(attributes.get("cache_read_tokens")),
-        cache_write_5m=count(attributes.get("cache_creation_tokens")),
-    )
-
-
-def _ms(value: Any) -> float:
-    milliseconds = count(value)
-    return milliseconds / 1000 if milliseconds else 0.0
-
-
-def _speed(attributes: dict[str, Any]) -> dict[str, Any]:
-    speed = attributes.get("speed")
-    return {"speed": speed} if speed not in (None, "", "normal", "standard") else {}
-
-
-def _tier(attributes: dict[str, Any]) -> dict[str, Any]:
-    tier = claude_tier(attributes.get("speed"), attributes.get("inference_geo"))
-    return {"inputs": {"service_tier": tier}} if tier else {}
-
-
-def claude_span(name: str, attributes: dict[str, Any]) -> Fields | None:
-    """Fields for a Claude Code span, ``{"skip": True}`` for one that is not a step."""
-    if name == "claude_code.llm_request":
-        model = str(attributes.get("model") or attributes.get("gen_ai.request.model") or "")
-        success = str(attributes.get("success", "true")).lower() != "false"
-        return {
-            "kind": "model" if success else "error",
-            "model": model,
-            "provider": "anthropic",
-            "usage": claude_usage(attributes),
-            **_tier(attributes),
-            "outputs": {"text": attributes["response.model_output"]}
-            if isinstance(attributes.get("response.model_output"), str)
-            else {},
-        }
-    if name == "claude_code.tool":
-        tool = str(attributes.get("tool_name") or "tool")
-        return {"kind": "tool", "actor": tool, "inputs": {"name": tool}}
-    if name == "claude_code.tool.blocked_on_user":
-        return {"kind": "approval", "outputs": {"decision": attributes.get("decision")}}
-    if name == "claude_code.interaction":
-        prompt = attributes.get("user_prompt")
-        text = prompt if isinstance(prompt, str) and prompt != "<REDACTED>" else ""
-        return {"kind": "human", "inputs": {"text": text} if text else {}}
-    if name == "claude_code.hook":
-        return {"kind": "policy", "inputs": {"hook": attributes.get("hook_name")}}
-    if name == "claude_code.tool.execution":
-        return {"skip": True}  # its claude_code.tool parent is the tool step
-    return None
-
-
-def _claude_log(name: str, a: dict[str, Any]) -> Fields | None:
-    if name == "api_request":
-        extra = {"claude_code.cost_usd": a["cost_usd"]} if a.get("cost_usd") is not None else {}
-        return {
-            "kind": "model",
-            "model": str(a.get("model") or ""),
-            "provider": "anthropic",
-            "usage": claude_usage(a),
-            "duration": _ms(a.get("duration_ms")),
-            "attributes": {**_speed(a), **extra},
-            **_tier(a),
-        }
-    if name == "user_prompt":
-        prompt = a.get("prompt")
-        return {"kind": "human", "inputs": {"text": prompt} if isinstance(prompt, str) else {}}
-    if name == "tool_result":
-        tool = str(a.get("tool_name") or "tool")
-        return {
-            "kind": "tool",
-            "actor": tool,
-            "inputs": {"name": tool, "arguments": a.get("tool_input") or a.get("tool_parameters")},
-            "outputs": {"success": a.get("success"), "error": a.get("error_type")},
-            "duration": _ms(a.get("duration_ms")),
-        }
-    if name == "tool_decision":
-        return {
-            "kind": "approval",
-            "inputs": {"name": a.get("tool_name")},
-            "outputs": {"decision": a.get("decision")},
-        }
-    if name in ("api_error", "api_refusal"):
-        return {
-            "kind": "error",
-            "model": str(a.get("model") or ""),
-            "outputs": {"error": a.get("error")},
-        }
-    return None
 
 
 def _codex_provider(a: dict[str, Any], model: str) -> str:
@@ -172,7 +73,7 @@ def _codex_log(name: str, a: dict[str, Any]) -> Fields | None:
             "actor": tool,
             "inputs": {"name": tool, "arguments": a.get("arguments")},
             "outputs": {"result": a.get("output"), "success": a.get("success")},
-            "duration": _ms(a.get("duration_ms")),
+            "duration": ms(a.get("duration_ms")),
         }
     if name == "tool_decision":
         return {
@@ -196,7 +97,7 @@ def _gemini_log(name: str, a: dict[str, Any]) -> Fields | None:
                 a.get("thoughts_token_count"),
                 a.get("tool_token_count"),
             ),
-            "duration": _ms(a.get("duration_ms")),
+            "duration": ms(a.get("duration_ms")),
             "outputs": {"text": a["response_text"]}
             if isinstance(a.get("response_text"), str)
             else {},
@@ -211,7 +112,7 @@ def _gemini_log(name: str, a: dict[str, Any]) -> Fields | None:
             "actor": tool,
             "inputs": {"name": tool, "arguments": a.get("function_args")},
             "outputs": {"success": a.get("success"), "decision": a.get("decision")},
-            "duration": _ms(a.get("duration_ms")),
+            "duration": ms(a.get("duration_ms")),
         }
     if name == "api_error":
         return {
@@ -232,7 +133,7 @@ def log_fields(name: str, attributes: dict[str, Any]) -> tuple[str, Fields] | No
         fields = _gemini_log(name.removeprefix("gemini_cli."), attributes)
         return ("gemini", fields) if fields else None
     if prefix in ("", "claude_code"):
-        fields = _claude_log(short, attributes)
+        fields = claude_log(short, attributes)
         return ("claude_code", fields) if fields else None
     return None
 
