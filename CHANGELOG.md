@@ -40,6 +40,8 @@
   a hundred subagents, is logged in several entries, and `tine undo` takes it back whole.
   It was not logged, so `tine undo` undid the command before it. If the command was killed
   before it wrote every entry, `tine undo` says so and needs `--force`.
+- `tine import --fleet` packs once, at the end, and the first `tine stats` or `tine query`
+  of a large repository reads each pack block once. Both took minutes longer.
 - `tine import` prints what it could not read or keep, and its JSON gains `warnings`.
   `tine cost` counts the calls that were left out as unpriced.
 - Codex import prices cache writes and the speed tier, counts compaction once, and no longer

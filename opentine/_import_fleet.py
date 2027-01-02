@@ -39,6 +39,7 @@ from opentine._cost_known import (
 )
 from opentine._import_target import ImportTarget, as_target
 from opentine._import_write import annotate, import_identity, record
+from opentine.repository._autopack_hold import packed_once
 from opentine.trace import recorder as recorder_limits
 from opentine.trace._import_notes import LEFT_OUT, LeftOut, lift_left_out
 from opentine.trace._span_state import span_key
@@ -102,6 +103,18 @@ def record_fleet(
     journal: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Record the root and one child per subagent; the fleet manifest."""
+    with packed_once(repo):
+        return _record_fleet(repo, events, ref, capture, source_format, journal)
+
+
+def _record_fleet(
+    repo: Any,
+    events: list[TraceEvent],
+    ref: str | None | ImportTarget,
+    capture: dict | None,
+    source_format: str,
+    journal: dict[str, str] | None,
+) -> dict[str, Any]:
     events, left_out = lift_left_out(events)
     main, groups = split(events)
     if not main:

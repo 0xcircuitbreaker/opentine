@@ -51,16 +51,16 @@ DISK_BLOCK = 4096
 MIN_AGE = 60.0
 #: Small packs are merged once a repository holds more than this many.
 MAX_PACKS = 8
-#: The post-write hook rescans loose objects at most this often (seconds): an
-#: object is never cold before MIN_AGE, so scanning more often finds nothing new.
+#: Seconds between rescans of loose objects: one is never cold before MIN_AGE.
 RESCAN_INTERVAL = MIN_AGE / 4
 _OFF = {"0", "off", "false", "no"}
+HELD = "_autopack_held"  #: in a ``Repo``'s state, packing waits: :mod:`._autopack_hold`
 
 
 def threshold(repo: Repo) -> int | None:
     """The configured trigger, or ``None`` when auto-pack is off for *repo*."""
     value = os.environ.get("OPENTINE_AUTO_PACK", "").strip().lower()
-    if value in _OFF:
+    if value in _OFF or HELD in repo.__dict__:
         return None
     if value.isdigit():
         return max(1, int(value))
@@ -173,7 +173,6 @@ def maybe_autopack(
     repo: Repo, *, min_age: float = MIN_AGE, own: frozenset[str] = frozenset()
 ) -> GcResult | None:
     """Pack cold loose objects if the threshold is reached; the ``GcResult`` or ``None``.
-
     Loose oids in *own* (stored by this process) count and pack whatever their age."""
     try:
         limit = threshold(repo)
@@ -195,10 +194,11 @@ def after_write(repo: Repo, *, own: bool = False) -> None:
     *threshold* more objects were stored through it (counted in
     ``store_envelope``) and at least :data:`RESCAN_INTERVAL` seconds later.
     With *own* (recorder appends), once *threshold* objects stored through this
-    ``Repo`` are pending, they are packed at once whatever their age.
-    Never raises.
+    ``Repo`` are pending, they are packed at once whatever their age. Never raises.
     """
     state = repo.__dict__
+    if HELD in state:
+        return
     try:
         mine = state.setdefault("_autopack_own", set())
         if not own:

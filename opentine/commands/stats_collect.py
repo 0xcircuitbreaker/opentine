@@ -74,6 +74,7 @@ def _mapping(value: Any) -> dict[str, Any]:
 def collect(repo) -> dict[str, Any]:
     """Ground facts for every object: per-run rows plus store-wide counts."""
     from opentine.repository._du import object_sizes
+    from opentine.repository._link_cache import read_order
     from opentine.repository._live_runs import live_runs
 
     counted = set(live_runs(repo))
@@ -81,10 +82,8 @@ def collect(repo) -> dict[str, Any]:
     events: dict[str, dict[str, Any]] = {}
     run_payloads: dict[str, dict[str, Any]] = {}
     unreadable = 0
-    for oid in sorted(sizes):
+    for oid in read_order(repo, (o for o in sizes if o.startswith(("run:", "event:")))):
         kind = oid.split(":", 1)[0]
-        if kind not in ("run", "event"):
-            continue
         try:
             payload = repo.get(oid).payload()
         except Exception:
@@ -92,7 +91,7 @@ def collect(repo) -> dict[str, Any]:
             continue
         (run_payloads if kind == "run" else events)[oid] = payload
     runs = []
-    for oid, payload in run_payloads.items():
+    for oid, payload in sorted(run_payloads.items()):
         if oid not in counted:
             continue
         listed = [item for item in payload.get("events") or [] if isinstance(item, str)]

@@ -25,6 +25,7 @@ from typing import Any
 
 from opentine import _safe_write
 from opentine.kernel import canonical_json
+from opentine.repository._packs import pack_set
 from opentine.repository._prune_roots import OID_BYTES, UnsafePlan, read_links
 
 FORMAT = 2
@@ -185,6 +186,13 @@ class LinkCache:
                 db.executemany(f"DELETE FROM {table} WHERE oid = ?", ((k,) for k in gone))
 
 
+def read_order(repo: Any, oids: Iterable[str]) -> list[str]:
+    """*oids* by their place in the packs, so a pass inflates each block once; then the loose."""
+    chosen = list(oids)
+    packed = pack_set(repo.path).in_block_order(chosen)
+    return [*packed, *sorted(set(chosen).difference(packed))]
+
+
 def load(repo: Any, *, workers: int | None = 1, fresh: bool = False) -> LinkCache:
     """The cache brought up to date; *fresh* reads every object again."""
     path = cache_path(repo.path)
@@ -196,25 +204,28 @@ def load(repo: Any, *, workers: int | None = 1, fresh: bool = False) -> LinkCach
             cache.links, cache.snapshots = {}, {}
     wanted = {pack(oid): oid for oid in cache.stored}
     gone = [key for key in cache.links if key not in wanted]
-    unread = sorted(oid for key, oid in wanted.items() if key not in cache.links)
-    read = []
+    unread = read_order(repo, (oid for key, oid in wanted.items() if key not in cache.links))
+    if fresh:
+        _discard(path)
     for rows in in_chunks(_read, repo, unread, workers):
         for oid, links, snapshot in rows:
             key = pack(oid)
             cache.links[key] = links
             if snapshot:
                 cache.snapshots[key] = snapshot
-            read.append(oid)
-    if fresh:
-        _discard(path)
-    if read or gone:
-        try:
-            cache._save(path, read, gone)
-        except (sqlite3.OperationalError, OSError):
-            pass  # locked or read-only: the links are read again next time
-        except sqlite3.DatabaseError:
-            _discard(path)
+        _store(cache, path, [oid for oid, _, _ in rows], [])  # a stopped pass keeps its work
+    if gone:
+        _store(cache, path, [], gone)
     return cache
+
+
+def _store(cache: LinkCache, path: Path, read: list[str], gone: list[bytes]) -> None:
+    try:
+        cache._save(path, read, gone)
+    except (sqlite3.OperationalError, OSError):
+        pass  # locked or read-only: the links are read again next time
+    except sqlite3.DatabaseError:
+        _discard(path)
 
 
 def _discard(path: Path) -> None:
@@ -225,4 +236,4 @@ def _discard(path: Path) -> None:
 
 
 __all__ = ["LinkCache", "PARALLEL_FROM", "cache_path", "facts", "in_chunks", "load", "opened",
-           "pack", "unpack"]  # fmt: skip
+           "pack", "read_order", "unpack"]  # fmt: skip
