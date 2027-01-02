@@ -7,8 +7,15 @@ import json
 
 import pytest
 
-from opentine.remote import Identity, LocalKeyProvider, StaticTokenIdentityProvider, server
+from opentine.remote import (
+    Identity,
+    LocalKeyProvider,
+    StaticTokenIdentityProvider,
+    _admin_logins,
+    server,
+)
 from opentine.remote import _state_file as state_file
+from opentine.remote._admin_logins import MAX_PASSKEYS, Conflict
 
 
 def _app(tmp_path, **admin):
@@ -101,3 +108,34 @@ def test_state_with_longer_rule_names_from_an_older_release_still_loads(tmp_path
     app = _app(tmp_path)
     assert _call(app, "GET", RETENTION)[1]["policy"] == row["retention"]
     assert _call(app, "PATCH", "/v1/tenants/acme", {"display_name": "New"})[0] == 200
+
+
+def test_a_subject_holds_at_most_twenty_passkeys(app):
+    store = app.service.admin.store
+    for n in range(MAX_PASSKEYS):
+        store.add_credential(f"key-{n}", {"subject": "ann"})
+    with pytest.raises(Conflict) as refused:
+        store.add_credential("one-more", {"subject": "ann"})
+    assert refused.value.code == "passkey.limit"
+    store.add_credential("another-subjects", {"subject": "bo"})
+    assert store.credential("key-0") and store.credential("one-more") is None
+
+
+def test_passkeys_past_the_limit_from_an_older_release_still_sign_in(app):
+    store = app.service.admin.store
+    with store.edit() as state:
+        for n in range(MAX_PASSKEYS + 5):
+            state["credentials"][f"old-{n}"] = {"subject": "ann", "sign_count": 1}
+    store.bump_counter("old-24", 2)
+    assert store.credential("old-24")["sign_count"] == 2
+
+
+def test_one_more_session_than_the_limit_ends_the_oldest_of_that_subject(app, monkeypatch):
+    monkeypatch.setattr(_admin_logins, "MAX_SESSIONS", 3)
+    store = app.service.admin.store
+    ticks = iter(range(1000, 2000))
+    store.clock = lambda: next(ticks)
+    first = store.open_session("bo", "dev")["token"]
+    tokens = [store.open_session("ann", "dev")["token"] for _ in range(5)]
+    assert [bool(store.session(token)) for token in tokens] == [False, False, True, True, True]
+    assert store.session(first)

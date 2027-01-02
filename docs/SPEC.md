@@ -4277,9 +4277,10 @@ still travel only through the protocol routes, client-signed.
   signing key, and a passkey never signs OpenTine objects. A first passkey is
   registered either by a signed-in caller or with an invitation token (the
   server then mints a fresh `user:<hex>` subject, accepts the invitation and
-  opens a session). `tine serve` enables passkeys with `--passkey-rp-id` and
-  `--passkey-origin`; `--dev-login` (only with `--insecure-dev`) names a
-  subject with no proof, for local development. *Provider sign-in* (GitHub,
+  opens a session). `tine serve` keeps at most 20 passkeys per subject (`429
+  passkey.limit`) and 100 sessions (one more ends the oldest). It enables
+  passkeys with `--passkey-rp-id` and `--passkey-origin`; `--dev-login` (only
+  with `--insecure-dev`) names a subject with no proof, for local development. *Provider sign-in* (GitHub,
   Google, an OIDC issuer) is identity linking only: it may attach a verified
   provider identity to a subject and never mints a key or vouches for a
   signature. `tine serve` implements none.

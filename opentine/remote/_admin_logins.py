@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, Any
 
 SESSION_PREFIX = "tine_sess_"
 SESSION_TTL = 7 * 24 * 3600
+MAX_PASSKEYS = 20  # per subject
+MAX_SESSIONS = 100  # per subject; one more ends the oldest
 
 
 class Conflict(Exception):
@@ -38,7 +40,12 @@ class LoginRows:
         now = self.clock()
         row = {"subject": subject, "method": method, "created": now, "expires": now + SESSION_TTL}
         with self.edit() as state:
-            state["sessions"] = {k: v for k, v in state["sessions"].items() if v["expires"] > now}
+            live = {k: v for k, v in state["sessions"].items() if v["expires"] > now}
+            mine = [k for k, v in live.items() if v["subject"] == subject]
+            mine.sort(key=lambda k: live[k]["created"], reverse=True)
+            for old in mine[MAX_SESSIONS - 1 :]:
+                del live[old]
+            state["sessions"] = live
             state["sessions"][digest(token)] = row
         return {"token": token, **self._public_session(row)}
 
@@ -62,6 +69,9 @@ class LoginRows:
         with self.edit() as state:
             if credential_id in state["credentials"]:
                 raise Conflict("credential is already registered", "auth.credential_exists")
+            held = sum(c.get("subject") == row["subject"] for c in state["credentials"].values())
+            if held >= MAX_PASSKEYS:
+                raise Conflict("too many passkeys for this subject", "passkey.limit")
             state["credentials"][credential_id] = row
 
     def credential(self, credential_id: str) -> dict[str, Any] | None:
