@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine.remote._admin_logins import SESSION_PREFIX, Conflict, LoginRows, digest
+from opentine.remote._admin_size import created, within
 from opentine.remote._state_file import StateFile
 from opentine.remote.backend import valid_tenant
 from opentine.repository._paths import atomic_bytes
@@ -58,13 +59,6 @@ def _shape(data: Any) -> dict[str, Any]:
 
 def _save(path: Path, text: str) -> None:
     atomic_bytes(path, text.encode() + b"\n")
-
-
-def _created(row: dict[str, Any], subject: str) -> bool:
-    """Whether *subject* made the tenant; rows of older servers do not say, so their only admin."""
-    if "created_by" in row:
-        return row["created_by"] == subject
-    return [who for who, role in row["members"].items() if role == "admin"] == [subject]
 
 
 class AdminStore(LoginRows):
@@ -110,13 +104,14 @@ class AdminStore(LoginRows):
         with self.edit() as state:
             if name in state["tenants"]:
                 raise Conflict("tenant already exists", "tenant.exists")
-            made = sum(_created(row, owner) for row in state["tenants"].values())
+            made = sum(created(row, owner) for row in state["tenants"].values())
             if made >= MAX_TENANTS_PER_SUBJECT:
                 raise Conflict("too many tenants for this subject", "tenant.limit")
             row = {"display_name": display_name, "archived": False, "created": self.clock(),
                    "created_by": owner, "members": {owner: "admin"}, "settings": {},
                    "retention": None}  # fmt: skip
-            state["tenants"][name] = row
+            with within(state, name, owner):
+                state["tenants"][name] = row
         return self.public_tenant(name, row, "admin")
 
     def update_tenant(self, name: str, **changes: Any) -> dict[str, Any]:
@@ -124,7 +119,8 @@ class AdminStore(LoginRows):
             row = state["tenants"].get(name)
             if row is None:
                 raise KeyError(name)
-            row.update(changes)
+            with within(state, name, fixed=set(changes) == {"archived"}):
+                row.update(changes)
         return row
 
     def set_member(self, name: str, subject: str, role: str | None) -> dict[str, str]:
@@ -133,16 +129,18 @@ class AdminStore(LoginRows):
             if row is None:
                 raise KeyError(name)
             members = dict(row["members"])
+            known = subject in members
             if role is None:
                 if members.pop(subject, None) is None:
                     raise KeyError(subject)
             else:
-                if subject not in members and len(members) >= MAX_MEMBERS:
+                if not known and len(members) >= MAX_MEMBERS:
                     raise Conflict("tenant has too many members", "member.limit")
                 members[subject] = role
             if "admin" not in members.values():
                 raise Conflict("a tenant keeps at least one admin", "member.last_admin")
-            row["members"] = members
+            with within(state, name, fixed=known and role is not None):
+                row["members"] = members
         return members
 
     # -- invitations --------------------------------------------------------------
@@ -156,8 +154,9 @@ class AdminStore(LoginRows):
             live = {k: v for k, v in state["invitations"].items() if v["expires"] > now}
             if sum(v["tenant"] == name for v in live.values()) >= MAX_INVITES:
                 raise Conflict("tenant has too many open invitations", "invitation.limit")
-            live[invite_id] = row
             state["invitations"] = live
+            with within(state, name):
+                live[invite_id] = row
         return {"token": token, **self.public_invite(row)}
 
     @staticmethod
@@ -196,7 +195,8 @@ class AdminStore(LoginRows):
                 raise KeyError("invitation")
             members = tenant["members"]
             if role_rank(row["role"]) > role_rank(members.get(subject)):
-                members[subject] = row["role"]
+                with within(state, row["tenant"], fixed=subject in members):
+                    members[subject] = row["role"]
         return self.public_tenant(row["tenant"], tenant, members[subject])
 
 

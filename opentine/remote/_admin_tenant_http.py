@@ -109,7 +109,8 @@ def tenant_route(app, surface, caller, tenant, resource, method, environ, sr):
 
 def _members(app, surface, tenant, rest, method, environ, sr, done):
     store = surface.store
-    row = _row(surface, tenant, writable=method != "GET")
+    # Members leave an archived tenant too: nobody keeps access there, and it takes less room.
+    row = _row(surface, tenant, writable=method not in ("GET", "DELETE"))
     if not rest and method == "GET":
         return app._json_response(sr, "200 OK", _member_list(row["members"]))
     subject = unquote(rest)

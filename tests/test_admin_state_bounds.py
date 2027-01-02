@@ -12,6 +12,7 @@ from opentine.remote import (
     LocalKeyProvider,
     StaticTokenIdentityProvider,
     _admin_logins,
+    _admin_size,
     _admin_store,
     server,
 )
@@ -169,3 +170,84 @@ def test_tenants_of_an_older_server_count_for_their_only_admin(tmp_path, monkeyp
     store.create_tenant("a1", "a1", "ann")
     with pytest.raises(Conflict, match="too many tenants"):
         store.create_tenant("t3", "t3", "mallory")
+
+
+def _size(store) -> int:
+    return len(store.path.read_bytes())
+
+
+def test_the_tenants_a_subject_created_share_one_size_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(_admin_size, "MAX_BYTES", 5000)
+    store = _admin_store.AdminStore(tmp_path)
+    policy = {"refs": {"\x7f" * 100 + str(n): 1.0 for n in range(5)}}
+    for name in ("m1", "m2", "m3"):
+        store.create_tenant(name, name, "mallory")
+        store.set_member(name, "ann", "admin")
+        store.set_member(name, "mallory", None)
+    store.update_tenant("m1", retention=policy)
+    for change in (
+        lambda: [store.update_tenant(name, retention=policy) for name in ("m2", "m3")],
+        lambda: [store.invite("m3", "reader", "mallory", 60) for _ in range(40)],
+        lambda: [store.set_member("m2", f"{n}" * 100, "reader") for n in range(40)],
+        lambda: [store.create_tenant(f"n{n}", "x" * 200, "mallory") for n in range(40)],
+    ):
+        with pytest.raises(Conflict) as refused:
+            change()
+        assert refused.value.code == "state.limit" and _size(store) < 6000
+    store.create_tenant("b1", "b1", "bo")  # another creator has room of its own
+    store.update_tenant("b1", retention=policy)
+    store.update_tenant("m1", retention=None)
+    store.update_tenant("m1", display_name="room again")
+
+
+def test_a_full_state_answers_429_and_keeps_what_it_had(app, monkeypatch):
+    monkeypatch.setattr(_admin_size, "MAX_BYTES", 600)
+    status, body = _call(app, "PUT", RETENTION, {"refs": {"n" * 200 + "": 1, "m" * 200: 1,
+                                                          "o" * 200: 1}})  # fmt: skip
+    assert status == 429 and body["code"] == "state.limit"
+    assert _call(app, "GET", RETENTION)[1]["policy"] is None
+
+
+def test_state_past_the_size_limit_loads_and_can_shrink(tmp_path, monkeypatch):
+    store = _admin_store.AdminStore(tmp_path)
+    store.create_tenant("t1", "t1", "ann")
+    store.update_tenant("t1", retention={"refs": {f"r{n}": 1.0 for n in range(200)}})
+    with store.edit() as state:
+        del state["tenants"]["t1"]["created_by"]  # as an older server wrote it
+    monkeypatch.setattr(_admin_size, "MAX_BYTES", 1000)
+    store = _admin_store.AdminStore(tmp_path)
+    with pytest.raises(Conflict):
+        store.set_member("t1", "bo", "reader")
+    store.update_tenant("t1", archived=False)
+    store.update_tenant("t1", retention={"refs": {f"r{n}": 1.0 for n in range(100)}})
+    store.update_tenant("t1", retention=None)
+    store.set_member("t1", "bo", "reader")
+
+
+def test_past_the_limit_roles_change_and_an_archived_tenant_opens_and_shrinks(app, monkeypatch):
+    members = "/v1/tenants/acme/members/"
+    assert _call(app, "PUT", members + "bob", {"role": "admin"})[0] == 200
+    assert _call(app, "PUT", members + "eve", {"role": "writer"})[0] == 200
+    status, invited = _call(app, "POST", "/v1/tenants/acme/invitations", {"role": "writer"})
+    assert status == 201
+    monkeypatch.setattr(_admin_size, "MAX_BYTES", 10)  # as a large state from an older server
+    assert _call(app, "PUT", members + "bob", {"role": "reader"})[0] == 200
+    store = app.service.admin.store
+    store.accept(invited["token"], "bob")
+    assert store.role("acme", "bob") == "writer"
+    for _ in range(3):
+        assert _call(app, "POST", "/v1/tenants/acme/archive", {})[0] == 200
+        assert _call(app, "POST", "/v1/tenants/acme/unarchive", {})[0] == 200
+    assert _call(app, "POST", "/v1/tenants/acme/archive", {})[0] == 200
+    assert _call(app, "DELETE", members + "bob")[0] == 200
+    assert store.role("acme", "bob") is None
+    status, body = _call(app, "DELETE", members + "ann")
+    assert status == 409 and body["code"] == "member.last_admin"
+    for method, path, sent in (
+        ("PUT", members + "bob", {"role": "reader"}),
+        ("PATCH", "/v1/tenants/acme", {"display_name": "x"}),
+    ):  # an archived tenant takes no other change
+        assert _call(app, method, path, sent)[1]["code"] == "tenant.archived"
+    assert _call(app, "POST", "/v1/tenants/acme/unarchive", {})[0] == 200
+    status, body = _call(app, "PUT", members + "new", {"role": "reader"})
+    assert status == 429 and body["code"] == "state.limit"  # a new member still needs room
