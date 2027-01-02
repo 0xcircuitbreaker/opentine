@@ -102,13 +102,14 @@ def exposure(folder: Path, repo: Path | None = None) -> dict[str, Any]:
 
 
 def _eval_keys(repo: Path | None) -> set[str] | None:
-    from opentine.promotion.pins import roles
+    from opentine.promotion.pins import role_state
 
     try:
-        held = roles(repo)
+        found = role_state(repo)
     except Exception:  # noqa: BLE001 - unreadable roles: count every signed record
         return None
-    return set(held.get("eval", [])) if held else None
+    # As signed: an access by a since revoked key was still one.
+    return set(found["listed"].get("eval", [])) if found["status"] == "pinned" else None
 
 
 def unseal(folder: Path, master: bytes, key: Any, *, repo: Path | None, run: str, why: str,

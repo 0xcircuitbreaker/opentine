@@ -179,7 +179,7 @@ def check_separation(repo_path: Path, signer: str, *, policy: Path | None = None
     else:
         from opentine._key_roles_pin import resolve
 
-        roles = resolve(repo_path)["roles"]
+        roles = resolve(repo_path)["listed"]
     if roles is None:
         return
     shared = blocking(lint(roles, [signer]))

@@ -9,9 +9,7 @@ named trust policy's portable fields or ``--pin`` fingerprints, an
 ``.tine/key-roles.toml``, which only grant powers when signed this way. 0.85:
 ``--oversight FILE`` (a JSON section) and ``--oversight-policy FILE`` (an
 ``oversight.toml``: its sha256 and routed sources) pin the oversight policy so
-an older signed copy cannot be put back. 0.90: ``--monitors FILE`` (a JSON
-section) binds monitor ids to signer keys (:mod:`opentine.monitors.binding`).
-0.91: ``--tripwires FILE`` and ``--custody FILE`` pin those rules; 0.92: ``--data FILE``.
+an older signed copy cannot be put back. Later flags pin the other policies the same way.
 ``verify FILE --owner-vkey V [--min-serial N]`` checks one against the owner key pinned out
 of band and exits 4 when it does not hold. Both take ``--json`` (``tine-cli-trust-bundle/1``).
 """
@@ -26,7 +24,7 @@ from opentine import _safe_write
 from opentine._json_shallow import loads_file
 from opentine._utc import now
 from opentine.commands.common import _terminal, console
-from opentine.commands.errors import VERIFICATION_FAILED, fail
+from opentine.commands.errors import VERIFICATION_FAILED, fail, note
 
 __all__ = ["add_bundle_parser", "cmd_trust_bundle"]
 
@@ -191,6 +189,7 @@ def summary(command: str, note: bytes, payload: dict[str, Any], owner: str) -> d
 
 def _create(args: argparse.Namespace) -> None:
     from opentine import _trust_bundle
+    from opentine._key_roles_pin import still_named
     from opentine._signing_keys import SignatureError, ed25519_private_from_file
     from opentine._trust_policy import PolicyError
     from opentine.repository._tlog_note import vkey_for
@@ -198,22 +197,24 @@ def _create(args: argparse.Namespace) -> None:
     try:
         key = ed25519_private_from_file(args.key)
         payload = _payload(args)
-        note = _trust_bundle.sign(payload, key, args.name)
+        signed = _trust_bundle.sign(payload, key, args.name)
     except (OSError, SignatureError, PolicyError, ValueError) as exc:
         fail(exc, prefix="trust bundle: ", cause=exc)
+    for line in still_named(payload):
+        note(f"trust bundle: warning: {line}")
     owner = vkey_for(args.name, key.public_key().public_bytes_raw())
     if args.out:
-        _safe_write.write_bytes(Path(args.out), note)
+        _safe_write.write_bytes(Path(args.out), signed)
     if args.json:
         from opentine.commands.json import emit
 
-        result = summary("trust bundle create", note, payload, owner)
+        result = summary("trust bundle create", signed, payload, owner)
         emit({**result, "path": args.out} if args.out else result)
     elif args.out:
         console.print(f"trust bundle serial {payload['serial']} written to {_terminal(args.out)}")
         console.print(f"owner key to pin: {owner}", highlight=False)
     else:
-        print(note.decode("utf-8"), end="")
+        print(signed.decode("utf-8"), end="")
 
 
 def _verify(args: argparse.Namespace) -> None:

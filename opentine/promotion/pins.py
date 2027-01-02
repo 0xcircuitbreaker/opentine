@@ -129,7 +129,7 @@ def policy_pin(repo_path: Path | None, policy: dict[str, Any], promoter: str,
         found = role_state(repo_path)
     except KeyRoleError as exc:
         return None, [refusal("promote.policy-unsigned", f"key-role policy: {exc}")]
-    held = found["roles"]
+    held = found["listed"]
     if not held or not held.get("policy"):
         return None, []
     if found["status"] != "pinned":  # a policy role in an unsigned file grants nothing
@@ -144,7 +144,7 @@ def policy_pin(repo_path: Path | None, policy: dict[str, Any], promoter: str,
         if (claim.get("policy_sha256"), claim.get("label_policy_sha256")) != want:
             continue
         who = _who(doc)
-        if who in held["policy"] and who not in banned:
+        if who in found["roles"]["policy"] and who not in banned:
             return {"signer": who, "sha256": hashlib.sha256(raw).hexdigest()}, []
     return None, [refusal("promote.policy-unsigned",
                           "no opentine.promotion-policy/1 attestation from a policy-role key "

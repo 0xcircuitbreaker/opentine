@@ -366,7 +366,8 @@ its successor can be checked; a revoked key cannot endorse a successor. A list o
 trusted keys (`eval_signers`, `approvers`, a role pinned by the trust bundle that grants
 something) never outlives a local revocation: `tine promote`, `tine lineage check`,
 merge gates, oversight approvals and the pinned monitor, auditor, curator, policy and similar roles
-drop a revoked key. What a revoked key says to block (a `reject`, a failed verdict at a
+drop a revoked key. A `revoked_at` in the trust bundle that names the roles does the
+same on every machine that reads the bundle, with no local revocation. What a revoked key says to block (a `reject`, a failed verdict at a
 merge gate) still counts, and a role that only restricts (`optimizer`) keeps it. Not
 covered: other machines, for which the owner re-signs the trust bundle with the
 revocation in its `key_lifecycle` (the TypeScript verifier and the browser viewer apply

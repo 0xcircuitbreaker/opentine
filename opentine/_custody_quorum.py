@@ -71,7 +71,8 @@ def policy(repo: Any) -> dict[str, Any]:
         return {"required": True, "k": DEFAULT_K, "custodians": set(), "error": str(exc)}
     roles = (state["roles"] or {}) if state["status"] == "pinned" else {}
     named = set(roles.get("custodian", []))
-    return {"required": found is not None or bool(named),
+    listed = state["status"] == "pinned" and state["listed"].get("custodian")
+    return {"required": found is not None or bool(listed),
             "k": found["k"] if found else DEFAULT_K,
             "custodians": named - set(roles.get("optimizer", [])), "error": None}  # fmt: skip
 

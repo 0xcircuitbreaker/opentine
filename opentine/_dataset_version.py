@@ -24,7 +24,7 @@ from opentine.repository._holds import DATASET_RECORD as HOLD
 JUSTIFIERS = ("curator", "policy")
 
 
-def _roles(repo: Any, signer: str, wanted: tuple[str, ...]) -> tuple[bool, str]:
+def _roles(repo: Any, signer: str, wanted: tuple[str, ...], held: str = "roles"):
     """Whether *signer* holds one of *wanted* in the pinned roles and not ``optimizer``."""
     from opentine._key_roles import KeyRoleError
     from opentine._key_roles_pin import resolve
@@ -33,7 +33,7 @@ def _roles(repo: Any, signer: str, wanted: tuple[str, ...]) -> tuple[bool, str]:
         found = resolve(repo.path)
     except KeyRoleError as exc:
         return False, f"key-role policy: {exc}"
-    roles = found["roles"] or {}
+    roles = found[held] or {}
     if signer in roles.get("optimizer", []):
         return False, "the signer is an optimizer key"
     if found["status"] != "pinned":

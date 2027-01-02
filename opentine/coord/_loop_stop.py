@@ -150,10 +150,10 @@ def _stopper(repo: Any, signer: Any) -> str:
         found = resolve(repo.path)
     except KeyRoleError as exc:
         return f"unverified: key-role policy: {exc}"
-    roles = found["roles"]
-    if roles and roles.get(STOPPER) and found["status"] != "pinned":
+    roles, listed = found["roles"], found["listed"]
+    if listed and listed.get(STOPPER) and found["status"] != "pinned":
         return "unverified: the stopper role is unpinned (no owner-signed trust bundle)"
-    if roles and roles.get(STOPPER) and signer not in roles[STOPPER]:
+    if listed and listed.get(STOPPER) and signer not in roles[STOPPER]:
         return "unverified: the signer is not a stopper key"
     return "verified"
 

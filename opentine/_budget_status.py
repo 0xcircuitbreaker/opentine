@@ -58,8 +58,8 @@ def _signer_findings(row: dict[str, Any], roles: dict[str, Any]) -> list[dict[st
     if row["signer"] in held.get("optimizer", []):
         return [_finding("fail", "budget.ledger-optimizer-key", row["id"],
                          f"an optimizer key {row['signer']} wrote a ledger entry")]  # fmt: skip
-    runners = held.get("runner", []) if roles.get("status") == "pinned" else []
-    if runners and row["signer"] not in runners:
+    named = (roles.get("listed") or {}).get("runner") and roles.get("status") == "pinned"
+    if named and row["signer"] not in held.get("runner", []):
         return [_finding("advisory", "budget.ledger-signer", row["id"],
                          f"{row['signer']} is not a pinned runner key")]  # fmt: skip
     return []

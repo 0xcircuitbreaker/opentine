@@ -18,7 +18,8 @@ holds a pinned ``policy`` or ``verdict`` role is reported as ``decisions``
 The trust is a plain ``{"eval_signers": [...], "optimizer": [...],
 "decision_signers": [...], "verdict_signers": [...]}`` mapping (the last two optional), so
 the TS port and the shared fixture carry it as data. A key that ``tine key revoke``
-withdrew is in none of the lists but ``optimizer``. With neither source the
+or the trust bundle withdrew is in none of the lists but ``optimizer`` and
+``verdict_signers`` (which says that the role exists). With neither source the
 check reports ``signers: "unpinned"`` (a warning, not a pass claim on who
 signed); with one it reports ``"pinned"`` and refuses an untrusted verdict
 signer with ``lineage.signer-untrusted``.
@@ -40,9 +41,10 @@ def load_trust(repo_path: Path | None, promotion_policy: Path | None = None) -> 
     """The trust mapping for a repository, or ``None`` when signers are unpinned."""
     from opentine._key_lifecycle_verify import withdrawn
     from opentine.promotion.checks import load_policy
-    from opentine.promotion.pins import roles
+    from opentine.promotion.pins import role_state
 
-    held = roles(repo_path) or {}
+    found = role_state(repo_path)
+    held = (found["listed"] or {}) if found["status"] == "pinned" else {}
     scorer = set(held.get("scorer", []))
     pinned = set(load_policy(promotion_policy)["eval_signers"]) if promotion_policy else set()
     if not scorer and not pinned:
@@ -51,7 +53,7 @@ def load_trust(repo_path: Path | None, promotion_policy: Path | None = None) -> 
     verdict = held.get("verdict", [])
 
     def current(keys: Iterable[str]) -> list[str]:
-        return sorted(key for key in set(keys) if not withdrawn(key))
+        return sorted(k for k in set(keys) if k not in found["revoked"] and not withdrawn(k))
 
     trust = {"eval_signers": current(allowed), "optimizer": sorted(held.get("optimizer", [])),
              "decision_signers": current([*held.get("policy", []), *verdict])}  # fmt: skip

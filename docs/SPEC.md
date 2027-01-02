@@ -2602,6 +2602,12 @@ bundle that does not open refuses (fail closed). Roles only in the unsigned
 `.tine/key-roles.toml` are *unpinned*: they may refuse (key separation) and
 grant nothing. No kind, claim or wire format changes.
 
+A key with a `revoked_at` in that bundle's `key_lifecycle` grants nothing either,
+whatever role names it. It still restricts: it stays in the `optimizer` role, what it
+signed to block or withdraw still counts, and a role that names only revoked keys counts
+as a role nobody holds, not as one the owner left out. A key past its `not_after` keeps its
+roles, because a role check has no verified signing time.
+
 **Integrity taint (0.59, claim convention).** `tine safety integrity check RUN --key
 KEY` marks a run that tripped a `fail:` with an `attestation` (no new kind) on
 the run (`target_id`), Ed25519-signed, whose claim is

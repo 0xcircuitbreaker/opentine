@@ -30,7 +30,7 @@ CONTRIBUTOR = "contributor"
 TAKEDOWN = "curator-takedown"
 
 
-def contributors(repo: Any, run: str) -> set[str]:
+def contributors(repo: Any, run: str, held: str = "roles") -> set[str]:
     """The pinned ``runner`` keys that signed a valid licence annotation on *run*."""
     from opentine import _containment_records as records
     from opentine._dataset_licence import CONVENTION
@@ -49,7 +49,7 @@ def contributors(repo: Any, run: str) -> set[str]:
             keys.add(row["signer"])
     from opentine._dataset_version import _roles
 
-    return {k for k in keys if _roles(repo, k, ("runner",))[0]}
+    return {k for k in keys if _roles(repo, k, ("runner",), held)[0]}
 
 
 def contributor(repo: Any, run: str) -> str | None:
@@ -64,16 +64,18 @@ def authority(
     """``(CONTRIBUTOR | TAKEDOWN, "")`` when *signer* may withdraw *run*, else ``(None, why)``.
 
     *signed* is for a withdrawal already held: its signer need only be one of
-    the run's contributor keys, so a later annotation cannot cancel it.
+    the run's contributor keys, so a later annotation cannot cancel it. Nor does a
+    later revocation of the signer's key in the trust bundle.
     """
     from opentine._dataset_version import _is_optimizer, _roles
     from opentine._dataset_withdraw import REASONS
 
     if _is_optimizer(repo, signer):
         return None, "the signer is an optimizer key"
-    if (signer in contributors(repo, run)) if signed else (signer == contributor(repo, run)):
+    held = "listed" if signed else "roles"
+    if (signer in contributors(repo, run, held)) if signed else (signer == contributor(repo, run)):
         return CONTRIBUTOR, ""
-    ok, _ = _roles(repo, signer, ("curator",))
+    ok, _ = _roles(repo, signer, ("curator",), held)
     if ok:
         if reason not in REASONS:
             return None, f"a curator takedown names a reason: {', '.join(REASONS)}"

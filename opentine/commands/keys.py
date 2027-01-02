@@ -47,7 +47,7 @@ def _policy(args: argparse.Namespace) -> tuple[Path, dict | None, str]:
     store = Repo.open(args.repo).path
     found = resolve(store)
     name = BUNDLE_NAME if found["status"] == "pinned" else _key_roles.FILE_NAME
-    return store / name, found["roles"], found["status"]
+    return store / name, found["listed"], found["status"]
 
 
 def cmd_keys(args: argparse.Namespace) -> None:

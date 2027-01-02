@@ -107,6 +107,8 @@ def role_state(repo: Any, signer: Any, role: str) -> str:
     roles = found["roles"] or {}
     if signer in roles.get("optimizer", []):
         return "unverified: the signer is an optimizer key"
+    if signer in found["revoked"] and signer in found["listed"].get(role, []):
+        return f"unverified: a revoked {role} key: {found['revoked'][signer]}"
     if signer not in roles.get(role, []):
         return f"unverified: the signer is not a pinned {role} key"
     return "verified"

@@ -1084,7 +1084,8 @@ by a pinned key. So must every run a ref of a bundle names, and every signed run
 (`bundle.signer-unpinned` otherwise); a pinned key's redacted-copy record stands for the
 public run it names. The policy's `key_lifecycle` applies in both: a key revoked there
 fails, even when it is still pinned. Create a new bundle with a higher serial to tell
-other machines about a revocation.
+other machines about a revocation. Such a key also loses the roles the bundle names it
+for, except `optimizer`. `create` warns when a bundle still pins or names a key it revokes.
 
 ## Keyless run signing: `tine sign --keyless`, `tine trust keyless verify` (0.74)
 
