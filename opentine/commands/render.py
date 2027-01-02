@@ -12,6 +12,7 @@ from rich.tree import Tree
 
 from opentine import _safe_write
 from opentine._actions_calls import Calls
+from opentine._cost_known import run_known
 from opentine._replay_fidelity import render_lines
 from opentine._step_text import models_of
 from opentine.commands.common import (
@@ -27,6 +28,7 @@ from opentine.commands.common import (
 )
 from opentine.commands.errors import note
 from opentine.commands.flags import _require_output_slot
+from opentine.commands.stats_facts import entry_known
 from opentine.core import Run, short_id
 from opentine.index import IndexEntry, Query, _parse_date
 
@@ -56,7 +58,7 @@ def _print_run_tree(run: Run) -> None:
     header = (
         f"[bold {BRAND}]#[/] [bold]{_terminal(short_id(run.id))}[/]  "
         f"model=[dim]{_terminal(models_of(run))}[/]  "
-        f"steps=[dim]{len(run.steps)}[/]  cost=[dim]{_cost_str(run.total_cost)}[/]  "
+        f"steps=[dim]{len(run.steps)}[/]  cost=[dim]{run_known(run).text()}[/]  "
         f"[{color}]{run.status.value}[/]"
     )
     tree = Tree(Text.from_markup(header, emoji=False))  # ":lock:" in run text stays literal
@@ -177,7 +179,7 @@ def _entries_table(title: str, entries: list[IndexEntry], *, show_unreadable: bo
             status,
             _terminal(entry.model),
             str(entry.steps),
-            _cost_str(entry.cost),
+            entry_known(entry).text(),
             _terminal(", ".join(entry.tags)),
             _terminal(entry.file),
         )
@@ -200,12 +202,7 @@ def _print_diff_table(left: Run, right: Run) -> None:
     for step in diff.only_b:
         table.add_row("", "---", _step_label(step), "only B")
     for change in diff.changed:
-        table.add_row(
-            "",
-            _step_label(change.step_a),
-            _step_label(change.step_b),
-            "changed",
-        )
+        table.add_row("", _step_label(change.step_a), _step_label(change.step_b), "changed")
         for delta in change.fields:
             keys = f" [{', '.join(delta.changed_keys)}]" if delta.changed_keys else ""
             label = _terminal(delta.name + keys)

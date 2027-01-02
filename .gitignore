@@ -49,6 +49,7 @@ env/
 !tests/fixtures/*.tine
 !tests/fixtures/pricing/
 !tests/fixtures/pricing/*.tine
+!tests/fixtures/cost_statement_*/*.tine
 .tine_runs/
 
 # OS

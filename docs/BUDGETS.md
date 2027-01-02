@@ -184,7 +184,11 @@ also choose the price, so this holds even without an allowlist) is a
   output limit the request names (or `max_output_tokens`, default 32768),
   times the largest fan-out it names (`n`, `best_of`, `candidateCount` or
   `candidate_count`; Gemini's `generationConfig` and `generation_config` are
-  both read). Money is the catalog price of that usage. The
+  both read). Money is the dearest catalog price of that usage: at the
+  service tier, speed or region the request asks for, at one a provider setting
+  can choose when it asks for none (OpenAI Fast mode, US-only inference for
+  Claude), and with the input written to the prompt cache. A tier asked for that
+  the catalog does not price is refused as `budget.model-unpriced`. The
   read, the decision and the append happen under one lock
   (`budget-ledger.lock` in the repository, held across processes), so
   concurrent calls cannot both pass a cap that only one of them fits under.
@@ -192,9 +196,12 @@ also choose the price, so this holds even without an allowlist) is a
   `money_usd`.
 - **Settlement.** After the reply, a `phase: "settle"` entry records the usage
   the provider reported, priced from the catalog at the dearest of the
-  models asked for and the model the reply names. A reply with no usage, or
-  with a usage field that is not a whole number of at least zero, settles at
-  the estimate, and so does a stream cut before its end-of-stream event (read
+  models asked for and the model the reply names, at the tier the reply names
+  (the tier asked for when it names none), each token type at its own rate.
+  Compaction and advisor passes that Claude bills beside the answer are added;
+  with one the catalog cannot price, the call never settles below its
+  reservation. A reply with no usage, or with a usage field that is not a whole
+  number of at least zero, settles at the estimate, and so does a stream cut before its end-of-stream event (read
   as a whole SSE line, so text the model writes cannot imitate it). A call that never reached the provider settles at zero. A settle
   entry replaces its reservation only when the same key signed both and every
   entry for that call is signed. Otherwise the larger value counts, so a
@@ -219,7 +226,7 @@ command-level codes:
 | `budget.model-not-allowed` | a named model is not on the allowlist |
 | `budget.model-unidentified` | an allowlist is set and the call names no model |
 | `budget.call-unverifiable` | the body is not one JSON object (or repeats a key), the path traverses, the batch is upload-based (`/batches`, `/files`, `/uploads`), or an output limit or fan-out is invalid |
-| `budget.model-unpriced` | a money cap is set and the catalog has no price for the model |
+| `budget.model-unpriced` | a money cap is set and the catalog has no price for the model at the tier asked for |
 | `budget.would-exceed` / `budget.judge-would-exceed` | the estimate does not fit the remaining cap |
 | `budget.ledger-unreachable` | the ledger could not be read or written (HTTP 503) |
 

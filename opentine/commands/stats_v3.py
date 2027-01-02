@@ -21,9 +21,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from opentine.commands.common import BRAND, BRAND_DIM, _cost_str, _terminal, console
+from opentine._cost_known import summarize
+from opentine.commands.common import BRAND, BRAND_DIM, _terminal, console
 from opentine.commands.errors import fail
 from opentine.commands.json import emit
+from opentine.commands.stats_collect import collect, number
+from opentine.commands.stats_show import row_cost
 
 STATS_REPO_SCOPE = "v3-repository"
 STATS_REPO_NOTE = (
@@ -43,11 +46,8 @@ def wants_repo(args: argparse.Namespace) -> bool:
     return (Path(".tine") / "config.json").is_file()
 
 
-def _number(value: Any) -> float:
-    try:
-        return float(value or 0)
-    except (TypeError, ValueError):
-        return 0.0
+def _born(row: dict[str, Any]) -> float:
+    return number(row["created_at"])
 
 
 def _day(created_at: float | None) -> str:
@@ -57,75 +57,27 @@ def _day(created_at: float | None) -> str:
         return "(undated)"
 
 
-def collect(repo) -> dict[str, Any]:
-    """Ground facts for every object: per-run rows plus store-wide counts."""
-    from opentine.repository._du import object_sizes
-    from opentine.repository._live_runs import live_runs
-
-    counted = set(live_runs(repo))
-    sizes = object_sizes(repo)
-    events: dict[str, dict[str, Any]] = {}
-    run_payloads: dict[str, dict[str, Any]] = {}
-    unreadable = 0
-    for oid in sorted(sizes):
-        kind = oid.split(":", 1)[0]
-        if kind not in ("run", "event"):
-            continue
-        try:
-            payload = repo.get(oid).payload()
-        except Exception:
-            unreadable += 1
-            continue
-        (run_payloads if kind == "run" else events)[oid] = payload
-    runs = []
-    for oid, payload in run_payloads.items():
-        if oid not in counted:
-            continue
-        listed = [item for item in payload.get("events") or [] if isinstance(item, str)]
-        costs = {i: _number(events[i].get("cost")) for i in listed if i in events}
-        runs.append(
-            {
-                "run": oid,
-                "model": str(payload.get("model") or "(none)"),
-                "status": str(payload.get("status") or "(none)"),
-                "created_at": payload.get("created_at"),
-                "events": len(listed),
-                "cost": sum(costs[item] for item in listed if item in costs),
-                "step_costs": costs,
-            }
-        )
-    blobs = [oid for oid in sizes if oid.startswith("blob:")]
-    return {
-        "runs": runs,
-        "objects": len(sizes),
-        "events": len(events),
-        "blobs": len(blobs),
-        "blob_bytes": sum(sizes[oid][0] for oid in blobs),
-        "bytes": sum(value[0] for value in sizes.values()),
-        "stored_bytes": sum(value[1] for value in sizes.values()),
-        "unreadable": unreadable,
-    }
-
-
 def aggregate(runs: list[dict[str, Any]]) -> dict[str, Any]:
     count = len(runs)
     costs = [row["cost"] for row in runs]
-    once: dict[str, float] = {}
-    for row in runs:
-        once.update(row["step_costs"])
+    known = summarize(
+        (fact for row in sorted(runs, key=_born) for fact in row["facts"]),
+        [note for row in runs for note in row["left_out"]],
+    )
     steps = sum(row["events"] for row in runs)
     times = [float(row["created_at"]) for row in runs if row["created_at"] is not None]
     return {
         "runs": count,
         "steps_total": steps,
         "steps_mean": (steps / count) if count else 0.0,
-        "cost_total": sum(once.values()),
+        "cost_total": known.cost,
         "cost_mean": (sum(costs) / count) if count else 0.0,
         "cost_max": max(costs) if costs else 0.0,
         "models": sorted({row["model"] for row in runs}),
         "statuses": sorted({row["status"] for row in runs}),
         "first_created_at": min(times) if times else None,
         "last_created_at": max(times) if times else None,
+        **known.to_dict(),
     }
 
 
@@ -182,13 +134,11 @@ def cmd_stats_repo(args: argparse.Namespace) -> None:
     console.print(
         f"[{BRAND}]# Stats[/] {totals['runs']} run(s)  events={store['events']}  "
         f"blobs={store['blobs']}  objects={store['objects']}  bytes={store['bytes']}  "
-        f"cost={_cost_str(totals['cost_total'])}"
+        f"cost={row_cost(totals)}"
     )
     console.print(f"  models: {_terminal(', '.join(totals['models'])) or '-'}")
     if store["unreadable"]:
         console.print(f"  [red]unreadable:[/] {store['unreadable']} object(s), excluded")
     for row in groups:
-        console.print(
-            f"  {_terminal(row['key'])}  {row['runs']} run(s)  {_cost_str(row['cost_total'])}"
-        )
+        console.print(f"  {_terminal(row['key'])}  {row['runs']} run(s)  {row_cost(row)}")
     console.print(f"[{BRAND_DIM}]{STATS_REPO_NOTE}[/]")

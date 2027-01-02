@@ -88,8 +88,9 @@ def judge_scorer(spec: str, *, prompt: str | None = None, runs_dir: Path | None 
     recorded on its judge run and appended to the scorer's ``spent``.
     """
     from opentine import _judge_provenance
+    from opentine._runtime_billing import record_judgement
     from opentine.commands.common import _runs_dir
-    from opentine.graph import Run, RunStatus, StepKind
+    from opentine.graph import Run, RunStatus
 
     template = prompt or DEFAULT_PROMPT
     provenance = _judge_provenance.build(spec, template, rubric=rubric, sampling={"temperature": 0})
@@ -109,7 +110,6 @@ def judge_scorer(spec: str, *, prompt: str | None = None, runs_dir: Path | None 
         messages = [{"role": "user", "content": text}]
         response = asyncio.run(model.complete(messages, temperature=0.0))
         reply = _reply_text(response)
-        meta = response if isinstance(response, dict) else {}
         try:
             value: float | None = judge_score(reply)
         except JudgeParseError as exc:
@@ -126,11 +126,7 @@ def judge_scorer(spec: str, *, prompt: str | None = None, runs_dir: Path | None 
                 }
             },
         )
-        usage = meta.get("usage") if isinstance(meta.get("usage"), dict) else None
-        billing = meta.get("billing") if isinstance(meta.get("billing"), dict) else None
-        cost = meta.get("cost") if isinstance(meta.get("cost"), (int, float)) else 0.0
-        run.add_step(StepKind.model, {"messages": messages}, {"text": reply}, model_info=spec,
-                     cost=float(cost), usage=usage, billing=billing)  # fmt: skip
+        record_judgement(run, model, spec, messages, reply, response)
         spent.append(run.total_cost)
         run.status = RunStatus.completed
         _safe_write.make_dir(target)

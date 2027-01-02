@@ -14,8 +14,10 @@ import hashlib
 from dataclasses import dataclass, field
 from typing import Any
 
-from opentine.billing import Usage
+from opentine.billing import Usage, load_catalogs
 from opentine.models._metered import metered_response
+from opentine.models._openai_region import residency_tier
+from opentine.models._vendor_hosts import billed_as
 
 
 @dataclass
@@ -71,12 +73,20 @@ def finish(
     usage_reported: bool = True,
     reported_model: Any = None,
     catalog: Any = None,
+    base_url: str | None = None,
 ) -> MediaResult:
+    # *provider* names the API; another server behind it has prices of its own.
+    vendor = provider
+    provider, region = billed_as(vendor, base_url) if base_url else (vendor, None)
+    tier = region
+    if region and vendor == "openai":
+        tier = residency_tier(catalog or load_catalogs(), vendor, model, None)
     metered = metered_response(
         provider,
         model,
         usage,
         catalog=catalog,
+        service_tier=tier,
         usage_reported=usage_reported,
         reported_model=reported_model,
     )

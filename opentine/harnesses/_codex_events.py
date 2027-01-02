@@ -4,14 +4,14 @@ Built from Codex's own event definitions (``codex-rs/exec/src/exec_events.rs`` a
 ``event_processor_with_jsonl_output.rs``, openai/codex main, fetched 2026-10-15),
 not guessed. Two details decide whether a run prices correctly:
 
-* ``turn.completed.usage`` is the *thread's running total*
-  (``usage_from_last_total``), not the turn's: a resumed thread's second turn
-  reports both turns. Each model step records the difference from the previous
-  total.
+* ``turn.completed.usage`` is the *thread's running total* up to 0.177 and the
+  turn's own usage from 0.178.0; on a resumed thread both include what came
+  before. :mod:`opentine.harnesses._codex_thread` works out each turn's share, and
+  a step whose share is not certain carries an unpriced ``unconfirmed_usage``.
 * The counts follow OpenAI's convention: ``input_tokens`` includes
   ``cached_input_tokens`` and ``cache_write_input_tokens``; ``output_tokens``
   includes ``reasoning_output_tokens``. OpenTine's buckets are exclusive, so they
-  are split here exactly as :func:`opentine.models._usage.openai_usage` does.
+  are split exactly as :func:`opentine.models._usage.openai_usage` does.
 
 No event names the model. It comes from ``-m``/``--model``/``-c model=...`` on the
 command, else ``model`` in ``$CODEX_HOME/config.toml``; a ``model rerouted: a -> b``
@@ -26,8 +26,10 @@ from collections.abc import Mapping
 from typing import Any
 
 from opentine.core import StepKind
+from opentine.harnesses._codex_thread import UNCONFIRMED, TurnCounter
 from opentine.harnesses._meters import MAX_COUNT
 from opentine.harnesses._types import HarnessStep
+from opentine.trace._codex_meter import FIELDS, buckets
 
 CODEX_EVENTS = frozenset(
     {
@@ -43,13 +45,6 @@ CODEX_EVENTS = frozenset(
 )
 MAX_RESULT_CHARS = 64_000
 _REROUTE = re.compile(r"model rerouted: (\S+) -> (\S+)")
-_USAGE_KEYS = (
-    "input_tokens",
-    "cached_input_tokens",
-    "cache_write_input_tokens",
-    "output_tokens",
-    "reasoning_output_tokens",
-)
 
 
 def _count(value: Any) -> int:
@@ -64,33 +59,19 @@ def _clip(value: Any) -> Any:
     return value
 
 
-def split_usage(totals: Mapping[str, int]) -> dict[str, int]:
-    """OpenAI-convention counts -> OpenTine's exclusive buckets (zeros dropped)."""
-    cached = totals.get("cached_input_tokens", 0)
-    written = totals.get("cache_write_input_tokens", 0)
-    reasoning = totals.get("reasoning_output_tokens", 0)
-    usage = {
-        "input": max(totals.get("input_tokens", 0) - cached - written, 0),
-        "cache_read": cached,
-        "cache_write_5m": written,
-        "output": max(totals.get("output_tokens", 0) - reasoning, 0),
-        "reasoning": reasoning,
-    }
-    return {name: count for name, count in usage.items() if count}
-
-
 class CodexStream:
-    """Per-session state: model, provider, and the last running usage total."""
+    """Per-session state: model, provider, and what the turns so far reported."""
 
-    def __init__(self, model: str, provider: str) -> None:
+    def __init__(self, model: str, provider: str, turns: TurnCounter | None = None) -> None:
         self.model, self.provider = model, provider
-        self.totals = dict.fromkeys(_USAGE_KEYS, 0)
+        self.turns = turns or TurnCounter()
         self.thread_id = ""
 
     def step(self, data: Mapping[str, Any]) -> HarnessStep | None:
         kind = data.get("type")
         if kind == "thread.started":
             self.thread_id = str(data.get("thread_id") or "")
+            self.turns.start(self.thread_id)
             return self._step(StepKind.think, {"event": kind, "thread_id": self.thread_id})
         if kind == "turn.completed":
             return self._turn_usage(data.get("usage"))
@@ -109,18 +90,15 @@ class CodexStream:
         return HarnessStep(kind=kind, inputs=inputs, model_info=self.model or None, **extra)
 
     def _turn_usage(self, raw: Any) -> HarnessStep:
-        current = (
-            {key: _count(raw.get(key)) for key in _USAGE_KEYS} if isinstance(raw, Mapping) else {}
-        )
-        delta = {key: max(current.get(key, 0) - self.totals[key], 0) for key in _USAGE_KEYS}
-        if current:
-            self.totals = {key: max(current.get(key, 0), self.totals[key]) for key in _USAGE_KEYS}
-        return self._step(
-            StepKind.model,
-            {"event": "turn.completed", "model": self.model},
-            usage=split_usage(delta),
-            provider=self.provider,
-        )
+        inputs: dict[str, Any] = {"event": "turn.completed", "model": self.model}
+        usage: dict[str, int] = {}
+        if isinstance(raw, Mapping):
+            used, certain = self.turns.turn(tuple(_count(raw.get(name)) for name in FIELDS))
+            usage = buckets(used)
+            if usage and not certain:
+                usage[UNCONFIRMED] = 1
+                inputs["usage_warning"] = "may not be this turn's exact usage"
+        return self._step(StepKind.model, inputs, usage=usage, provider=self.provider)
 
     def _item(self, item: Mapping[str, Any]) -> HarnessStep | None:
         kind, item_id = item.get("type"), str(item.get("id") or "")

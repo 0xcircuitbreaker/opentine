@@ -99,10 +99,15 @@ bucket appears in both surfaces at once:
     Each aggregate object carries ``runs``, ``steps_total``, ``steps_mean``,
     ``cost_total``, ``cost_mean``, ``cost_max``, ``models`` (sorted distinct),
     ``tags`` (histogram), ``format_versions`` (histogram keyed by the version as
-    a string), ``first_created_at`` and ``last_created_at``.
+    a string), ``first_created_at`` and ``last_created_at``, plus ``cost_status``,
+    ``calls``, ``unknown_calls``, ``partial_calls`` and ``past_promise_calls`` as in
+    ``tine cost --json``. ``cost_total`` counts a step that a fork shares with its
+    source once; ``cost_mean`` and ``cost_max`` are per run.
 
     **Absent, not zero.** ``input_tokens``, ``output_tokens``, ``total_tokens``,
-    ``duration_total`` and ``duration_mean`` appear **only** under ``--deep``.
+    ``all_input_tokens``, ``all_output_tokens``, ``all_total_tokens`` (image, audio and
+    video tokens included), ``duration_total`` and ``duration_mean`` appear **only**
+    under ``--deep``.
     The index record holds no tokens and no durations, and emitting ``0`` for
     them would be a claim — that these runs spent nothing — rather than the
     truth, which is that nothing was collected. Consumers must test presence

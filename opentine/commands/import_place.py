@@ -6,6 +6,8 @@ from typing import Any
 
 from opentine.commands.common import BRAND, _terminal, console
 
+MAX_SHOWN = 10
+
 
 def print_refs(repo_path: Any, target: Any) -> None:
     """``Repo: PATH ref=NAME``, and whether heads/main started or nothing moved."""
@@ -18,4 +20,12 @@ def print_refs(repo_path: Any, target: Any) -> None:
     console.print(text, soft_wrap=True)
 
 
-__all__ = ["print_refs"]
+def print_warnings(warnings: list[str]) -> None:
+    """What the import could not read, keep or tell."""
+    for warning in warnings[:MAX_SHOWN]:
+        console.print(f"[yellow]Warning:[/] {_terminal(warning)}", soft_wrap=True)
+    if len(warnings) > MAX_SHOWN:
+        console.print(f"[yellow]Warning:[/] {len(warnings) - MAX_SHOWN} more, see --json")
+
+
+__all__ = ["print_refs", "print_warnings"]

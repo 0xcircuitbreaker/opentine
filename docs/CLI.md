@@ -681,7 +681,9 @@ setting, every command's output is unchanged.
 
 Every `tine` command that moves a local ref (`branch`, `tag`, `reset`, `fork`,
 `pull`, `rebase`, `cherry-pick`, ...) appends one entry to the op log: op id,
-command, actor, time and each ref's `old -> new`. The log is `opentine-log/1`, a
+command, actor, time and each ref's `old -> new`. A command that moves more refs than
+one entry holds (64 KiB), such as a large `tine import --fleet`, writes several with one
+op id, and `tine undo` takes them together. The log is `opentine-log/1`, a
 hash-chained record log in the [C2SP tlog-tiles](https://c2sp.org/tlog-tiles)
 layout under `.tine/log/op/` (`checkpoint`, `tile/<L>/<N>`, `tile/entries/<N>`),
 with an Ed25519 [signed-note](https://c2sp.org/signed-note) checkpoint; the
@@ -698,7 +700,8 @@ verifier key is in `.tine/log/op/vkey`.
   itself logged (`undoes`), so `tine undo` twice redoes. It refuses (exit 1) when
   a ref was moved since by a later op (`superseded`) or by a writer that does
   not log, such as opentine 0.34 or a library caller (`gap`: the ref differs from
-  the logged value, or its reflog has newer rows); `--force` undoes anyway.
+  the logged value, or its reflog has newer rows), or when the command was killed before
+  it wrote all its log entries (`incomplete`); `--force` undoes the refs that are logged.
 
 ## Watching events (0.45.1)
 

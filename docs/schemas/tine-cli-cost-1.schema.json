@@ -52,6 +52,50 @@
         "type": "number"
       }
     },
+    "cost_status": {
+      "type": "string"
+    },
+    "calls": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unknown_calls": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "partial_calls": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "past_promise_calls": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "all_input_tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "all_output_tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "all_total_tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prices_checked": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
     "budget": {
       "anyOf": [
         {

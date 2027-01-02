@@ -82,7 +82,8 @@ def build_run(
     code: int,
     budget: dict[str, Any] | None = None,
 ) -> Run:
-    from opentine._record_parse import step_args
+    from opentine._record_parse import call_steps
+    from opentine._record_repeats import repeats, without_usage
 
     shown = redact_value(command)
     run = Run(user_prompt=" ".join(shown))
@@ -90,13 +91,18 @@ def build_run(
     if budget is not None:  # 0.87: the ledger keys this run's spend by budget["run"]
         run.metadata["record"]["budget"] = budget
     run.metadata["capture"] = proxy_marker("record-proxy")  # a claim; verify checks it
-    for record in sorted(records, key=lambda item: item.get("started", 0.0)):
-        args = step_args(record)
-        args["inputs"] = redact_value(args["inputs"])
-        args["outputs"] = redact_value(args["outputs"])
-        if args["error"]:
-            args["error"] = redact_value(args["error"])
-        run.add_step(StepKind.model, **args)
+    ordered = sorted(records, key=lambda item: item.get("started", 0.0))
+    again = repeats(ordered)
+    for index, record in enumerate(ordered):
+        kind = StepKind.tool if index in again else StepKind.model
+        for args in call_steps(record):
+            if index in again:  # the response was billed once, by another exchange
+                args = without_usage(args, again[index])
+            args["inputs"] = redact_value(args["inputs"])
+            args["outputs"] = redact_value(args["outputs"])
+            if args["error"]:
+                args["error"] = redact_value(args["error"])
+            run.add_step(kind, **args)
         run.model_info = run.model_info or args["model_info"] or ""
     run.status = RunStatus.completed if code == 0 else RunStatus.failed
     return mark_lenient(run)  # a recorder: one unrepresentable value never loses the run

@@ -17,6 +17,7 @@ from opentine.models._sdk_headers import openai_headers
 from opentine.models._stream_content import chat_content
 from opentine.models._terminal import chat_terminal
 from opentine.models._usage import value
+from opentine.models._vendor_hosts import in_region
 
 
 class ChatCompletions(ChatStreamMixin):
@@ -68,7 +69,8 @@ class ChatCompletions(ChatStreamMixin):
             base_url, api_key, placeholder=placeholder, allow_insecure=allow_insecure
         )
         self._model = model
-        self._provider = provider
+        #: Who bills the call, and whose wire format it speaks (a preset behind a proxy).
+        self._provider, self._vendor = provider, provider
         self._api_key = api_key
         self._base_url = base_url
         self._omit_temperature = omit_temperature
@@ -132,12 +134,13 @@ class ChatCompletions(ChatStreamMixin):
             default_headers=openai_headers(openai.Omit(), self._base_url, keep_env=False),
         )
 
+    _region: str | None = None  # a vendor address billed apart from its default one
     #: The variables a hosted preset reads its key from.
     key_env: tuple[str, ...] = ()
 
     def _client_api_key(self) -> str:
         if not self._api_key and self.key_env:
-            raise missing_key(self._provider, *self.key_env)
+            raise missing_key(self._vendor, *self.key_env)
         return self._api_key
 
     _build_tools = staticmethod(build_tools)
@@ -181,11 +184,12 @@ class ChatCompletions(ChatStreamMixin):
             reported_model,
             service_tier is not None if service_tier_observed is None else service_tier_observed,
             self._service_tier,
+            self._vendor,
         )
 
     def _billing_tier(self, messages: list[dict[str, Any]], reported: str | None) -> str | None:
         del messages
-        return reported or self._service_tier
+        return in_region(reported or self._service_tier, self._region)
 
     async def _complete(
         self,

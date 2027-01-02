@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import re
 import threading
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +15,7 @@ import pytest
 from opentine import Run
 from opentine._pricing_pass import price_steps
 from opentine.billing import bill, load_catalogs
+from opentine.models import _vendor_hosts
 from opentine.models._usage import google_usage
 from opentine.models.media import MediaError, openai_media, xai_media
 from opentine.models.media import _http as media_http
@@ -69,7 +71,10 @@ class _Fake(BaseHTTPRequestHandler):
 
 
 @pytest.fixture
-def server():
+def server(monkeypatch):
+    # The fake server stands in for the vendor: its address prices as the vendor's.
+    for vendor in ("openai", "xai"):
+        monkeypatch.setitem(_vendor_hosts.HOSTS, vendor, re.compile(r"127\.0\.0\.1"))
     _Fake.seen = []
     _Fake.oversize = False
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Fake)
@@ -293,3 +298,30 @@ def test_transcription_usage_edge_cases(server, monkeypatch, usage, minutes, aud
         )
     else:
         assert "audio_minutes" not in result.usage.extra
+
+
+# --- speech has no default model ----------------------------------------------- #
+
+_CHOICES = ("gpt-4o-mini-tts", "tts-1", "tts-1-hd", "2027-01-06", "gpt-realtime-2.1-mini")
+
+
+def test_speech_without_a_model_says_which_ones_exist_and_sends_nothing(server):
+    with pytest.raises(ValueError, match="speech needs a model") as caught:
+        _run(openai_media.speech("hi", base_url=server, api_key="k"))
+    assert all(name in str(caught.value) for name in _CHOICES)
+    assert _Fake.seen == []
+
+
+def test_the_speech_command_without_a_model_says_the_same(server, tmp_path, monkeypatch):
+    from opentine.cli import main
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    with pytest.raises(SystemExit) as caught:
+        main(["media", "speech", "hi"])
+    assert all(name in str(caught.value) for name in (*_CHOICES, "--model"))
+    monkeypatch.setenv("SPEECH_KEY", "k")
+    command = ["media", "speech", "hi", "--model", "tts-1", "--base-url", server]
+    main([*command, "--api-key-env", "SPEECH_KEY"])
+    assert json.loads(_Fake.seen[0]["body"])["model"] == "tts-1"
+    assert (tmp_path / "speech.mp3").read_bytes() == b"A" * 32

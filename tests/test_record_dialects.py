@@ -103,7 +103,7 @@ def test_gemini_and_azure_through_upstream_flags(upstream, tmp_path, capfd):
     assert exc.value.code == 0, capfd.readouterr()
     run = Run.load(tmp_path / "rec.tine")
     steps = sorted(run.graph.steps.values(), key=lambda s: s.timestamp)
-    assert [s.provider for s in steps] == ["google", "google", "azure"]
+    assert [s.provider for s in steps] == ["google", "google", "foundry"]
     assert [s.outputs["text"] for s in steps] == ["hi gemini", "gemini", "hi azure"]
     assert [s.model_info for s in steps] == ["gemini-x", "gemini-x", "gpt-az"]
     assert steps[0].usage["input"] == 6 and steps[2].usage["output"] == 1

@@ -30,16 +30,14 @@ Persistence — at least one target is required
                    its own; ``--ref`` names another (:mod:`opentine._import_target`).
 
 Both may be given. With ``--save`` alone the run is built in a throwaway
-repository that is deleted afterwards, so importing never leaves a repository
-behind that the user did not ask for. Environment and code capture is off: an
+repository that is deleted afterwards. Environment and code capture is off: an
 imported trace's provenance belongs to the machine that produced it.
 
 Pricing
 -------
-``--price``        run the post-hoc pricing pass (:mod:`opentine._pricing_pass`)
-                   over the parsed events before any is written. A step no rate
-                   card covers is recorded ``unknown``, not ``$0.00``, and a
-                   cost the source itself reported is kept.
+``--price``        price the parsed events before any is written
+                   (:mod:`opentine._pricing_pass`). A step no rate card covers is
+                   ``unknown``, not ``$0.00``.
 
 With ``--json`` the human lines are replaced by one object naming the run and
 both targets (schema: :mod:`opentine.commands.json_surface`). Reading and routing
@@ -53,6 +51,7 @@ import tempfile
 from pathlib import Path
 
 from opentine._import_billing import distrust_source_billing, mark_unpriced
+from opentine._import_fit import fit_run
 from opentine._import_target import ImportTarget
 from opentine._import_write import record
 from opentine._pricing_pass import price_events
@@ -62,7 +61,7 @@ from opentine.commands.flags import _require_output_slot, refuse_unhonoured
 from opentine.commands.import_entire_all import import_entire_all
 from opentine.commands.import_fleet import add_extra_args, check_fleet, import_fleet
 from opentine.commands.import_hook_event import add_event_arg, choose_source
-from opentine.commands.import_place import print_refs
+from opentine.commands.import_place import print_refs, print_warnings
 from opentine.commands.import_read import STDIN as STDIN  # re-exported: one spelling of "-"
 from opentine.commands.import_read import VENDOR_FORMATS, detect_and_read
 from opentine.commands.import_read import read_events as read_events  # re-exported entry point
@@ -72,6 +71,7 @@ from opentine.commands.json_surface import emit_import
 from opentine.core import Run
 from opentine.repo import Repo
 from opentine.trace._import_detect import TRANSCRIPT_FORMATS
+from opentine.trace._import_notes import all_warnings
 from opentine.trace._transcript_common import capture_marker
 from opentine.trace.schema import TraceEvent
 
@@ -163,11 +163,7 @@ def _persist(repo: Repo, events: list[TraceEvent], ref, output, capture, source_
 
 
 def _refused(exc: Exception) -> SystemExit:
-    """Report an unreadable source or a refusing repository as a message.
-
-    KernelError subclasses ValueError, so every repository, importer, and JSON
-    failure reads as a refusal rather than an interpreter traceback.
-    """
+    """Report a source or repository failure as a message (KernelError is a ValueError)."""
     return error(f"Import failed: {exc}")
 
 
@@ -203,6 +199,7 @@ def cmd_import(args: argparse.Namespace) -> None:
         fail(f"No trace events found in {args.source} as --format {source_format}.")
     if source_format in TRANSCRIPT_FORMATS or args.adapter:
         capture = capture_marker(source_format)
+    events = fit_run(events, fleet=getattr(args, "fleet", False))
     events = distrust_source_billing(events)  # an import never claims a free call
     if getattr(args, "price", False):
         # Before the first blob is written, on records no store has seen: the
@@ -238,12 +235,14 @@ def cmd_import(args: argparse.Namespace) -> None:
             ref=target.ref if repo_path is not None else None,
             refs=target.refs,
             already_imported=target.reused,
+            warnings=all_warnings(events),
         )
         return
     console.print(
         f"[{BRAND}]# Imported[/] {len(events)} event(s) from "
         f"{_terminal(args.source)} [{BRAND}]as[/] {_terminal(run.id)}"
     )
+    print_warnings(all_warnings(events))
     if output is not None:
         console.print(f"[{BRAND}]Saved:[/] {_terminal(output)}", soft_wrap=True)
     if repo_path is not None:

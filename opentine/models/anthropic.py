@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
 from typing import Any
 
 from opentine.billing import PricingCatalog
-from opentine.models._anthropic_client import credentials, make_client, sampling_kwargs
+from opentine.models._anthropic_client import (
+    credentials,
+    endpoint_provider,
+    make_client,
+    sampling_kwargs,
+)
+from opentine.models._anthropic_meter import metered_side_calls
 from opentine.models._anthropic_request import build_tools, convert_messages
 from opentine.models._anthropic_rules import (
     early_refusal_is_free,
@@ -15,19 +20,16 @@ from opentine.models._anthropic_rules import (
     refusal_category,
     validate_service_tier,
 )
+from opentine.models._anthropic_stream import AnthropicStreamMixin
 from opentine.models._client import closing_client
 from opentine.models._metered import metered_response
 from opentine.models._provider_meta import model_name, validated_rates
 from opentine.models._stream_content import anthropic_content
 from opentine.models._terminal import reject_refused_tool_calls
-from opentine.models._usage import (
-    anthropic_usage,
-    missing_usage_dimensions,
-    value,
-)
+from opentine.models._usage import anthropic_usage, missing_usage_dimensions, value
 
 
-class Anthropic:
+class Anthropic(AnthropicStreamMixin):
     _build_tools = staticmethod(build_tools)
     _convert_messages = staticmethod(convert_messages)
 
@@ -41,7 +43,7 @@ class Anthropic:
         service_tier: str | None = None,
         inference_geo: str | None = None,
         base_url: str | None = None,
-        provider: str = "anthropic",
+        provider: str | None = None,
         unmetered: bool = False,
         cache_inclusive: bool = False,
     ):
@@ -51,7 +53,7 @@ class Anthropic:
         # A compatible server (Ollama, LM Studio, llama.cpp, vLLM, a gateway) is
         # recorded under its own provider so first-party cards never price it.
         self._base_url = base_url
-        self._provider = provider
+        self._provider = provider = provider or endpoint_provider(base_url)
         self._unmetered = unmetered
         # Some servers count cached prompt tokens inside ``input_tokens``.
         self._cache_inclusive = cache_inclusive
@@ -109,6 +111,7 @@ class Anthropic:
     def _meter(self, response: Any, *, early_refusal: bool = False) -> dict[str, Any]:
         raw_usage = value(response, "usage")
         raw_model = value(response, "model")
+        tier = pricing_tier(response, self._service_tier, self._inference_geo)
         payload = metered_response(
             self._provider,
             self._model,
@@ -116,7 +119,7 @@ class Anthropic:
             catalog=self._catalog,
             rate_override=self._rate_override,
             unmetered=self._unmetered,
-            service_tier=pricing_tier(response, self._service_tier, self._inference_geo),
+            service_tier=tier,
             usage_reported=raw_usage is not None,
             missing_usage=missing_usage_dimensions(
                 raw_usage, {"input": ("input_tokens",), "output": ("output_tokens",)}
@@ -134,6 +137,16 @@ class Anthropic:
                 billing["warnings"].append("early empty refusal is non-billable")
                 billing["calculation"]["refusal_modifier"] = "0"
                 payload["cost"] = 0.0
+        if beside := metered_side_calls(
+            self._provider,
+            model_name(raw_model) or self._model,
+            raw_usage,
+            catalog=self._catalog,
+            rates=self._rate_override,
+            unmetered=self._unmetered,
+            service_tier=tier,
+        ):
+            payload["side_calls"] = beside
         return payload
 
     def _result(self, response: Any) -> dict[str, Any]:
@@ -191,47 +204,3 @@ class Anthropic:
                 **self._kwargs(messages, tools, system, temperature)
             )
             return self._result(response)
-
-    async def stream(
-        self,
-        messages: list[dict[str, Any]],
-        tools: list[dict[str, Any]] | None = None,
-        system: str | None = None,
-        temperature: float = 0.0,
-    ) -> AsyncIterator[dict[str, Any]]:
-        async with closing_client(self._get_client()) as client:
-            manager = client.messages.stream(**self._kwargs(messages, tools, system, temperature))
-            async with manager as stream:
-                async for event in stream:
-                    if value(event, "type") == "content_block_delta":
-                        delta = value(event, "delta")
-                        text = value(delta, "text")
-                        if text:
-                            yield {"type": "text_delta", "text": text}
-                        thinking = value(delta, "thinking")
-                        if thinking:
-                            yield {"type": "thinking_delta", "text": thinking}
-                final = getattr(stream, "get_final_message", None)
-                if callable(final):
-                    response = await final()
-                    result = self._result(response)
-                    metered = {key: result[key] for key in ("billing", "cost", "provider", "usage")}
-                    yield {"type": "usage", **metered}
-                    if (
-                        result["tool_calls"]
-                        or result.get("refusal")
-                        or result.get("reasoning_content")
-                        or result.get("anthropic_content")
-                    ):
-                        yield {"type": "response", **result}
-                else:
-                    metered = self._meter(None)
-                    yield {"type": "usage", **metered}
-                    yield {
-                        "type": "response",
-                        "text": "",
-                        "tool_calls": [],
-                        "refusal": "incomplete response: stream ended without a final message",
-                        "warnings": ["Anthropic stream omitted its final message"],
-                        **metered,
-                    }

@@ -159,6 +159,9 @@ gateway = OpenAICompatible(
 an exact nonstandard prefix. `OpenAICompatible` and custom OpenAI endpoints do
 not inherit ambient proxy settings, do not follow redirects, and never forward
 `OPENAI_API_KEY` implicitly. Use `OPENAI_COMPAT_API_KEY` or an explicit key.
+OpenAI's own address, spelled out, is not a custom endpoint: calls to it use the
+Responses API, are priced as OpenAI's, and take `OPENAI_API_KEY` first and
+`OPENAI_COMPAT_API_KEY` only when that is not set.
 Configured provider endpoints are trusted infrastructure: SDKs can buffer a
 provider response before OpenTine applies retained-content limits.
 
@@ -210,6 +213,8 @@ hosted preset needs `--api-key-env`), and `--model anthropic --base-url` sends
 `ANTHROPIC_COMPAT_API_KEY`, never `ANTHROPIC_API_KEY` /
 `ANTHROPIC_AUTH_TOKEN`; the SDKs' environment headers
 (`ANTHROPIC_CUSTOM_HEADERS`, `OPENAI_CUSTOM_HEADERS`) are not sent there either.
+A call to another host gets no list price: its cost is `unknown`
+([details](PRICING.md#which-server-was-called)).
 The rows
 answered by `LocalOpenAICompatible` or an exact `base_url` stay Python-only.
 Reasoning a server leaves inline (`<think>…</think>`, `[THINK]`, raw Harmony

@@ -3583,7 +3583,7 @@ Synthesize speech from text
 | Argument | Description |
 | --- | --- |
 | `text` | The text to speak |
-| `--model MODEL` | Default gpt-4o-mini-tts |
+| `--model MODEL` | The speech model (required; there is no default) |
 | `--voice VOICE` | The voice, as the provider names it (default alloy) |
 | `--format AUDIO_FORMAT` | Audio format (default mp3) |
 | `-o, --output PATH` | Output file, extension added (default: speech) |
@@ -4141,12 +4141,12 @@ Show the selected exact rate card
 
 #### `tine pricing update`
 
-Install a signed catalog from file or URL
+Install the newest signed catalog
 
 | Argument | Description |
 | --- | --- |
-| `source` | HTTPS URL or local JSON file |
-| `-o, --output PATH` | Where to install the catalog (default: the user catalog) |
+| `source?` | HTTPS URL or local JSON file (default: the project's published catalog) |
+| `-o, --output PATH` | Where to install the catalog (default: beside your own pricing.json) |
 | `--json` | Emit one JSON object on stdout |
 | `--text` | Human-readable output even if output.format=json |
 

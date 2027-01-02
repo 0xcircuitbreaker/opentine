@@ -20,7 +20,8 @@ from opentine.graph import Run
 from opentine.kernel import validate_json_shape
 
 #: 2 (0.11): entries carry tool arguments, harness, providers and ``truncated``.
-INDEX_VERSION = 2
+#: 3: entries say how many model calls have no price, and what a fork came from.
+INDEX_VERSION = 3
 INDEX_FILENAME = "index.json"
 MAX_INDEX_BYTES = 16 * 1024 * 1024
 MAX_INDEX_RUNS = 1_000

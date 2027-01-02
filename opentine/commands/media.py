@@ -31,7 +31,7 @@ def add_media_parser(sub: Any) -> None:
     image.add_argument("--out", help="Directory for the images (default: .)")
     speech = kinds.add_parser("speech", help="Synthesize speech from text")
     speech.add_argument("text", help="The text to speak")
-    speech.add_argument("--model", help="Default gpt-4o-mini-tts")
+    speech.add_argument("--model", help="The speech model (required; there is no default)")
     speech.add_argument("--voice", default="alloy",
                         help="The voice, as the provider names it (default alloy)")  # fmt: skip
     speech.add_argument("--format", dest="audio_format", default="mp3",
@@ -72,6 +72,8 @@ def _write(path: Path, data: bytes, force: bool) -> None:
 async def _call(args: argparse.Namespace) -> Any:
     from opentine.models.media import openai_media, xai_media
 
+    if args.media_kind == "speech" and not args.model:
+        raise SystemExit(f"{openai_media.NO_SPEECH_MODEL} (--model, --base-url)")
     key = _key(args)
     common = {"api_key": key, "base_url": args.base_url}
     if args.media_kind == "image":
@@ -82,7 +84,7 @@ async def _call(args: argparse.Namespace) -> Any:
     if args.media_kind == "speech":
         return await openai_media.speech(
             args.text,
-            args.model or "gpt-4o-mini-tts",
+            args.model,
             voice=args.voice,
             audio_format=args.audio_format,
             **common,

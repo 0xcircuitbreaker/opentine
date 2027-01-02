@@ -9,7 +9,9 @@ Before moving anything it looks for *gaps* (ROADMAP §6): a ref whose current
 value is not the last value the op log recorded for it, or whose reflog has rows
 newer than that op, was moved by a writer that did not log (opentine 0.34, a
 library caller). An op whose refs a later op moved again is *superseded*. Both
-refuse unless ``force``: the log cannot say what undoing across them means.
+refuse unless ``force``: the log cannot say what undoing across them means. So does
+an op whose log entries are not all there (*incomplete*): the writer was stopped
+between them, and the refs of the missing ones are not known.
 
 An op that moved a protected ref (``promotions/*``, ``tags/*``) is never undone,
 even with ``force``: rewinding or deleting a gate would skip ``Repo.promote``'s
@@ -22,7 +24,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from opentine._ref_delete import delete_ref
-from opentine.repository._oplog import read_ops, reflog_digest, set_undoes
+from opentine.repository._oplog import (
+    parts_expected,
+    read_ops,
+    reflog_digest,
+    set_undoes,
+    whole_ops,
+)
 from opentine.repository._protected_refs import refuse_protected
 from opentine.repository._ref_store import read_ref_oid
 from opentine.repository._reflog import read_reflog
@@ -39,7 +47,7 @@ def find_op(ops: list[dict], selector: str | None) -> dict:
         raise KeyError("the op log is empty: nothing to undo")
     if selector is None:  # the newest op that moved a ref (a note-only entry has none)
         return next((op for op in reversed(ops) if op["refs"]), ops[-1])
-    exact = [op for op in ops if selector in (op["id"], str(op["index"]))]
+    exact = [op for op in ops if selector in (op["id"], *map(str, op["indexes"]))]
     matches = exact or [op for op in ops if op["id"].startswith(selector)]
     if len(matches) != 1:
         raise KeyError(f"{'no' if not matches else 'ambiguous'} op matches {selector!r}")
@@ -49,6 +57,9 @@ def find_op(ops: list[dict], selector: str | None) -> dict:
 def problems(base: Path, ops: list[dict], target: dict) -> list[dict]:
     """Every reason undoing *target* would cross a gap or a later op."""
     found = []
+    logged_parts, parts = len(target["indexes"]), parts_expected(target)
+    if logged_parts < parts:
+        found.append({"kind": "incomplete", "logged": logged_parts, "parts": parts})
     for row in target["refs"]:
         ref = row["ref"]
         last = next(op for op in reversed(ops) if any(r["ref"] == ref for r in op["refs"]))
@@ -67,15 +78,26 @@ def problems(base: Path, ops: list[dict], target: dict) -> list[dict]:
     return found
 
 
+def incomplete(problem: dict) -> str:
+    return (
+        f"only {problem['logged']} of the op's {problem['parts']} log entries were written: "
+        "refs it moved that are in none of them stay as they are"
+    )
+
+
 def undo(repo, selector: str | None = None, *, force: bool = False) -> dict:
     """Revert one op's ref moves; return ``{"undone", "refs", "problems"}``."""
     base = Path(repo.path)
-    ops = read_ops(base)
+    ops = whole_ops(read_ops(base))
     target = find_op(ops, selector)
     for row in target["refs"]:  # RSI-1: promotions/* and tags/* move only via promote/tag
         refuse_protected(row["ref"])
     found = problems(base, ops, target)
     if found and not force:
+        if found[0]["kind"] == "incomplete":
+            raise UndoRefused(
+                f"{incomplete(found[0])} (pass --force to undo the refs that are logged)", found
+            )
         kinds = ", ".join(sorted({p["kind"] for p in found}))
         raise UndoRefused(f"undo would cross a {kinds} (pass --force to undo anyway)", found)
     set_undoes(target["id"])

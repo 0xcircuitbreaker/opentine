@@ -58,6 +58,15 @@ def third_party(base_url: str | None) -> bool:
     return not (host == "anthropic.com" or host.endswith(".anthropic.com"))
 
 
+def endpoint_provider(base_url: str | None) -> str:
+    """Who a call is billed by: another server's tokens never get Anthropic's prices.
+
+    ``ANTHROPIC_BASE_URL`` counts too: it may name a gateway with prices of its own.
+    """
+    url = base_url or os.environ.get("ANTHROPIC_BASE_URL")
+    return "anthropic-compatible" if third_party(url) else "anthropic"
+
+
 def credentials(api_key: str | None, base_url: str | None = None) -> tuple[str, str]:
     """``(api_key, auth_token)`` exactly as the SDK would send them.
 
@@ -106,4 +115,11 @@ def make_client(api_key: str, auth_token: str, base_url: str | None):
     return anthropic.AsyncAnthropic(**options)
 
 
-__all__ = ["credentials", "make_client", "sampling_kwargs", "sdk_major", "third_party"]
+__all__ = [
+    "credentials",
+    "endpoint_provider",
+    "make_client",
+    "sampling_kwargs",
+    "sdk_major",
+    "third_party",
+]

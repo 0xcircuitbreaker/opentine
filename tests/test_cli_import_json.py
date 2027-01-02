@@ -427,6 +427,11 @@ def test_ls_and_search_json_carry_index_rows(workspace, capsys):
         "tags",
         "file",
         "unreadable",
+        "cost_status",
+        "calls",
+        "unknown_calls",
+        "partial_calls",
+        "past_promise_calls",
     }
     assert listing["runs"][0]["tags"] == ["prod"]
 
@@ -489,6 +494,15 @@ def test_cost_json_carries_the_documented_fields(workspace, capsys):
         "budget",
         "budget_state",
         "over_budget",
+        "cost_status",
+        "calls",
+        "unknown_calls",
+        "partial_calls",
+        "past_promise_calls",
+        "all_input_tokens",
+        "all_output_tokens",
+        "all_total_tokens",
+        "prices_checked",
     }
     assert payload["command"] == "cost"
     assert payload["total_tokens"] == 12
@@ -544,6 +558,7 @@ def test_human_rendering_is_unchanged_when_json_is_absent(workspace, capsys):
 
 def test_a_save_only_import_prints_nothing_on_stderr(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("OPENTINE_FORMAT")  # its warning comes once in a process
     Path("trace.json").write_text(json.dumps(LANGCHAIN_RECORDS), encoding="utf-8")
     cli.main(["import", "trace.json", "--format", "langchain", "--save", "a.tine"])
     assert Path("a.tine").is_file() and capsys.readouterr().err == ""

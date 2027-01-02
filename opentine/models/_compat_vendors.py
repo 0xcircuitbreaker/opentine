@@ -10,10 +10,11 @@ from __future__ import annotations
 
 import os
 from typing import Any
-from urllib.parse import urlsplit
 
+from opentine.billing import load_catalogs
 from opentine.models._chat import ChatCompletions
 from opentine.models._chat_billing import chat_meter
+from opentine.models._vendor_hosts import billed_as
 
 
 def _env(*names: str) -> str:
@@ -38,19 +39,18 @@ class _Vendor(ChatCompletions):
         # on, so the provider and any host-derived tier come from the real URL.
         env_url = os.environ.get(self.base_url_env) if self.base_url_env else None
         url = kwargs.pop("base_url", None) or env_url or self._url()
+        billed, region = billed_as(self.provider_id, url)
         super().__init__(
             model or self.default_model,
-            provider=self._provider_for(url),
+            provider=billed,
             api_key=api_key or _env(*self.key_env),
             base_url=url,
             **kwargs,
         )
+        self._vendor, self._region = self.provider_id, region
 
     def _url(self) -> str:
         return self.base_url
-
-    def _provider_for(self, url: str) -> str:
-        return self.provider_id
 
     def _kwargs(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         request = super()._kwargs(*args, **kwargs)
@@ -89,19 +89,9 @@ class Fireworks(_Vendor):
     base_url, key_env = "https://api.fireworks.ai/inference/v1", ("FIREWORKS_API_KEY",)
     base_url_env = "FIREWORKS_BASE_URL"
 
-    def __init__(self, model: str | None = None, api_key: str | None = None, **kwargs: Any):
-        super().__init__(model, api_key, **kwargs)
-        host = (urlsplit(self._base_url or "").hostname or "").lower()
-        if host.startswith("us.") and self._service_tier is None:
-            self._us_host = True
-
-    _us_host = False
-
-    def _billing_tier(self, messages: list[dict[str, Any]], reported: str | None) -> str | None:
-        tier = super()._billing_tier(messages, reported)
-        if not self._us_host:
-            return tier
-        return "us" if tier in (None, "", "default", "standard") else f"{tier}_us"
+    @property
+    def _us_host(self) -> bool:
+        return self._region == "us"
 
 
 class Cerebras(_Vendor):
@@ -177,8 +167,9 @@ class Tinker(_Vendor):
 
 #: Bedrock model ids may carry a cross-region routing prefix: ``global.`` bills
 #: the list price, a geographic one (``us.``, ``eu.``…) 1.1x -- the card's
-#: ``regional`` modifier. A bare id prices from its card as is. OpenAI models
-#: are carded under OpenAI's own name (``gpt-6-astra``), without ``openai.``.
+#: ``regional`` modifier. A bare id runs in the endpoint's own region: 1.1x too
+#: where the card states it, else the card as is. OpenAI models are carded under
+#: OpenAI's own name (``gpt-6-astra``), without ``openai.``.
 _NO_TIER = (None, "", "default", "standard", "auto")
 _BEDROCK_ROUTES = ("global.", "us.", "eu.", "au.", "apac.", "jp.", "ca.")
 
@@ -200,6 +191,9 @@ class Bedrock(_Vendor):
         # A response's own "default"/"standard" says nothing about the route: it
         # must not erase the regional uplift (Fireworks treats its host alike).
         observed = None if service_tier in _NO_TIER else service_tier
+        actual = bedrock_pricing(str(reported))[0] if reported else None
+        if not self._model.startswith(_BEDROCK_ROUTES) and self._rate_override is None:
+            route_tier = self._in_region(actual or model)
         tier = observed or self._service_tier
         if route_tier and tier and tier != route_tier:
             tier = f"{tier}_{route_tier}"  # e.g. batch_regional, as carded
@@ -211,8 +205,13 @@ class Bedrock(_Vendor):
             self._rate_override,
             tier or route_tier,
             self._unmetered,
-            reported and bedrock_pricing(str(reported))[0],
+            actual,
         )
+
+    def _in_region(self, model: str) -> str | None:
+        card = (self._catalog or load_catalogs()).lookup(self._provider, model)
+        named = card is not None and "regional" in (*card.service_modifiers, *card.service_rates)
+        return "regional" if named else None
 
 
 def bedrock_pricing(model: str) -> tuple[str, str | None]:

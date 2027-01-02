@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from opentine.models._continuation import MAX_PROVIDER_PARTS
 from opentine.models._google_billing import google_header_tier
 from opentine.models._provider_meta import model_name
+from opentine.models._stream_break import broken_stream
 from opentine.models._stream_content import google_content
 from opentine.models._streaming import MAX_STREAM_CALLS, SizeBudget, TextBuffer, WarningList
 from opentine.models._terminal import reject_refused_tool_calls, reject_unsafe_tool_calls
@@ -66,6 +67,21 @@ class GoogleStreamState:
             self.model = reported_model
         self.service_tier = google_header_tier(chunk) or self.service_tier
         return events
+
+    async def events(
+        self, stream: Any, meter: Callable[..., dict[str, Any]]
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Every event of *stream*, ending with one usage event even if it breaks off."""
+        try:
+            async for chunk in stream:
+                for event in self.add(chunk):
+                    yield event
+        except Exception as exc:
+            seen = (self.usage, self.model, self.service_tier)
+            yield broken_stream(exc, meter, *seen, text=self.text.text)
+            raise
+        for event in self.finish(meter):
+            yield event
 
     def finish(
         self, meter: Callable[[Any, str | None, str | None], dict[str, Any]]

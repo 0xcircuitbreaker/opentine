@@ -10,14 +10,17 @@ from opentine.kernel import KernelError, canonical_json
 from opentine.models._chat_billing import requires_cache_write
 from opentine.models._metered import metered_response
 from opentine.models._model_traits import openai_omits_temperature
+from opentine.models._openai_region import residency_calls, residency_tier
 from opentine.models._provider_meta import model_name, validated_rates
 from opentine.models._responses_request import plain as _plain
 from opentine.models._responses_request import response_input, response_tools
+from opentine.models._responses_stream import response_events
 from opentine.models._stream_content import MAX_STREAM_BLOCKS
 from opentine.models._streaming import MAX_STREAM_CALLS, SizeBudget, TextBuffer, WarningList
 from opentine.models._terminal import reject_unsafe_tool_calls, response_terminal
 from opentine.models._tool_args import bounded_tool_arguments
 from opentine.models._usage import openai_missing_usage, openai_usage, value
+from opentine.models._usage_openai import openai_tool_calls, with_tool_calls
 
 
 def parse_response(response: Any, forced_status: str | None = None) -> dict[str, Any]:
@@ -141,13 +144,17 @@ class ResponsesTransport:
                 self.provider, self.model, reported_model, self.catalog
             ),
         )
+        tier = self._tier(observed_tier or self.service_tier, reported_model)
+        calls = openai_tool_calls(response)
         return metered_response(
             self.provider,
             self.model,
-            openai_usage(raw_usage),
+            with_tool_calls(
+                openai_usage(raw_usage), residency_calls(calls, tier) if self.regional else calls
+            ),
             catalog=self.catalog,
             rate_override=self.rate_override,
-            service_tier=self._tier(observed_tier or self.service_tier, reported_model),
+            service_tier=tier,
             unmetered=self.unmetered,
             usage_reported=raw_usage is not None,
             missing_usage=missing,
@@ -160,22 +167,12 @@ class ResponsesTransport:
     def _tier(self, tier: str | None, reported: Any) -> str | None:
         """The billed tier on a data-residency host: the uplift composes with any tier.
 
-        A plain tier becomes the card's ``regional``; Priority or Flex becomes
-        ``priority_regional`` / ``flex_regional``, which prices only where carded and
-        is otherwise ``unknown`` -- never the global rate recorded as complete.
-        A model whose card has no ``regional`` uplift (released before the
-        residency surcharge) bills its tier unchanged.
+        See :mod:`opentine.models._openai_region`.
         """
         if not self.regional:
             return tier
-        card = (self.catalog or load_catalogs()).lookup(
-            self.provider, model_name(reported) or self.model
-        )
-        if card is None or "regional" not in card.service_modifiers:
-            return tier
-        if tier in (None, "", "default", "standard", "auto"):
-            return "regional"
-        return f"{tier}_regional"
+        catalog = self.catalog or load_catalogs()
+        return residency_tier(catalog, self.provider, model_name(reported) or self.model, tier)
 
     regional_tier = _tier
 
@@ -208,40 +205,5 @@ class ResponsesTransport:
         kwargs = self.kwargs(messages, tools, system, temperature)
         kwargs["stream"] = True
         events = await client.responses.create(**kwargs)
-        terminal = False
-        async for event in events:
-            event_type = value(event, "type", "")
-            if event_type == "response.output_text.delta":
-                yield {"type": "text_delta", "text": value(event, "delta", "")}
-            elif event_type == "response.refusal.delta":
-                yield {"type": "refusal_delta", "text": value(event, "delta", "")}
-            elif event_type in {"response.completed", "response.failed", "response.incomplete"}:
-                terminal = True
-                response = value(event, "response") or event
-                parsed = parse_response(response, event_type.removeprefix("response."))
-                parsed.update(self.meter(response))
-                if reported_model := model_name(value(response, "model")):
-                    parsed["model"] = reported_model
-                yield {"type": "response", **parsed}
-            elif event_type in {"error", "response.error"}:
-                terminal = True
-                response = {
-                    "error": value(event, "error") or event,
-                    "model": value(event, "model"),
-                    "status": "failed",
-                    "usage": value(event, "usage"),
-                }
-                parsed = parse_response(response)
-                parsed.update(self.meter(response))
-                yield {"type": "response", **parsed}
-        if not terminal:
-            metered = self.meter(None)
-            yield {"type": "usage", **metered}
-            parsed = {"text": "", "tool_calls": [], "warnings": []}
-            response_terminal(
-                parsed,
-                {"incomplete_details": {"reason": "stream ended before terminal event"}},
-                "incomplete",
-            )
-            parsed.update(metered)
-            yield {"type": "response", **parsed}
+        async for event in response_events(events, parse_response, self.meter):
+            yield event

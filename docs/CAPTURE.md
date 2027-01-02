@@ -112,6 +112,19 @@ taken (`tine repo show`, `tine log`, `tine repo diff`, `tine push --ref`).
   that grew is a new run under its own ref and the earlier one stays; a sum over
   both should use `unique_steps` ([QUERY.md](QUERY.md)). To follow one growing
   session on one ref, for example from cron, import it with `--ref heads/NAME`.
+- **A run holds at most 3,000 events.** A plain import of a larger Claude Code session
+  keeps the session's own events and the subagents that fit, those that started first;
+  `tine import` prints how many it left out, with their calls and tokens (`warnings` in
+  `--json`), and `tine cost` shows a lower bound. `--fleet` keeps every subagent of up to
+  3,000 events, each in a run with only its own steps, and says what it left out. With
+  hundreds of subagents it takes minutes.
+- **The same large session imported both ways** counts once in `tine stats`, which knows
+  a Claude Code response by its session and message. `unique_steps` goes by step id, and
+  the subagents of a large `--fleet` have other ids than in a plain import: for a sum
+  with `tine query`, keep one of the two.
+- **A growing large session** can still be followed on one ref. When its own events leave
+  less room, a subagent that was kept may no longer fit; the import then says that the
+  ref is not continued, and `--force` replaces it.
 - **`--fleet`** stores the session's root run this way and each subagent under
   `heads/fleet/<root>/<agent>`, a new set each time. **Entire** checkpoints
   (`--all`) and **Inspect** logs keep the refs they always had, one per session or
@@ -256,17 +269,32 @@ cost either: it is kept as the `opentine.source_reported_cost` attribute, and th
 catalog prices the step. The library path, `Recorder.import_events`, applies the
 same rule unless called with `trusted_billing=True`.
 Claude Code writes each subagent's transcript beside the session, in
-`<session>/subagents/agent-*.jsonl`; those are imported with the session
+`<session>/subagents/agent-*.jsonl`, and a workflow's agents in
+`subagents/workflows/<run id>/`; those are imported with the session
 (whether the format is detected or named), each
-subagent's steps hung under the tool step that spawned it (at most 1,000 files,
-real files only, each file on disk read once so hard links are skipped, the
-session's byte budget charged before a file is parsed, and the event cap; any left out
-are counted in `opentine.import_warnings`), and `--from-default-location` shows
+subagent's steps hung under the tool step that spawned it or started its workflow (at most 1,000 files,
+real files only, each file on disk read once so hard links are skipped, at most 256 MiB
+each and 2 GiB together, and the event cap; any left out are counted in
+`opentine.import_warnings`), and `--from-default-location` shows
 how many each session has. Each API response is billed once across the whole session, so a
 subagent transcript that repeats the response which spawned it is not counted
-twice. Fast-mode and US-only calls (`usage.speed`,
+twice. One message id on two request ids is two responses: some gateways reuse
+message ids. Responses a forked session copied from its parent (`forkedFrom`) are
+kept as context without usage. Fast-mode and US-only calls (`usage.speed`,
 `inference_geo`) keep their `fast` / `fast_us` / `us` tier, in transcripts and
-in Claude Code OTel logs alike. OpenCode keeps its sessions
+in Claude Code OTel logs alike, and a transcript's `batch` or `priority` call its own. Claude Code telemetry that gives a cache-write total
+without its 5-minute and 1-hour split is priced as 5-minute writes, with an import
+warning.
+
+In a Codex session every response counts once, compaction included: from its own usage
+record when Codex wrote one, else from the rise of the running total. Calls keep the
+service tier the session's settings name; calls with no stated tier are priced at the
+standard rate, with a warning. A fork opens with its parent's history, which is kept as
+context without usage; when the file does not show where the fork's own calls start, they
+stay billed and a warning says so. Archived sessions (`~/.codex/archived_sessions`) are
+listed too. Codex compresses old sessions (`.jsonl.zst`): those are named, not read.
+
+OpenCode keeps its sessions
 in a SQLite database whose schema is still changing and is not imported yet.
 
 ## 2. Serialized framework logs
@@ -405,8 +433,11 @@ Token conventions differ by CLI, and each harness converts to OpenTine's
 exclusive buckets before recording: Gemini CLI and Qwen Code count cached tokens
 inside `input_tokens` and keep thinking outside `output_tokens` (recorded as
 `reasoning`); Goose and Copilot count cache inside input; Pi keeps reasoning
-inside output; Codex reports the thread's running total, so each turn records its
-own difference. Copilot's per-call `cost` is a premium-request multiplier,
+inside output; Codex up to 0.177 reports the thread's running total and from 0.178.0 each
+turn's own usage, and the first turn of a resumed thread includes what came before. The
+version and the earlier total are read from Codex's session file under `CODEX_HOME`. When
+they are not there, the turn that depends on them carries `unconfirmed_usage` and
+re-prices as `partial`. Copilot's per-call `cost` is a premium-request multiplier,
 recorded as `premium_multiplier` and never booked. A CLI's own dollar figure
 (Pi, OpenCode, Cline per call; OpenClaw, Goose per run) is booked on that step;
 `tine pricing reprice` re-prices the model steps from the catalog independently.

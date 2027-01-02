@@ -9,6 +9,7 @@ from typing import Any
 
 from opentine.billing._context import billing_context
 from opentine.billing._media import resolve_rate
+from opentine.billing._price_notes import NO_CARD
 from opentine.billing._schedule import window_rates
 from opentine.billing.types import BillingResult, RateCard, Usage, billing_moment, decimal
 
@@ -71,7 +72,7 @@ def _calculate(
             catalog_id,
             catalog_hash,
             effective_at=iso_when,
-            warnings=("no exact provider/model rate card; price is unknown",),
+            warnings=(NO_CARD,),
             calculation=calculation,
             catalog_provenance=catalog_provenance,
         )
@@ -94,10 +95,12 @@ def _calculate(
     requested_tier = (
         "standard" if reported_tier in {"default", "standard", "standard_only"} else reported_tier
     )
+    known_tiers = card.service_modifiers.keys() | card.service_rates.keys()
+    if requested_tier == "on_demand" and requested_tier not in known_tiers:
+        requested_tier = "standard"  # Groq's name for its default tier
     calculation["service_tier"] = reported_tier
     if requested_tier != reported_tier:
         calculation["normalized_service_tier"] = requested_tier
-    known_tiers = card.service_modifiers.keys() | card.service_rates.keys()
     if (
         requested_tier != "standard"
         and requested_tier not in known_tiers
@@ -137,11 +140,14 @@ def _calculate(
         if rate is None:
             missing.append(dimension)
             continue
-        modifier = (
-            decimal(dimension_modifiers.get(dimension, dimension_modifiers.get(base)), "1")
-            if dimensional_modifier
-            else decimal(raw_modifier, "1")
-        )
+        if dimensional_modifier:
+            modifier = decimal(
+                dimension_modifiers.get(dimension, dimension_modifiers.get(base)), "1"
+            )
+        else:
+            # A speed, batch or region multiplier is stated for tokens: a server
+            # tool's fee per call is charged as listed.
+            modifier = decimal("1" if dimension.startswith("requests:") else raw_modifier, "1")
         amount = count * rate / divisor * modifier * card.currency_to_usd
         known += amount
         components[dimension] = str(amount)

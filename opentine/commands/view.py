@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from opentine._codec_io import atomic_write_bytes
-from opentine.commands.common import _cost_str, _terminal, console
+from opentine._cost_known import run_known
+from opentine.commands.common import _terminal, console
 from opentine.commands.errors import fail
 from opentine.commands.explain import COMMANDS as EXPLAIN_COMMANDS
 from opentine.commands.explain import add_explain_parser
@@ -50,7 +51,7 @@ def cmd_view(args: argparse.Namespace) -> None:
     run = repository_run(args) or _loaded_run(args.run_id)[1]
     target = Path(args.output or _file_name(run.id))
     _require_output_slot(target, args.force)
-    page = render_run(run, cost=_cost_str(run.total_cost))
+    page = render_run(run, cost=run_known(run).text())
     try:
         atomic_write_bytes(target, page.encode("utf-8"))
     except OSError as exc:

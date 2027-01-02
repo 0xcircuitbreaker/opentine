@@ -20,7 +20,9 @@ import pytest
 
 from opentine.core import StepKind
 from opentine.harnesses import CodexCLIHarness, OpentineHarness
-from opentine.harnesses._codex_events import CodexStream, command_model, split_usage
+from opentine.harnesses._codex_events import CodexStream, command_model
+from opentine.harnesses._codex_thread import TurnCounter, find
+from opentine.trace._codex_meter import buckets, counts
 
 FIXTURE = Path(__file__).parent / "fixtures" / "harness" / "codex_exec_json_2026_10.jsonl"
 
@@ -78,8 +80,87 @@ def test_fixture_session_records_tools_messages_and_exact_usage(tmp_path):
     assert all(step.inputs.get("thread_id") for step in steps)
 
 
+def _rollout(home, thread="thread-0001", version="0.177.0", *totals):
+    lines = [{"type": "session_meta", "payload": {"id": thread, "cli_version": version}}]
+    lines += [
+        {
+            "type": "event_msg",
+            "payload": {
+                "type": "token_count",
+                "info": {"last_token_usage": total, "total_token_usage": total},
+            },
+        }
+        for total in totals
+    ]
+    folder = home / "sessions" / "2026" / "12" / "01"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"rollout-2026-12-01T00-00-00-{thread}.jsonl"
+    path.write_bytes(b"".join(json.dumps(line).encode() + b"\n" for line in lines))
+
+
+def _turns(home, usages, *command):
+    harness = CodexCLIHarness(
+        command=("codex", "exec", *command, "--json"),
+        extra_args=("-m", "gpt-6.1-sol"),
+        env={"CODEX_HOME": str(home)},
+    )
+    lines = [{"type": "thread.started", "thread_id": "thread-0001"}]
+    lines += [{"type": "turn.completed", "usage": usage} for usage in usages]
+    steps = _steps(harness, [json.dumps(line) for line in lines])
+    return [step for step in steps if step.kind == StepKind.model]
+
+
+def _status(step):
+    from opentine._pricing_pass import price_steps
+
+    (status,) = price_steps([step], effective_at="2026-12-01").status_counts
+    return status
+
+
+@pytest.mark.parametrize(
+    ("version", "second"), [("0.177.0", {"input_tokens": 400}), ("0.178.0", {"input_tokens": 300})]
+)
+def test_the_same_turns_give_the_same_sums_before_and_after_per_turn_usage(
+    tmp_path, version, second
+):
+    _rollout(tmp_path, version=version)
+    turns = _turns(tmp_path, [{"input_tokens": 100}, second])
+    assert [turn.usage for turn in turns] == [{"input": 100}, {"input": 300}]
+    assert [_status(turn) for turn in turns] == ["complete", "complete"]
+
+
+def test_an_unknown_version_makes_a_later_turn_partial(tmp_path):
+    first, second = _turns(tmp_path, [{"input_tokens": 100}, {"input_tokens": 400}])
+    assert _status(first) == "complete" and _status(second) == "partial"
+    assert second.usage["input"] == 300  # the smaller reading: never more than was spent
+    # A figure that falls cannot be a running total, so the version is known after all.
+    fell = _turns(tmp_path, [{"input_tokens": 400}, {"input_tokens": 100}])[1]
+    assert fell.usage == {"input": 100} and _status(fell) == "complete"
+
+
+def test_a_resumed_session_records_only_new_usage(tmp_path):
+    _rollout(tmp_path, "thread-0001", "0.177.0", {"input_tokens": 500_000, "output_tokens": 7})
+    (turn,) = _turns(tmp_path, [{"input_tokens": 501_000, "output_tokens": 9}], "resume", "--last")
+    assert turn.usage == {"input": 1000, "output": 2}
+    assert _status(turn) == "complete"
+
+
+def test_a_resumed_session_without_its_earlier_total_is_partial(tmp_path):
+    (turn,) = _turns(tmp_path, [{"input_tokens": 501_000}], "resume", "--last")
+    assert turn.usage["input"] == 501_000 and _status(turn) == "partial"
+    assert "usage_warning" in turn.inputs
+
+
+def test_a_thread_id_is_never_used_as_a_pattern_or_path(tmp_path):
+    _rollout(tmp_path)
+    assert find(tmp_path, "thread-0001") is not None
+    assert find(tmp_path, "*") is None and find(tmp_path, "../../etc") is None
+
+
 def test_turn_usage_is_a_running_total_so_each_turn_records_its_difference():
-    stream = CodexStream("gpt-6.1-sol", "openai")
+    turns = TurnCounter()
+    turns.each = False
+    stream = CodexStream("gpt-6.1-sol", "openai", turns)
     first = stream.step(
         {"type": "turn.completed", "usage": {"input_tokens": 100, "output_tokens": 10}}
     )
@@ -91,15 +172,20 @@ def test_turn_usage_is_a_running_total_so_each_turn_records_its_difference():
 
 
 def test_usage_split_matches_openai_convention():
-    assert split_usage(
-        {
-            "input_tokens": 1000,
-            "cached_input_tokens": 600,
-            "cache_write_input_tokens": 100,
-            "output_tokens": 50,
-            "reasoning_output_tokens": 20,
-        }
-    ) == {"input": 300, "cache_read": 600, "cache_write_5m": 100, "output": 30, "reasoning": 20}
+    usage = {
+        "input_tokens": 1000,
+        "cached_input_tokens": 600,
+        "cache_write_input_tokens": 100,
+        "output_tokens": 50,
+        "reasoning_output_tokens": 20,
+    }
+    assert buckets(counts(usage)) == {
+        "input": 300,
+        "cache_read": 600,
+        "cache_write_5m": 100,
+        "output": 30,
+        "reasoning": 20,
+    }
 
 
 def test_a_reroute_updates_the_model_of_later_turns():

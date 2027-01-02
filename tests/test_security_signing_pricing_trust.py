@@ -13,6 +13,7 @@ import argparse
 import base64
 import json
 import shutil
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -108,6 +109,9 @@ def test_the_cli_names_the_skipped_workspace_catalog(workspace, capsys, monkeypa
     assert code == 0 and "newer signed pricing catalog" in out
 
 
+IN_2099 = datetime(2099, 1, 1, tzinfo=UTC)  # a catalog from the future is refused
+
+
 @pytest.fixture
 def release_key(monkeypatch):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -163,12 +167,12 @@ def test_two_catalogs_signed_at_the_same_moment_cannot_replace_each_other(
     workspace, release_key, monkeypatch
 ):
     dest = workspace / "user.json"
-    install_catalog(release_key("2099-01-01T00:00:00Z", input_rate="5"), dest)
+    install_catalog(release_key("2099-01-01T00:00:00Z", input_rate="5"), dest, now=IN_2099)
     with pytest.raises(CatalogError, match="roll prices back"):
-        install_catalog(release_key("2099-01-01T00:00:00Z", input_rate="0"), dest)
+        install_catalog(release_key("2099-01-01T00:00:00Z", input_rate="0"), dest, now=IN_2099)
     # The identical catalog re-installs.
     same = dest.read_bytes()
-    install_catalog(same, dest)
+    install_catalog(same, dest, now=IN_2099)
 
     user = catalog.user_catalog_path()
     user.parent.mkdir(parents=True)

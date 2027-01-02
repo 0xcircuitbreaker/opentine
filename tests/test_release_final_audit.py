@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from opentine.billing import CatalogError, RateCard, Usage, calculate
+from opentine.billing import CatalogError, PricingCatalog, RateCard, Usage, calculate
 from opentine.billing._catalog_json import parse_catalog_json
 from opentine.graph import Run, StepKind
 from opentine.kernel import KernelError
@@ -78,6 +78,21 @@ def test_reported_model_controls_pricing_and_invalid_identity_is_ignored():
     assert mismatch["billing"]["rate_card_id"].startswith("openai:gpt-4o")
     assert Decimal(mismatch["billing"]["amount_usd"]) == Decimal("2.5")
     assert any("explicit rates were ignored" in item for item in mismatch["billing"]["warnings"])
+
+
+def test_rates_for_a_latest_name_apply_to_the_dated_model_that_answers():
+    no_cards = PricingCatalog("sha256:none", (), "none")
+    result = metered_response(
+        "mistral",
+        "mistral-large-latest",
+        Usage(input=1_000_000),
+        catalog=no_cards,
+        rate_override={"input": "99"},
+        reported_model="mistral-large-2512",
+    )
+    assert result["billing"]["status"] == "complete"
+    assert Decimal(result["billing"]["amount_usd"]) == Decimal("99")
+    assert not any("ignored" in item for item in result["billing"]["warnings"])
 
 
 def test_native_responses_honors_explicit_unmetered_mode():

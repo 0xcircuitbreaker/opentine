@@ -37,7 +37,7 @@ UPSTREAMS: dict[str, tuple[tuple[str, ...], str, str, str]] = {
         "https://generativelanguage.googleapis.com", "google", "gemini",
     ),
     # No public default: an Azure resource is always the child's own endpoint.
-    "azure": (("AZURE_OPENAI_ENDPOINT",), "", "azure", "openai"),
+    "azure": (("AZURE_OPENAI_ENDPOINT",), "", "foundry", "openai"),
 }  # fmt: skip
 
 _HOP = {
@@ -125,6 +125,7 @@ class _Handler(GuardedHandler):
         started = time.monotonic()
         record: dict[str, Any] = {"upstream": name, "path": "/" + rest, "request": body}
         record["started"] = started
+        record["host"] = urlsplit(self.server.bases[name]).hostname or ""
         gate, ticket = self.server.gate, None
         if gate is not None:  # 0.87: --budget (opentine._record_budget); 0.91: stop policy
             decision = self._admit(gate, name, rest, body)

@@ -9,6 +9,7 @@ from typing import Any
 
 from opentine.core import StepKind
 from opentine.harnesses._codex_events import CODEX_EVENTS, CodexStream, command_model
+from opentine.harnesses._codex_thread import TurnCounter, find
 from opentine.harnesses._meters import duration_seconds, reported_meter
 from opentine.harnesses._stdout_trust import StdoutTrust
 from opentine.harnesses.base import HarnessStep, ProcessHarness
@@ -16,10 +17,14 @@ from opentine.harnesses.base import HarnessStep, ProcessHarness
 MAX_CONFIG_BYTES = 1_000_000
 
 
+def _codex_home(env: dict[str, str]) -> Path:
+    home = env.get("CODEX_HOME") or os.environ.get("CODEX_HOME") or ""
+    return Path(home) if home else Path.home() / ".codex"
+
+
 def _codex_config(env: dict[str, str]) -> dict[str, Any]:
     """``$CODEX_HOME/config.toml`` (default ``~/.codex``), read-only, best effort."""
-    home = env.get("CODEX_HOME") or os.environ.get("CODEX_HOME") or ""
-    path = Path(home) / "config.toml" if home else Path.home() / ".codex" / "config.toml"
+    path = _codex_home(env) / "config.toml"
     try:
         if not path.is_file() or path.stat().st_size > MAX_CONFIG_BYTES:
             return {}
@@ -60,7 +65,9 @@ class CodexCLIHarness(StdoutTrust, ProcessHarness):
 
     def session(self) -> CodexStream:
         if self._stream is None:
-            self._stream = CodexStream(*self.resolve_model())
+            resumed = not {"resume", "fork"}.isdisjoint(self.command + self.extra_args)
+            turns = TurnCounter(resumed, lambda thread: find(_codex_home(self.env), thread))
+            self._stream = CodexStream(*self.resolve_model(), turns)
         return self._stream
 
     def resolve_model(self) -> tuple[str, str]:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from opentine._call_failure import never_sent
 from opentine.models._sdk_headers import openai_first_party
 
 #: Adapters whose SDK decides for itself whether a key is needed.
@@ -21,7 +22,9 @@ _SDK_KEYS = {
 def missing_key(provider: str, *names: str) -> ValueError:
     """The error for *provider* with no key; *names* are the variables it reads."""
     fix = f"set {' or '.join(names)}, or pass" if names else "pass"
-    return ValueError(f"no API key for {provider}: {fix} --api-key-env NAME (api_key in Python)")
+    return never_sent(
+        ValueError(f"no API key for {provider}: {fix} --api-key-env NAME (api_key in Python)")
+    )
 
 
 def openai_key(key: str, url: str | None, *names: str, placeholder: str | None = None) -> str:

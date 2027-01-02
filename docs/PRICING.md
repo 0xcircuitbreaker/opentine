@@ -25,15 +25,20 @@ All arithmetic uses `Decimal`. The legacy numeric response field `cost` remains
 the known USD subtotal for compatibility. For incomplete billing, `cost` can be
 non-zero while `billing.amount_usd` is `null`.
 
+A provider can promise a price only until a date (`guaranteed_through` on the card). A
+later run keeps its amount and status, and `billing.warnings` says that the price may
+have changed.
+
 ## Resolution and lifecycle
 
 Resolution order is:
 
 1. an explicit adapter/run `rates=` override, when the model check below allows it;
 2. an explicitly selected catalog or `TINE_PRICING_CATALOG`;
-3. workspace `.tine/pricing.json`, when signed or opted in with `OPENTINE_TRUST_WORKSPACE_PRICING=1`;
-4. user `$XDG_CONFIG_HOME/opentine/pricing.json` (a signed one only if no older than the bundled snapshot);
-5. the bundled signed snapshot;
+3. an unsigned workspace `.tine/pricing.json`, when opted in with `OPENTINE_TRUST_WORKSPACE_PRICING=1`;
+4. your own unsigned `$XDG_CONFIG_HOME/opentine/pricing.json`;
+5. the newest signed catalog: the bundled snapshot, the one `tine pricing update` installed, or a
+   signed user or workspace `pricing.json`;
 6. an `unknown` result—never another provider's price.
 
 A `rates=` override wins only when the model the provider reports resolves to the
@@ -47,11 +52,14 @@ and learns of it only from `billing.warnings`—check them before trusting
 `amount_usd`. When the catalog does not price it, the result is `unknown`; the
 override is not reinstated either way. Equivalence is decided by resolved
 rate-card ID, so a catalog alias, or Ollama's conventional `:latest` tag, still
-counts as the same model. An `unmetered` adapter keeps its override
+counts as the same model. Rates given for a `-latest` name, such as
+`mistral-large-latest`, always apply: the provider answers with the dated model
+behind the name. An `unmetered` adapter keeps its override
 unconditionally.
 
-Supplying `base_url=` to `OpenAI`, or setting `OPENAI_BASE_URL`, selects the
-provider identity `openai-compatible` by default. Even if that endpoint exposes
+Supplying another server's `base_url=` to `OpenAI`, or setting `OPENAI_BASE_URL` to one,
+selects the provider identity `openai-compatible` by default. OpenAI's own address,
+spelled out, stays `openai`. Even if that endpoint exposes
 a model named `gpt-4o`, OpenTine will report unknown pricing unless the caller
 explicitly selects a provider or supplies a `rates=` override.
 
@@ -137,6 +145,133 @@ by default (both honour it). A Chat Completions stream emits one usage event,
 the last, so a server that repeats cumulative usage on every chunk (vLLM
 `--enable-force-include-usage`, `continuous_usage_stats`) cannot be counted
 twice.
+
+### Failed calls, broken streams and judges
+
+- A model call that failed after it was sent (a timeout, a dropped connection, an
+  HTTP 5xx) is `unknown`: the provider may have charged for it. One that was
+  never sent, or that the provider refused with an HTTP 4xx before generating,
+  is recorded as not billed.
+- A stream that breaks off keeps the usage it had reported, as `partial`. Every
+  adapter emits exactly one `usage` event. The exception carries the same counts
+  in `opentine_response`.
+- A judge call records its provider, model, usage and billing, so
+  `tine pricing reprice` can price it.
+
+### Which server was called
+
+A vendor's prices apply only to the vendor's own addresses. A preset pointed at
+any other address (`--base-url`, a `*_BASE_URL` variable, a media `base_url`) is
+recorded as `openai-compatible`, `anthropic-compatible` or `google-compatible`,
+which have no list price, so the cost is `unknown`. Pass `rates=` to price it, or
+`provider=` to `OpenAI` and `Anthropic` if the gateway bills as that vendor.
+Alibaba's China hosts are `qwen-cn`. Together's and xAI's US hosts bill at the
+card's `us` rate, and `unknown` for a model whose card has none.
+
+Cloud endpoints can cost more in one region than worldwide:
+
+- On Bedrock, a model id without a prefix runs in the endpoint's own region and bills at
+  the card's `regional` rate, as `us.` or `eu.` ids do. Only `global.` ids bill the list
+  price. GovCloud regions are `bedrock-us-gov`, which has no card yet.
+- On Vertex AI, Gemini at a location other than `global` needs a card with a `regional`
+  rate. The bundled cards have none, so it is `unknown`.
+- At `global`, Vertex AI lists its own prices for `gemini-2.5-pro`, `gemini-2.5-flash` and
+  `gemini-3.5-flash`, and own Flex or Priority prices for some others. The cards hold the
+  Gemini API's, so those calls are `unknown`.
+
+A HAR file and `tine record` read OpenAI's, xAI's and Google's regional hosts the same way.
+
+### OpenAI cache writes, cached media and tiers
+
+- OpenAI prices 30-minute and 12-hour cache writes apart. They are recorded as
+  `cache_write_5m` (the default lifetime) and `cache_write_1h` (the longer one).
+- Cached audio and image input is `cache_read_audio` and `cache_read_image`, not
+  `cache_read`; a card with no rate for them gives `partial`.
+- On a data-residency host, a model released on or after 2026-03-05 whose card
+  has no `regional` rate is `unknown`. An older model bills as listed.
+- Priority, Fast and Ultrafast can be served at the standard rate instead, so
+  when OpenAI's reply names no tier the result is `unknown`.
+- Mistral counts audio input beside `prompt_tokens`; it is added to the total.
+- Web searches, file searches and code runs that a reply lists are `requests:web_search`,
+  `requests:file_search` and `requests:code_interpreter`. A Chat Completions request with
+  `web_search_options` counts one search. Generated images are `requests:image_generation`
+  and hosted shells `requests:shell`: their price depends on what the reply does not say,
+  so a call with one is `partial`. Gemini's grounding searches, read from a HAR
+  file or `tine record`, are `requests:google_search`. No bundled OpenAI or Gemini card
+  has a rate for them, so such a call is `partial`: its tokens without the fee.
+  OpenAI does not say what tools cost on a data-residency host, so a model with a
+  `regional` rate is `partial` there too (`requests:web_search_regional`).
+- A background response with a completion window of 2 or 8 hours bills less. It is recorded
+  at the tier `background_2h` or `background_8h`, and is `unknown` until a card has it.
+  A recorded fetch of such a response does not say which window it had: that is `unknown`
+  too for the models OpenAI gives windows (GPT-6.3 Astra, GPT-6.2 Astra and Sol, GPT-6.1
+  Terra and GPT-6 Luna), and for any model whose card has windows.
+- A response is billed once. Polls that fetch it again in one HAR file or one `tine record`
+  run (`GET /v1/responses/ID`) are recorded as `tool` steps without usage. Two calls are
+  two calls, also when their replies carry one id.
+
+### What a Claude response bills beside its tokens
+
+One reader counts Claude's `usage` for live calls, `tine record` and every
+import:
+
+- A cache write total above its own 5-minute and 1-hour split keeps the
+  remainder, as 5-minute writes.
+- Web searches are a `requests:web_search` dimension. Any other counted server
+  tool becomes `requests:<tool>`, and without a rate the result is `partial`.
+  Web fetch has no charge of its own. Fast, batch and region multipliers apply
+  to tokens, not to these fees.
+- A compaction or advisor pass listed in `usage.iterations` is not in the
+  response's top-level counts. Each is recorded as its own `model` step, an
+  advisor at its own model's price. An advisor in a Priority or Fast response is
+  priced at the standard rate (or the US rate).
+- A copy of a response with zeroed counters, which Claude Code can write after
+  it compacts a session, bills nothing.
+
+### What a shown cost covers
+
+`tine cost`, `tine show`, `tine ls` and `tine stats` say what a total leaves out:
+
+| Shown | Meaning |
+|---|---|
+| `unknown` | no model call of the run has a price |
+| `>= $1.230 (2 of 9 calls unpriced)` | the known part; the real cost is higher |
+| `<$0.0001` | a real cost too small to print |
+| `$0.0000` | free: a local model, or no model call |
+| `$1.230 (1 of 9 calls priced after the promised date)` | the price may have changed |
+
+Calls of subagents that an import left out count as unpriced calls of that run, unless
+another run of the repository holds them. An agent file that was not read counts as one
+call.
+
+With `--json` the same objects carry `cost_status` (`complete`, `partial`, `unknown`),
+`calls`, `unknown_calls`, `partial_calls` and `past_promise_calls`. A step that a fork
+shares with its source counts once in `tine stats`. The token counts shown include image,
+audio and video tokens (`all_total_tokens` in JSON); `total_tokens` stays the text-token
+sum that signed cost statements hold.
+
+### Costs that can still be wrong
+
+These are known, and not fixed yet:
+
+- **Claude Code** sessions: a run holds at most 3,000 events, so a plain import of a
+  larger session leaves out the subagents that do not fit, and `tine import` says how many
+  calls and tokens they had. `--fleet` keeps each one of up to 3,000 events as a run of
+  its own. Agent files over
+  256 MiB, or past 2 GiB together, are not read. A session with more than 3,000 events of
+  its own is refused.
+- **Gemini CLI** sessions: calls made by its subagents are not imported.
+- **Qwen Code** sessions on an OpenAI-style server: reasoning tokens can count twice.
+- **Pi** sessions: compaction and other side calls are not imported, and calls through
+  `openai-codex`, `google-generative-ai`, `moonshotai` or `amazon-bedrock` are `unknown`.
+- **Roo Code** tasks: after a failed request, usage can land on the wrong call.
+- **LangChain** logs of OpenAI calls: cache writes are priced as plain input.
+- **ATIF** files that hold only totals are `unknown`, with no warning that says why.
+- **Codex**: compressed sessions (`.jsonl.zst`) are named, not read. `codex exec` runs are
+  priced at the standard tier, also when Codex is set to a faster one.
+- `tine record` sent to another server (`--upstream`, `*_BASE_URL`) still prices calls as
+  the vendor's, and so does a HAR file whose calls are recognised by path alone.
+- A cancelled call, and a score judge whose model call fails, record no cost.
 
 ### Re-pricing a recorded run (`tine pricing reprice`)
 
@@ -283,9 +418,19 @@ Prices are never downloaded during inference. Catalog updates are explicit and
 must verify their Ed25519 signature before installation, and a catalog older
 (`generated_at`) than the bundled snapshot or the one it would replace is
 refused, so an update can never roll prices back. A signed user catalog older
-than the bundled one (say, left over from before an upgrade) is skipped at load:
+than the bundled one (say, left over from before an upgrade) is skipped at load. One
+dated more than a day ahead is refused too.
+
+Without an argument `tine pricing update` fetches the catalog the project publishes in
+its GitHub repository; nothing else ever fetches it. It is installed as
+`pricing-signed.json`, beside your own `pricing.json`, which it never changes. The newest
+signed catalog replaces older signed ones as a whole, so a price it withdraws is no
+longer used; your own overlay still applies on top. `pricing list`, `pricing show` and
+`tine cost` show when a price was last checked. A run after a price ended says `this
+price ended on DATE`, and its cost stays unknown.
 
 ```bash
+tine pricing update
 tine pricing list
 tine pricing show anthropic claude-sonnet-5 --at 2026-08-31
 tine pricing check /path/to/catalog.json
@@ -429,7 +574,7 @@ Per MTok unless noted:
 - Google `gemini-4-carbon` $4 / $20 (from 2026-12-01; `gemini-4-argon` routes to
   it 2026-12-15); `gemini-4-neon` $3 / $15; `gemini-4-hydrogen` $1.50 / $7.50;
   `gemini-omni-1.2-flash` video output $12 (`gemini-omni-1.1-flash` routes to it
-  from 2026-12-03). `gemini-4-live` is priced as `gemini-3.8-live`.
+  from 2026-12-10). `gemini-4-live` is priced as `gemini-3.8-live`.
 - MiniMax `MiniMax-M4`: $0.80 / $3.10 / $0.05 cache read.
 - Anthropic Haiku 5.5 is tiered by prompt size (up to 100K: $0.10 in, $0.50
   out; above: $0.50 / $2.50); a re-signed card must model that tier.
@@ -473,6 +618,11 @@ enterprise committed-spend customers, whom Groq explicitly exempts.
 
 Release maintainers sign snapshots with
 `python -m scripts.sign_pricing_catalog ... --key /secure/private.pem --key-id ...`.
+It first runs `scripts/check_pricing_catalog.py` and signs nothing that fails: a card
+that ends within 45 days with no successor, a price promise or review date that is near,
+a default model about to shut down, a price not read for 60 days, or a date in the
+future. A daily CI job runs the same check and compares the cards with the providers'
+price pages.
 Private release keys must remain outside the source tree; old public keys stay
 trusted after a public release unless they are explicitly revoked. The `r3` key
 is the first public OpenTine catalog trust anchor; unpublished pre-release keys
@@ -512,6 +662,12 @@ rate names is refused. Older catalogs (/1, /2) cannot carry these
 fields, and a 0.10 reader refuses a /3 catalog. Gemini image and video *input*
 stay in the `input` bucket (they bill at the text rate on every model except
 Live).
+
+`tine media speech` has no default model. OpenAI shuts down `gpt-4o-mini-tts`,
+`tts-1` and `tts-1-hd` on 2027-01-06
+([deprecations](https://developers.openai.com/api/docs/deprecations)). Its replacement,
+`gpt-realtime-2.1-mini`, works only over the Realtime API, which OpenTine does
+not call, so name a model with `--model`, on a compatible server with `--base-url`.
 
 ## Local infrastructure rates
 

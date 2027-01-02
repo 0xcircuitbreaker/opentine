@@ -274,7 +274,7 @@ eIDAS profiles (draft — not legal advice, pending counsel review; see
 
 ```text
 tine media image "a lighthouse at dusk" --output img.png --save run.tine
-tine media speech "hello" --output hello.mp3 --save run.tine
+tine media speech "hello" --model MODEL --output hello.mp3 --save run.tine
 tine media transcribe meeting.m4a --save run.tine
 ```
 
@@ -384,7 +384,7 @@ budget as `"over_budget": true`, both exiting 1.
 tine pricing list [--provider P] [--model M] [--at YYYY-MM-DD] [--json]
 tine pricing show <provider> <model> [--at YYYY-MM-DD] [--json]
 tine pricing check [path] [--allow-unsigned] [--json]
-tine pricing update <file-or-https-url> [--output PATH] [--json]
+tine pricing update [file-or-https-url] [--output PATH] [--json]
 ```
 
 All four take `--json`; every payload names the `catalog_id` and `catalog_hash`

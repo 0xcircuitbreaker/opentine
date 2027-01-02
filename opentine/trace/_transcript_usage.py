@@ -7,49 +7,17 @@ from __future__ import annotations
 
 from typing import Any
 
-_MAX_SAFE_INTEGER = (1 << 53) - 1
-
-
-def count(value: Any) -> int | None:
-    """A token count, from an int, an integral float, or a decimal string."""
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, str):
-        text = value.strip()
-        # ASCII digits only: str.isdigit() also accepts "²" and other Unicode
-        # digits that int() then refuses, which aborted the whole import.
-        if not (text.isascii() and text.isdigit() and len(text) <= 16):
-            return None
-        value = int(text)
-    if isinstance(value, float) and value.is_integer():
-        value = int(value)
-    return value if type(value) is int and 0 <= value <= _MAX_SAFE_INTEGER else None
+from opentine._usage_anthropic import SideCall, count, side_calls
+from opentine._usage_anthropic import token_counts as anthropic_usage
 
 
 def _present(**dimensions: int | None) -> dict[str, int]:
     return {name: value for name, value in dimensions.items() if value}
 
 
-def anthropic_usage(raw: Any) -> dict[str, int]:
-    """Exclusive buckets from an Anthropic ``usage`` block (cache counts beside input)."""
-    raw = raw if isinstance(raw, dict) else {}
-    creation = raw.get("cache_creation") if isinstance(raw.get("cache_creation"), dict) else {}
-    write_5m = count(creation.get("ephemeral_5m_input_tokens")) or 0
-    write_1h = count(creation.get("ephemeral_1h_input_tokens")) or 0
-    if not write_5m and not write_1h:
-        write_5m = count(raw.get("cache_creation_input_tokens")) or 0
-    output = count(raw.get("output_tokens")) or 0
-    details = raw.get("output_tokens_details")
-    reasoning = count(details.get("thinking_tokens")) if isinstance(details, dict) else None
-    reasoning = reasoning if reasoning is not None and reasoning <= output else 0
-    return _present(
-        input=count(raw.get("input_tokens")),
-        output=output - reasoning,
-        cache_read=count(raw.get("cache_read_input_tokens")),
-        cache_write_5m=write_5m,
-        cache_write_1h=write_1h,
-        reasoning=reasoning,
-    )
+def anthropic_side_calls(raw: Any) -> list[SideCall]:
+    """The compaction and advisor passes the block bills beside its own counts."""
+    return side_calls(raw if isinstance(raw, dict) else None, count)
 
 
 def inclusive_usage(
@@ -91,17 +59,30 @@ def gemini_usage(
     )
 
 
-def claude_tier(speed: Any, geo: Any) -> str | None:
-    """The card modifier a Claude call's ``speed`` / ``inference_geo`` select.
+#: What a reply calls the standard rate.
+_STANDARD = (None, "", "auto", "default", "standard", "standard_only")
 
-    The same rule as the Claude Code harness capture, so an imported session
-    prices fast mode (``fast``/``fast_us``) and US-only inference (``us``) as
-    the recorded run would, not at the standard rate.
+
+def claude_tier(speed: Any, geo: Any, service_tier: Any = None) -> str | None:
+    """The card modifier a Claude call's ``speed``, ``inference_geo`` and tier select.
+
+    The same rule as the live adapter's ``pricing_tier``, so an imported session
+    prices fast mode (``fast``/``fast_us``), US-only inference (``us``) and a
+    ``batch`` or ``priority`` call as the recorded run would, not at the standard rate.
     """
-    fast, us = speed == "fast", geo == "us"
-    if fast:
-        return "fast_us" if us else "fast"
-    return "us" if us else None
+    tier = str(service_tier)[:60] if service_tier not in _STANDARD else None
+    if speed == "fast":
+        tier = "fast"
+    if geo != "us":
+        return tier
+    return f"{tier}_us" if tier else "us"
 
 
-__all__ = ["anthropic_usage", "claude_tier", "count", "gemini_usage", "inclusive_usage"]
+__all__ = [
+    "anthropic_side_calls",
+    "anthropic_usage",
+    "claude_tier",
+    "count",
+    "gemini_usage",
+    "inclusive_usage",
+]

@@ -28,8 +28,14 @@ def equivalent_model(
     reported: str | None,
     effective_at: Any,
 ) -> bool:
-    """Recognize catalog aliases and Ollama's conventional ``:latest`` tag."""
+    """Recognize catalog aliases, ``-latest`` names and Ollama's ``:latest`` tag.
+
+    A ``-latest`` name has no model of its own: the provider always answers with the
+    model behind it today, so rates given for the name are rates for that model.
+    """
     if reported is None or requested.casefold() == reported.casefold():
+        return True
+    if requested.casefold().endswith("-latest"):
         return True
     if provider == "ollama" and f"{requested}:latest".casefold() == reported.casefold():
         return True
