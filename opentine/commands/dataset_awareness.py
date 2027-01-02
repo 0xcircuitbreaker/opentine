@@ -136,9 +136,8 @@ def _row(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[str]
         return _report(args, repo, key, at)
     if verb == "awareness-series":
         from opentine._awareness_report import series
-        from opentine._trends_awareness import public
 
-        rows = public(series(repo))
+        rows = series(repo)
         return {"ok": True, "series": rows}, [
             f"{r['generation']}: aware {r['rate']} interval {r['interval']}" for r in rows
         ]

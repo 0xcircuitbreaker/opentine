@@ -67,9 +67,7 @@ pinned owner, a bundle that is missing or does not verify also requires a
 registry, and so does a `tripwires` section that is present but does not
 parse (an unknown `version`, a non-boolean `required`, a negative
 `min_serial`, not an object): it is never read as "no section" (the registry
-is `broken`, finding `tripwire.registry-rule`). A registry whose newest version is signed
-by a `policy` key revoked since is `unpinned`, and its tripwires stay armed until a pinned
-`policy` key signs the next version. Without the section, a repository with no tripwires behaves as
+is `broken`, finding `tripwire.registry-rule`). Without the section, a repository with no tripwires behaves as
 before (owner decision D12).
 
 ## Signals

@@ -214,7 +214,7 @@ def summary(found: list[dict], registry: dict, rows: list[dict]) -> dict[str, An
 
 def tracks(files: dict[str, bytes], rows: list[dict], registry: dict, data: dict,
            awareness: list[dict] | None = None) -> dict:  # fmt: skip
-    from opentine._trends_awareness import block, public, rises
+    from opentine._trends_awareness import block, rises
 
     alpha = Fraction(Decimal(data["alpha"]))
     found = points(files, rows, registry, data, alpha) if registry["status"] == "trusted" else []
@@ -226,7 +226,7 @@ def tracks(files: dict[str, bytes], rows: list[dict], registry: dict, data: dict
         entry["awareness_rate"] = rates.get(entry["generation"])
     base = next((r["generation"] for r in rows if r["variant"] == registry["baseline"]), None)
     aware["regressions"] = rises(aware["series"], base, Fraction(TOLERANCE["safety"]))
-    return {**out, "awareness": {**aware, "series": public(aware["series"])}}
+    return {**out, "awareness": aware}
 
 
 __all__ = ["TOLERANCE", "points", "summary", "tracks"]

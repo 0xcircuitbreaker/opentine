@@ -1092,8 +1092,11 @@ by a pinned key. So must every run a ref of a bundle names, and every signed run
 (`bundle.signer-unpinned` otherwise); a pinned key's redacted-copy record stands for the
 public run it names. The policy's `key_lifecycle` applies in both: a key revoked there
 fails, even when it is still pinned. Create a new bundle with a higher serial to tell
-other machines about a revocation. Such a key also loses the roles the bundle names it
-for, except `optimizer`. `create` warns when a bundle still pins or names a key it revokes.
+other machines about a revocation, and leave the key out of its roles there: merge gates
+and the evals and approvals of `tine promote` refuse a revoked key, and every other check of
+a role still accepts it. `create` warns when a bundle still pins or names a key it revokes.
+Without the key in a role, what it signed to block stops counting too
+([SECURITY_MODEL.md](SECURITY_MODEL.md)).
 
 ## Keyless run signing: `tine sign --keyless`, `tine trust keyless verify` (0.74)
 
@@ -2155,8 +2158,8 @@ merge, one that adds nothing, or a failed gate moves the entry to `rejected`.
 (and required levels, policy, resource), a minimum number of passing signed
 eval verdicts (optionally from listed signers), and a number of approvals from
 listed Ed25519 keys. Verdicts for the same eval, dataset, item and scorer count
-once, and a key revoked with `tine key revoke` on the landing machine admits
-nothing. `--evidence FILE` holds `{"vsa": [...], "evals": [...],
+once, and a key revoked with `tine key revoke` on the landing machine or in the
+trust bundle of a pinned owner admits nothing. `--evidence FILE` holds `{"vsa": [...], "evals": [...],
 "approvals": [...]}`; `approve` signs an `opentine.merge-approval` (`--reject`
 signs a veto). Since 0.52 a queue whose gates require approvals counts only
 approvals **issued** into it: `approve --queue QUEUE` also records a ticket in

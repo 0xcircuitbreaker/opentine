@@ -107,26 +107,9 @@ def role_state(repo: Any, signer: Any, role: str) -> str:
     roles = found["roles"] or {}
     if signer in roles.get("optimizer", []):
         return "unverified: the signer is an optimizer key"
-    if signer in found["revoked"] and signer in found["listed"].get(role, []):
-        return f"unverified: a revoked {role} key: {found['revoked'][signer]}"
     if signer not in roles.get(role, []):
         return f"unverified: the signer is not a pinned {role} key"
     return "verified"
 
 
-def blocks(state: str) -> bool:
-    """Whether a record in this :func:`role_state` still blocks: revoking its key lifts nothing."""
-    return state == "verified" or state.startswith("unverified: a revoked ")
-
-
-__all__ = [
-    "anchor",
-    "blocks",
-    "fingerprint",
-    "held",
-    "read",
-    "record",
-    "rfc3339",
-    "role_state",
-    "scan",
-]
+__all__ = ["anchor", "fingerprint", "held", "read", "record", "rfc3339", "role_state", "scan"]

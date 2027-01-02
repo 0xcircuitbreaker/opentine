@@ -1,8 +1,8 @@
-"""A key that the owner's trust bundle both names and revokes holds no role.
+"""What a ``revoked_at`` in the owner's trust bundle changes, and what it does not.
 
-The bundle's ``key_lifecycle`` counts wherever ``tine key revoke`` does, and wherever a
-pinned role grants something. What restricts stays: an optimizer key is still one, a role
-held only by a revoked key is not an unnamed role, and a revoked approver can still reject.
+Merge gates and the evals and approvals of ``tine promote`` refuse the key. Every other
+reader of the pinned roles still follows the roles alone, so a key loses its power, and
+what it blocked lifts, when the next bundle no longer names it.
 """
 
 from __future__ import annotations
@@ -13,37 +13,10 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import (
-    _aibom,
-    _budget_status,
-    _canary,
-    _containment_records,
-    _custody_quorum,
-    _dataset_version,
-    _experiment_check,
-    _ingest_policy,
-    _key_roles_pin,
-    _organism,
-    _regions_pin,
-    _rl_audit,
-    _sabotage,
-    _trust_bundle,
-    cli,
-)
-from opentine._containment_records import fingerprint
-from opentine._dataset_withdraw_auth import authority
-from opentine._history_merge_repo import _signer_may_merge
-from opentine._holdout import HoldoutError, require_role
-from opentine._holdout_access import _eval_keys
-from opentine._inspect_roles import classify
-from opentine._key_roles import KeyRoleError, check_separation
-from opentine._lineage_trust import load_trust
-from opentine._oversight_gate import tally
-from opentine._slsa_provenance import runner
-from opentine._transcript_flags import labeller_state
-from opentine._weight_custody_gate import _may_tag
-from opentine.coord._loop_stop import _stopper
-from opentine.promotion import pins
+from opentine import _key_roles_pin, _merge_gates, _merge_record, _trust_bundle, cli
+from opentine._signing_pins import key_fingerprint
+from opentine.promotion.pins import narrowed
+from opentine.promotion.tracks import _trust
 from opentine.repository import Repo
 from tests.key_roles_helpers import (  # noqa: F401
     OWNER,
@@ -51,19 +24,24 @@ from tests.key_roles_helpers import (  # noqa: F401
     isolated_trust_config,
     pin_owner,
 )
+from tests.promote_helpers import APPROVER, EVALER, RUN_B, fingerprint
+from tests.test_merge_gate_counts import RUN, TARGET, _approval, _pin, _verdict, _vsa
+from tests.test_promote import Room, _codes, _good
 
 pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")
 AT = "2026-06-01T00:00:00Z"
 GONE, KEPT = (Ed25519PrivateKey.from_private_bytes(bytes([n]) * 32) for n in (71, 72))
-OLD, NEW = fingerprint(GONE), fingerprint(KEPT)
+OLD, NEW = (key_fingerprint(key.public_key().public_bytes_raw()) for key in (GONE, KEPT))
 
 
-def _pin(store: Path, roles: dict[str, list[str]], revoked: bool, **window: str) -> None:
-    limits = {"revoked_at": AT} if revoked else window
-    policy = {"pin": [NEW], "key_lifecycle": {OLD: limits}}
-    held = {"version": 1, "roles": {role: sorted(keys) for role, keys in roles.items()}}
-    payload = {"trust_bundle": 1, "serial": 1, "issued_at": AT, "trust_policy": policy,
-               "key_roles": held}  # fmt: skip
+def _bundle(store: Path, roles: dict[str, list[str]] | None, *revoked: str, serial: int = 1,
+            **window: str) -> None:  # fmt: skip
+    table = {key: window or {"revoked_at": AT} for key in revoked}
+    payload = {"trust_bundle": 1, "serial": serial, "issued_at": AT,
+               "trust_policy": {"pin": [NEW], "key_lifecycle": table}}  # fmt: skip
+    if roles is not None:
+        held = {role: sorted(keys) for role, keys in roles.items()}
+        payload["key_roles"] = {"version": 1, "roles": held}
     (store / "trust-bundle.note").write_bytes(_trust_bundle.sign(payload, OWNER, OWNER_NAME))
     pin_owner()
 
@@ -73,124 +51,120 @@ def repo(tmp_path) -> Repo:
     return Repo.init(tmp_path / "r")
 
 
-def test_a_revoked_key_is_granted_no_role(repo) -> None:
-    _pin(repo.path, {"policy": [OLD, NEW], "monitor": [OLD]}, revoked=False)
+def test_the_roles_do_not_change_until_the_bundle_leaves_the_key_out(repo) -> None:
+    _bundle(repo.path, {"policy": [OLD, NEW], "monitor": [OLD]}, OLD)
     assert _key_roles_pin.granting(repo.path, "policy")[0] == {OLD, NEW}
-    _pin(repo.path, {"policy": [OLD, NEW], "monitor": [OLD]}, revoked=True)
+    assert _key_roles_pin.granting(repo.path, "monitor")[0] == {OLD}
+    assert (_key_roles_pin.pinned(repo.path) or {})["monitor"] == [OLD]
+    _bundle(repo.path, {"policy": [NEW]}, OLD, serial=2)
     assert _key_roles_pin.granting(repo.path, "policy")[0] == {NEW}
-    keys, why = _key_roles_pin.granting(repo.path, "monitor")
-    assert keys == set() and "every pinned monitor key is withdrawn: lifecycle.revoked" in why
 
 
-def test_a_key_past_its_last_day_keeps_its_role(repo) -> None:
-    """A role check knows no signing time, so only a revocation takes the role away."""
-    _pin(repo.path, {"policy": [OLD]}, revoked=False, not_after=AT)
-    assert _key_roles_pin.granting(repo.path, "policy")[0] == {OLD}
+def test_only_a_revocation_by_the_pinned_owner_counts(repo, monkeypatch) -> None:
+    assert _key_roles_pin.revocations(repo.path) == {} == _key_roles_pin.revocations(None)
+    _bundle(repo.path, None, OLD, not_after=AT)
+    assert _key_roles_pin.revocations(repo.path) == {}
+    _bundle(repo.path, None, OLD)
+    assert _key_roles_pin.revocations(repo.path) == {OLD: {"revoked_at": AT}}
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(repo.path / "other"))  # no owner is pinned
+    assert _key_roles_pin.revocations(repo.path) == {}
 
 
-@pytest.mark.parametrize("revoked", [False, True])
-def test_the_other_role_checks_agree(repo, revoked) -> None:
-    roles = ("runner", "scorer", "verdict", "eval", "optimizer")
-    _pin(repo.path, {r: [OLD] for r in roles if r != "optimizer"}, revoked)
-    want = not revoked
-    assert (_containment_records.role_state(repo, OLD, "runner") == "verified") is want
-    assert labeller_state(repo, OLD)[0] is want
-    assert (OLD in _experiment_check.roles(repo.path)["roles"]["verdict"]) is want
-    assert (OLD in (_key_roles_pin.pinned(repo.path) or {})["verdict"]) is want
-    if want:
-        runner(repo.path, OLD)
-        require_role(repo.path.parent, OLD, "eval")
-        return
-    with pytest.raises(ValueError, match="not a pinned runner key"):
-        runner(repo.path, OLD)
-    with pytest.raises(HoldoutError):
-        require_role(repo.path.parent, OLD, "eval")
+def _gate(repo: Repo, rows: dict[str, list[dict]], **rules: object) -> dict:
+    policy = {"format": _merge_gates.FORMAT, **rules}
+    return _merge_gates.evaluate(policy, rows, RUN, TARGET, repo.path)
 
 
-#: One grant per module that reads the roles itself: ``(role, whether OLD has it)``.
-GRANTS = {
-    "aibom": ("curator", lambda repo: OLD in _aibom.curators(repo.path.parent)),
-    "regions": ("policy", lambda repo: OLD in _regions_pin._allowed(repo.path.parent)[0]),
-    "sabotage": ("scorer", lambda repo: OLD in _sabotage.scorers(repo)[0]),
-    "dataset": ("curator", lambda repo: _dataset_version._roles(repo, OLD, ("curator",))[0]),
-    "ingest": ("policy", lambda repo: not _ingest_policy.judge(OLD, _resolve(repo))),
-    "writer": ("runner", lambda repo: not _ingest_policy.judge_writer(OLD, _resolve(repo))),
-    "audit": ("auditor", lambda repo: not _rl_audit.judge_auditor(OLD, _resolve(repo))),
-    "inspect": ("scorer", lambda repo: classify(repo.path.parent, OLD)["status"] == "pinned"),
-    "merge": ("policy", lambda repo: _signer_may_merge(repo, GONE) is None),
-    "custody": ("custodian", lambda repo: OLD in _custody_quorum.policy(repo)["custodians"]),
-    "organism": ("runner", lambda repo: _organism.verification(
-        repo, {"signed": True, "signer": OLD}, ("runner",)) == "verified"),
-    "stop": ("stopper", lambda repo: _stopper(repo, OLD) == "verified"),
-}  # fmt: skip
+def test_a_merge_gate_counts_nothing_a_revoked_key_grants(repo) -> None:
+    gone, kept = (key.public_key().public_bytes_raw().hex() for key in (GONE, KEPT))
+    evals = {"evals": {"min": 1, "signers": [OLD, NEW]}}
+    approvals = {"approvals": {"required": 1, "keys": [gone, kept]}}
+    vsa = {"vsa": {"key": _pin(KEPT), "keys": [_pin(GONE)]}}
+    cases = [(evals, _verdict(key=GONE), _verdict(key=KEPT)),
+             (approvals, _approval(GONE), _approval(KEPT)),
+             (vsa, _vsa(GONE), _vsa(KEPT))]  # fmt: skip
+    assert all(_gate(repo, {name: [old]}, **rule)["ok"] for rule, old, _ in cases for name in rule)
+    _bundle(repo.path, None, OLD)
+    for rule, old, new in cases:
+        (name,) = rule
+        assert not _gate(repo, {name: [old]}, **rule)["ok"]
+        assert _gate(repo, {name: [old, new]}, **rule)["ok"]  # a live key gets past it
+    veto = _gate(repo, {"approvals": [_approval(GONE, "reject"), _approval(KEPT)]}, **approvals)
+    assert veto["failures"] == ["approval: rejected by alice"]
+    failed = _gate(repo, {"evals": [_verdict(key=GONE, score=0), _verdict("q2", KEPT)]}, **evals)
+    assert failed["failures"] == ["eval: item q1 failed"]
 
 
-def _resolve(repo) -> dict:
-    return _key_roles_pin.resolve(repo.path)
+def test_a_merge_gate_fails_while_the_bundle_does_not_open(repo) -> None:
+    rule = {"evals": {"min": 1, "signers": [NEW]}}
+    _bundle(repo.path, None, OLD)
+    assert _gate(repo, {"evals": [_verdict(key=KEPT)]}, **rule)["ok"]
+    (repo.path / "trust-bundle.note").unlink()
+    (why,) = _gate(repo, {"evals": [_verdict(key=KEPT)]}, **rule)["failures"]
+    assert why.startswith("trust bundle missing for the pinned owner")
 
 
-@pytest.mark.parametrize("name", sorted(GRANTS))
-def test_each_reader_of_the_roles_leaves_a_revoked_key_out(repo, name) -> None:
-    role, holds = GRANTS[name]
-    _pin(repo.path, {role: [OLD]}, revoked=False)
-    assert holds(repo)
-    _pin(repo.path, {role: [OLD]}, revoked=True)
-    try:
-        assert not holds(repo)
-    except ValueError as exc:  # a reader that refuses
-        assert "policy" in str(exc)
+def test_a_queue_lands_nothing_on_a_revoked_approval(tmp_path) -> None:
+    """The landing repository's own bundle reaches the gate."""
+    from opentine.coord import _merge_land
+    from opentine.graph import Run, StepKind
+
+    repo = Repo.init(tmp_path / "q")
+    run = Run(id="r", model_info="m", user_prompt="p")
+    run.add_step(StepKind.done, {"text": "ok"})
+    oid = repo.put_run(run).run_id
+    record = _merge_record.build_approval(oid, TARGET, "alice", decision="approve")
+    signed = _merge_record.sign_approval(record, GONE, algorithm="ed25519")
+    key = GONE.public_key().public_bytes_raw().hex()
+    gates = {"format": _merge_gates.FORMAT, "approvals": {"required": 1, "keys": [key]}}
+    ticket = {"approval": _merge_gates.digest(signed), "spent_fencing": None, "nonce": "n",
+              "expires_ms": 1 << 52}  # fmt: skip
+    value = {"queue": "q", "entries": [{"run": oid}], "head": None, "fencing": 1,
+             "target": TARGET, "gates": gates, "tickets": [ticket]}  # fmt: skip
+
+    def land() -> str:
+        found = _merge_land.prepare(repo, value, {"approvals": [signed]}, key=KEPT,
+                                    algorithm="ed25519", actor="a", merged_at=AT)  # fmt: skip
+        return found["status"]
+
+    assert land() == "landed"
+    _bundle(repo.path, None, OLD)
+    assert land() == "rejected"
 
 
-def test_what_restricts_still_sees_the_roles_as_signed(repo) -> None:
-    roles = {"custodian": [OLD], "stopper": [OLD], "scorer": [OLD], "dataset": [OLD],
-             "eval": [OLD], "runner": [OLD], "curator": [OLD]}  # fmt: skip
-    _pin(repo.path, roles, revoked=True)
-    assert _custody_quorum.policy(repo)["required"]  # a quorum nobody can reach, not none
-    assert _stopper(repo, NEW) == "unverified: the signer is not a stopper key"
-    with pytest.raises(KeyRoleError):  # it may not become a candidate's signing key
-        check_separation(repo.path, OLD)
-    assert _canary._counting_keys(repo.path.parent) == {OLD}  # its canaries still count
-    assert _canary._counting_keys(repo.path.parent, "scorer") == set()
-    assert _eval_keys(repo.path.parent) == {OLD}  # its accesses still use up the budget
-    assert _may_tag(repo, OLD)  # its tag on dangerous weights stays
-    run = "run:sha256:" + "0" * 64
-    assert authority(repo, run, OLD, "privacy")[0] is None
-    assert authority(repo, run, OLD, "privacy", signed=True)[0] == "curator-takedown"
-    row = {"id": "x", "signed": True, "signer": NEW}
-    assert _budget_status._signer_findings(row, _resolve(repo))[0]["code"].endswith("signer")
+@pytest.mark.parametrize("who", [EVALER, APPROVER], ids=["scorer", "approver"])
+@pytest.mark.parametrize("named", [True, False], ids=["named", "no-roles"])
+def test_promote_refuses_a_revoked_scorer_or_approver(who, named, tmp_path, capsys) -> None:
+    room, repo = Room(tmp_path), Repo.init(tmp_path / "r")
+    roles = {"scorer": [fingerprint(EVALER)], "approver": [fingerprint(APPROVER)]}
+    args = [*_good(room, capsys), "--repo", repo.path.parent.as_posix()]
+    _bundle(repo.path, roles if named else None, fingerprint(who))
+    code, row = room.promote(capsys, RUN_B, *args)
+    assert code == 1
+    want = "promote.untrusted-eval" if who == EVALER else "promote.missing-approver"
+    assert any(c.startswith(want) for c in _codes(row)), _codes(row)
 
 
-def test_an_optimizer_key_stays_one_after_a_revocation(repo) -> None:
-    _pin(repo.path, {"optimizer": [OLD], "scorer": [OLD]}, revoked=True)
-    assert _key_roles_pin.pinned(repo.path) == {
-        **dict.fromkeys(_key_roles_pin.resolve(repo.path)["roles"], []),
-        "optimizer": [OLD],
-    }
+def test_narrowing_a_promotion_policy_adds_no_signer(repo) -> None:
+    _bundle(repo.path, {"scorer": [OLD]}, OLD)
+    policy = {"eval_signers": [OLD, NEW], "approvers": [OLD]}
+    found = narrowed(policy, repo.path.parent)
+    assert found["eval_signers"] == [NEW] and found["approvers"] == []
+    assert found["revoked"][OLD].startswith("lifecycle.revoked")
+    assert policy == {"eval_signers": [OLD, NEW], "approvers": [OLD]}
 
 
-def test_a_role_held_only_by_a_revoked_key_is_still_a_named_role(repo) -> None:
-    """Dropping the last key must not read as: nobody asked for a signature."""
-    _pin(repo.path, {"policy": [OLD], "scorer": [OLD]}, revoked=True)
-    policy = {"sha256": "a" * 64, "label_policy_sha256": "b" * 64}
-    signed = repo.path.parent / "policy.json"
-    for key in (GONE, KEPT):
-        signed.write_text(json.dumps(pins.sign_policy(key, policy, AT)), "utf-8")
-        row, refused = pins.policy_pin(repo.path.parent, policy, "sha256:" + "0" * 64, [signed])
-        assert row is None and [r["code"] for r in refused] == ["promote.policy-unsigned"]
-    trust = load_trust(repo.path.parent)
-    assert trust is not None and trust["eval_signers"] == trust["decision_signers"] == []
-
-
-@pytest.mark.parametrize("revoked", [{}, {OLD: "lifecycle.revoked: why"}])
-def test_a_revoked_approver_does_not_approve_and_can_reject(revoked) -> None:
-    policy = {"humans": {}, "tiers": {"high": {"k": 1, "approvers": [OLD]}}}
-    state = {"status": "pinned", "policy": policy, "role_status": "pinned", "revoked": revoked,
-             "roles": {"approver": [OLD]}}  # fmt: skip
-    row = {"id": "x", "signer": OLD, "signed": True, "bind": None, "human": None, "decided_at": AT}
-    found = tally(state, ["high"], [{**row, "decision": "approve"}])
-    assert found["state"] == ("pending" if revoked else "approved")
-    assert [r["why"] for r in found["uncounted"]] == (["key-withdrawn"] if revoked else [])
-    assert tally(state, ["high"], [{**row, "decision": "reject"}])["state"] == "rejected"
+def test_a_scorer_role_without_a_live_key_leaves_no_eval_signer(repo) -> None:
+    policy = {"eval_signers": [OLD, NEW]}
+    assert _trust(policy, repo.path)["eval_signers"] == sorted([OLD, NEW])
+    _bundle(repo.path, {"scorer": [OLD]})
+    assert _trust(policy, repo.path)["eval_signers"] == [OLD]
+    _bundle(repo.path, {"scorer": [OLD], "optimizer": [OLD]}, OLD)
+    assert _trust(policy, repo.path) == {"eval_signers": [], "optimizer": [OLD]}
+    _bundle(repo.path, {"scorer": [OLD, NEW]}, OLD)
+    assert _trust(policy, repo.path)["eval_signers"] == [NEW]
+    _bundle(repo.path, {"optimizer": [NEW]}, OLD)
+    assert _trust(policy, repo.path)["eval_signers"] == [NEW]
 
 
 def test_signing_a_bundle_that_names_a_revoked_key_says_so(tmp_path, capsys) -> None:
@@ -208,21 +182,9 @@ def test_signing_a_bundle_that_names_a_revoked_key_says_so(tmp_path, capsys) -> 
     argv = ["trust", "bundle", "create", "--key-file", str(owner), "--name", OWNER_NAME,
             "--serial", "1", "--output", str(tmp_path / "b.note"), "--policy"]  # fmt: skip
     cli.main([*argv, "prod", "--key-roles", str(roles)])
-    assert f"the bundle revokes {OLD} and still names it (pin, policy)" in capsys.readouterr().err
+    said = " ".join(capsys.readouterr().err.split())
+    assert f"the bundle revokes {OLD} and still names it (policy)." in said
+    assert "every other check of these roles still accepts it. Take the key out" in said
+    assert f"the bundle revokes {OLD} and still pins it" in said
     cli.main([*argv, "clean"])
-    assert "still names it" not in capsys.readouterr().err
-
-
-def test_a_scorer_role_without_a_live_key_leaves_no_eval_signer(repo) -> None:
-    from opentine.promotion.tracks import _trust
-
-    policy = {"eval_signers": [OLD, NEW]}
-    assert _trust(policy, repo.path)["eval_signers"] == sorted([OLD, NEW])
-    _pin(repo.path, {"scorer": [OLD]}, revoked=False)
-    assert _trust(policy, repo.path)["eval_signers"] == [OLD]
-    _pin(repo.path, {"scorer": [OLD], "optimizer": [OLD]}, revoked=True)
-    assert _trust(policy, repo.path) == {"eval_signers": [], "optimizer": [OLD]}
-    _pin(repo.path, {"scorer": [OLD, NEW]}, revoked=True)
-    assert _trust(policy, repo.path)["eval_signers"] == [NEW]
-    _pin(repo.path, {"optimizer": [NEW]}, revoked=True)
-    assert _trust(policy, repo.path)["eval_signers"] == [NEW]
+    assert "the bundle revokes" not in capsys.readouterr().err

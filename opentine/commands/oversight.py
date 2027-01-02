@@ -112,7 +112,7 @@ def _decide(args: argparse.Namespace, repo: Any) -> tuple[dict[str, Any], list[s
     verb = args.oversight_command
     key = ed25519_private(args.key)
     who = key_fingerprint(key.public_key().public_bytes_raw())
-    held = _oversight_policy.roles(repo.path)["roles"]
+    held, _ = _oversight_policy.roles(repo.path)
     if verb != "request" and who in _oversight_policy.banned(held):
         raise ValueError(f"oversight.key-separation: {who} holds an optimizer, monitor or "
                          "scorer role and may not approve or reject")  # fmt: skip

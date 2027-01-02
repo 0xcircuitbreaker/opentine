@@ -21,15 +21,11 @@ file, or a bundle with no pinned owner) or ``absent``. A pinned owner with a
 bad, stale or rolled-back bundle raises :class:`KeyRoleError`: fail closed.
 Unpinned roles may still *refuse* (key separation); they never grant.
 
-A key it names can be revoked: by the bundle (``revoked_at`` in its trust policy's
-``key_lifecycle``) or on this machine (``tine key revoke``). Both read the same here.
-``roles`` leaves such a key out, except under ``optimizer``, which only restricts.
-``listed`` keeps the roles as signed, for a check that restricts or that asks whether a
-role is named at all; ``revoked`` says why each key went.
-
-So a reader has two sets. What a record *grants* counts for the keys of
-:func:`granting`; what it *blocks* (a delisting, a withdrawal, a crossed threshold)
-counts for the keys of :func:`blocking`. A revocation then never undoes a block.
+The bundle can also revoke a key (``revoked_at`` in its trust policy's ``key_lifecycle``).
+The roles here do not look at that: to end a key's power, take it out of its roles.
+:func:`revocations` is for the two callers that do, ``tine promote`` (evals, approvals)
+and the merge gates. Both only ask whether a signature admits something now, so a new
+signature by another key always gets past a refusal.
 """
 
 from __future__ import annotations
@@ -92,37 +88,7 @@ def bundle_path(store: Path) -> Path:
     return Path(named) if named else Path(store) / BUNDLE_NAME
 
 
-def _revoked(policy: dict[str, Any]) -> dict[str, str]:
-    """``{key: why}`` for the keys a bundle's trust policy revokes, as ``tine verify`` says it."""
-    from opentine._key_lifecycle import check_table
-    from opentine._key_lifecycle_verify import Windows, refused
-
-    table = check_table(policy.get("key_lifecycle", {}))
-    held = Windows((table,))
-    return {key: why for key in table if (why := refused(held.judge(key)))}
-
-
-def _revoked_here(listed: dict[str, list[str]]) -> dict[str, str]:
-    """``{key: why}`` for the named keys that this machine's own sources revoke."""
-    from opentine._key_lifecycle_verify import refused, windows
-
-    held = windows()
-    named = {key for keys in listed.values() for key in keys}
-    return {key: why for key in sorted(named) if (why := refused(held.judge(key)))}
-
-
-def still_named(payload: dict[str, Any]) -> list[str]:
-    """A warning per key that a bundle *payload* revokes and still pins or gives a role."""
-    policy, roles = payload["trust_policy"], payload.get("key_roles", {}).get("roles", {})
-    lists = {"pin": policy.get("pin", []), **{r: k for r, k in roles.items() if r != OPTIMIZER}}
-    places = {key: sorted(name for name, keys in lists.items() if key in keys)
-              for key in sorted(_revoked(policy))}  # fmt: skip
-    return [f"the bundle revokes {key} and still names it ({', '.join(names)}): readers before "
-            "0.99.24 still accept it; once it is left out, nothing it signed to block counts"
-            for key, names in places.items() if names]  # fmt: skip
-
-
-def _from_bundle(store: Path, owner: str) -> dict[str, Any]:
+def _payload(store: Path, owner: str) -> dict[str, Any]:
     from opentine._trust_bundle import BundleError, open_bundle
 
     try:
@@ -137,32 +103,66 @@ def _from_bundle(store: Path, owner: str) -> dict[str, Any]:
     except BundleError as exc:
         raise KeyRoleError(f"trust bundle: {exc}") from exc
     _remember(owner, payload["serial"])
-    if "key_roles" not in payload:
-        return {"revoked": _revoked(payload["trust_policy"])}
-    listed = parse_doc(payload["key_roles"])
-    revoked = {**_revoked_here(listed), **_revoked(payload["trust_policy"])}
-    roles = {role: keys if role == OPTIMIZER else [key for key in keys if key not in revoked]
-             for role, keys in listed.items()}  # fmt: skip
-    return {"roles": roles, "listed": listed, "revoked": revoked, "status": "pinned",
-            "source": "trust-bundle"}  # fmt: skip
+    return payload
+
+
+def _from_bundle(store: Path, owner: str) -> dict[str, list[str]] | None:
+    payload = _payload(store, owner)
+    return parse_doc(payload["key_roles"]) if "key_roles" in payload else None
+
+
+def _revoked(policy: dict[str, Any]) -> dict[str, dict[str, str]]:
+    from opentine._key_lifecycle import check_table
+
+    table = check_table(policy.get("key_lifecycle", {}))
+    return {key: {"revoked_at": entry["revoked_at"]} for key, entry in table.items()
+            if "revoked_at" in entry}  # fmt: skip
+
+
+def revocations(store: Path | None) -> dict[str, dict[str, str]]:
+    """``{key: {"revoked_at": TIME}}`` from the pinned owner's bundle, a lifecycle table.
+
+    Empty without a pinned owner. :class:`KeyRoleError` when its bundle does not open.
+    """
+    owner = owner_vkey()
+    if store is None or owner is None:
+        return {}
+    return _revoked(_payload(Path(store), owner)["trust_policy"])
+
+
+def still_named(payload: dict[str, Any]) -> list[str]:
+    """What to say about each key that a bundle *payload* revokes and still trusts."""
+    policy, roles = payload["trust_policy"], payload.get("key_roles", {}).get("roles", {})
+    out = []
+    for key in sorted(_revoked(policy)):
+        held = sorted(r for r, keys in roles.items() if r != OPTIMIZER and key in keys)
+        if held:
+            out.append(
+                f"the bundle revokes {key} and still names it ({', '.join(held)}). Merge gates "
+                "and the evals and approvals of tine promote refuse the key; every other check "
+                "of these roles still accepts it. Take the key out of the roles to end that. "
+                "What it signed to block then stops counting too"
+            )
+        if key in policy.get("pin", []):
+            out.append(f"the bundle revokes {key} and still pins it: TypeScript and browser "
+                       "verifiers before 0.99.24 still accept it")  # fmt: skip
+    return out
 
 
 def resolve(store: Path | None) -> dict[str, Any]:
-    """``{"roles", "listed", "revoked", "status", "source"}`` for a ``.tine`` directory."""
+    """``{"roles", "status", "source"}`` for a repository's ``.tine`` directory."""
     if store is None:
-        return _unpinned(None, "absent")
+        return {"roles": None, "status": "absent", "source": None}
     owner = owner_vkey()
-    found = _from_bundle(Path(store), owner) if owner is not None else {}
-    if "roles" in found:
-        return found
+    if owner is not None:
+        roles = _from_bundle(Path(store), owner)
+        if roles is not None:
+            return {"roles": roles, "status": "pinned", "source": "trust-bundle"}
     roles = load(Path(store) / FILE_NAME)
-    there = roles is not None or bundle_path(Path(store)).is_file()
-    return {**_unpinned(roles, "unpinned" if there else "absent"), **found}
-
-
-def _unpinned(roles: dict[str, list[str]] | None, status: str) -> dict[str, Any]:
-    source = FILE_NAME if roles is not None else None
-    return {"roles": roles, "listed": roles, "revoked": {}, "status": status, "source": source}
+    if roles is not None:
+        return {"roles": roles, "status": "unpinned", "source": FILE_NAME}
+    there = bundle_path(Path(store)).is_file()
+    return {"roles": None, "status": "unpinned" if there else "absent", "source": None}
 
 
 def pinned(store: Path | None) -> dict[str, list[str]] | None:
@@ -176,35 +176,24 @@ def granting(store: Path | None, role: str) -> tuple[set[str], str]:
 
     The optimizer is the party a monitor, auditor or curator checks, so a key the
     bundle also names as optimizer grants nothing, even when it is pinned. Nor does one
-    that the bundle revokes, or that ``tine key revoke`` withdrew on this machine.
+    that ``tine key revoke`` withdrew on this machine.
     """
+    from opentine._key_lifecycle_verify import withdrawn
+
     try:
         found = resolve(store)
     except KeyRoleError as exc:
         return set(), f"key-role policy: {exc}"
     if found["status"] != "pinned":
         return set(), f"the {role} role is unpinned (no owner-signed trust bundle)"
-    held = found["listed"] or {}
+    held = found["roles"] or {}
     named = set(held.get(role, [])) - set(held.get(OPTIMIZER, []))
-    gone = {key: why for key in named if (why := found["revoked"].get(key))}
+    gone = {key: why for key in named if (why := withdrawn(key))}
     keys = named - set(gone)
     if named and not keys:
         return keys, f"every pinned {role} key is withdrawn: {gone[min(gone)]}"
     return keys, f"the signer is not a pinned {role} key" if keys else f"no {role} key is pinned"
 
 
-def blocking(store: Path | None, *roles: str) -> set[str]:
-    """The pinned keys of *roles* whose blocks count: a revoked one's too, no optimizer's.
-
-    Empty when the roles are unpinned or unreadable; such a reader grants nothing either.
-    """
-    try:
-        found = resolve(store)
-    except KeyRoleError:
-        return set()
-    held = (found["listed"] or {}) if found["status"] == "pinned" else {}
-    return {key for role in roles for key in held.get(role, [])} - set(held.get(OPTIMIZER, []))
-
-
-__all__ = ["BUNDLE_NAME", "UNPINNED", "blocking", "bundle_path", "granting", "owner_vkey", "pinned",
-           "resolve"]  # fmt: skip
+__all__ = ["BUNDLE_NAME", "UNPINNED", "bundle_path", "granting", "owner_vkey", "pinned",
+           "resolve", "revocations", "still_named"]  # fmt: skip

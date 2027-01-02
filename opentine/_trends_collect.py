@@ -93,11 +93,10 @@ def _costs(root: Path) -> dict[str, int | None]:
     An entry counts only when its signer holds the ``runner`` role in the
     owner-pinned trust bundle and no ``optimizer`` role, so a loop cannot sign
     spend for its own or a parent's run. A run with any counted entry whose
-    ``total_cost`` is not a finite non-negative number has no cost (``None``), nor has
-    one with an entry by a runner key revoked since: the rest would understate it.
+    ``total_cost`` is not a finite non-negative number has no cost (``None``).
     """
     from opentine import _budget_ledger as ledger
-    from opentine._key_roles_pin import blocking, pinned
+    from opentine._key_roles_pin import pinned
     from opentine.repository import Repo
     from opentine.repository._holds import BUDGET_LEDGER
 
@@ -107,18 +106,16 @@ def _costs(root: Path) -> dict[str, int | None]:
         return {}
     roles = pinned(Path(repo.path)) or {}
     runners = set(roles.get("runner", [])) - set(roles.get("optimizer", []))
-    gone = blocking(Path(repo.path), "runner") - runners
     out: dict[str, int | None] = {}
     for oid in ledger.held_ids(repo, BUDGET_LEDGER):
         row = ledger.read(repo, oid)
-        value = row["value"] if row and row["signed"] and row["signer"] in runners | gone else {}
+        value = row["value"] if row and row["signed"] and row["signer"] in runners else {}
         cost = value.get("cost") if value.get("entry") == "spend" else None
         run = value.get("run")
         if not (isinstance(cost, dict) and isinstance(run, str)):
             continue
         total = cost.get("total_cost", 0)
-        withdrawn = row is not None and row["signer"] in gone
-        if withdrawn or isinstance(total, bool) or not isinstance(total, int | float):
+        if isinstance(total, bool) or not isinstance(total, int | float):
             out[run] = None
             continue
         usd = Decimal(str(total)) * 1_000_000

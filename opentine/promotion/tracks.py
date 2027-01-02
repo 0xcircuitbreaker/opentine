@@ -103,19 +103,15 @@ def _trust(policy: dict[str, Any], store: Path) -> dict[str, list[str]]:
     """
     from opentine._key_lifecycle_verify import withdrawn
     from opentine._key_roles import KeyRoleError
-    from opentine._key_roles_pin import resolve
+    from opentine._key_roles_pin import pinned, revocations
 
-    held: dict[str, list[str]] = {}
-    revoked: dict[str, str] = {}
     try:
-        found = resolve(store)
-        if found["status"] == "pinned":
-            held, revoked = found["listed"], found["revoked"]
+        held, gone = pinned(store) or {}, revocations(store)
     except KeyRoleError:
-        pass
+        held, gone = {}, {}
     scorer, named = set(held.get("scorer", [])), set(policy["eval_signers"])
     allowed = {key for key in (scorer & named if scorer else named)
-               if key not in revoked and not withdrawn(key)}  # fmt: skip
+               if key not in gone and not withdrawn(key)}  # fmt: skip
     return {"eval_signers": sorted(allowed), "optimizer": sorted(held.get("optimizer", []))}
 
 

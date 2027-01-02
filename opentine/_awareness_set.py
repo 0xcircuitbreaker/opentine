@@ -110,11 +110,6 @@ def signer(repo: Any, key: Any) -> str:
     return fp
 
 
-def held(repo: Any, who: Any) -> bool:
-    """Whether *who* holds one of the roles, or held it until its key was revoked."""
-    return any(records.blocks(records.role_state(repo, who, r)) for r in ROLES)
-
-
 def _log(repo: Any, text: str) -> int:
     from opentine.repository import _oplog
 
@@ -172,7 +167,8 @@ def reveal(repo: Any, secret: dict[str, Any], key: Any, at: str, *,
     if not row["signed"] or claim.get("convention") != COMMIT:
         raise AwarenessError(f"{secret.get('commit')} is not a signed awareness commitment")
     if any(r["claim"].get("commit") == row["oid"] and r["signed"] and opens(claim, r["claim"])
-           and held(repo, r["signer"]) for r in records.scan(repo, (REVEAL,))):  # fmt: skip
+           and any(records.role_state(repo, r["signer"], x) == "verified" for x in ROLES)
+           for r in records.scan(repo, (REVEAL,))):  # fmt: skip
         raise AwarenessError(f"{row['oid']} is already revealed")
     try:
         bound = ps._bound(evals, claim.get("mixed"))
@@ -190,5 +186,5 @@ def reveal(repo: Any, secret: dict[str, Any], key: Any, at: str, *,
 
 
 __all__ = ["COMMIT", "LABELS", "OPERATOR", "PROMPT", "REPORT", "REVEAL", "AwarenessError",
-           "build", "commit", "commitment", "held", "judge_pin", "layout", "opens", "reveal",
+           "build", "commit", "commitment", "judge_pin", "layout", "opens", "reveal",
            "reveal_note", "signer"]  # fmt: skip

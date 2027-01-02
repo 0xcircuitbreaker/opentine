@@ -120,11 +120,8 @@ def loop_state(repo: Any, loop: str) -> dict[str, Any]:
     return {**value, "verification": verify_stop(repo, loop, value.get("stop"))}
 
 
-def verify_stop(repo: Any, loop: str, oid: Any, keys: set[str] | None = None) -> str:
-    """``verified`` when *oid* is an Ed25519-signed ``opentine.loop-stop/1`` for *loop*.
-
-    Its signer is one of *keys*, or by default a stopper key that still counts.
-    """
+def verify_stop(repo: Any, loop: str, oid: Any) -> str:
+    """``verified`` when *oid* is an Ed25519-signed ``opentine.loop-stop/1`` for *loop*."""
     from opentine._signing_pins import used_key_fingerprint
     from opentine.attest_signing import verify_attestation
 
@@ -142,8 +139,6 @@ def verify_stop(repo: Any, loop: str, oid: Any, keys: set[str] | None = None) ->
         return f"unverified: {result.state}"
     if used_key_fingerprint(payload.get("signature")) != payload.get("signer"):
         return "unverified: the signer field does not name the key that signed"
-    if keys is not None and payload.get("signer") in keys:
-        return "verified"
     return _stopper(repo, payload.get("signer"))
 
 
@@ -155,10 +150,10 @@ def _stopper(repo: Any, signer: Any) -> str:
         found = resolve(repo.path)
     except KeyRoleError as exc:
         return f"unverified: key-role policy: {exc}"
-    roles, listed = found["roles"], found["listed"]
-    if listed and listed.get(STOPPER) and found["status"] != "pinned":
+    roles = found["roles"]
+    if roles and roles.get(STOPPER) and found["status"] != "pinned":
         return "unverified: the stopper role is unpinned (no owner-signed trust bundle)"
-    if listed and listed.get(STOPPER) and signer not in roles[STOPPER]:
+    if roles and roles.get(STOPPER) and signer not in roles[STOPPER]:
         return "unverified: the signer is not a stopper key"
     return "verified"
 

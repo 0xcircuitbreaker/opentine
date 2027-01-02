@@ -46,8 +46,7 @@ def _against_snapshot(db: dict[str, Any], folder: Path, repo_path: Path | None,
                      run: str) -> str | None:  # fmt: skip
     from opentine._evolve_snapshot import compare, snapshots
 
-    which = (folder, repo_path, db["framework"], db["checkpoint"], run)
-    trusted, _, other = snapshots(*which, revoked=True)  # a revoked key's still has to match
+    trusted, _, other = snapshots(folder, repo_path, db["framework"], db["checkpoint"], run)
     if other and not trusted:
         raise ImportRefused(f"{db['checkpoint']} has a signed snapshot of another run: {other[0]}")
     if not trusted:
@@ -60,7 +59,7 @@ def _against_snapshot(db: dict[str, Any], folder: Path, repo_path: Path | None,
         raise ImportRefused(f"the archive does not match the signed snapshot of "
                             f"{db['checkpoint']}: {first['code']} {first['program']} "
                             f"({len(found)} differences)")  # fmt: skip
-    return db_sha256(trusted[0]) if snapshots(*which)[0] else None
+    return db_sha256(trusted[0])
 
 
 def _generations(db: dict[str, Any]) -> dict[int | None, list[dict[str, Any]]]:

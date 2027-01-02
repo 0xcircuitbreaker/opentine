@@ -146,7 +146,6 @@ def downgrade(before: dict[str, Any], after: dict[str, Any]) -> str | None:
 
 def record(repo: Any, run: str, claim: dict[str, Any], key: Any) -> str:
     """Sign *claim* onto *run* and hold it; refuses a downgrade. The attestation id."""
-    from opentine._key_roles_pin import blocking
     from opentine._signing_pins import key_fingerprint
     from opentine.repository._attest import attest
     from opentine.repository._holds import SABOTAGE_TASK, hold_row
@@ -158,7 +157,6 @@ def record(repo: Any, run: str, claim: dict[str, Any], key: Any) -> str:
     signer = key_fingerprint(key.public_key().public_bytes_raw())
     if signer in optimizers:
         raise ValueError("sabotage.key-separation: a pinned optimizer key cannot record outcomes")
-    keys |= blocking(repo.path, *ROLES)  # an outcome by a key revoked since is no fresh start
     for prior in counted(records(repo, claim["task"]).get(claim["task"], []), keys):
         why = downgrade(prior["claim"], claim)
         if why:

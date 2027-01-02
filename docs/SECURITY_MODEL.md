@@ -366,17 +366,28 @@ its successor can be checked; a revoked key cannot endorse a successor. A list o
 trusted keys (`eval_signers`, `approvers`, a role pinned by the trust bundle that grants
 something) never outlives a local revocation: `tine promote`, `tine lineage check`,
 merge gates, oversight approvals and the pinned monitor, auditor, curator, policy and
-similar roles drop a revoked key. A `revoked_at` in the trust bundle that names the roles
-does the same on every machine that reads the bundle, with no local revocation. `tine promote` drops keys revoked by either
-route from its policy's `eval_signers` and `approvers`, also when the bundle names no roles.
-Revoking a key never lifts a restriction: what it signed to block still counts (a `reject`, a
-failed verdict, a hub delisting, a withdrawn approval, a loop stop, a crossed threshold, a
-transcript flag, a recorded sabotage, a budget cap, a custody gap, weights recorded as
-destroyed), an older and looser record does not take the place of
-its newest one, a tripwire registry it signed last stays armed until a policy key signs it
-again, and a role that only restricts (`optimizer`) keeps it. Not covered: other machines, for which
-the owner re-signs the trust bundle with the revocation in its `key_lifecycle` (the
-TypeScript verifier and the browser viewer apply it), or without the key; records in a
+similar roles drop a revoked key on that machine.
+
+A `revoked_at` in the trust bundle's `key_lifecycle` reaches every machine that reads the
+bundle, but not every check looks at it. These do: signature checks under that policy
+(`tine verify --policy`, the TypeScript verifier and the browser viewer), merge gates (VSAs,
+eval verdicts, approvals) and the evals and approvals of `tine promote`, its tracks
+included. There a signature only admits something at the moment it is asked for, so a new one
+by another key gets past the refusal. A failed verdict or a `reject` by the revoked key still
+blocks. No other check of a pinned role looks at it yet: custody, budgets, thresholds, safety
+cases, incidents, tripwires, monitors, audits, sampling policies, loop stops, oversight, the
+hub, lineage, datasets, the signed promotion policy and the rest still accept the key for
+every role the bundle names it for.
+
+So take a key's power away by leaving it out of its roles in the next bundle, not by the
+revocation alone; `tine trust bundle create` warns when a bundle revokes a key and still
+names it. Know what that costs: the key's records no longer count for anything, so what it
+signed to block (a hub delisting, a loop stop, a crossed threshold, a transcript flag) lifts
+too, and an older record may become the newest one. First sign again, with another key,
+what has to stay blocked. A local `tine key revoke` lifts such blocks in the same way on its
+machine, in the checks that drop the key.
+
+Not covered: records in a
 custody log (`tine custody verify`), whose old entries outlive the keys that signed
 them; revocation is local state, not distributed (there is no CRL or
 transparency log of revocations), and a token's `accuracy` does not yet widen

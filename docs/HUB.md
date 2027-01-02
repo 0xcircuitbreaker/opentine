@@ -16,7 +16,7 @@ never-released `hub:` prefix so that nothing a loop runs can delete it.
 | --- | --- | --- |
 | `opentine.hub.listing` | `kind` (`run`, `eval`, `verdict`), `item`, `digest`, `title`, `tags`, `visibility` (always `public`) | a pinned `publisher` key that is not an optimizer key |
 | `opentine.hub.report` | `listing` (its digest), `reason` | any key |
-| `opentine.hub.delist` | `listing`, `reason` | a pinned `moderator` key (also after it was revoked), or the key that signed the listing |
+| `opentine.hub.delist` | `listing`, `reason` | a pinned `moderator` key, or the key that signed the listing |
 
 A record is named by its digest: `sha256` over the canonical JSON of the whole
 signed payload. A feed carries the payload unchanged, so every node names a

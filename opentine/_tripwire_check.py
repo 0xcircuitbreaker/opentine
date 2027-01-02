@@ -142,8 +142,7 @@ def record(repo: Any, result: dict[str, Any], key: Any, *,
     todo: list[tuple[dict[str, Any] | None, str]] = []
     if result["missing"]:
         todo.append((None, f"tripwire registry {result['registry']['status']}: fail closed"))
-    # Two wires may share an id under a revoked key's registry: the one that stops goes first.
-    for row in sorted(result["tripwires"], key=lambda r: r["action"] != "stop"):
+    for row in result["tripwires"]:
         if row["tripped"]:
             detail = (
                 row["error"] or f"{row['metric']} = {row['value']} {row['op']} {row['threshold']}"

@@ -65,9 +65,8 @@ def _logged(entries: list[bytes], index: Any, note: str) -> bool:
         return False
 
 
-def _role_ok(repo: Any, signer: Any, *, revoked: bool = False) -> bool:
-    states = [records.role_state(repo, signer, r) for r in ps.ROLES]
-    return "verified" in states or (revoked and any(records.blocks(s) for s in states))
+def _role_ok(repo: Any, signer: Any) -> bool:
+    return any(records.role_state(repo, signer, r) == "verified" for r in ps.ROLES)
 
 
 def _log_index(row: dict[str, Any]) -> int:
@@ -76,7 +75,7 @@ def _log_index(row: dict[str, Any]) -> int:
 
 
 def _opens(repo: Any, c: dict[str, Any], r: dict[str, Any], entries: list[bytes]) -> bool:
-    """Whether the reveal *r* is signed by a pinned role (or was), logged, and opens *c*."""
+    """Whether the reveal *r* is signed by a pinned role, logged, and opens *c*."""
     claim = r["claim"]
     try:
         seed = bytes.fromhex(claim["seed"])
@@ -85,7 +84,7 @@ def _opens(repo: Any, c: dict[str, Any], r: dict[str, Any], entries: list[bytes]
     except (KeyError, TypeError, ValueError):
         return False
     evals = claim.get("evals")
-    return bool(opens and r["signed"] and _role_ok(repo, r["signer"], revoked=True)
+    return bool(opens and r["signed"] and _role_ok(repo, r["signer"])
                 and isinstance(evals, list) and all(isinstance(e, str) for e in evals)
                 and _logged(entries, (claim.get("log") or {}).get("index"),
                             ps.reveal_note(c["oid"], evals)))  # fmt: skip
@@ -136,8 +135,8 @@ def evaluate(repo: Any, folder: Path) -> dict[str, Any]:
     valid = sorted(
         (r for r in reveals if _opens(repo, c, r, entries)),
         key=lambda r: r["claim"]["log"]["index"],
-    )  # the first reveal binds, also when its key was revoked since: it then proves nothing
-    if not valid or not _role_ok(repo, valid[0]["signer"]):
+    )  # the first reveal binds
+    if not valid:
         return bad("probe.invalid", f"the reveal of {c['oid']} does not open it")
     r = valid[0]
     seed = bytes.fromhex(r["claim"]["seed"])

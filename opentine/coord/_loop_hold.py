@@ -8,8 +8,8 @@ refuses it (there is no un-stop), and the fence and ``promote`` read it when
 the ref has no stop. An unreadable holds file counts as a stop (fail closed).
 With no row for the loop (the holds file deleted or edited) a stored stop still
 counts when it is this repository's: the ref's own log names it, or a pinned
-``stopper`` key signed it (one revoked since as well). A stop that only arrived in a
-bundle or a pack is another repository's, whose loops may have the same names.
+``stopper`` key signed it. A stop that only arrived in a bundle or a pack is another
+repository's, whose loops may have the same names.
 
 A task id is also in the namespace of each loop its dotted prefixes name
 (``opt.gen-3`` is in ``opt``), so a generation added without ``--loop`` is
@@ -53,17 +53,16 @@ def _logged(repo: Any, loop: str) -> list[str]:
 
 
 def _by_stoppers(repo: Any, loop: str) -> list[str]:
-    """The stored stops of *loop* that a pinned ``stopper`` key signed, revoked since or not."""
+    """The stored stops of *loop* that a pinned ``stopper`` key signed."""
     from opentine._key_roles import STOPPER
-    from opentine._key_roles_pin import blocking
+    from opentine._key_roles_pin import granting
     from opentine.coord._loop_stop import CONVENTION, verify_stop
     from opentine.repository._stored_claims import stored
 
-    keys = blocking(repo.path, STOPPER)
-    if not keys:
+    if not granting(repo.path, STOPPER)[0]:
         return []
     found = stored(repo, CONVENTION, lambda claim: claim.get("loop") == loop)
-    return [oid for oid in found if verify_stop(repo, loop, oid, keys) == "verified"]
+    return [oid for oid in found if verify_stop(repo, loop, oid) == "verified"]
 
 
 def held_stop(repo: Any, loop: str) -> dict[str, Any] | None:

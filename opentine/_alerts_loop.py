@@ -62,9 +62,8 @@ def regressions(repo: Any) -> list[dict[str, Any]]:
     for rule_id in sorted(set(_ingest_rule.rules(repo)) | set(_ingest_rule.stored(repo))):
         try:
             row = _ingest_rule.read(repo, rule_id)
-            keys = resolve(repo.path)  # as signed: a rule by a since revoked key was one
             if rule_id not in _ingest_rule.rules(repo) and _ingest_rule.judge(
-                row["signer"], {**keys, "roles": keys["listed"]}
+                row["signer"], resolve(repo.path)
             ):
                 continue  # an unheld rule that never counted is not a rule
             rule = row["claim"]

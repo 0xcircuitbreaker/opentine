@@ -24,8 +24,9 @@ Evidence is ``{"vsa": [DSSE envelopes], "evals": [verdicts], "approvals":
   ``approve`` for this run and target; one ``reject`` from a listed key blocks.
 
 A key this machine withdrew (``tine key revoke``, or outside its window) admits
-nothing: its VSA, passing verdict or approval does not count. Its failed verdict
-or ``reject`` still blocks.
+nothing: its VSA, passing verdict or approval does not count. Nor does a key that the
+trust bundle of the landing repository revokes, when its owner is pinned. A failed
+verdict or ``reject`` by such a key still blocks.
 
 Every piece that counted is named in the result's ``gates`` as ``{gate,
 digest}`` (sha256 over JCS of the evidence), which the merge attestation signs.
@@ -96,12 +97,24 @@ def check_policy(policy: Any) -> dict[str, Any]:
     return policy
 
 
-def _vsa(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], list[str]]:
+def _held(store: Any) -> Windows:
+    """This machine's key windows, and the revocations of the trust bundle at *store*."""
+    from dataclasses import replace
+
     from opentine._key_lifecycle_verify import windows
+    from opentine._key_roles_pin import revocations
+
+    held = windows()
+    return replace(held, tables=(*held.tables, revocations(store)))
+
+
+def _vsa(
+    rule: dict[str, Any], rows: list[Any], run: str, held: Windows
+) -> tuple[list[str], list[str]]:
     from opentine._vsa_verify import classify
 
     pinned = [rule["key"], *rule.get("keys", [])]  # any pinned key: a rotated signer counts
-    held, seen = windows(), []
+    seen = []
     for envelope in rows:
         for key in pinned:
             raw = base64.urlsafe_b64decode(key + "=" * (-len(key) % 4))
@@ -116,13 +129,14 @@ def _vsa(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], li
     return [], [f"vsa: no valid VSA for {run} ({', '.join(seen) or 'none given'})"]
 
 
-def _evals(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], list[str]]:
+def _evals(
+    rule: dict[str, Any], rows: list[Any], run: str, held: Windows
+) -> tuple[list[str], list[str]]:
     from opentine._eval_verdict import EvalVerdictError, verify
-    from opentine._key_lifecycle_verify import windows
 
     signers, failures = rule.get("signers"), []  # [] trusts no signer
     passed: dict[tuple[str, ...], str] = {}  # what was judged -> the verdict that counts
-    held, repeats, gone = windows(), 0, 0
+    repeats, gone = 0, 0
     for verdict in rows:
         try:
             found = verify(verdict)
@@ -149,14 +163,13 @@ def _evals(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], 
 
 
 def _approvals(
-    rule: dict[str, Any], rows: list[Any], run: str, target: str
+    rule: dict[str, Any], rows: list[Any], run: str, target: str, held: Windows
 ) -> tuple[list[str], list[str]]:
-    from opentine._key_lifecycle_verify import windows
     from opentine._merge_record import check_approval
     from opentine._signed_record import RecordError
 
     keys, approvers, used, failures = set(rule["keys"]), set(), [], []
-    held, gone = windows(), set()
+    gone = set()
     for record in rows:
         block = record.get("signature") if isinstance(record, dict) else None
         block = block if isinstance(block, dict) else {}
@@ -183,15 +196,27 @@ def _approvals(
     return (used, []) if not failures else ([], failures)
 
 
-def evaluate(policy: Any, evidence: Any, run: str, target: str) -> dict[str, Any]:
-    """``{"ok", "gates": [{gate, digest}], "failures": [text]}`` for *run* onto *target*."""
+def evaluate(
+    policy: Any, evidence: Any, run: str, target: str, store: Any = None
+) -> dict[str, Any]:
+    """``{"ok", "gates": [{gate, digest}], "failures": [text]}`` for *run* onto *target*.
+
+    *store* is the landing repository's ``.tine`` directory. A pinned owner whose bundle
+    there does not open fails every gate: which keys it revokes is unknown.
+    """
+    from opentine._key_roles import KeyRoleError
+
     policy = check_policy(policy)
+    try:
+        held = _held(store)
+    except KeyRoleError as exc:
+        return {"ok": False, "gates": [], "failures": [str(exc)]}
     evidence = evidence if isinstance(evidence, dict) else {}
     gates: list[dict[str, str]] = []
     failures: list[str] = []
-    checks = (("vsa", lambda r, rows: _vsa(r, rows, run)),
-              ("evals", lambda r, rows: _evals(r, rows, run)),
-              ("approvals", lambda r, rows: _approvals(r, rows, run, target)))  # fmt: skip
+    checks = (("vsa", lambda r, rows: _vsa(r, rows, run, held)),
+              ("evals", lambda r, rows: _evals(r, rows, run, held)),
+              ("approvals", lambda r, rows: _approvals(r, rows, run, target, held)))  # fmt: skip
     names = {"vsa": "vsa", "evals": "eval", "approvals": "approval"}
     for name, check in checks:
         rule = policy.get(name)

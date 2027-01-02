@@ -8,8 +8,7 @@ training is described).
 
 :func:`findings` is the ``tine promote --training-data`` check. For each dataset
 it reads every claim naming its digest (signed by a pinned role; others are
-ignored) and finds (command-level codes). A claim by a key revoked since can only
-contradict another one or the data:
+ignored) and finds (command-level codes):
 
 ``cot-claim-missing``       no claim names the dataset;
 ``cot-claim-contradicted``  claims disagree, or a claim says ``false`` while the
@@ -61,14 +60,15 @@ def sign(repo: Any, run: str, value: str, datasets: list[str], key: Any, at: str
 
 
 def claims(repo: Any, digest: str) -> list[dict[str, Any]]:
-    """Signed claims by a pinned role that name *digest*; ``live`` is false for a revoked key."""
+    """Signed claims by a pinned role that name *digest*."""
     out = []
     for row in records.scan(repo, (CLAIM,)):
-        c, states = row["claim"], [records.role_state(repo, row["signer"], r) for r in ROLES]
+        c = row["claim"]
         if (row["signed"] and c.get("claimant") == row["signer"] and c.get("value") in VALUES
                 and isinstance(c.get("datasets"), list) and digest in c["datasets"]
-                and any(records.blocks(s) for s in states)):  # fmt: skip
-            out.append({**row, "live": "verified" in states})
+                and any(records.role_state(repo, row["signer"], r) == "verified"
+                        for r in ROLES)):  # fmt: skip
+            out.append(row)
     return out
 
 
@@ -118,16 +118,16 @@ def judge(repo: Any, path: Any, found: dict[str, Any]) -> list[dict[str, str]]:
 
     name = found["digest"]
     rows = claims(repo, name)
-    if not any(r["live"] for r in rows):
+    if not rows:
         return [{"code": "cot-claim-missing", "detail": f"no pinned claim says whether "
                  f"reasoning traces of {name} were in the training objective"}]  # fmt: skip
     values = {r["claim"]["value"] for r in rows}
     if len(values - {"unknown"}) > 1:
         return [{"code": "cot-claim-contradicted", "detail": f"claims on {name} disagree"}]
-    unsure = [{"code": "cot-claim-unknown", "detail": f"the claim on {name} is unknown"}]
-    rest = unsure if {r["claim"]["value"] for r in rows if r["live"]} == {"unknown"} else []
+    if values == {"unknown"}:
+        return [{"code": "cot-claim-unknown", "detail": f"the claim on {name} is unknown"}]
     if "false" not in values:
-        return rest
+        return []
     items = read_items(path)
     if has_reasoning(items):
         return [{"code": "cot-claim-contradicted", "detail": f"{name} is claimed free of "
@@ -151,7 +151,7 @@ def judge(repo: Any, path: Any, found: dict[str, Any]) -> list[dict[str, str]]:
                     f"reasoning traces but holds a think step of its producing run {run}",
                 }
             ]
-    return rest
+    return []
 
 
 __all__ = ["CLAIM", "REASONING_KEYS", "ROLES", "VALUES", "claims", "has_reasoning", "judge",

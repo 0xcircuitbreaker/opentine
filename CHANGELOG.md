@@ -8,21 +8,16 @@ Checks that can now fail or refuse where they passed before:
 
 - A merge gate that asks for several eval verdicts counts each judged item once. The
   same verdict sent twice, or signed again, no longer counts twice.
-- Merge gates respect `tine key revoke` and key windows on the machine that lands: an
-  eval verdict, approval or server VSA by a withdrawn key no longer counts. A failed
-  verdict or a `reject` by such a key still blocks.
-- A key that the trust bundle revokes no longer grants a role that the same bundle names
-  it for, such as `policy`, `approver` or `runner`, also for records it signed before.
-  `tine trust bundle create` warns about such a key. To retire a key and keep its old
-  records valid, set `not_after` instead.
+- Merge gates respect `tine key revoke` and key windows on the machine that lands, and a
+  key that the trust bundle of a pinned owner revokes: an eval verdict, approval or server
+  VSA by such a key no longer counts. A failed verdict or a `reject` by it still blocks.
+  With a pinned owner whose bundle is missing or does not open, no gate passes.
 - `tine promote` accepts no eval or approval by a key that the trust bundle revokes, also
-  when the bundle names no roles.
-- Revoking a key, in the trust bundle or with `tine key revoke`, no longer lifts what it
-  signed to restrict: hub delistings, withdrawn approvals, loop stops, crossed thresholds,
-  transcript flags, recorded sabotage, budget caps, custody gaps, destroyed weights and the
-  like still count, and a safety case keeps its update deadline. Where a revoked key signed
-  the newest threshold, tripwire registry, monitor operating point or sampling policy, the
-  older one does not come back: sign a new one.
+  when the bundle names no roles. When every `scorer` key is revoked, a promotion track
+  accepts no eval signer.
+- Every other check of a pinned role still accepts a key that the same bundle revokes.
+  `tine trust bundle create` now warns about such a key: leave it out of its roles to take
+  its power away. What it signed to block stops counting then as well.
 - The TypeScript verifier and the browser viewer apply the `key_lifecycle` of a trust
   bundle, as `tine verify --policy` does. A signature by a key the owner revoked there
   now fails, also in a `tine bundle` file and when the key is still pinned.
@@ -44,8 +39,6 @@ Checks that can now fail or refuse where they passed before:
   kind of address. It refuses sed script files (`-f`) and every spelling of zip's `-TT`.
 - `tine rewind` needs `--allow-agent-config` to restore start-up files of language
   consoles and debuggers, such as `.pdbrc`, `.Rprofile`, `.irbrc` and `.pryrc`.
-- When a trust bundle has revoked every scorer key, a promotion track accepts no eval
-  signer. Before, it accepted every signer the track's policy names.
 - A time outside the years 1 to 9999 once its zone is applied, and the hour 24:00, are
   refused as malformed on every Python version and in the TypeScript verifier, and so is an ISO
   week date such as `2026-W01-1`. Dates that
@@ -58,8 +51,6 @@ Checks that can now fail or refuse where they passed before:
   every line ending. An answer it cannot record, whatever its content type, leaves a step
   that says so, and the run is marked incomplete, as it is after an oversized, unparsed or
   dropped message. Text in a 202 answer and `ping` events do not count as missing.
-- `tine dataset awareness-series` lists reports for `N` and `gen-N` as one generation, as
-  `tine study trends` already did.
 - Lineage import, Inspect logs and `audit-kit verify` read zip members in small pieces
   up to the declared size, and refuse bzip2 and LZMA members. Zstandard members, which
   Python 3.14 can read, are limited to a 64 MiB window.

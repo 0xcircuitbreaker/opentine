@@ -61,7 +61,7 @@ def _evidence(repo: Any, ident: str, out: list[str]) -> tuple[set[str], set[str]
 
 def overlaps(repo: Any, ident: str, digests: dict[str, str | None]) -> list[str]:
     """Why the evals named by ``{side: dataset digest}`` are not disjoint from *ident*."""
-    from opentine._containment_records import blocks, role_state
+    from opentine._containment_records import role_state
     from opentine._data_status import _graph, closure
 
     out: list[str] = []
@@ -76,23 +76,19 @@ def overlaps(repo: Any, ident: str, digests: dict[str, str | None]) -> list[str]
         if digest is None:
             out.append(f"the {side} eval names no single dataset")
             continue
-        own = [
-            d
-            for d in g["derivs"]
-            if d.get("output") == digest
-            and isinstance(d.get("fingerprints"), list)
-            and d["fingerprints"]
-            and d.get("_signer")
-            and blocks(role_state(repo, d["_signer"], "curator"))
-        ]
+        own = [d for d in g["derivs"] if d.get("output") == digest
+               and isinstance(d.get("fingerprints"), list) and d["fingerprints"]
+               and d.get("_signer")
+               and role_state(repo, d["_signer"], "curator") == "verified"]  # fmt: skip
         derived = sorted(set((shut.get(digest) or {}).get("self_generated") or []) & runs)
         if derived:
             out.append(f"the {side} eval dataset {digest} derives from evidence run(s) "
                        f"{', '.join(derived)} of {ident}")  # fmt: skip
-        if not any(role_state(repo, d["_signer"], "curator") == "verified" for d in own):
+        if not own:
             out.append(f"the {side} eval dataset {digest} has no derivation record with item "
                        f"fingerprints by a pinned curator key: disjointness from {ident} cannot "
                        "be shown")  # fmt: skip
+            continue
         shared = {f for d in own for f in d["fingerprints"] if isinstance(f, str)} & prints
         if shared:
             out.append(f"the {side} eval dataset {digest} holds {len(shared)} text(s) of the "

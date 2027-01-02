@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import re
 import secrets
-from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
@@ -41,11 +40,6 @@ _ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 _DEC = re.compile(r"^-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,12})?$")
 _DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 _OID = re.compile(r"^attestation:sha256:[0-9a-f]{64}$")
-
-
-#: Why an entry or determination by a since-revoked policy key grants nothing. What it says
-#: to restrict stays: it can cross a threshold, and no older entry comes back in its place.
-WITHDRAWN = "signed by a policy key that was revoked since"
 
 
 class ThresholdError(PermissionError):
@@ -80,22 +74,6 @@ def _policy_keys(repo: Any) -> tuple[set[str], str]:
     from opentine._key_roles_pin import granting
 
     return granting(repo.path, "policy")
-
-
-def _signer_problem(repo: Any) -> Callable[[dict[str, Any]], str | None]:
-    """Why a record's signature gives it no counted signer, or ``None``."""
-    from opentine._key_roles_pin import blocking
-
-    (keys, why), listed = _policy_keys(repo), blocking(repo.path, "policy")
-
-    def problem(row: dict[str, Any]) -> str | None:
-        if not row["signed"]:
-            return "not signed by its key"
-        if row["signer"] in keys:
-            return None
-        return WITHDRAWN if row["signer"] in listed else why
-
-    return problem
 
 
 def _signer(repo: Any, key: Any) -> str:
@@ -133,36 +111,25 @@ def _entry_ok(claim: dict[str, Any]) -> bool:
 
 def entries(repo: Any) -> list[dict[str, Any]]:
     """Every registry entry, each ``{..record, "counted", "why"}``."""
-    problem = _signer_problem(repo)
+    keys, why = _policy_keys(repo)
     out = []
     for row in records.scan(repo, (ENTRY,)):
-        reason = problem(row)
-        if reason in (None, WITHDRAWN) and not _entry_ok(row["claim"]):
-            reason = "malformed"
+        reason = ("not signed by its key" if not row["signed"]
+                  else why if row["signer"] not in keys
+                  else "malformed" if not _entry_ok(row["claim"])
+                  else None)  # fmt: skip
         out.append({**row, "counted": reason is None, "why": reason})
     return out
 
 
-def _stands(row: dict[str, Any]) -> bool:
-    return row["counted"] or row["why"] == WITHDRAWN
-
-
-def _newest(rows: list, threshold: str) -> list[dict[str, Any]]:
-    """The entries at the highest revision, by a key revoked since too."""
-    good = [r for r in rows if _stands(r) and r["claim"]["threshold"] == threshold]
-    top = max((r["claim"]["revision"] for r in good), default=0)
-    return [r for r in good if r["claim"]["revision"] == top]
-
-
 def current(repo: Any, threshold: str, rows: list | None = None) -> tuple[dict | None, str]:
     """``(the current counted entry, why there is none)``."""
-    rows = entries(repo) if rows is None else rows
-    if not any(r["counted"] and r["claim"]["threshold"] == threshold for r in rows):
+    good = [r for r in (entries(repo) if rows is None else rows)
+            if r["counted"] and r["claim"]["threshold"] == threshold]  # fmt: skip
+    if not good:
         return None, f"threshold {threshold} has no registry entry by a pinned policy key"
-    found = _newest(rows, threshold)
-    top = found[0]["claim"]["revision"]
-    if not all(r["counted"] for r in found):
-        return None, f"revision {top} of threshold {threshold} is {WITHDRAWN}: sign a new revision"
+    top = max(r["claim"]["revision"] for r in good)
+    found = [r for r in good if r["claim"]["revision"] == top]
     bodies = {repr(sorted((k, repr(v)) for k, v in r["claim"].items() if k != "at"))
               for r in found}  # fmt: skip
     if len(bodies) > 1:
@@ -197,9 +164,8 @@ def determine(repo: Any, key: Any, *, threshold: str, lineage: str, generation: 
 
 def determinations(repo: Any, threshold: str | None = None) -> list[dict[str, Any]]:
     """Every determination (of *threshold*), each with ``counted``, ``why`` and
-    ``crossed_now`` (against the current entry; without one ``None``, or true when it
-    crosses an entry at the newest revision, as where a key revoked since signed that)."""
-    problem = _signer_problem(repo)
+    ``crossed_now`` (against the current entry; ``None`` without one)."""
+    keys, why = _policy_keys(repo)
     rows = entries(repo)
     by_oid = {r["oid"]: r for r in rows}
     out = []
@@ -209,32 +175,23 @@ def determinations(repo: Any, threshold: str | None = None) -> list[dict[str, An
             continue
         entry = by_oid.get(claim.get("entry"))
         observed = claim.get("observed")
-        signer = problem(row)
-        if signer is None and entry and entry["why"] == WITHDRAWN:
-            signer = WITHDRAWN
-        reason = (signer if signer not in (None, WITHDRAWN)
-                  else "names no counted registry entry" if not entry or not _stands(entry)
+        reason = ("not signed by its key" if not row["signed"]
+                  else why if row["signer"] not in keys
+                  else "names no counted registry entry" if not entry or not entry["counted"]
                   else "names another threshold's entry"
                   if entry["claim"]["threshold"] != claim.get("threshold")
                   else "malformed" if not isinstance(observed, str) or not _DEC.fullmatch(
                       observed) or not _DIGEST.fullmatch(str(claim.get("variant")))
                   else "its crossed does not follow from its entry"
                   if claim.get("crossed") is not crosses(observed, entry["claim"]["limit"])
-                  else signer)  # fmt: skip
+                  else None)  # fmt: skip
         now = None
-        if reason in (None, WITHDRAWN):
+        if reason is None:
             top, _why = current(repo, claim["threshold"], rows)
-            now = any(
-                crosses(observed, r["claim"]["limit"]) for r in _newest(rows, claim["threshold"])
-            ) or (False if top else None)
+            now = crosses(observed, top["claim"]["limit"]) if top else None
         out.append({**row, "counted": reason is None, "why": reason, "crossed_now": now})
     return out
 
 
-def crossings(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The *rows* of :func:`determinations` that crossed, by a since-revoked key as well."""
-    return [r for r in rows if _stands(r) and (r["claim"]["crossed"] or r["crossed_now"])]
-
-
-__all__ = ["DETERMINATION", "ENTRY", "OPS", "WITHDRAWN", "ThresholdError", "add", "check_limit",
-           "crosses", "crossings", "current", "determinations", "determine", "entries"]  # fmt: skip
+__all__ = ["DETERMINATION", "ENTRY", "OPS", "ThresholdError", "add", "check_limit", "crosses",
+           "current", "determinations", "determine", "entries"]  # fmt: skip

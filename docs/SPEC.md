@@ -2603,13 +2603,11 @@ bundle that does not open refuses (fail closed). Roles only in the unsigned
 `.tine/key-roles.toml` are *unpinned*: they may refuse (key separation) and
 grant nothing. No kind, claim or wire format changes.
 
-A key with a `revoked_at`, in that bundle's `key_lifecycle` or in the machine's own
-lifecycle file, grants nothing either, whatever role names it. It still restricts: it
-stays in the `optimizer` role, and what it signed to block, withdraw or report still
-counts. Where its newest record replaced an older one (a threshold, a monitor's operating
-point, a budget or sampling policy), the older one does not come back. A role that names
-only revoked keys counts as a role nobody holds, not as one the owner left out. A key past its `not_after` keeps its
-roles, because a role check has no verified signing time.
+A `revoked_at` in that bundle's `key_lifecycle` does not take a key out of its roles; only
+a bundle that no longer names the key does. Two readers refuse a revoked key all the same:
+merge gates, and the evals and approvals of `tine promote`. A failed verdict or a `reject`
+by such a key still blocks, and a `scorer` role that names only revoked keys leaves a
+promotion track no eval signer.
 
 **Integrity taint (0.59, claim convention).** `tine safety integrity check RUN --key
 KEY` marks a run that tripped a `fail:` with an `attestation` (no new kind) on
@@ -2678,8 +2676,9 @@ at least `min` of them, by listed `signers` when given (verdicts that share `eva
 `required` distinct listed keys signed `approve` for this run and target, and
 no listed key signed `reject`. A key the landing machine withdrew (its
 `key-lifecycle.json` or a trusted `.tine/agents.toml`: revoked, or a stated time
-outside the key's window) admits nothing; its failed verdict or `reject` still
-blocks. Each piece that admitted the run is named in the
+outside the key's window), or that the pinned owner's trust bundle revokes, admits nothing;
+its failed verdict or `reject` still blocks. With a pinned owner whose bundle is missing or
+does not open, no gate passes. Each piece that admitted the run is named in the
 attestation's `gates` by the SHA-256 of its JCS. Since 0.52, when `approvals`
 is set, every approval in the evidence must have an unexpired, unspent ticket
 in this queue, else the entry is rejected (`approval: not issued for merge

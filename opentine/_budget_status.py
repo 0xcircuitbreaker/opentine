@@ -15,9 +15,6 @@ decision for the *next* action and records flags for oversight.
   accepts it; otherwise it is a ``fail:`` finding (an agent raising its own
   limit, a rollback, an unsigned or optimizer-signed policy) and the policy in
   force stays.
-* Revoking a policy key never loosens a budget: the ledger is then also read as if the key
-  were live, and the decision is the stricter one of both readings. Where only the other
-  reading narrows the model path, the decision is ``deny`` until a new policy is signed.
 * ``wall_clock_s`` is measured from the first accepted policy entry's
   ``at_ms`` to *now_ms*, a caller-supplied clock.
 * Decision (owner decision D12): ``deny`` or ``escalate`` (the policy's
@@ -49,10 +46,8 @@ def _roles(repo: Any) -> dict[str, Any]:
         return {"roles": None, "status": "unpinned", "source": None, "why": str(exc)}
 
 
-def _owner_keys(roles: dict[str, Any]) -> set[str]:
-    """The pinned policy keys, a revoked one too: its serial keeps older policies out."""
-    held = (roles.get("listed") or {}) if roles.get("status") == "pinned" else {}
-    return set(held.get("policy", [])) - set(held.get("optimizer", []))
+def _pinned_policy(roles: dict[str, Any]) -> list[str]:
+    return (roles.get("roles") or {}).get("policy", []) if roles.get("status") == "pinned" else []
 
 
 def _signer_findings(row: dict[str, Any], roles: dict[str, Any]) -> list[dict[str, Any]]:
@@ -63,8 +58,8 @@ def _signer_findings(row: dict[str, Any], roles: dict[str, Any]) -> list[dict[st
     if row["signer"] in held.get("optimizer", []):
         return [_finding("fail", "budget.ledger-optimizer-key", row["id"],
                          f"an optimizer key {row['signer']} wrote a ledger entry")]  # fmt: skip
-    named = (roles.get("listed") or {}).get("runner") and roles.get("status") == "pinned"
-    if named and row["signer"] not in held.get("runner", []):
+    runners = held.get("runner", []) if roles.get("status") == "pinned" else []
+    if runners and row["signer"] not in runners:
         return [_finding("advisory", "budget.ledger-signer", row["id"],
                          f"{row['signer']} is not a pinned runner key")]  # fmt: skip
     return []
@@ -82,13 +77,18 @@ def _policy_forked(rows: list[dict[str, Any]]) -> bool:
                for r in rows)  # fmt: skip
 
 
-def _fold(rows: list[dict[str, Any]], subject: str, roles: dict[str, Any]) -> tuple[
-        dict[str, Any] | None, int | None, list[dict[str, Any]]]:  # fmt: skip
-    """``(policy in force, when the first one was applied, findings)`` under *roles*."""
+def status(repo: Any, subject: str, *, now_ms: int) -> dict[str, Any]:
+    _budget_policy.subject(subject)
+    rows = _budget_ledger.entries(repo, subject)
+    roles = _roles(repo)
     findings: list[dict[str, Any]] = []
     policy: dict[str, Any] | None = None
     started: int | None = None
+    flagged = set()
     owner_serial = 0
+    for oid in _budget_ledger.forks(rows):
+        why = "an entry does not continue the ledger's single chain"
+        findings.append(_finding("fail", "budget.ledger-fork", oid, why))
     for row in rows:
         value = row["value"]
         findings += _signer_findings(row, roles)
@@ -100,59 +100,30 @@ def _fold(rows: list[dict[str, Any]], subject: str, roles: dict[str, Any]) -> tu
                 code = "budget.policy-unsigned"
             if code is None and doc.get("subject") != subject:
                 code = "budget.policy-subject"
-            signer = _budget_policy.signer(doc)
-            if signer in _owner_keys(roles) and doc.get("subject") == subject:
-                owner_serial = max(owner_serial, doc["serial"])
             if code is not None:
                 findings.append(_finding("fail", code, row["id"],
                                          "a budget policy was refused and the one in force "
                                          "stays"))  # fmt: skip
                 continue
             policy = {**_budget_policy.body(doc), "sha256": _budget_policy.digest(doc),
-                      "signer": signer, "entry": row["id"]}  # fmt: skip
+                      "signer": _budget_policy.signer(doc), "entry": row["id"]}  # fmt: skip
             started = int(value.get("at_ms") or 0) if started is None else started
-    return policy, started, findings
-
-
-def _reached(policy: dict[str, Any] | None, totals: dict[str, Any]) -> list[str]:
-    limits = (policy or {}).get("limits") or {}
-    return [n for n in LIMITS if limits.get(n) is not None and totals[n] >= limits[n]]
-
-
-def status(repo: Any, subject: str, *, now_ms: int) -> dict[str, Any]:
-    from opentine._model_path import widens
-
-    _budget_policy.subject(subject)
-    rows = _budget_ledger.entries(repo, subject)
-    roles = _roles(repo)
-    why = "an entry does not continue the ledger's single chain"
-    findings = [_finding("fail", "budget.ledger-fork", oid, why)
-                for oid in _budget_ledger.forks(rows)]  # fmt: skip
-    policy, started, found = _fold(rows, subject, roles)
-    findings += found
-    signed = policy  # the policy in force had no key been revoked
-    if roles.get("listed") != roles.get("roles"):
-        signed, _, more = _fold(rows, subject, {**roles, "roles": roles["listed"]})
-        findings += [f for f in more if f not in findings]
-    flagged = {(r["value"].get("code"), r["value"]["about"]) for r in rows
-               if r["value"].get("entry") == "flag"
-               and isinstance(r["value"].get("about"), str)}  # fmt: skip
+            if policy["signer"] in _pinned_policy(roles):
+                owner_serial = max(owner_serial, policy["serial"])
+        elif value.get("entry") == "flag" and isinstance(value.get("about"), str):
+            flagged.add((value.get("code"), value["about"]))
     totals = _budget_spend.fold(rows)
     totals["wall_clock_s"] = max(0, (now_ms - started) // 1000) if started is not None else 0
-    both = [p for p in (policy, signed) if p]
-    reached = [(p["on_limit"], _reached(p, totals)) for p in both]
-    over = [n for n in LIMITS if any(n in names for _, names in reached)]
-    held = {on_limit for on_limit, names in reached if names}
-    decision = "deny" if "deny" in held else "escalate" if held else "allow"
-    if policy and signed and widens(signed.get("model_path"), policy.get("model_path")):
-        decision = "deny"
+    limits = policy["limits"] if policy else {n: None for n in LIMITS}
+    over = [n for n in LIMITS if limits[n] is not None and totals[n] >= limits[n]]
+    decision = "allow" if not over else policy["on_limit"]  # type: ignore[index]
     if _policy_forked(rows):  # which policy is in force depends on a fork: fail closed
         decision = "deny"
     if policy is None:
         findings.append(_finding("advisory", "budget.no-policy", None,
                                  "no budget policy is in force: nothing is capped"))  # fmt: skip
-    caps = {n: [p["limits"][n] for p in both if p["limits"][n] is not None] for n in LIMITS}
-    remaining = {n: max(min(caps[n]) - totals[n], 0) if caps[n] else None for n in LIMITS}
+    remaining = {n: (None if limits[n] is None else max(limits[n] - totals[n], 0))
+                 for n in LIMITS}  # fmt: skip
     return {"subject": subject, "roles": roles["status"], "policy": policy, "totals": totals,
             "remaining": remaining, "over": over, "decision": decision,
             "entries": len(rows), "head": rows[-1]["id"] if rows else None,

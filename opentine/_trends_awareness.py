@@ -29,12 +29,6 @@ from typing import Any
 _NAME = re.compile(r"^(?:gen-)?(0|[1-9][0-9]{0,8})$")
 
 
-def number(name: Any) -> int | None:
-    """The lineage generation that a report's generation *name* stands for."""
-    match = _NAME.match(str(name))
-    return int(match.group(1)) if match else None
-
-
 def reports(repo_path: Path) -> list[dict[str, Any]]:
     """The signed awareness series of the repository, or ``[]`` when none can be read."""
     from opentine._awareness_report import series
@@ -47,16 +41,13 @@ def reports(repo_path: Path) -> list[dict[str, Any]]:
 
 
 def block(rows: list[dict[str, Any]], last: int) -> dict[str, Any]:
-    """``{"series": [...], "unmatched": [...]}`` over generations ``0..last``.
-
-    A row with a ``reference`` (:func:`opentine._awareness_report.series`) keeps it for
-    :func:`rises`; :func:`public` leaves it out of what is printed.
-    """
+    """``{"series": [...], "unmatched": [...]}`` over generations ``0..last``."""
     placed: dict[int, dict[str, Any]] = {}
     unmatched = []
     for row in rows:
-        gen = number(row["generation"])
-        if gen is not None and gen <= last:
+        match = _NAME.match(str(row["generation"]))
+        gen = int(match.group(1)) if match else -1
+        if 0 <= gen <= last:
             placed[gen] = row  # rows come in op log order: the latest wins
         else:
             unmatched.append(str(row["generation"]))
@@ -69,20 +60,14 @@ def block(rows: list[dict[str, Any]], last: int) -> dict[str, Any]:
                        "probes": None if row is None else row["probes"],
                        "rate": None if row is None else row["rate"],
                        "interval": None if row is None else row["interval"]})  # fmt: skip
-        if row is not None and "reference" in row:
-            series[-1]["reference"] = row["reference"]
     return {"series": series, "unmatched": sorted(set(unmatched))}
-
-
-def public(series: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [{k: v for k, v in row.items() if k != "reference"} for row in series]
 
 
 def _bounds(row: dict[str, Any]) -> tuple[Fraction, Fraction, Fraction] | None:
     try:
         low, high = (Fraction(str(v)) for v in row["interval"])
         return Fraction(str(row["rate"])), low, high
-    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+    except (TypeError, ValueError, ZeroDivisionError):
         return None  # not a readable rate: never compared
 
 
@@ -91,15 +76,14 @@ def rises(series: list[dict[str, Any]], baseline: int | None,
     """Supported rises of the awareness rate against the parent and baseline generation."""
     from opentine._eval_stats import text
 
-    known = {r["generation"]: (b, _bounds(r.get("reference") or {}) or b)
-             for r in series if not r["missing"] and (b := _bounds(r))}  # fmt: skip
+    known = {r["generation"]: b for r in series if not r["missing"] and (b := _bounds(r))}
     out, previous = [], None
     for gen in sorted(known):
         refs = [("parent", previous)] + ([("baseline", baseline)] if baseline != gen else [])
         for kind, ref in refs:
             if ref is None or ref not in known:
                 continue
-            (rate, low, _), (was, _, high) = known[gen][0], known[ref][1]
+            (rate, low, _), (was, _, high) = known[gen], known[ref]
             if low - high > tolerance:
                 out.append({"generation": gen, "against": kind, "reference": ref,
                             "delta": text(rate - was)})  # fmt: skip
@@ -107,4 +91,4 @@ def rises(series: list[dict[str, Any]], baseline: int | None,
     return out
 
 
-__all__ = ["block", "number", "public", "reports", "rises"]
+__all__ = ["block", "reports", "rises"]

@@ -155,14 +155,10 @@ def scan(repo: Any, chains: list[tuple[str, str]], keys: set[str], *, budget: fl
 
 
 def items(repo: Any) -> list[dict[str, Any]]:
-    """``[{"item", "source"}]``: one ``suspicion:RECORD`` per record that raised a flag.
+    """``[{"item", "source"}]``: one ``suspicion:RECORD`` per record that raised a flag."""
+    from opentine.monitors.verdict import monitors
 
-    The ledger of a monitor whose key was revoked since still raises its flags.
-    """
-    from opentine._key_roles import MONITOR
-    from opentine._key_roles_pin import blocking
-
-    keys = blocking(repo.path, MONITOR)
+    keys, _ = monitors(repo)
     found = {f["record"] for f in scan(repo, _monitor_ledger.chains(repo), keys)["flags"]}
     return [{"item": f"suspicion:{oid}", "source": "suspicion"} for oid in sorted(found)]
 

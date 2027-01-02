@@ -82,8 +82,7 @@ def tally(state: dict[str, Any], tiers: list[str], rows: list[dict[str, Any]],
         why = _why_not(row, state, bind)
         taken = _declared(policy, row) in set(policy["humans"].values())
         if why is None and row["decision"] == "approve":  # a rejection counts all the same
-            gone = row["signer"] in state["revoked"] or refused(
-                held.judge(row["signer"], claimed=row.get("decided_at")))  # fmt: skip
+            gone = refused(held.judge(row["signer"], claimed=row.get("decided_at")))
             why = "human-mismatch" if taken else "key-withdrawn" if gone else None
         if why is not None:
             uncounted.append({"decision": row["id"], "signer": row["signer"], "why": why})

@@ -25,11 +25,6 @@ The rule is the trust bundle's ``tripwires`` section
 
     "tripwires": {"version": 1, "required": true, "min_serial": N}
 
-A key revoked since signs no current version: a registry whose head is its work is
-``unpinned`` until a live policy key signs the next one. Meanwhile every wire of that head,
-of the versions under it back to the last one by a live key, and of that one, is still
-evaluated, so neither the thief of a key nor its revocation switches a wire off.
-
 With ``required`` a registry that is absent, unpinned or broken fails closed
 (:mod:`opentine._tripwire_check` issues a stop). Without the section nothing
 changes for a repository that registers no tripwires (owner decision D12).
@@ -142,30 +137,19 @@ def _finding(code: str, record: str | None, message: str) -> dict[str, Any]:
     return {"level": "fail", "code": f"fail:{code}", "record": record, "message": message}
 
 
-def _tail(chain: list[dict[str, Any]], allowed: set[str]) -> list[dict[str, Any]]:
-    """The head's wires; under a revoked key's head, every wire back to the last live version."""
-    out: list[dict[str, Any]] = []
-    for row in reversed(chain):
-        out += [w for w in row["claim"]["tripwires"] if w not in out]
-        if row["signer"] in allowed:
-            break
-    return out
-
-
 def current(repo: Any) -> dict[str, Any]:
     """``{"status", "head", "serial", "tripwires", "findings", "rule"}`` of the registry."""
-    from opentine._key_roles_pin import blocking, granting
+    from opentine._key_roles_pin import granting
     from opentine.repository._holds import holds_path, read_holds
 
     found = rule(repo)
     allowed, why = granting(repo.path, "policy")
-    listed = allowed | blocking(repo.path, "policy")
     held = {r["oid"] for r in read_holds(holds_path(repo)) if r["target"].startswith(HOLD)}
     findings, good = [], []
     scanned = records.scan(repo, (CONVENTION,))
     for row in scanned:
         claim = row["claim"]
-        if not row["signed"] or row["signer"] not in listed:
+        if not row["signed"] or row["signer"] not in allowed:
             text = why if row["signed"] else "not signed by its key"
             findings.append(_finding("tripwire.registry-signer", row["oid"], text))
         elif type(claim.get("serial")) is not int or _wires(claim) is None:
@@ -184,8 +168,7 @@ def current(repo: Any) -> dict[str, Any]:
     for row in good:
         by_serial.setdefault(row["claim"]["serial"], []).append(row)
     for serial in sorted(by_serial):
-        # A live key's version wins over one by a key revoked since at the same serial.
-        rows = [r for r in by_serial[serial] if r["signer"] in allowed] or by_serial[serial]
+        rows = by_serial[serial]
         previous = chain[-1]["oid"] if chain else None
         if len(rows) > 1:
             findings += [_finding("tripwire.registry-fork", r["oid"], f"serial {serial} twice")
@@ -204,20 +187,13 @@ def current(repo: Any) -> dict[str, Any]:
                                  f"serial {head['claim']['serial']} is below the pinned "
                                  f"min_serial {found['min_serial']}"))  # fmt: skip
         broken = True
-    tail = _tail(chain, allowed)
-    revoked = head is not None and head["signer"] not in allowed
-    if head is not None and revoked and not broken:
-        findings.append(_finding("tripwire.registry-signer", head["oid"],
-                                 "signed by a policy key that was revoked since: sign the "
-                                 "registry again with a live one"))  # fmt: skip
-    unpinned = revoked or (head is None and not allowed)
-    status = "broken" if broken else "unpinned" if unpinned else "ok" if head else "absent"
+    status = "broken" if broken else "ok" if head else "unpinned" if not allowed else "absent"
     if found["error"]:
         status = "broken"
         findings.append(_finding("tripwire.registry-rule", None, found["error"]))
     return {"status": status, "head": head["oid"] if head and not broken else None,
             "serial": head["claim"]["serial"] if head and not broken else None,
-            "tripwires": tail if not broken else [],
+            "tripwires": head["claim"]["tripwires"] if head and not broken else [],
             "findings": findings, "rule": found}  # fmt: skip
 
 

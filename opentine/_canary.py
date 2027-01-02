@@ -87,9 +87,7 @@ def _counting_keys(root: Path, role: str = "dataset") -> set[str]:
         found = resolve(root / ".tine")
     except KeyRoleError:
         return set()
-    # A canary that a since revoked dataset key signed still looks for a leak.
-    held = found["listed" if role == "dataset" else "roles"] or {}
-    roles = held if found["status"] == "pinned" else {}
+    roles = (found["roles"] or {}) if found["status"] == "pinned" else {}
     return set(roles.get(role, [])) - set(roles.get("optimizer", []))
 
 

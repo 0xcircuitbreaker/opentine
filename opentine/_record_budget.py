@@ -113,8 +113,7 @@ class RecordBudget:
         info["about"] = policy["entry"]
         if body["decision"] != "allow":
             return self._deny("budget.limit-reached", "budget reached: "
-                              + (", ".join(body["over"]) or "ledger forked, or a policy to "
-                                 "sign again"), info)  # fmt: skip
+                              + (", ".join(body["over"]) or "ledger forked"), info)  # fmt: skip
         rules = policy.get("model_path") or _model_path.section({})
         seen = _model_path.probe(dialect, method, path, raw, _parse(raw),
                                  rules["max_output_tokens"])  # fmt: skip

@@ -147,8 +147,8 @@ def sign(key: Any, data: bytes, at: str) -> dict[str, Any]:
                                                       signed_at=at)}  # fmt: skip
 
 
-def roles(store: Path | None) -> dict[str, Any]:
-    """The key roles with their status (unpinned ones still refuse), and the keys revoked."""
+def roles(store: Path | None) -> tuple[dict[str, list[str]], str]:
+    """``(roles, status)``: the key roles (any status: unpinned roles still refuse)."""
     from opentine._key_roles import KeyRoleError
     from opentine._key_roles_pin import resolve
 
@@ -156,8 +156,7 @@ def roles(store: Path | None) -> dict[str, Any]:
         found = resolve(store)
     except KeyRoleError as exc:
         raise OversightError(f"key-role policy: {exc}") from exc
-    return {"roles": found["listed"] or {}, "role_status": found["status"],
-            "revoked": found["revoked"]}  # fmt: skip
+    return found["roles"] or {}, found["status"]
 
 
 def banned(held: dict[str, list[str]]) -> set[str]:
@@ -171,7 +170,7 @@ def load(store: Path | None) -> dict[str, Any]:
     from opentine.promotion.pins import _who
 
     out: dict[str, Any] = {"status": "absent", "policy": None, "why": "", "roles": {},
-                           "role_status": "absent", "revoked": {}, "floors": False}  # fmt: skip
+                           "role_status": "absent", "floors": False}  # fmt: skip
     if store is None:
         return out
     try:
@@ -180,7 +179,7 @@ def load(store: Path | None) -> dict[str, Any]:
         out["floors"] = _floor.pinned(Path(store)) is not None
         return out
     out["policy"] = parse(data)
-    out.update(roles(Path(store)))
+    out["roles"], out["role_status"] = roles(Path(store))
     floors = _floor.pinned(Path(store))
     out["floors"] = floors is not None
     out["pinned_routes"] = floors["routes"] if floors else []
@@ -193,7 +192,6 @@ def load(store: Path | None) -> dict[str, Any]:
     claim = doc.get("claim") if isinstance(doc, dict) else None
     who = _who(doc) if isinstance(claim, dict) and claim.get("schema") == POLICY else None
     allowed = set(out["roles"].get("policy", [])) - set(out["roles"].get("optimizer", []))
-    allowed -= set(out["revoked"])
     if lacks:
         why = lacks
     elif out["role_status"] != "pinned":

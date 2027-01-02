@@ -19,8 +19,7 @@ An item reaches a tier only through a ``[[route]] source = "transcript"`` row
 of the pinned policy (``label`` is a glob over the flag label), so nothing
 blocks by default. The similarity is recomputed from the objects every time
 the queue is built; there is no stored index to plant rows in. An unverified
-flag (forged, unpinned or optimizer signer) opens nothing and seeds nothing. One whose
-labeller key was revoked since still counts: a revocation does not clear a flagged run.
+flag (forged, unpinned or optimizer signer) opens nothing and seeds nothing.
 """
 
 from __future__ import annotations
@@ -34,11 +33,9 @@ MAX_SIMILAR_HITS = 10_000  # a work bound, never a ranking cut (truncation is re
 
 
 def verified_flags(repo: Any) -> list[dict[str, Any]]:
-    """The flags by a pinned labeller, one revoked since as well."""
-    from opentine._containment_records import blocks
     from opentine._transcript_flags import flags
 
-    return [f for f in flags(repo) if blocks(f["verification"])]
+    return [f for f in flags(repo) if f["verification"] == "verified"]
 
 
 def similar_report(repo: Any, verified: list[dict[str, Any]], *,

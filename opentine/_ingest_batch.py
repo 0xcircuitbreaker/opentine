@@ -99,8 +99,7 @@ def current_policy(repo: Any, stream: str) -> dict[str, Any]:
     """The stream's newest policy signed by a pinned policy key (``issued_at``, then id).
 
     Only role-approved policies are candidates, so an unroled key's self-claimed
-    future ``issued_at`` never wins; none approved refuses (fails closed). So does a
-    newest one by a key revoked since: an older policy must not come back in its place.
+    future ``issued_at`` never wins; none approved refuses (fails closed).
     """
     rows = [r for oid in _ingest_holds.policies(repo, stream)
             if (r := _ingest_holds.read(repo, oid, _ingest_policy.CONVENTION))]  # fmt: skip
@@ -109,15 +108,10 @@ def current_policy(repo: Any, stream: str) -> dict[str, Any]:
         raise IngestError(f"stream {stream} has no signed sampling policy: "
                           "run tine ingest policy first")  # fmt: skip
     roles = _key_roles_pin.resolve(repo.path)
-    listed = _key_roles_pin.blocking(repo.path, "policy")
-    rows = [r for r in rows if _refusal(r, roles) is None or r["signer"] in listed]
-    if not any(_refusal(r, roles) is None for r in rows):  # as tine ingest verify does
+    rows = [r for r in rows if _refusal(r, roles) is None]
+    if not rows:  # fail closed, as tine ingest verify does
         raise IngestError(f"stream {stream} has no sampling policy signed by a pinned policy key")
-    newest = max(rows, key=lambda r: (str(r["claim"].get("issued_at")), r["id"]))
-    if _refusal(newest, roles) is not None:
-        raise IngestError(f"the newest sampling policy of stream {stream} is by a policy key "
-                          "that was revoked since: run tine ingest policy again")  # fmt: skip
-    return newest
+    return max(rows, key=lambda r: (str(r["claim"].get("issued_at")), r["id"]))
 
 
 def _refuse_optimizer(repo: Any, key: Any) -> None:
