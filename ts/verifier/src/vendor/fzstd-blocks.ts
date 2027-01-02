@@ -13,8 +13,8 @@
  * literals or output past their block (fzstd silently truncated a block that
  * decoded to more than its buffer), a block or literals section larger than
  * Block_Maximum_Size, table headers or streams that run past their section,
- * a symbol above its table's maximum, Huffman weights libzstd's
- * `HUF_readStats` refuses, fewer than 6 literals in 4-stream mode, bytes after
+ * a symbol above its table's maximum, more than 255 Huffman weights or weights
+ * libzstd's `HUF_readStats` refuses, fewer than 6 literals in 4-stream mode, bytes after
  * an empty sequences section, and a sequences bitstream that is not consumed
  * exactly. Offsets of up to 31 extra bits are read whole (fzstd dropped the
  * bits above 25).
@@ -320,6 +320,9 @@ var rhu = function (dat, bt, lim) {
             cbt = fpos >> 3;
             st2 += ((dat[cbt] | (dat[cbt + 1] << 8)) >> (fpos & 7)) & ((1 << btr2) - 1);
             hw[++wc] = fdt.s[st2];
+            // OPENTINE: at most 255 weights; a table whose states read no bits would go on forever
+            if (wc > 254)
+                err(0);
             btr1 = fdt.n[st1];
             st1 = fdt.t[st1];
             btr2 = fdt.n[st2];

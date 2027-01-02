@@ -18,6 +18,7 @@ from tests.packfuzz.packs import generate
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "ts" / "verifier" / "dist"
 MAX_BODY = 1 << 22
+LIMIT = 60  # seconds for a batch in the TypeScript reader, which takes about two
 
 
 def python_answer(pack: bytes) -> str:
@@ -48,9 +49,16 @@ def typescript_answers(packs: list[bytes]) -> list[str]:
         path = Path(scratch) / "packs"
         path.write_bytes(b"".join(struct.pack(">I", len(p)) + p for p in packs))
         script = Path(__file__).with_name("verdicts.mjs")
-        done = subprocess.run(
-            ["node", str(script), str(DIST), str(path), str(MAX_BODY)],
-            check=True, capture_output=True, stdin=subprocess.DEVNULL)  # fmt: skip
+        limit = LIMIT if len(packs) > 1 else 10
+        try:
+            done = subprocess.run(
+                ["node", str(script), str(DIST), str(path), str(MAX_BODY)], timeout=limit,
+                check=True, capture_output=True, stdin=subprocess.DEVNULL)  # fmt: skip
+        except subprocess.TimeoutExpired:  # one pack never ends: halve until it is alone
+            if len(packs) == 1:
+                return ["hang"]
+            half = len(packs) // 2
+            return [*typescript_answers(packs[:half]), *typescript_answers(packs[half:])]
     answers = [json.loads(line) for line in done.stdout.decode("utf-8").splitlines()]
     assert len(answers) == len(packs)
     return answers

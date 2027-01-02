@@ -102,3 +102,11 @@ test("a zstd frame that decodes to more than it declares is refused, not truncat
   assert.throws(() => zstdDecompress(rle, 3), refused("codec.corrupt"));
 });
 
+
+test("a Huffman table whose states read no bits is refused", () => {
+  // Weights from an FSE table of one symbol (f0 03), so their 15-bit stream (00 80) never ends.
+  const literals = [0x82, 0x0c, 0x02, 0x04, 0xf0, 0x03, 0x00, 0x80, 1, 1, 1];
+  const size = literals.length + 1; // and no sequences
+  const frame = Uint8Array.of(0x28, 0xb5, 0x2f, 0xfd, 0x20, 200, (size << 3) | 5, 0, 0, ...literals, 0);
+  assert.throws(() => zstdDecompress(frame, 200), refused("codec.corrupt"));
+});
