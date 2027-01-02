@@ -180,6 +180,8 @@ Checks that can now fail or refuse where they passed before:
 
 ### Fixed
 
+- The TypeScript verifier and the browser viewer stop reading a zstd Huffman table at 255
+  weights. They kept reading some damaged ones and never answered.
 - `tine repo serve check-vsas` refuses a named pipe or a device among a server's files
   instead of waiting for it.
 - Imports of a malformed Jules, A2A, HAR or OTLP file, and unreadable zip members, end in

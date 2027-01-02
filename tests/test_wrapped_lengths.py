@@ -45,10 +45,21 @@ def _padded(size: int, width: int) -> bytes:
     return bytes([d | 0x80 for d in digits[:-1]] + digits[-1:])
 
 
+def _stored(body: bytes) -> bytes:
+    """*body* as a zlib stream of one stored block.
+
+    Written by hand: compressors differ (Python 3.14 on Windows has zlib-ng), and the
+    fixture has to be the same everywhere.
+    """
+    size = len(body).to_bytes(2, "little")
+    other = bytes(byte ^ 0xFF for byte in size)
+    return b"\x78\x01\x01" + size + other + body + zlib.adler32(body).to_bytes(4, "big")
+
+
 def build() -> dict:
     shortest = len(_codec._uvarint(len(BODY)))
     rows = []
-    for name, code, frame in (("raw", 0, BODY), ("zlib", 1, zlib.compress(BODY))):
+    for name, code, frame in (("raw", 0, BODY), ("zlib", 1, _stored(BODY))):
         for width in (shortest, shortest + 1, 10, 11):
             head = _codec.MAGIC + bytes([code]) + _padded(len(BODY), width)
             rows.append({"id": f"{name}-{width}-bytes", "ok": width == shortest,
