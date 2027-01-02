@@ -206,6 +206,9 @@ A HAR file and `tine record` read OpenAI's, xAI's and Google's regional hosts th
   A recorded fetch of such a response does not say which window it had: that is `unknown`
   too for the models OpenAI gives windows (GPT-6.3 Astra, GPT-6.2 Astra and Sol, GPT-6.1
   Terra and GPT-6 Luna), and for any model whose card has windows.
+- A response is billed once. Polls that fetch it again in one HAR file or one `tine record`
+  run (`GET /v1/responses/ID`) are recorded as `tool` steps without usage. Two calls are
+  two calls, also when their replies carry one id.
 
 ### What a Claude response bills beside its tokens
 

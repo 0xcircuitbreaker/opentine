@@ -130,6 +130,15 @@ class Reply(NamedTuple):
     tools: dict[str, int] = {}  # calls of hosted tools, billed beside the tokens
 
 
+def reply_bodies(record: dict[str, Any]) -> list[dict[str, Any]]:
+    """The reply of one exchange, or what each event of its stream holds of it."""
+    raw = record.get("response") or b""
+    if "event-stream" not in str(record.get("content_type") or ""):
+        body = _json(raw)
+        return [body] if isinstance(body, dict) else []
+    return [e["response"] if isinstance(e.get("response"), dict) else e for e in _sse_events(raw)]
+
+
 def read_reply(record: dict[str, Any]) -> Reply:
     """The request and the parts of the reply that matter, from one exchange."""
     dialect = UPSTREAMS[record["upstream"]][3]

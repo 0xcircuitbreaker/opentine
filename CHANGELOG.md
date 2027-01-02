@@ -50,6 +50,8 @@
 - Claude usage counts every cache write, web searches, and the compaction and advisor passes
   billed beside an answer, and reads the batch and Priority tiers, the same way for live
   calls, `tine record` and imports.
+- A HAR file or `tine record` run that polls one OpenAI response bills it once, not once
+  for each fetch. The fetches stay in the run as `tool` steps.
 - OpenAI web searches, file searches, code runs, hosted shells and generated images,
   Gemini's grounding searches in a HAR file, and OpenAI background calls with a completion
   window are no longer priced as plain calls: the cost is `partial` or `unknown`.
