@@ -5,7 +5,7 @@ a model API become ``model`` events. A call is recognised by its host (OpenAI,
 Anthropic, Gemini, Azure OpenAI, DeepSeek, xAI) or, for a local gateway, by an
 unambiguous path (``/chat/completions``, ``/messages``, ``:generateContent``).
 The bodies are parsed exactly as ``tine record`` parses a proxied exchange
-(:func:`opentine._record_parse.step_args`), so a HAR and a live recording of the
+(:func:`opentine._record_parse.call_steps`), so a HAR and a live recording of the
 same call import alike. Headers and cookies are never read and the query string
 is dropped (it can carry a key); bodies are redacted like a recording's.
 """
@@ -18,7 +18,7 @@ import json
 from typing import Any
 from urllib.parse import urlsplit
 
-from opentine._record_parse import step_args
+from opentine._record_parse import call_steps
 from opentine.redaction import redact_value
 from opentine.trace._import_guard import shape_checked
 from opentine.trace._transcript_common import bounded_id, event
@@ -123,8 +123,12 @@ def har_events(data: bytes | str) -> list[TraceEvent]:
     calls.sort(key=lambda item: item[0])
     trace = bounded_id(calls[0][0] + str(len(calls)), "har")
     events = []
-    for index, (started, entry, upstream) in enumerate(calls):
-        args = step_args(_record(entry, upstream))
+    found = (
+        (index, number, started, entry, upstream, args)
+        for index, (started, entry, upstream) in enumerate(calls)
+        for number, args in enumerate(reversed(call_steps(_record(entry, upstream))))
+    )
+    for index, number, started, entry, upstream, args in found:
         outputs = redact_value(args["outputs"])
         if args["error"]:
             outputs["error"] = redact_value(args["error"])
@@ -134,7 +138,7 @@ def har_events(data: bytes | str) -> list[TraceEvent]:
                 "model",
                 started or None,
                 trace,
-                f"har-{index}",
+                f"har-{index}-{number}" if number else f"har-{index}",
                 model=args["model_info"] or "",
                 provider=args["provider"],
                 inputs=redact_value(args["inputs"]),

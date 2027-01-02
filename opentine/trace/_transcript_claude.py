@@ -37,7 +37,6 @@ from opentine.trace._transcript_common import (
     Chain,
     anthropic_usage,
     bounded_id,
-    count,
     label,
     note_skipped,
     text_of,
@@ -155,7 +154,7 @@ class _Builder:
         model = str(message.get("model") or "")
         usage_line = max(
             lines,
-            key=lambda line: count((line["message"].get("usage") or {}).get("output_tokens")) or 0,
+            key=lambda line: lines_.usage_rank(line["message"].get("usage") or {}),
         )
         raw_usage = usage_line["message"].get("usage") or {}
         texts: list[str] = []
@@ -198,6 +197,11 @@ class _Builder:
                 attributes=attributes,
             )
             return
+        if not synthetic:
+            for side in lines_.side_events(message, model, raw_usage, tier):
+                self._chain(first).add(
+                    "model", first.get("timestamp"), attributes=attributes, **side
+                )
         self._chain(first).add(
             "error" if synthetic else "model",
             first.get("timestamp"),

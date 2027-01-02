@@ -7,6 +7,7 @@ from typing import Any
 
 from opentine.billing import PricingCatalog
 from opentine.models._anthropic_client import credentials, make_client, sampling_kwargs
+from opentine.models._anthropic_meter import METERED, metered_side_calls
 from opentine.models._anthropic_request import build_tools, convert_messages
 from opentine.models._anthropic_rules import (
     early_refusal_is_free,
@@ -109,6 +110,7 @@ class Anthropic:
     def _meter(self, response: Any, *, early_refusal: bool = False) -> dict[str, Any]:
         raw_usage = value(response, "usage")
         raw_model = value(response, "model")
+        tier = pricing_tier(response, self._service_tier, self._inference_geo)
         payload = metered_response(
             self._provider,
             self._model,
@@ -116,7 +118,7 @@ class Anthropic:
             catalog=self._catalog,
             rate_override=self._rate_override,
             unmetered=self._unmetered,
-            service_tier=pricing_tier(response, self._service_tier, self._inference_geo),
+            service_tier=tier,
             usage_reported=raw_usage is not None,
             missing_usage=missing_usage_dimensions(
                 raw_usage, {"input": ("input_tokens",), "output": ("output_tokens",)}
@@ -134,6 +136,16 @@ class Anthropic:
                 billing["warnings"].append("early empty refusal is non-billable")
                 billing["calculation"]["refusal_modifier"] = "0"
                 payload["cost"] = 0.0
+        if beside := metered_side_calls(
+            self._provider,
+            model_name(raw_model) or self._model,
+            raw_usage,
+            catalog=self._catalog,
+            rates=self._rate_override,
+            unmetered=self._unmetered,
+            service_tier=tier,
+        ):
+            payload["side_calls"] = beside
         return payload
 
     def _result(self, response: Any) -> dict[str, Any]:
@@ -215,7 +227,7 @@ class Anthropic:
                 if callable(final):
                     response = await final()
                     result = self._result(response)
-                    metered = {key: result[key] for key in ("billing", "cost", "provider", "usage")}
+                    metered = {key: result[key] for key in METERED if key in result}
                     yield {"type": "usage", **metered}
                     if (
                         result["tool_calls"]

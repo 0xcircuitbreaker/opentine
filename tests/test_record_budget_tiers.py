@@ -49,6 +49,21 @@ def test_a_claude_reply_settles_at_its_own_rates(env, usage, cost):  # noqa: F81
     assert totals(repo)["money_usd"] == pytest.approx(cost)
 
 
+@pytest.mark.parametrize(("advisor", "cost"), [("claude-opus-5-5", 4.2), ("no-such-model", 0.2)])
+def test_a_claude_reply_settles_with_its_side_passes(env, advisor, cost):  # noqa: F811
+    repo, up, proxy = env
+    apply(repo, money_usd=100.0)
+    passes = [
+        {"type": "message", "cache_read_input_tokens": MILLION},
+        {"type": "advisor_message", "model": advisor, "input_tokens": MILLION},
+    ]
+    usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": MILLION}
+    up.reply = {"model": OPUS["model"], "usage": {**usage, "iterations": passes}, "content": []}
+    assert send(proxy(gate(repo)), MESSAGES, OPUS)[0] == 200
+    assert totals(repo)["tokens"] == 2 * MILLION
+    assert totals(repo)["money_usd"] == pytest.approx(cost)
+
+
 @pytest.mark.parametrize(("ran", "cost"), [("priority", 0.8), ("default", 0.4)])
 def test_an_openai_reply_settles_at_the_tier_it_names(env, ran, cost):  # noqa: F811
     repo, up, proxy = env

@@ -6,6 +6,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from opentine._runtime_billing import record_side_calls
 from opentine.autosave import Autosaver
 from opentine.cache import CacheEntry, semantic_key
 from opentine.graph import Run, RunStatus, StepKind
@@ -50,12 +51,10 @@ class RuntimeLoopMixin:
         return response, duration
 
     def _record_model(
-        self,
-        run: Run,
-        response: dict[str, Any],
-        duration: float,
+        self, run: Run, response: dict[str, Any], duration: float
     ) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
         self._warnings(run, response)
+        record_side_calls(run, response)
         text = response.get("text", "")
         tool_calls = [
             {**call, "id": call.get("id") or f"opentine-{len(run.steps)}-{index}"}

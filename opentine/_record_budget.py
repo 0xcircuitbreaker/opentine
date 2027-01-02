@@ -175,25 +175,16 @@ class RecordBudget:
         if ticket is None:
             return
         from opentine._budget_ledger import append
-        from opentine._record_parse import read_reply, step_args
-        from opentine._record_price import STANDARD, dearest, reported_usage
+        from opentine._record_parse import call_steps, read_reply
+        from opentine._record_price import settlement
 
         usage, money = dict(ticket["estimate"]), ticket["money"]
         if "status" not in record:  # never reached the provider: nothing was spent
             usage, money = {"input": 0, "output": 0}, 0.0
-        else:
-            args = step_args(record)
-            reported = reported_usage(args["usage"]) if _complete(record) else None
-            if reported is not None:
-                usage = reported
-                if ticket["priced"]:  # the dearest of the asked and the answering model
-                    said = _model_path.canonical(args.get("model_info"))
-                    names = [n for n in {*ticket["names"], ticket["model"], said} if n]
-                    tier = read_reply(record).tier
-                    # A reply that names no tier ran at the one asked for.
-                    tiers = ((tier,) if tier else ticket.get("tiers", STANDARD)[0], ())
-                    price = dearest(self._price, ticket["provider"], names, [args["usage"]], tiers)
-                    money = money if price is None else price
+        elif _complete(record):
+            tier = read_reply(record).tier
+            usage, money = settlement(self._price, ticket, call_steps(record), tier) or (
+                usage, money)  # fmt: skip
         try:
             append(self.repo, self.subject, "spend", self._spend(ticket, usage, money, "settle"),
                    self.key, at_ms=self.now())  # fmt: skip

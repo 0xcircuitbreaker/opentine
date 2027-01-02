@@ -18,6 +18,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from opentine._file_originals import MARKER, Originals
+from opentine._usage_anthropic import cache_writes
 from opentine.core import StepKind
 from opentine.harnesses._claude_env import _count, env_provider, list_priced, service_tier
 from opentine.harnesses._dialect_base import money as _money
@@ -39,10 +40,8 @@ def _input_usage(raw: Any) -> dict[str, int]:
         return {}
     creation = raw.get("cache_creation")
     creation = creation if isinstance(creation, Mapping) else {}
-    write_5m = _count(creation.get("ephemeral_5m_input_tokens"))
-    write_1h = _count(creation.get("ephemeral_1h_input_tokens"))
-    if write_5m is None and write_1h is None:
-        write_5m = _count(raw.get("cache_creation_input_tokens"))
+    short, long = (creation.get(f"ephemeral_{ttl}_input_tokens") for ttl in ("5m", "1h"))
+    write_5m, write_1h = cache_writes(raw.get("cache_creation_input_tokens"), short, long)
     usage = {
         "input": _count(raw.get("input_tokens")),
         "cache_read": _count(raw.get("cache_read_input_tokens")),
@@ -195,6 +194,8 @@ class ClaudeStream:
             unwritten = (_count(totals.get("cacheCreationInputTokens")) or 0) - written
             if unwritten > 0:
                 usage["cache_write_5m"] = unwritten
+            if searches := _count(totals.get("webSearchRequests")):
+                usage["requests:web_search"] = searches  # a fee per search, beside the tokens
             raw_provider = totals.get("provider")
             provider = _PROVIDERS.get(str(raw_provider), str(raw_provider or self.provider))
             if self.base_override and raw_provider in (None, "firstParty"):

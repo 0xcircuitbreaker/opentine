@@ -197,9 +197,11 @@ also choose the price, so this holds even without an allowlist) is a
 - **Settlement.** After the reply, a `phase: "settle"` entry records the usage
   the provider reported, priced from the catalog at the dearest of the
   models asked for and the model the reply names, at the tier the reply names
-  (the tier asked for when it names none), each token type at its own rate. A reply with no usage, or
-  with a usage field that is not a whole number of at least zero, settles at
-  the estimate, and so does a stream cut before its end-of-stream event (read
+  (the tier asked for when it names none), each token type at its own rate.
+  Compaction and advisor passes that Claude bills beside the answer are added;
+  with one the catalog cannot price, the call never settles below its
+  reservation. A reply with no usage, or with a usage field that is not a whole
+  number of at least zero, settles at the estimate, and so does a stream cut before its end-of-stream event (read
   as a whole SSE line, so text the model writes cannot imitate it). A call that never reached the provider settles at zero. A settle
   entry replaces its reservation only when the same key signed both and every
   entry for that call is signed. Otherwise the larger value counts, so a

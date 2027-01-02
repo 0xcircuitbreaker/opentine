@@ -6,6 +6,7 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+from opentine._usage_anthropic import SideCall, read_usage, side_calls
 from opentine.billing import Usage
 
 _MISSING = object()
@@ -176,30 +177,27 @@ def openai_usage(raw: Any, *, additive_reasoning: bool = False) -> Usage:
     )
 
 
+def _wire_count(raw: Any, name: str) -> int:
+    return integer({name: raw}, name)
+
+
 def anthropic_usage(raw: Any, *, cache_inclusive: bool = False) -> Usage:
-    creation = value(raw, "cache_creation")
-    write_5m = integer(creation, "ephemeral_5m_input_tokens")
-    write_1h = integer(creation, "ephemeral_1h_input_tokens")
-    if not write_5m and not write_1h:
-        write_5m = integer(raw, "cache_creation_input_tokens")
-    input_count = integer(raw, "input_tokens")
-    output_count = integer(raw, "output_tokens")
-    output_details = value(raw, "output_tokens_details")
-    reasoning = integer(output_details, "thinking_tokens")
-    if reasoning > output_count:
-        raise ValueError("provider usage reasoning tokens exceed total output tokens")
-    cache_read = integer(raw, "cache_read_input_tokens")
+    counts = read_usage(raw, _wire_count, strict=True)
     if cache_inclusive:  # a compatible server that counts cache inside input_tokens
-        input_count = max(0, input_count - cache_read - write_5m - write_1h)
-    return Usage(
-        input=input_count,
-        output=output_count - reasoning,
-        cache_read=cache_read,
-        cache_write_5m=write_5m,
-        cache_write_1h=write_1h,
-        reasoning=reasoning,
-        total=_safe_total(input_count, output_count, cache_read, write_5m, write_1h),
-    )
+        cached = sum(value for name, value in counts.items() if name.startswith("cache_"))
+        counts["input"] = max(0, counts.get("input", 0) - cached)
+    return _anthropic_buckets(counts)
+
+
+def _anthropic_buckets(counts: dict[str, int]) -> Usage:
+    # A tool call is billed per request: it is a dimension, never a token.
+    tokens = [count for name, count in counts.items() if not name.startswith("requests:")]
+    return Usage.from_dict({**counts, "total": _safe_total(*tokens)})
+
+
+def anthropic_side_calls(raw: Any) -> list[tuple[SideCall, Usage]]:
+    """The compaction and advisor passes billed beside a response's own usage."""
+    return [(call, _anthropic_buckets(call.tokens)) for call in side_calls(raw, _wire_count)]
 
 
 def ollama_usage(raw: Mapping[str, Any]) -> Usage:

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
+from opentine._usage_anthropic import side_tier
 from opentine.trace._transcript_common import bounded_id
+from opentine.trace._transcript_usage import anthropic_side_calls, count
 
 FORMAT = "claude-code-transcript"
 
@@ -87,6 +90,30 @@ def flags(record: dict[str, Any]) -> dict[str, Any]:
     return flags
 
 
+def usage_rank(usage: dict[str, Any]) -> tuple[int, int]:
+    """Which of a response's lines carries its final usage: an early line holds a
+    placeholder output count, and may lack the passes a later one lists."""
+    passes = usage.get("iterations")
+    return count(usage.get("output_tokens")) or 0, len(passes) if isinstance(passes, list) else 0
+
+
+def side_events(
+    message: dict[str, Any], model: str, usage: Any, tier: str | None
+) -> Iterator[dict[str, Any]]:
+    """Event fields for each compaction or advisor pass the response was billed for."""
+    for index, call in enumerate(anthropic_side_calls(usage)):
+        ran = model if call.model is None else call.model
+        billed = side_tier(call.kind, tier)
+        yield {
+            "span_id": f"message:{message.get('id') or ''}:{call.kind}:{index}",
+            "actor": call.kind,
+            "model": ran,
+            "provider": provider(ran),
+            "inputs": {"call": call.kind, **({"service_tier": billed} if billed else {})},
+            "usage": call.tokens,
+        }
+
+
 def listed(content: Any) -> Any:
     # A user line's content may be plain text; any other non-list is no content.
     return content if isinstance(content, (list, str)) else []
@@ -100,5 +127,7 @@ __all__ = [
     "listed",
     "provider",
     "same_response",
+    "side_events",
     "tool_results_only",
+    "usage_rank",
 ]

@@ -138,6 +138,24 @@ the last, so a server that repeats cumulative usage on every chunk (vLLM
 `--enable-force-include-usage`, `continuous_usage_stats`) cannot be counted
 twice.
 
+### What a Claude response bills beside its tokens
+
+One reader counts Claude's `usage` for live calls, `tine record` and every
+import:
+
+- A cache write total above its own 5-minute and 1-hour split keeps the
+  remainder, as 5-minute writes.
+- Web searches are a `requests:web_search` dimension. Any other counted server
+  tool becomes `requests:<tool>`, and without a rate the result is `partial`.
+  Web fetch has no charge of its own. Fast, batch and region multipliers apply
+  to tokens, not to these fees.
+- A compaction or advisor pass listed in `usage.iterations` is not in the
+  response's top-level counts. Each is recorded as its own `model` step, an
+  advisor at its own model's price. An advisor in a Priority or Fast response is
+  priced at the standard rate (or the US rate).
+- A copy of a response with zeroed counters, which Claude Code can write after
+  it compacts a session, bills nothing.
+
 ### Re-pricing a recorded run (`tine pricing reprice`)
 
 `tine pricing reprice` re-derives cost from what the run recorded. It prices every step

@@ -26,7 +26,8 @@ def _present(**dimensions: int | None) -> dict[str, int]:
 
 def claude_usage(attributes: dict[str, Any]) -> dict[str, int]:
     """Claude Code's bare counters: input excludes cache reads and writes."""
-    short, long = cache_writes(*(attributes.get(key) for key in _WRITES))
+    total, five_minutes, one_hour = (attributes.get(key) for key in _WRITES)
+    short, long = cache_writes(total, five_minutes, one_hour)
     return _present(
         input=count(attributes.get("input_tokens")),
         output=count(attributes.get("output_tokens")),

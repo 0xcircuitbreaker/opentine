@@ -137,11 +137,14 @@ def _calculate(
         if rate is None:
             missing.append(dimension)
             continue
-        modifier = (
-            decimal(dimension_modifiers.get(dimension, dimension_modifiers.get(base)), "1")
-            if dimensional_modifier
-            else decimal(raw_modifier, "1")
-        )
+        if dimensional_modifier:
+            modifier = decimal(
+                dimension_modifiers.get(dimension, dimension_modifiers.get(base)), "1"
+            )
+        else:
+            # A speed, batch or region multiplier is stated for tokens: a server
+            # tool's fee per call is charged as listed.
+            modifier = decimal("1" if dimension.startswith("requests:") else raw_modifier, "1")
         amount = count * rate / divisor * modifier * card.currency_to_usd
         known += amount
         components[dimension] = str(amount)

@@ -4,13 +4,16 @@ A reservation takes the dearest way the provider may bill the request: the
 service tier it asks for, the tier a project or workspace setting can choose
 for it, and its input written to the prompt cache. A tier the request names and
 the catalog does not price gives no amount, and the call is refused. A call is
-settled at the tier the reply names, with every token type at its own rate.
+settled at the tier the reply names, with every token type at its own rate, and
+with the compaction and advisor passes Claude bills beside the answer.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
+
+from opentine._model_path import canonical
 
 #: ``(provider, model, usage, tier)`` -> USD, or ``None`` when it has no price.
 Price = Callable[[str, str, dict[str, Any], str | None], float | None]
@@ -98,5 +101,30 @@ def reported_usage(usage: Any) -> dict[str, int] | None:
     }
 
 
+def settlement(price: Price, ticket: dict[str, Any], steps: list[dict[str, Any]],
+               tier: str | None) -> tuple[dict[str, int], float | None] | None:  # fmt: skip
+    """Tokens and USD of every pass in *steps* (the answer last); ``None`` without usage.
+
+    A pass with no price never settles the call below its reservation."""
+    *sides, answer = steps
+    counted = [reported_usage(step["usage"]) for step in steps]
+    if counted[-1] is None:
+        return None
+    usage = {name: sum(c[name] for c in counted if c) for name in ("input", "output")}
+    if not ticket["priced"]:
+        return usage, ticket["money"]
+    provider = ticket["provider"]
+    # The dearest of the asked and the answering model; no tier named is the one asked for.
+    asked = [*ticket["names"], ticket["model"], canonical(answer.get("model_info"))]
+    tiers = ((tier,) if tier else ticket.get("tiers", STANDARD)[0], ())
+    amounts = [dearest(price, provider, {n for n in asked if n}, [answer["usage"]], tiers)]
+    for side in sides:
+        ran = ((side["inputs"].get("service_tier"),), ())
+        name = canonical(side["model_info"])
+        amounts.append(dearest(price, provider, [name], [side["usage"]], ran))
+    known = sum(amount for amount in amounts if amount is not None)
+    return usage, max(known, ticket["money"]) if None in amounts else known
+
+
 __all__ = ["Price", "STANDARD", "Tiers", "dearest", "plausible_tiers", "reported_usage",
-           "reservations"]  # fmt: skip
+           "reservations", "settlement"]  # fmt: skip

@@ -7,12 +7,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from opentine._usage_anthropic import count
+from opentine._usage_anthropic import SideCall, count, side_calls
 from opentine._usage_anthropic import token_counts as anthropic_usage
 
 
 def _present(**dimensions: int | None) -> dict[str, int]:
     return {name: value for name, value in dimensions.items() if value}
+
+
+def anthropic_side_calls(raw: Any) -> list[SideCall]:
+    """The compaction and advisor passes the block bills beside its own counts."""
+    return side_calls(raw if isinstance(raw, dict) else None, count)
 
 
 def inclusive_usage(
@@ -67,4 +72,11 @@ def claude_tier(speed: Any, geo: Any) -> str | None:
     return "us" if us else None
 
 
-__all__ = ["anthropic_usage", "claude_tier", "count", "gemini_usage", "inclusive_usage"]
+__all__ = [
+    "anthropic_side_calls",
+    "anthropic_usage",
+    "claude_tier",
+    "count",
+    "gemini_usage",
+    "inclusive_usage",
+]

@@ -98,7 +98,8 @@ def _block(label: str, value: Any) -> str:
 
 
 def _step(index: int, step: Any) -> str:
-    tokens = sum(value for value in (step.usage or {}).values())
+    counts = (step.usage or {}).items()
+    tokens = sum(value for name, value in counts if not name.startswith("requests"))
     parts = [f'<span class="kind">{_e(step.kind.value)}</span>']
     for label, value in (
         ("model", step.model_info),

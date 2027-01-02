@@ -13,9 +13,15 @@ import json
 from typing import Any, NamedTuple
 
 from opentine._record_proxy import UPSTREAMS
+from opentine._usage_anthropic import side_tier
 from opentine.models._anthropic_rules import pricing_tier
 from opentine.models._google_billing import google_service_tier
-from opentine.models._usage import anthropic_usage, google_usage, openai_usage
+from opentine.models._usage import (
+    anthropic_side_calls,
+    anthropic_usage,
+    google_usage,
+    openai_usage,
+)
 
 
 def _json(raw: bytes) -> Any:
@@ -175,8 +181,42 @@ _SIDES = (("prompt_tokens", "input_tokens"), ("completion_tokens", "output_token
 
 def step_args(record: dict[str, Any]) -> dict[str, Any]:
     """Keyword arguments for ``add_step`` describing one model call."""
+    return _step(record, read_reply(record))
+
+
+def call_steps(record: dict[str, Any]) -> list[dict[str, Any]]:
+    """:func:`step_args` for every pass the exchange was billed for, its answer last.
+
+    Claude bills a compaction and an advisor beside the answer's own tokens.
+    """
+    reply = read_reply(record)
+    args = _step(record, reply)
+    if args["provider"] != "anthropic" or not isinstance(reply.usage, dict):
+        return [args]
+    try:
+        found = anthropic_side_calls(reply.usage)
+    except ValueError:
+        return [args]
+    steps = []
+    for call, usage in found:
+        billed = side_tier(call.kind, reply.tier)
+        steps.append(
+            {
+                **args,
+                "inputs": {"call": call.kind, **({"service_tier": billed} if billed else {})},
+                "outputs": {},
+                "duration": 0.0,
+                "model_info": (args["model_info"] if call.model is None else call.model) or None,
+                "usage": usage.to_dict(),
+                "error": None,
+            }
+        )
+    return [*steps, args]
+
+
+def _step(record: dict[str, Any], reply: Reply) -> dict[str, Any]:
     _, _, provider, dialect = UPSTREAMS[record["upstream"]]
-    request, model, text, raw_usage, tier = read_reply(record)
+    request, model, text, raw_usage, tier = reply
     raw = record.get("response") or b""
     # The query string can carry a key (Gemini's ``?key=``): never record it.
     path = str(record.get("path", "")).split("?", 1)[0]
