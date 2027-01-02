@@ -18,6 +18,8 @@ Evidence is ``{"vsa": [DSSE envelopes], "evals": [verdicts], "approvals":
 * **evals** -- every verdict about the candidate verifies, none failed, at
   least ``min`` passed, each signed by a listed signer when ``signers`` is set
   (an empty list trusts no signer, so removing the last key never widens it).
+  Verdicts for one eval, dataset, item content and scorer count once, however
+  often they were signed.
 * **approvals** -- at least ``required`` distinct listed keys signed an
   ``approve`` for this run and target; one ``reject`` from a listed key blocks.
 
@@ -86,7 +88,9 @@ def _vsa(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], li
 def _evals(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], list[str]]:
     from opentine._eval_verdict import EvalVerdictError, verify
 
-    signers, passed, failures = rule.get("signers"), [], []  # [] trusts no signer
+    signers, failures = rule.get("signers"), []  # [] trusts no signer
+    passed: dict[tuple[str, ...], str] = {}  # what was judged -> the verdict that counts
+    repeats = 0
     for verdict in rows:
         try:
             found = verify(verdict)
@@ -97,11 +101,14 @@ def _evals(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], 
             continue
         if not found["passed"]:
             failures.append(f"eval: item {found['item']} failed")
-        else:
-            passed.append(digest(verdict))
+            continue
+        judged = tuple(verdict[k] for k in ("eval", "dataset", "item_digest", "scorer"))
+        repeats += judged in passed
+        passed.setdefault(judged, digest(verdict))
     if len(passed) < rule["min"]:
-        failures.append(f"eval: {len(passed)} passing verdicts, {rule['min']} required")
-    return (passed, []) if not failures else ([], failures)
+        also = f" ({repeats} repeated)" if repeats else ""
+        failures.append(f"eval: {len(passed)} passing verdicts, {rule['min']} required{also}")
+    return (list(passed.values()), []) if not failures else ([], failures)
 
 
 def _approvals(

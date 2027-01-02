@@ -2664,7 +2664,8 @@ conflicted merge, a merge that adds nothing or a failed gate moves the entry to
 classifies `valid` (8.17) for the candidate under the pinned server key or any
 further key in the optional `vsa.keys` (rotation, 0.55);
 **evals**, every `tine-eval-verdict/1` about the candidate verifies and passed,
-at least `min` of them, by listed `signers` when given; **approvals**, at least
+at least `min` of them, by listed `signers` when given (verdicts that share `eval`,
+`dataset`, `item_digest` and `scorer` count as one); **approvals**, at least
 `required` distinct listed keys signed `approve` for this run and target, and
 no listed key signed `reject`. Each piece that admitted the run is named in the
 attestation's `gates` by the SHA-256 of its JCS. Since 0.52, when `approvals`

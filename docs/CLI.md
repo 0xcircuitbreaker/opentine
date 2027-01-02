@@ -2141,7 +2141,8 @@ merge, one that adds nothing, or a failed gate moves the entry to `rejected`.
 `--gates FILE` is an `opentine-merge-gates/1` policy: a pinned server VSA key
 (and required levels, policy, resource), a minimum number of passing signed
 eval verdicts (optionally from listed signers), and a number of approvals from
-listed Ed25519 keys. `--evidence FILE` holds `{"vsa": [...], "evals": [...],
+listed Ed25519 keys. Verdicts for the same eval, dataset, item and scorer count
+once. `--evidence FILE` holds `{"vsa": [...], "evals": [...],
 "approvals": [...]}`; `approve` signs an `opentine.merge-approval` (`--reject`
 signs a veto). Since 0.52 a queue whose gates require approvals counts only
 approvals **issued** into it: `approve --queue QUEUE` also records a ticket in
