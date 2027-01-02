@@ -44,6 +44,8 @@ def _uvarint(data: bytes, offset: int) -> tuple[int, int]:
         value |= (byte & 0x7F) << shift
         shift += 7
         if byte < 0x80:
+            if byte == 0 and index > offset:
+                raise ValueError("compressed header length is not minimally encoded")
             return value, index + 1
     raise ValueError("compressed header is truncated")
 

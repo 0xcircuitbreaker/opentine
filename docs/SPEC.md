@@ -835,7 +835,8 @@ TINEZ1\0 ‖ codec (1 byte) ‖ uvarint(canonical length) ‖ frame
 - **Codec byte:** 0 = raw, 1 = zlib (RFC 1950), 2 = zstd (RFC 8878, one frame),
   3 = zstd with a trained dictionary (since 0.50, only in the blocks of a local
   v3 pack: see "Pack v3", §2.8), 4 = xz.
-- **Length:** a minimal LEB128 varint of at most 10 bytes.
+- **Length:** a minimal LEB128 varint of at most 10 bytes. A reader MUST refuse a longer
+  spelling of the same length (`tests/data/wrapped_lengths.json`).
 - **Anything else:** a stored body that does not begin with `TINEZ1\0` is the
   canonical bytes themselves.
 
