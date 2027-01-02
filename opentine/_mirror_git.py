@@ -59,11 +59,11 @@ def command_for(repo: Path, args: tuple[str, ...] | list[str], pin: tuple[str, .
 
 
 def git(repo: Path, *args: str, timeout: float = 30, allow_local: bool = False,
-        pin: tuple[str, ...] = ()) -> bytes:  # fmt: skip
+        pin: tuple[str, ...] = (), data: bytes | None = None) -> bytes:  # fmt: skip
     command = command_for(repo, args, pin)
     try:
         done = subprocess.run(command, capture_output=True, timeout=timeout,
-                              env=_env(allow_local), check=False)  # fmt: skip
+                              env=_env(allow_local), check=False, input=data)  # fmt: skip
     except subprocess.TimeoutExpired as exc:
         raise GitError("git timed out", "mirror.upstream-unreachable") from exc
     if done.returncode != 0:

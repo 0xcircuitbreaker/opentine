@@ -115,6 +115,10 @@ def _write(app, identity, tenant: str, root, cfg, resource: str, method: str, en
         retry = [("Retry-After", str(exc.retry_after))]
         body = {"error": "synced too recently", "code": "mirror.too-soon"}
         return app._json_response(sr, "429 Too Many Requests", body, retry)
+    except Exception:
+        if method == "PUT" and store.state_of(root, tenant) is None:
+            store.unlink(root, tenant)  # never synced: a link that fails is not kept
+        raise
     service._audit(identity, tenant, "mirror", "synced", {"how": method})
     return app._json_response(sr, "200 OK", _status(root, tenant))
 

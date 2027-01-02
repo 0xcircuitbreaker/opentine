@@ -25,7 +25,7 @@ TOKENS = {
 }
 
 
-def git(repo: Path, *args: str, when: int = 0) -> str:
+def git(repo: Path, *args: str, when: int = 0, data: bytes = b"") -> str:
     if shutil.which("git") is None:
         pytest.skip("the code mirror tests need git on PATH")
     stamp = f"2026-01-0{1 + when}T12:00:00Z"
@@ -34,8 +34,8 @@ def git(repo: Path, *args: str, when: int = 0) -> str:
            "GIT_COMMITTER_NAME": "Ada", "GIT_COMMITTER_EMAIL": "ada@example.org",
            "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}  # fmt: skip
     done = subprocess.run(["git", "-c", "core.autocrlf=false", "-C", str(repo), *args],
-                          env=env, check=True, capture_output=True, text=True)  # fmt: skip
-    return done.stdout.strip()
+                          env=env, check=True, capture_output=True, input=data)  # fmt: skip
+    return done.stdout.decode().strip()
 
 
 def fixture_repo(path: Path) -> dict[str, str]:

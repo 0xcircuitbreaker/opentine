@@ -51,6 +51,7 @@ class GatewayApp(RemoteApp):
                  exchange: Any = None, **kwargs: Any):  # fmt: skip
         super().__init__(service, state_dir, **kwargs)
         self.tokens, self.limits, self.exchange = tokens, limits, exchange
+        service.limits = limits
         service.authorship, service.authors_of = tokens.note_authors, tokens.authors_of
         service.auth_caps = {
             "scoped_tokens": {"path": "tokens", "access": ["read", "write"],
