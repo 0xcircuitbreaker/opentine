@@ -365,8 +365,9 @@ of `{schema, old, new, new_public_key, at}`, so the chain from a pinned key to
 its successor can be checked; a revoked key cannot endorse a successor. A list of
 trusted keys (`eval_signers`, `approvers`, a role pinned by the trust bundle that grants
 something) never outlives a local revocation: `tine promote`, `tine lineage check`,
-oversight approvals and the pinned monitor, auditor, curator, policy and similar roles
-drop a revoked key. A role that only restricts (`optimizer`) keeps it. Not
+merge gates, oversight approvals and the pinned monitor, auditor, curator, policy and similar roles
+drop a revoked key. What a revoked key says to block (a `reject`, a failed verdict at a
+merge gate) still counts, and a role that only restricts (`optimizer`) keeps it. Not
 covered: other machines, for which the owner re-signs the trust bundle; records
 in a custody log (`tine custody verify`), whose old entries outlive the keys that signed
 them; revocation is local state, not distributed (there is no CRL or

@@ -23,6 +23,10 @@ Evidence is ``{"vsa": [DSSE envelopes], "evals": [verdicts], "approvals":
 * **approvals** -- at least ``required`` distinct listed keys signed an
   ``approve`` for this run and target; one ``reject`` from a listed key blocks.
 
+A key this machine withdrew (``tine key revoke``, or outside its window) admits
+nothing: its VSA, passing verdict or approval does not count. Its failed verdict
+or ``reject`` still blocks.
+
 Every piece that counted is named in the result's ``gates`` as ``{gate,
 digest}`` (sha256 over JCS of the evidence), which the merge attestation signs.
 """
@@ -31,9 +35,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
-from typing import Any
+import json
+from typing import TYPE_CHECKING, Any
 
 from opentine.kernel import canonical_json
+
+if TYPE_CHECKING:
+    from opentine._key_lifecycle_verify import Windows
 
 FORMAT = "opentine-merge-gates/1"
 
@@ -44,6 +52,26 @@ class GateError(ValueError):
 
 def digest(item: Any) -> str:
     return "sha256:" + hashlib.sha256(canonical_json(item)).hexdigest()
+
+
+def _withdrawn(held: Windows, public: bytes, claimed: Any) -> bool:
+    """Whether the key is revoked here, or *claimed* is outside its window."""
+    from opentine._key_lifecycle_verify import refused
+    from opentine._signing_pins import key_fingerprint
+
+    return refused(held.judge(key_fingerprint(public), claimed=claimed)) is not None
+
+
+def _verified_at(envelope: dict[str, Any]) -> Any:
+    """The time a VSA that classified ``valid`` states for itself."""
+    statement = json.loads(base64.b64decode(envelope["payload"]))
+    return statement["predicate"].get("timeVerified")
+
+
+def _left_out(**counts: int) -> str:
+    """What did not count and why, for a refusal: `` (2 repeated, 1 by a withdrawn key)``."""
+    said = ", ".join(f"{n} {why.replace('_', ' ')}" for why, n in counts.items() if n)
+    return f" ({said})" if said else ""
 
 
 def check_policy(policy: Any) -> dict[str, Any]:
@@ -69,16 +97,19 @@ def check_policy(policy: Any) -> dict[str, Any]:
 
 
 def _vsa(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], list[str]]:
+    from opentine._key_lifecycle_verify import windows
     from opentine._vsa_verify import classify
 
     pinned = [rule["key"], *rule.get("keys", [])]  # any pinned key: a rotated signer counts
-    seen = []
+    held, seen = windows(), []
     for envelope in rows:
         for key in pinned:
             raw = base64.urlsafe_b64decode(key + "=" * (-len(key) % 4))
             kind = classify(envelope, raw, run, levels=rule.get("levels") or (),
                             policy=rule.get("policy") or "",
                             resource=rule.get("resource") or "")  # fmt: skip
+            if kind == "valid" and _withdrawn(held, raw, _verified_at(envelope)):
+                kind = "withdrawn-key"
             if kind == "valid":
                 return [digest(envelope)], []
         seen.append(kind)
@@ -87,10 +118,11 @@ def _vsa(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], li
 
 def _evals(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], list[str]]:
     from opentine._eval_verdict import EvalVerdictError, verify
+    from opentine._key_lifecycle_verify import windows
 
     signers, failures = rule.get("signers"), []  # [] trusts no signer
     passed: dict[tuple[str, ...], str] = {}  # what was judged -> the verdict that counts
-    repeats = 0
+    held, repeats, gone = windows(), 0, 0
     for verdict in rows:
         try:
             found = verify(verdict)
@@ -102,11 +134,16 @@ def _evals(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], 
         if not found["passed"]:
             failures.append(f"eval: item {found['item']} failed")
             continue
+        block = verdict["signature"]
+        when = block.get("signed_at") or verdict["created_at"]
+        if _withdrawn(held, bytes.fromhex(block["public_key"]), when):
+            gone += 1
+            continue
         judged = tuple(verdict[k] for k in ("eval", "dataset", "item_digest", "scorer"))
         repeats += judged in passed
         passed.setdefault(judged, digest(verdict))
     if len(passed) < rule["min"]:
-        also = f" ({repeats} repeated)" if repeats else ""
+        also = _left_out(repeated=repeats, by_a_withdrawn_key=gone)
         failures.append(f"eval: {len(passed)} passing verdicts, {rule['min']} required{also}")
     return (list(passed.values()), []) if not failures else ([], failures)
 
@@ -114,14 +151,17 @@ def _evals(rule: dict[str, Any], rows: list[Any], run: str) -> tuple[list[str], 
 def _approvals(
     rule: dict[str, Any], rows: list[Any], run: str, target: str
 ) -> tuple[list[str], list[str]]:
+    from opentine._key_lifecycle_verify import windows
     from opentine._merge_record import check_approval
     from opentine._signed_record import RecordError
 
     keys, approvers, used, failures = set(rule["keys"]), set(), [], []
+    held, gone = windows(), set()
     for record in rows:
         block = record.get("signature") if isinstance(record, dict) else None
-        key = block.get("public_key") if isinstance(block, dict) else None
-        if key not in keys:
+        block = block if isinstance(block, dict) else {}
+        key = block.get("public_key")
+        if not isinstance(key, str) or key not in keys:
             continue
         try:
             found = check_approval(record, public_key=bytes.fromhex(key))
@@ -132,11 +172,14 @@ def _approvals(
             continue
         if found["decision"] == "reject":
             failures.append(f"approval: rejected by {found['approver']}")
+        elif _withdrawn(held, bytes.fromhex(key), block.get("signed_at") or record["approved_at"]):
+            gone.add(key)
         elif key not in approvers:
             approvers.add(key)
             used.append(digest(record))
     if len(approvers) < rule["required"]:
-        failures.append(f"approval: {len(approvers)} approvals, {rule['required']} required")
+        also = _left_out(by_a_withdrawn_key=len(gone))
+        failures.append(f"approval: {len(approvers)} approvals, {rule['required']} required{also}")
     return (used, []) if not failures else ([], failures)
 
 

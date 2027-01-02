@@ -2667,7 +2667,10 @@ further key in the optional `vsa.keys` (rotation, 0.55);
 at least `min` of them, by listed `signers` when given (verdicts that share `eval`,
 `dataset`, `item_digest` and `scorer` count as one); **approvals**, at least
 `required` distinct listed keys signed `approve` for this run and target, and
-no listed key signed `reject`. Each piece that admitted the run is named in the
+no listed key signed `reject`. A key the landing machine withdrew (its
+`key-lifecycle.json` or a trusted `.tine/agents.toml`: revoked, or a stated time
+outside the key's window) admits nothing; its failed verdict or `reject` still
+blocks. Each piece that admitted the run is named in the
 attestation's `gates` by the SHA-256 of its JCS. Since 0.52, when `approvals`
 is set, every approval in the evidence must have an unexpired, unspent ticket
 in this queue, else the entry is rejected (`approval: not issued for merge

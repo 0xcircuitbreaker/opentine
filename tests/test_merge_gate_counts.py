@@ -1,21 +1,30 @@
-"""What a merge gate counts: one verdict per judged item."""
+"""What a merge gate counts: one verdict per judged item, and only keys still in force."""
 
 from __future__ import annotations
 
+import base64
 import hashlib
 from typing import Any
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from opentine import _eval_verdict, _merge_gates
+from opentine import _eval_verdict, _merge_gates, _merge_record
+from opentine._key_lifecycle import registry_path, update_registry
 from opentine._signing_pins import key_fingerprint
+from opentine.intoto import sign_statement
+from opentine.remote._vsa import build_vsa
 
 TARGET = "heads/main"
 
 
 def _key(seed: int) -> Ed25519PrivateKey:
     return Ed25519PrivateKey.from_private_bytes(bytes([seed]) * 32)
+
+
+@pytest.fixture(autouse=True)
+def config(tmp_path: Any, monkeypatch: Any) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
 
 
 def _raw(key: Ed25519PrivateKey) -> bytes:
@@ -78,3 +87,81 @@ def test_different_items_evals_datasets_and_scorers_each_count() -> None:
 def test_a_failed_verdict_still_blocks() -> None:
     rows = [_verdict(), _verdict(score=0)]
     assert _evals(rows, 1)["failures"] == ["eval: item q1 failed"]
+
+
+def _limit(key: Ed25519PrivateKey, **window: str) -> None:
+    update_registry(key_fingerprint(_raw(key)), **window)
+
+
+def _approval(key: Ed25519PrivateKey, decision: str = "approve", at: str | None = None) -> dict:
+    record = _merge_record.build_approval(RUN, TARGET, "alice", decision=decision)
+    return _merge_record.sign_approval(record, key, algorithm="ed25519", signed_at=at)
+
+
+def _approvals(rows: list[dict], *keys: Ed25519PrivateKey, required: int = 1) -> dict:
+    rule = {"required": required, "keys": [_raw(key).hex() for key in keys]}
+    return _gate({"approvals": rows}, approvals=rule)
+
+
+def test_a_revoked_eval_signer_adds_nothing_and_can_still_block() -> None:
+    other = _key(2)
+    rows = [_verdict(), _verdict("q2", key=other)]
+    assert _evals(rows, 2, [SCORER, other])["ok"]
+    _limit(SCORER, revoked_at="2026-06-01T00:00:00Z")
+    found = _evals(rows, 2, [SCORER, other])
+    assert found["failures"] == ["eval: 1 passing verdicts, 2 required (1 by a withdrawn key)"]
+    assert not _gate({"evals": rows}, evals={"min": 2})["ok"]  # nor with no signer list
+    # It cannot use up the item either: another signer's verdict on it counts.
+    assert _evals([_verdict(), _verdict(key=other)], 1, [SCORER, other])["ok"]
+    failed = _evals([_verdict("q2", key=other), _verdict(score=0)], 1, [SCORER, other])
+    assert failed["failures"] == ["eval: item q1 failed"]
+
+
+def test_a_revoked_approver_cannot_approve_and_can_still_reject() -> None:
+    alice, bob = _key(3), _key(4)
+    rows = [_approval(alice), _approval(bob)]
+    assert _approvals(rows, alice, bob, required=2)["ok"]
+    _limit(alice, revoked_at="2026-06-01T00:00:00Z")
+    found = _approvals(rows, alice, bob, required=2)
+    assert found["failures"] == ["approval: 1 approvals, 2 required (1 by a withdrawn key)"]
+    assert _approvals(rows, alice, bob)["ok"]
+    vetoed = _approvals([_approval(alice, "reject"), _approval(bob)], alice, bob)
+    assert vetoed["failures"] == ["approval: rejected by alice"]
+
+
+def test_a_rotated_key_counts_for_what_it_signed_inside_its_window() -> None:
+    alice = _key(3)
+    _limit(alice, not_after="2026-06-01T00:00:00Z")
+    assert _approvals([_approval(alice, at="2026-05-01T00:00:00Z")], alice)["ok"]
+    assert not _approvals([_approval(alice, at="2026-07-01T00:00:00Z")], alice)["ok"]
+
+
+def _pin(key: Ed25519PrivateKey) -> str:
+    return base64.urlsafe_b64encode(_raw(key)).decode("ascii")
+
+
+def _vsa(key: Ed25519PrivateKey) -> dict:
+    at = "2026-12-01T00:00:00Z"
+    return sign_statement(build_vsa("t", TARGET, RUN, ["OK"], time_verified=at), key)
+
+
+def test_a_withdrawn_server_key_admits_nothing() -> None:
+    old, new = _key(5), _key(6)
+    rule = {"key": _pin(new), "keys": [_pin(old)]}
+    made = _vsa(old)
+    assert _gate({"vsa": [made]}, vsa=rule)["ok"]
+    _limit(old, not_after="2026-06-01T00:00:00Z")  # it states a later time
+    assert not _gate({"vsa": [made]}, vsa=rule)["ok"]
+    _limit(old, not_after="2026-12-31T00:00:00Z")
+    assert _gate({"vsa": [made]}, vsa=rule)["ok"]
+    _limit(old, revoked_at="2026-06-01T00:00:00Z")
+    found = _gate({"vsa": [made]}, vsa=rule)
+    assert found["failures"] == [f"vsa: no valid VSA for {RUN} (withdrawn-key)"]
+    assert _gate({"vsa": [made, _vsa(new)]}, vsa=rule)["ok"]
+
+
+def test_an_unreadable_key_registry_admits_nothing() -> None:
+    registry_path().parent.mkdir(parents=True)
+    registry_path().write_bytes(b"{")
+    assert not _evals([_verdict()], 1)["ok"]
+    assert not _approvals([_approval(SCORER)], SCORER)["ok"]
