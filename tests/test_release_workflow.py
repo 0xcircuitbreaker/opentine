@@ -233,3 +233,9 @@ def test_catch_up_needs_the_release_commit_an_untagged_version_and_agreeing_file
 def test_release_on_green_catch_up_lists_main_history_from_head():
     workflow = _workflow("release-on-green.yml")
     assert "commits?sha=$HEAD_SHA&per_page=100" in workflow
+
+
+def test_the_pypi_step_is_pinned_to_the_commit_of_its_release():
+    # git ls-remote: refs/tags/v1.14.3^{} of pypa/gh-action-pypi-publish
+    pin = "gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3"
+    assert pin in _workflow("publish.yml")
