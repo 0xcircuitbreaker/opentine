@@ -241,9 +241,5 @@ class Google:
             stream = await client.aio.models.generate_content_stream(
                 model=self._model, contents=contents, config=config
             )
-            state = GoogleStreamState()
-            async for chunk in stream:
-                for event in state.add(chunk):
-                    yield event
-            for event in state.finish(self._meter):
+            async for event in GoogleStreamState().events(stream, self._meter):
                 yield event

@@ -14,6 +14,7 @@ from opentine.models._openai_region import residency_tier
 from opentine.models._provider_meta import model_name, validated_rates
 from opentine.models._responses_request import plain as _plain
 from opentine.models._responses_request import response_input, response_tools
+from opentine.models._responses_stream import response_events
 from opentine.models._stream_content import MAX_STREAM_BLOCKS
 from opentine.models._streaming import MAX_STREAM_CALLS, SizeBudget, TextBuffer, WarningList
 from opentine.models._terminal import reject_unsafe_tool_calls, response_terminal
@@ -199,40 +200,5 @@ class ResponsesTransport:
         kwargs = self.kwargs(messages, tools, system, temperature)
         kwargs["stream"] = True
         events = await client.responses.create(**kwargs)
-        terminal = False
-        async for event in events:
-            event_type = value(event, "type", "")
-            if event_type == "response.output_text.delta":
-                yield {"type": "text_delta", "text": value(event, "delta", "")}
-            elif event_type == "response.refusal.delta":
-                yield {"type": "refusal_delta", "text": value(event, "delta", "")}
-            elif event_type in {"response.completed", "response.failed", "response.incomplete"}:
-                terminal = True
-                response = value(event, "response") or event
-                parsed = parse_response(response, event_type.removeprefix("response."))
-                parsed.update(self.meter(response))
-                if reported_model := model_name(value(response, "model")):
-                    parsed["model"] = reported_model
-                yield {"type": "response", **parsed}
-            elif event_type in {"error", "response.error"}:
-                terminal = True
-                response = {
-                    "error": value(event, "error") or event,
-                    "model": value(event, "model"),
-                    "status": "failed",
-                    "usage": value(event, "usage"),
-                }
-                parsed = parse_response(response)
-                parsed.update(self.meter(response))
-                yield {"type": "response", **parsed}
-        if not terminal:
-            metered = self.meter(None)
-            yield {"type": "usage", **metered}
-            parsed = {"text": "", "tool_calls": [], "warnings": []}
-            response_terminal(
-                parsed,
-                {"incomplete_details": {"reason": "stream ended before terminal event"}},
-                "incomplete",
-            )
-            parsed.update(metered)
-            yield {"type": "response", **parsed}
+        async for event in response_events(events, parse_response, self.meter):
+            yield event

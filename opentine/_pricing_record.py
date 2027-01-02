@@ -71,12 +71,16 @@ def verdict_status(step: Any) -> str | None:
 def billable(kind: str, step: Any, priceable: frozenset[str]) -> bool:
     """Whether *step* is a model call: a ``model`` step, or a call-shaped step
     the capture itself billed (it carries usage, a provider, and a meter)."""
+    billing = getattr(step, "billing", None)
+    calculation = billing.get("calculation") if isinstance(billing, dict) else None
+    if isinstance(calculation, dict) and calculation.get("call_failed"):
+        # A failed call reported no usage: it counts as unknown, unless the
+        # capture knew that it cost nothing (never sent, refused, or local).
+        return recorded_status(step) == UNKNOWN
     if kind in priceable:
         return True
     if kind not in CALL_KINDS or not getattr(step, "usage", None):
         return False
-    billing = getattr(step, "billing", None)
-    calculation = billing.get("calculation") if isinstance(billing, dict) else None
     return bool(getattr(step, "provider", "")) and isinstance(calculation, dict)
 
 

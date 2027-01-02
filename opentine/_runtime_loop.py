@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from opentine._runtime_billing import record_side_calls
+from opentine._runtime_billing import record_failure, record_side_calls
 from opentine.autosave import Autosaver
 from opentine.cache import CacheEntry, semantic_key
 from opentine.graph import Run, RunStatus, StepKind
@@ -24,21 +24,7 @@ class RuntimeLoopMixin:
                 system=self.system,
             )
         except Exception as exc:
-            partial = getattr(exc, "opentine_response", None)
-            partial = partial if isinstance(partial, dict) else {}
-            step = run.add_step(
-                StepKind.error,
-                {"text": "Model invocation failed"},
-                outputs={"partial": partial.get("text", "")},
-                duration=time.monotonic() - started,
-                cost=partial.get("cost", 0),
-                model_info=self.model.name,
-                usage=partial.get("usage"),
-                billing=partial.get("billing"),
-                provider=partial.get("provider") or "",
-                error={"message": str(exc), "type": type(exc).__name__},
-            )
-            self._pin_billing(run, step.id, partial.get("billing") or {})
+            record_failure(run, self.model, exc, time.monotonic() - started)
             raise
         duration = time.monotonic() - started
         cache_key = semantic_key("model.complete", request)

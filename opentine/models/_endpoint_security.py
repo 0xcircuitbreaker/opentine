@@ -13,6 +13,8 @@ import ipaddress
 import os
 from urllib.parse import urlsplit
 
+from opentine._call_failure import never_sent
+
 #: ``1`` opts every adapter in to keys over cleartext HTTP (a trusted network).
 INSECURE_ENV = "OPENTINE_ALLOW_INSECURE_ENDPOINTS"
 
@@ -45,7 +47,9 @@ def require_key_transport(
         return
     if os.environ.get(INSECURE_ENV) == "1":
         return
-    raise ValueError(
-        f"refusing to send an API key over cleartext http:// to {parts.hostname!r}: use "
-        f"https://, a loopback address, or opt in with allow_insecure=True or {INSECURE_ENV}=1"
+    raise never_sent(
+        ValueError(
+            f"refusing to send an API key over cleartext http:// to {parts.hostname!r}: use "
+            f"https://, a loopback address, or opt in with allow_insecure=True or {INSECURE_ENV}=1"
+        )
     )

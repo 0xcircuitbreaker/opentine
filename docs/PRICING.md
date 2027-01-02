@@ -138,6 +138,18 @@ the last, so a server that repeats cumulative usage on every chunk (vLLM
 `--enable-force-include-usage`, `continuous_usage_stats`) cannot be counted
 twice.
 
+### Failed calls, broken streams and judges
+
+- A model call that failed after it was sent (a timeout, a dropped connection, an
+  HTTP 5xx) is `unknown`: the provider may have charged for it. One that was
+  never sent, or that the provider refused with an HTTP 4xx before generating,
+  is recorded as not billed.
+- A stream that breaks off keeps the usage it had reported, as `partial`. Every
+  adapter emits exactly one `usage` event. The exception carries the same counts
+  in `opentine_response`.
+- A judge call records its provider, model, usage and billing, so
+  `tine pricing reprice` can price it.
+
 ### Which server was called
 
 A vendor's prices apply only to the vendor's own addresses. A preset pointed at

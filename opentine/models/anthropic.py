@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
 from typing import Any
 
 from opentine.billing import PricingCatalog
@@ -12,7 +11,7 @@ from opentine.models._anthropic_client import (
     make_client,
     sampling_kwargs,
 )
-from opentine.models._anthropic_meter import METERED, metered_side_calls
+from opentine.models._anthropic_meter import metered_side_calls
 from opentine.models._anthropic_request import build_tools, convert_messages
 from opentine.models._anthropic_rules import (
     early_refusal_is_free,
@@ -21,6 +20,7 @@ from opentine.models._anthropic_rules import (
     refusal_category,
     validate_service_tier,
 )
+from opentine.models._anthropic_stream import AnthropicStreamMixin
 from opentine.models._client import closing_client
 from opentine.models._metered import metered_response
 from opentine.models._provider_meta import model_name, validated_rates
@@ -29,7 +29,7 @@ from opentine.models._terminal import reject_refused_tool_calls
 from opentine.models._usage import anthropic_usage, missing_usage_dimensions, value
 
 
-class Anthropic:
+class Anthropic(AnthropicStreamMixin):
     _build_tools = staticmethod(build_tools)
     _convert_messages = staticmethod(convert_messages)
 
@@ -204,47 +204,3 @@ class Anthropic:
                 **self._kwargs(messages, tools, system, temperature)
             )
             return self._result(response)
-
-    async def stream(
-        self,
-        messages: list[dict[str, Any]],
-        tools: list[dict[str, Any]] | None = None,
-        system: str | None = None,
-        temperature: float = 0.0,
-    ) -> AsyncIterator[dict[str, Any]]:
-        async with closing_client(self._get_client()) as client:
-            manager = client.messages.stream(**self._kwargs(messages, tools, system, temperature))
-            async with manager as stream:
-                async for event in stream:
-                    if value(event, "type") == "content_block_delta":
-                        delta = value(event, "delta")
-                        text = value(delta, "text")
-                        if text:
-                            yield {"type": "text_delta", "text": text}
-                        thinking = value(delta, "thinking")
-                        if thinking:
-                            yield {"type": "thinking_delta", "text": thinking}
-                final = getattr(stream, "get_final_message", None)
-                if callable(final):
-                    response = await final()
-                    result = self._result(response)
-                    metered = {key: result[key] for key in METERED if key in result}
-                    yield {"type": "usage", **metered}
-                    if (
-                        result["tool_calls"]
-                        or result.get("refusal")
-                        or result.get("reasoning_content")
-                        or result.get("anthropic_content")
-                    ):
-                        yield {"type": "response", **result}
-                else:
-                    metered = self._meter(None)
-                    yield {"type": "usage", **metered}
-                    yield {
-                        "type": "response",
-                        "text": "",
-                        "tool_calls": [],
-                        "refusal": "incomplete response: stream ended without a final message",
-                        "warnings": ["Anthropic stream omitted its final message"],
-                        **metered,
-                    }

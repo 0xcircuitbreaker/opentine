@@ -106,8 +106,10 @@ def label_judge(spec: str, labels: list[str], *, prompt: str | None = None,
     import asyncio
 
     from opentine import _eval_judge, _judge_provenance
+    from opentine._call_failure import failed_call
+    from opentine._runtime_billing import record_judgement
     from opentine.commands.common import _runs_dir
-    from opentine.graph import Run, RunStatus, StepKind
+    from opentine.graph import Run, RunStatus
 
     allowed = check_labels(labels)
     template = prompt or DEFAULT_PROMPT
@@ -125,8 +127,10 @@ def label_judge(spec: str, labels: list[str], *, prompt: str | None = None,
             text += "\n\nRubric:\n" + rubric
         messages = [{"role": "user", "content": text}]
         try:
-            reply = _eval_judge._reply_text(asyncio.run(model.complete(messages, temperature=0.0)))
+            response = asyncio.run(model.complete(messages, temperature=0.0))
+            reply = _eval_judge._reply_text(response)
         except Exception as exc:  # noqa: BLE001 - a failed call is an error, never a label
+            response = failed_call(model, exc)
             reply, outcome = "", _out("error", reason=f"the judge call failed: {exc}")
         else:
             outcome = parse(reply, allowed)
@@ -134,7 +138,7 @@ def label_judge(spec: str, labels: list[str], *, prompt: str | None = None,
                 "outcome": outcome}  # fmt: skip
         run = Run(model_info=spec, user_prompt=text, tags=["eval-judge"],
                   metadata={"eval_judge": meta})  # fmt: skip
-        run.add_step(StepKind.model, {"messages": messages}, {"text": reply}, model_info=spec)
+        record_judgement(run, model, spec, messages, reply, response)
         run.status = RunStatus.completed
         _safe_write.make_dir(target)
         run.save(target / f"{run.id}.tine")

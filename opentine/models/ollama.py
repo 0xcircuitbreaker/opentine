@@ -17,6 +17,7 @@ from opentine.models._ollama_host import cloud_host, normalize_host, served_by_c
 from opentine.models._ollama_rates import rate_override
 from opentine.models._ollama_request import build_messages
 from opentine.models._provider_meta import model_name
+from opentine.models._stream_break import broken_stream
 from opentine.models._stream_content import OllamaStreamState
 from opentine.models._streaming import WarningList, ollama_result
 from opentine.models._terminal import reject_refused_tool_calls
@@ -176,33 +177,43 @@ class Ollama:
         ) as client:
             async with client.stream("POST", url, json=payload, headers=self._headers) as resp:
                 resp.raise_for_status()
-                async for chunk in _http.iter_ndjson(resp):
-                    if chunk.get("error"):
-                        saw_done = True
-                        metered = self._meter(chunk)
-                        result = ollama_result({**chunk, "message": state.message()}, warnings)
-                        result["refusal"] = f"Ollama error: {str(chunk['error'])[:4096]}"
-                        warnings.append(result["refusal"])
-                        reject_refused_tool_calls(result)
-                        result.update(metered)
-                        yield {"type": "usage", **metered}
-                        yield {"type": "response", **result}
-                        break
-                    message = chunk.get("message", {})
-                    if not isinstance(message, dict):
-                        raise ValueError("Ollama stream message must be a JSON object")
-                    for event in state.add(message):
-                        yield event
-                    if chunk.get("done") is True:
-                        saw_done = True
-                        metered = self._meter(chunk)
-                        result = ollama_result({**chunk, "message": state.message()}, warnings)
-                        result.update(metered)
-                        if reported_model := model_name(chunk.get("model")):
-                            result["model"] = reported_model
-                        yield {"type": "usage", **metered}
-                        if result["tool_calls"] or result.get("refusal") or result.get("thinking"):
+                try:
+                    async for chunk in _http.iter_ndjson(resp):
+                        if chunk.get("error"):
+                            saw_done = True
+                            metered = self._meter(chunk)
+                            result = ollama_result({**chunk, "message": state.message()}, warnings)
+                            result["refusal"] = f"Ollama error: {str(chunk['error'])[:4096]}"
+                            warnings.append(result["refusal"])
+                            reject_refused_tool_calls(result)
+                            result.update(metered)
+                            yield {"type": "usage", **metered}
                             yield {"type": "response", **result}
+                            break
+                        message = chunk.get("message", {})
+                        if not isinstance(message, dict):
+                            raise ValueError("Ollama stream message must be a JSON object")
+                        for event in state.add(message):
+                            yield event
+                        if chunk.get("done") is True:
+                            saw_done = True
+                            metered = self._meter(chunk)
+                            result = ollama_result({**chunk, "message": state.message()}, warnings)
+                            result.update(metered)
+                            if reported_model := model_name(chunk.get("model")):
+                                result["model"] = reported_model
+                            yield {"type": "usage", **metered}
+                            if (
+                                result["tool_calls"]
+                                or result.get("refusal")
+                                or result.get("thinking")
+                            ):
+                                yield {"type": "response", **result}
+                            break
+                except Exception as exc:
+                    if not saw_done:
+                        yield broken_stream(exc, self._meter, {}, text=state.text.text)
+                    raise
         if not saw_done:
             metered = self._meter({})
             yield {"type": "usage", **metered}
