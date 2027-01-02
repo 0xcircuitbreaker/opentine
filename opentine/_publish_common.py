@@ -96,9 +96,31 @@ def gated_bundle(repo: Any, refs: list[str], allow_reason: str | None) -> tuple[
     return data, checked
 
 
+_CONTROL = re.compile(rb"[\x01-\x08\x0e-\x1f\x7f]")
+_READABLE = re.compile(rb"[\t -~]{8,}")
+
+
+def _hidden_text(data: bytes) -> bytes:
+    """The text of a file that is not plain UTF-8, which the redaction scan cannot read.
+
+    UTF-16 and UTF-32 write a NUL beside each ASCII character, so dropping them leaves
+    the text. The rest is read as Latin-1, or from a binary file only its readable runs.
+    """
+    if b"\0" not in data:
+        try:
+            data.decode("utf-8")
+            return b""
+        except UnicodeDecodeError:
+            pass
+    data = data.replace(b"\0", b"")
+    if _CONTROL.search(data):
+        return b"\n".join(_READABLE.findall(data))
+    return data.decode("latin-1").encode("utf-8")
+
+
 def gated_file(repo: Any, name: str, data: bytes, allow_reason: str | None) -> None:
     """Refuse an attached file the current ruleset would still redact, unless overridden."""
-    if redact_blob(data) == data:
+    if all(redact_blob(text) == text for text in (data, _hidden_text(data))):
         return
     if allow_reason is None:
         raise ValueError(

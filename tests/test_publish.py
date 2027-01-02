@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import json
+import random
 
 import httpx
 import pytest
@@ -268,3 +269,28 @@ def test_zenodo_refuses_two_files_with_one_name(store, monkeypatch, capsys, tmp_
     argv = _zenodo(store, "--attach", str(tmp_path / "a" / "crate.json"))
     code, out, _ = _tine(capsys, *argv, "--attach", str(tmp_path / "b" / "crate.json"))
     assert code != 0 and "both be named" in out and server.requests == []
+
+
+@pytest.mark.parametrize(
+    "encode",
+    [
+        lambda text: text.encode(),
+        lambda text: ("caf\xe9\n" + text).encode("latin-1"),
+        lambda text: text.encode("utf-16"),
+        lambda text: text.encode("utf-16-be"),
+        lambda text: ("\u4e2d\u0101 " + text).encode("utf-16-le"),
+        lambda text: text.encode("utf-32"),
+        lambda text: bytes(range(256)) + text.encode() + bytes(range(255, -1, -1)),
+    ],
+    ids=["utf-8", "latin-1", "utf-16", "utf-16-be", "utf-16-le-cjk", "utf-32", "binary"],
+)
+def test_an_attached_file_is_scanned_in_any_encoding(encode):
+    with pytest.raises(ValueError, match="notes.txt fails the redaction scan"):
+        _publish_common.gated_file(None, "notes.txt", encode(f"key: {FAKE}\n"), None)
+    _publish_common.gated_file(None, "notes.txt", encode("nothing to hide here\n"), None)
+
+
+def test_binary_attachments_are_not_refused_by_chance():
+    noise = random.Random(7).randbytes(3_000_000)
+    assert _publish_common._hidden_text(noise)
+    _publish_common.gated_file(None, "plot.png", noise, None)
