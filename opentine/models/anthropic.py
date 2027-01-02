@@ -6,7 +6,12 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from opentine.billing import PricingCatalog
-from opentine.models._anthropic_client import credentials, make_client, sampling_kwargs
+from opentine.models._anthropic_client import (
+    credentials,
+    endpoint_provider,
+    make_client,
+    sampling_kwargs,
+)
 from opentine.models._anthropic_meter import METERED, metered_side_calls
 from opentine.models._anthropic_request import build_tools, convert_messages
 from opentine.models._anthropic_rules import (
@@ -21,11 +26,7 @@ from opentine.models._metered import metered_response
 from opentine.models._provider_meta import model_name, validated_rates
 from opentine.models._stream_content import anthropic_content
 from opentine.models._terminal import reject_refused_tool_calls
-from opentine.models._usage import (
-    anthropic_usage,
-    missing_usage_dimensions,
-    value,
-)
+from opentine.models._usage import anthropic_usage, missing_usage_dimensions, value
 
 
 class Anthropic:
@@ -42,7 +43,7 @@ class Anthropic:
         service_tier: str | None = None,
         inference_geo: str | None = None,
         base_url: str | None = None,
-        provider: str = "anthropic",
+        provider: str | None = None,
         unmetered: bool = False,
         cache_inclusive: bool = False,
     ):
@@ -52,7 +53,7 @@ class Anthropic:
         # A compatible server (Ollama, LM Studio, llama.cpp, vLLM, a gateway) is
         # recorded under its own provider so first-party cards never price it.
         self._base_url = base_url
-        self._provider = provider
+        self._provider = provider = provider or endpoint_provider(base_url)
         self._unmetered = unmetered
         # Some servers count cached prompt tokens inside ``input_tokens``.
         self._cache_inclusive = cache_inclusive

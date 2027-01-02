@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import re
 import threading
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +15,7 @@ import pytest
 from opentine import Run
 from opentine._pricing_pass import price_steps
 from opentine.billing import bill, load_catalogs
+from opentine.models import _vendor_hosts
 from opentine.models._usage import google_usage
 from opentine.models.media import MediaError, openai_media, xai_media
 from opentine.models.media import _http as media_http
@@ -69,7 +71,10 @@ class _Fake(BaseHTTPRequestHandler):
 
 
 @pytest.fixture
-def server():
+def server(monkeypatch):
+    # The fake server stands in for the vendor: its address prices as the vendor's.
+    for vendor in ("openai", "xai"):
+        monkeypatch.setitem(_vendor_hosts.HOSTS, vendor, re.compile(r"127\.0\.0\.1"))
     _Fake.seen = []
     _Fake.oversize = False
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Fake)

@@ -37,7 +37,7 @@ UPSTREAMS: dict[str, tuple[tuple[str, ...], str, str, str]] = {
         "https://generativelanguage.googleapis.com", "google", "gemini",
     ),
     # No public default: an Azure resource is always the child's own endpoint.
-    "azure": (("AZURE_OPENAI_ENDPOINT",), "", "azure", "openai"),
+    "azure": (("AZURE_OPENAI_ENDPOINT",), "", "foundry", "openai"),
 }  # fmt: skip
 
 _HOP = {

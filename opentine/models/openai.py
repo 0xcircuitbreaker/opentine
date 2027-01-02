@@ -15,6 +15,7 @@ from opentine.models._missing_key import openai_key
 from opentine.models._model_traits import openai_effort_error
 from opentine.models._responses import ResponsesTransport, omits_temperature
 from opentine.models._sdk_headers import openai_first_party, openai_headers
+from opentine.models._vendor_hosts import own_address
 
 #: OpenAI's data-residency hosts: still OpenAI's Responses API and bill (1.1x
 #: for newer models via the card's ``regional`` modifier), not a compatible server.
@@ -65,12 +66,15 @@ class OpenAI(ChatCompletions):
         self._reasoning_effort = reasoning_effort
         resolved_base = base_url or os.environ.get("OPENAI_BASE_URL")
         regional = regional_host(resolved_base)
-        compatible = bool(resolved_base) and not regional
+        own = own_address(resolved_base)
+        compatible = bool(resolved_base) and not regional and not own
         resolved_provider = (
             provider if provider is not None else ("openai-compatible" if compatible else "openai")
         )
         self._key_name = "OPENAI_COMPAT_API_KEY" if compatible else "OPENAI_API_KEY"
         resolved_key = api_key if api_key is not None else os.environ.get(self._key_name, "")
+        if own and not resolved_key and api_key is None:  # the key this address used before
+            resolved_key = os.environ.get("OPENAI_COMPAT_API_KEY", "")
         super().__init__(
             model,
             provider=resolved_provider,

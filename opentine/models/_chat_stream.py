@@ -12,6 +12,8 @@ from opentine.models._usage import value
 
 
 class ChatStreamMixin:
+    _vendor: str
+
     async def _stream(
         self,
         client: Any,
@@ -23,7 +25,7 @@ class ChatStreamMixin:
         kwargs = self._kwargs(messages, tools, system, temperature)
         kwargs["stream"] = True
         if self._include_usage or (
-            self._include_usage is None and self._provider in self._stream_usage_providers
+            self._include_usage is None and self._vendor in self._stream_usage_providers
         ):
             kwargs["stream_options"] = {"include_usage": True}
         stream = await client.chat.completions.create(**kwargs)

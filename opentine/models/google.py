@@ -35,8 +35,8 @@ class Google:
             raise ValueError("Google service_tier must be standard, flex, or priority")
         self._model = model
         # As google-genai resolves it: the checked key is the key the SDK sends.
-        env = os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
-        self._api_key = api_key or env
+        names = ("GOOGLE_API_KEY", "GEMINI_API_KEY")
+        self._api_key = api_key or next((os.environ[n] for n in names if os.environ.get(n)), "")
         self._rate_override = validated_rates("google", model, rates)
         self._catalog = catalog
         self._service_tier = service_tier
@@ -61,11 +61,10 @@ class Google:
         import httpx
 
         require_key_transport(os.environ.get("GOOGLE_GEMINI_BASE_URL"), self._api_key)
-        # httpx strips only ``Authorization`` on a cross-origin redirect: never
-        # follow one with ``x-goog-api-key``. The transport keeps aiohttp out.
+        # Never follow a redirect with ``x-goog-api-key``. The transport keeps aiohttp out.
         stay = {"follow_redirects": False}
-        async_args = {**stay, "transport": httpx.AsyncHTTPTransport()}
-        options = self._types().HttpOptions(client_args=stay, async_client_args=async_args)
+        transport = {**stay, "transport": httpx.AsyncHTTPTransport()}
+        options = self._types().HttpOptions(client_args=stay, async_client_args=transport)
         return genai.Client(api_key=self._api_key, http_options=options)
 
     @staticmethod
@@ -143,10 +142,9 @@ class Google:
                 )
                 contents.append(types.Content(role="model", parts=parts))
                 continue
-            mapped_role = "model" if role == "assistant" else "user"
             contents.append(
                 types.Content(
-                    role=mapped_role,
+                    role="model" if role == "assistant" else "user",
                     parts=[types.Part.from_text(text=message["content"])],
                 )
             )
@@ -175,6 +173,7 @@ class Google:
             self._rate_override,
             observed_tier or self._service_tier,
             reported_model,
+            self._api_key,
         )
         if (
             self._service_tier == "priority"

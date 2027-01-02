@@ -23,6 +23,7 @@ from typing import Any
 
 from opentine.billing import Usage
 from opentine.billing._media import media_usage
+from opentine.models._vendor_hosts import own_address
 from opentine.models.media._http import (
     MAX_MEDIA_BYTES,
     MAX_UPLOAD_BYTES,
@@ -48,8 +49,11 @@ def _key(api_key: str | None, base_url: str | None) -> tuple[str, str]:
     url = (base_url or DEFAULT_BASE_URL).rstrip("/")
     if api_key:
         return url, api_key
-    env = "OPENAI_API_KEY" if url == DEFAULT_BASE_URL else "OPENAI_COMPAT_API_KEY"
+    own = own_address(url)  # the same keys, in the same order, as for chat
+    env = "OPENAI_API_KEY" if own else "OPENAI_COMPAT_API_KEY"
     key = os.environ.get(env, "")
+    if own and not key and base_url:
+        key = os.environ.get("OPENAI_COMPAT_API_KEY", "")
     if not key:
         raise MediaError(f"no API key: pass api_key or set {env}")
     return url, key
@@ -116,6 +120,7 @@ async def generate_image(
         outputs=outputs,
         request={"prompt": prompt, "size": size, "quality": quality, "n": n},
         catalog=catalog,
+        base_url=url,
     )
 
 
@@ -145,6 +150,7 @@ async def speech(
         outputs=[output],
         request={"text": text, "voice": voice, "format": audio_format},
         catalog=catalog,
+        base_url=url,
     )
 
 
@@ -203,6 +209,7 @@ async def transcribe(
         request={"filename": os.path.basename(filename), "bytes": len(audio)},
         usage_reported=reported,
         catalog=catalog,
+        base_url=url,
     )
 
 

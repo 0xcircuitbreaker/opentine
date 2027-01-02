@@ -94,10 +94,12 @@ def _calculate(
     requested_tier = (
         "standard" if reported_tier in {"default", "standard", "standard_only"} else reported_tier
     )
+    known_tiers = card.service_modifiers.keys() | card.service_rates.keys()
+    if requested_tier == "on_demand" and requested_tier not in known_tiers:
+        requested_tier = "standard"  # Groq's name for its default tier
     calculation["service_tier"] = reported_tier
     if requested_tier != reported_tier:
         calculation["normalized_service_tier"] = requested_tier
-    known_tiers = card.service_modifiers.keys() | card.service_rates.keys()
     if (
         requested_tier != "standard"
         and requested_tier not in known_tiers

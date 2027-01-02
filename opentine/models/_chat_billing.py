@@ -131,7 +131,9 @@ def chat_meter(
     reported_model: Any,
     service_tier_observed: bool = True,
     requested_service_tier: str | None = None,
+    vendor: str | None = None,
 ) -> dict[str, Any]:
+    vendor = vendor or provider  # whose way of counting the reply follows
     missing = openai_missing_usage(
         raw_usage,
         require_cache_write=requires_cache_write(provider, model, reported_model, catalog),
@@ -141,8 +143,8 @@ def chat_meter(
         model,
         openai_usage(
             raw_usage,
-            additive_reasoning=provider == "xai",
-            additive_audio=provider == "mistral",
+            additive_reasoning=vendor == "xai",
+            additive_audio=vendor == "mistral",
         ),
         catalog=catalog,
         rate_override=rates,

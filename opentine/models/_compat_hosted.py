@@ -8,6 +8,7 @@ from typing import Any
 from opentine.models._chat import ChatCompletions
 from opentine.models._compat_auth import glm_jwt
 from opentine.models._compat_util import _china_host, _has_cache_control
+from opentine.models._vendor_hosts import billed_as
 
 
 def env_key(name: str) -> str:
@@ -26,14 +27,17 @@ def _base(
     instance.key_env = instance.key_env or (key_env,)
     # An explicit ``base_url`` (``tine run --base-url``) replaces the preset's
     # endpoint at construction, so nothing derived from the URL goes stale.
+    url = kwargs.pop("base_url", None) or url
+    billed, region = billed_as(provider, url)
     ChatCompletions.__init__(
         instance,
         model,
-        provider=provider,
+        provider=billed,
         api_key=key or env_key(key_env),
-        base_url=kwargs.pop("base_url", None) or url,
+        base_url=url,
         **kwargs,
     )
+    instance._vendor, instance._region = provider, region
 
 
 class Kimi(ChatCompletions):

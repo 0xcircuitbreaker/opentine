@@ -138,6 +138,16 @@ the last, so a server that repeats cumulative usage on every chunk (vLLM
 `--enable-force-include-usage`, `continuous_usage_stats`) cannot be counted
 twice.
 
+### Which server was called
+
+A vendor's prices apply only to the vendor's own addresses. A preset pointed at
+any other address (`--base-url`, a `*_BASE_URL` variable, a media `base_url`) is
+recorded as `openai-compatible`, `anthropic-compatible` or `google-compatible`,
+which have no list price, so the cost is `unknown`. Pass `rates=` to price it, or
+`provider=` to `OpenAI` and `Anthropic` if the gateway bills as that vendor.
+Alibaba's China hosts are `qwen-cn`. Together's and xAI's US hosts bill at the
+card's `us` rate, and `unknown` for a model whose card has none.
+
 ### OpenAI cache writes, cached media and tiers
 
 - OpenAI prices 30-minute and 12-hour cache writes apart. They are recorded as

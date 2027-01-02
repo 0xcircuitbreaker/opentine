@@ -52,6 +52,7 @@ async def generate_image(
         outputs=outputs,
         request={"prompt": prompt, "n": n},
         catalog=catalog,
+        base_url=url,
     )
 
 

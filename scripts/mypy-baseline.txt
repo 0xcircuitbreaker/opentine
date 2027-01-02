@@ -697,7 +697,6 @@ opentine/models/_chat_stream.py: "ChatStreamMixin" has no attribute "_include_us
 opentine/models/_chat_stream.py: "ChatStreamMixin" has no attribute "_kwargs"  [attr-defined]
 opentine/models/_chat_stream.py: "ChatStreamMixin" has no attribute "_meter"  [attr-defined]
 opentine/models/_chat_stream.py: "ChatStreamMixin" has no attribute "_meter"  [attr-defined]
-opentine/models/_chat_stream.py: "ChatStreamMixin" has no attribute "_provider"  [attr-defined]
 opentine/models/_chat_stream.py: "ChatStreamMixin" has no attribute "_stream_usage_providers"  [attr-defined]
 opentine/models/_google_stream.py: Incompatible types in assignment (expression has type "str | None", variable has type "None")  [assignment]
 opentine/models/_ollama_http.py: Argument 1 to "validate_json_shape" has incompatible type "bytes | bytearray"; expected "bytes | str"  [arg-type]
