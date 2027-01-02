@@ -113,3 +113,12 @@ def test_upstream_recognition(url, name):
 def test_non_har_or_empty_is_refused(data):
     with pytest.raises(ValueError):
         har_events(data)
+
+
+@pytest.mark.parametrize("bad", [[1], {"a": 1}, "soon", 10**400])
+def test_an_entry_time_that_is_no_number_is_a_clear_refusal(bad):
+    har = _har()
+    for entry in har["log"]["entries"]:
+        entry["time"] = bad
+    with pytest.raises(ValueError, match="HAR entry time"):
+        har_events(json.dumps(har))

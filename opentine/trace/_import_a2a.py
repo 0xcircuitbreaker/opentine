@@ -30,7 +30,7 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 from opentine.redaction import redact_value
-from opentine.trace._import_jules import documents
+from opentine.trace._import_jules import documents, rows
 from opentine.trace._transcript_common import bounded_id, event
 from opentine.trace.schema import TraceEvent
 
@@ -160,10 +160,10 @@ class _Run:
             self.message(obj)
         elif kind == "task":
             self.trace = self.trace or str(obj.get("contextId") or obj.get("id") or "")
-            for msg in obj.get("history") or []:
+            for msg in rows(obj, "history"):
                 if isinstance(msg, dict):
                     self.message(msg)
-            for art in obj.get("artifacts") or []:
+            for art in rows(obj, "artifacts"):
                 self.artifact(art, task)
             self.status(obj.get("status"), task)
         elif kind == "status-update":

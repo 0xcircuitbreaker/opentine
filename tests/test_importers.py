@@ -105,3 +105,24 @@ def test_presigned_uris_lose_their_tokens():
     }
     events = a2a_events(json.dumps(msg))
     assert "SECRET" not in json.dumps([e.outputs for e in events], default=str)
+
+
+@pytest.mark.parametrize("bad", [5, True, "text", {"a": 1}])
+def test_a_list_field_that_holds_something_else_is_a_clear_refusal(bad):
+    planned = {"planGenerated": {"plan": {"steps": bad}}}
+    made = {"progressUpdated": {}, "artifacts": bad}
+    for doc in ({"activities": bad}, [planned], [made]):
+        with pytest.raises(ValueError, match="is not a list"):
+            jules_events(json.dumps(doc))
+    for field in ("history", "artifacts"):
+        task = {"kind": "task", "id": "t", "status": {"state": "completed"}, field: bad}
+        with pytest.raises(ValueError, match=f"{field} is not a list"):
+            a2a_events(json.dumps(task))
+
+
+@pytest.mark.parametrize("bad", ["5", "null", "true", "1.5"])
+def test_an_otlp_document_that_is_no_object_or_list_is_a_clear_refusal(bad):
+    from opentine.trace._import_helpers import otel_spans
+
+    with pytest.raises(ValueError, match="OTLP"):
+        list(otel_spans(json.loads(bad)))

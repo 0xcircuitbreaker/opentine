@@ -17,6 +17,7 @@ import hashlib
 import re
 import stat
 import zipfile
+import zlib
 from pathlib import Path, PurePosixPath
 
 from opentine._zip_member import check_method
@@ -29,6 +30,14 @@ _STEM = re.compile(r"[A-Za-z0-9._-]{1,80}")
 
 def unpack(archive: Path, room: Path) -> Path:
     """Extract a kit zip into *room*; the kit root is its single top directory."""
+    try:
+        return _unpack(archive, room)
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
+        # RuntimeError: an encrypted member, or a zip feature Python does not read
+        raise ValueError(f"damaged or unsupported zip: {exc}") from exc
+
+
+def _unpack(archive: Path, room: Path) -> Path:
     with zipfile.ZipFile(archive) as zf:
         infos = zf.infolist()
         if len(infos) > MAX_FILES or sum(i.file_size for i in infos) > MAX_BYTES:

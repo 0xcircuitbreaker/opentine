@@ -138,7 +138,7 @@ def read(path: Path | str) -> dict[str, bytes]:
             _tar(path, out)
     except tarfile.ReadError as exc:
         raise ArchiveError(f"{path} is not a directory, zip or tar archive: {exc}") from exc
-    except (OSError, zipfile.BadZipFile, tarfile.TarError, EOFError, TarTooLarge, RecursionError,
+    except (OSError, zipfile.BadZipFile, tarfile.TarError, EOFError, TarTooLarge, RuntimeError,
             zlib.error, lzma_error()) as exc:  # fmt: skip
         raise ArchiveError(f"{path}: {exc}") from exc
     if not out.members:
