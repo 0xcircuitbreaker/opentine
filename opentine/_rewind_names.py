@@ -43,6 +43,10 @@ AGENT_CONFIG = (
     *("mise.local.toml", ".bashrc", ".bash_profile", ".bash_login", ".bash_logout"),
     *(".bash_aliases", ".profile", ".zshrc", ".zshenv", ".zprofile", ".zlogin", ".zlogout"),
     *(".cshrc", ".tcshrc", ".kshrc", ".login", ".logout", ".ssh"),
+    # language consoles and debuggers that run a file from the folder they start in
+    *(".pdbrc", ".pdbrc.py", ".rprofile", ".renviron", ".irbrc", "_irbrc", "irb.rc", "$irbrc"),
+    *(".pryrc", ".rdbgrc", ".rdbgrc.rb", ".byebugrc", ".ghci", ".octaverc", ".iex.exs"),
+    *(".erlang", ".perldb", ".psysh.php"),
     # tools that run what their settings name
     *(".gitconfig", ".npmrc", ".yarnrc", ".yarnrc.yml", ".cargo"),
 )
