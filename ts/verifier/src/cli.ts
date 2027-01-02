@@ -3,6 +3,10 @@
  * opentine-verify FILE [--pubkey HEX|FILE] [--hmac-key-file FILE] [--trust-embedded]
  *                       [--trust-bundle BUNDLE --owner-vkey VKEY]
  *
+ * --trust-embedded checks a signature under its own embedded Ed25519 key, and fails a
+ * file that has none, as `tine verify --trust-embedded-key` does. In a bundle file every
+ * run a ref names must then be signed.
+ *
  * --trust-bundle (0.51) pins the signer fingerprints of an owner-signed trust
  * bundle (`tine trust bundle create`, SPEC 8.26) checked against --owner-vkey, and
  * applies the bundle's `key_lifecycle`: a key it revokes fails. It
@@ -16,7 +20,7 @@
  *
  * Prints one JSON report. Exit 0: intact, and no signature check failed (without a
  * key or pins an unsigned or unchecked file passes integrity; read `signature.state`.
- * With one, only a file it verifies passes).
+ * With a key option, only a file it verifies passes).
  * Exit 1: integrity or signature failure. Exit 2: usage error.
  */
 
@@ -38,7 +42,9 @@ const USAGE =
   "  A FILE ending in .jsonl is a tine eval verdicts.jsonl (Ed25519 verdicts).\n" +
   "  A tine bundle file (TINEBUNDLE1) is verified as `tine bundle verify` does;\n" +
   "  --pubkey / --hmac-key-file then check its redacted-copy record, and with\n" +
-  "  --trust-bundle every run a ref names must be signed by a pinned key.\n";
+  "  --trust-bundle every run a ref names must be signed by a pinned key.\n" +
+  "  --trust-embedded checks who signed only against the file itself: it fails an\n" +
+  "  unsigned file or bundled run, and accepts a signature by any key.\n";
 
 function keyMaterial(text: string): Uint8Array {
   const raw = existsSync(text) ? readFileSync(text) : Buffer.from(text, "utf8");
@@ -71,7 +77,7 @@ async function main(argv: string[]): Promise<number> {
     }
     if (arg === "--pubkey") keys.publicKey = keyMaterial(argv[++i] ?? "");
     else if (arg === "--hmac-key-file") keys.hmacKey = hmacKeyFile(argv[++i] ?? "");
-    else if (arg === "--trust-embedded") keys.trustEmbedded = true;
+    else if (arg === "--trust-embedded") keys.trustEmbedded = keys.requireSignature = true;
     else if (arg === "--trust-bundle") bundle = argv[++i] ?? "";
     else if (arg === "--owner-vkey") owner = argv[++i] ?? "";
     else if (arg.startsWith("-") || file !== undefined) {

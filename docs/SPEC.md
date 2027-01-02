@@ -1928,7 +1928,7 @@ signer, signed_at, reason)`. The vocabulary is **fail-closed**: `verified` and
 | `state` | `ok` | Meaning |
 |---|---|---|
 | `verified` | **true** | a key the caller supplied was applied and agreed |
-| `verified-tofu` | **true** | Ed25519 only: verified against the **public key embedded in the block**, which the signature does not cover. Trust on first use — it proves the block is internally consistent, not that the key is anyone's. Requires an explicit `trust_embedded` opt-in. |
+| `verified-tofu` | **true** | Ed25519 only: verified against the **public key embedded in the block**, which the signature does not cover. Trust on first use — it proves the block is internally consistent, not that the key is anyone's. Requires an explicit `trust_embedded` opt-in; a command line that offers it (`--trust-embedded-key`, `--trust-embedded` in the TS verifier) MUST then fail a file with no such signature. |
 | `unsigned` | false | no signature block at all. Never an error, never verified. |
 | `no-key` | false | a block is present but the caller supplied no key for its algorithm, so nothing was checked |
 | `mismatch` | false | a key was applied and disagreed. The tamper verdict. |

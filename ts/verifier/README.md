@@ -22,6 +22,7 @@ node dist/src/cli.js run.tine
 node dist/src/cli.js ev/verdicts.jsonl --pubkey key.pub   # a tine eval's verdicts
 node dist/src/cli.js runs.bundle                         # a tine bundle, streamed (0.51)
 node dist/src/cli.js --version                           # the OpenTine release this build is for
+node dist/src/cli.js run.tine --trust-embedded            # fails an unsigned file; any signer passes
 node dist/src/cli.js run.tine --trust-bundle bundle.note --owner-vkey VKEY
 ```
 

@@ -64,6 +64,11 @@ export interface VerifyKeys {
   publicKey?: Uint8Array | null;
   trustEmbedded?: boolean;
   /**
+   * Fail a file with no signature that verifies, as `tine verify --trust-embedded-key` does.
+   * A public or HMAC key or pins already ask for one; `trustEmbedded` alone does not.
+   */
+  requireSignature?: boolean;
+  /**
    * Pinned Ed25519 key fingerprints (`sha256:` + 64 hex), as `--pin` or a
    * trust bundle (0.51) gives them: a verified signature by a key not pinned
    * is `mismatch`, a pinned one under `trustEmbedded` is `verified`

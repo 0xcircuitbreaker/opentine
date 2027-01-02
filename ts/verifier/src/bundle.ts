@@ -118,15 +118,17 @@ function checkRefs(manifest: JObject, present: Set<string>): Record<string, stri
 
 /**
  * Every block's shape and Ed25519 signature; how many, the signed runs no accepted (pinned,
- * in force) key signed, and the runs whose every checked block a key window refused.
+ * in force) key signed, the runs whose every checked block a key window refused, and the
+ * runs that carry a verified block no window refuses.
  */
-function checkSignatures(value: JValue, present: Set<string>, keys: BundleKeys): { count: number; unpinned: string[]; withdrawn: [string, string][] } {
+function checkSignatures(value: JValue, present: Set<string>, keys: BundleKeys): { count: number; unpinned: string[]; withdrawn: [string, string][]; proven: Set<string> } {
   const pins = keys.pins?.size ? keys.pins : undefined;
   const bad = (message: string): never => refuse(`invalid bundle signatures: ${message}`, "bundle.signatures-invalid");
   if (!isObject(value)) bad("not an object");
   let count = 0;
   const unpinned: string[] = [];
   const withdrawn: [string, string][] = [];
+  const proven = new Set<string>();
   for (const [root, entries] of value as JObject) {
     try {
       if (parseOid(root)[0] !== "run") bad("a key is not a run oid");
@@ -166,6 +168,7 @@ function checkSignatures(value: JValue, present: Set<string>, keys: BundleKeys):
         const refused = refusedBy(keys.lifecycle?.get(key), verdict.signed_at);
         why ??= refused;
         held ||= refused === null;
+        if (verdict.ok && refused === null) proven.add(root);
         pinned ||= verdict.ok && refused === null && pins !== undefined && pins.has(key);
       }
       count++;
@@ -173,7 +176,7 @@ function checkSignatures(value: JValue, present: Set<string>, keys: BundleKeys):
     if (!pinned) unpinned.push(root);
     if (!held && why !== null) withdrawn.push([root, why]);
   }
-  return { count, unpinned, withdrawn };
+  return { count, unpinned, withdrawn, proven };
 }
 
 function checkExtra(manifest: JObject, shallow: string[], refs: Record<string, string>): JValue[] {
@@ -235,6 +238,8 @@ export interface BundleKeys {
    * signed run must then carry a block by one of them, and so must a redacted-copy record.
    */
   pins?: ReadonlySet<string>;
+  /** Every run a ref names must carry an Ed25519 block that verifies, by any key no window refuses. */
+  requireSignature?: boolean;
   /** Key windows a trust bundle signs: a block by a key they refuse counts for nothing. */
   lifecycle?: KeyLifecycle;
 }
@@ -279,7 +284,7 @@ async function verifyOrThrow(source: ByteSource, report: BundleReport, keys: Bun
   pass("refs", `${Object.keys(report.refs).length} refs, each a safe name inside the pack`);
   const pins = keys.pins?.size ? keys.pins : undefined;
   const sidecars = (manifest.get("signatures") ?? new Map()) as JObject;
-  const { count, unpinned, withdrawn } = checkSignatures(sidecars, inside.oids, keys);
+  const { count, unpinned, withdrawn, proven } = checkSignatures(sidecars, inside.oids, keys);
   report.signatures = count;
   if (withdrawn.length) refuse(`${withdrawn[0][0]} is signed only by a withdrawn key: ${withdrawn[0][1]}`, "bundle.signer-withdrawn");
   pass("signature sidecars", count ? `${count} tine-sig/3 blocks; ed25519 under their embedded keys${pins ? "" : " (unpinned)"}` : "none carried");
@@ -293,6 +298,13 @@ async function verifyOrThrow(source: ByteSource, report: BundleReport, keys: Bun
   const copy = manifest.get("redacted_public");
   if (copy !== undefined) report.redacted_public = redactedPublic(copy, report, keys);
   const vouched = report.redacted_public?.state as string | undefined;
+  if (keys.requireSignature && !pins && vouched !== "failed") {
+    const runs = Object.values(report.refs).filter((oid) => oid.startsWith("run:"));
+    const bare = runs.find((oid) => !proven.has(oid) && !(vouched?.startsWith("verified") && report.redacted_public?.public_run === oid));
+    if (bare) refuse(`no verified Ed25519 signature covers ${bare}`, "bundle.unsigned");
+    if (!runs.length) refuse("the bundle names no run a key could sign", "bundle.unsigned");
+    pass("signed runs", "every run a ref names is signed (by its own embedded key, unpinned)");
+  }
   if (pins && vouched !== "failed") {
     // A run's id covers all it reaches, so the runs the refs name speak for the rest.
     const bare = Object.values(report.refs).find(
@@ -352,7 +364,7 @@ function signerOf(block: JObject): string {
  * redacted-copy record as `tine bundle verify --key-file/--pubkey` does;
  * without them an Ed25519 record holds only under its embedded key (unpinned).
  * With `keys.pins` a run that is unsigned or signed only by other keys fails the bundle,
- * and with a key a bundle the key checks nothing in.
+ * with a key a bundle the key checks nothing in, and with `requireSignature` an unsigned run.
  */
 export async function verifyBundle(source: ByteSource, keys: BundleKeys = {}): Promise<BundleReport> {
   const report: BundleReport = {
