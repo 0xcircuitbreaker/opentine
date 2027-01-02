@@ -31,7 +31,7 @@ from collections import Counter
 from typing import Any
 
 from opentine.redact import telemetry as _redact_telemetry
-from opentine.redact.publish_patterns import EMAIL, PATH, URL_USER, login_at
+from opentine.redact.publish_patterns import EMAIL, PATH, URL_USER, login_at, mark_starts
 
 PUBLISH_RULESET = "opentine-redaction/2+publish/1"
 HOME, EMAIL_TOKEN, USER = "<HOME>", "<EMAIL>", "<USER>"
@@ -109,6 +109,7 @@ def scrub_text(text: str, *, login: str | None) -> tuple[str, Counter[str]]:
         text, removed = _redact_telemetry.scrub_session_paths(text)
         if removed:
             counts["telemetry"] += removed
+    text, mark = mark_starts(text)
     if "/" in text or "\\" in text or "~" in text or "%" in text:
         text = PATH.sub(path, text)
     if "@" in text or "\uff20" in text or "%40" in text or "\\u0040" in text:
@@ -116,7 +117,7 @@ def scrub_text(text: str, *, login: str | None) -> tuple[str, Counter[str]]:
         text = EMAIL.sub(email, text)
         if login is not None and login.lower() not in SERVICE_ACCOUNTS:
             text = login_at(login).sub(own, text)
-    return text, +counts
+    return text.replace(mark, "") if mark else text, +counts
 
 
 def scrub_bytes(body: bytes, *, login: str | None) -> tuple[bytes, Counter[str]]:
