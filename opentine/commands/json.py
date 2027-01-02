@@ -69,16 +69,24 @@ exits 1.
     ``runs``     array — legacy index rows, newest first for ``ls``: ``run_id``,
                  ``short_id``, ``status``, ``model``, ``steps``, ``cost``,
                  ``created_at``, ``mtime``, ``format_version``, ``tags`` (list
-                 of str), ``file``, ``unreadable``
+                 of str), ``file``, ``unreadable``, ``cost_status``, ``calls``,
+                 ``unknown_calls``, ``partial_calls``, ``past_promise_calls``
 
 ``tine cost RUN --json``
     ``command``        ``"cost"``
     ``run_id``         str
     ``short_id``       str
-    ``total_cost``     float
-    ``total_tokens``   int
+    ``total_cost``     float — the sum of the prices that are known
+    ``cost_status``    str — ``"complete"``, ``"partial"`` (``total_cost`` is a lower
+                       bound) or ``"unknown"`` (no call has a price)
+    ``calls``          int — model calls; ``unknown_calls``, ``partial_calls`` and
+                       ``past_promise_calls`` count those with no price, with half a
+                       price, and priced after the day the price was promised until
+    ``total_tokens``   int — text tokens only, as in a signed cost statement
     ``input_tokens``   int
     ``output_tokens``  int
+    ``all_total_tokens``  int — image, audio and video tokens included; likewise
+                       ``all_input_tokens`` and ``all_output_tokens``
     ``by_model``       object — model id -> cost
     ``by_kind``        object — step kind -> cost
     ``prices_checked``  object — price card id -> the day that price was last read
@@ -97,6 +105,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from opentine._cost_known import run_known, run_tokens
 from opentine._jsonsafe import json_exact
 from opentine.commands.json_rows import _entry, _step
 from opentine.core import Run, short_id
@@ -211,6 +220,8 @@ def emit_cost(run: Run) -> bool:
             "output_tokens": breakdown.output_tokens,
             "by_model": dict(breakdown.by_model),
             "by_kind": dict(breakdown.by_kind),
+            **run_known(run).to_dict(),
+            **run_tokens(run),
             "prices_checked": prices_checked(run),
             "budget": None
             if budget is None

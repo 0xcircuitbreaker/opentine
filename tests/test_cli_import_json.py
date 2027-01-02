@@ -427,6 +427,11 @@ def test_ls_and_search_json_carry_index_rows(workspace, capsys):
         "tags",
         "file",
         "unreadable",
+        "cost_status",
+        "calls",
+        "unknown_calls",
+        "partial_calls",
+        "past_promise_calls",
     }
     assert listing["runs"][0]["tags"] == ["prod"]
 
@@ -489,6 +494,14 @@ def test_cost_json_carries_the_documented_fields(workspace, capsys):
         "budget",
         "budget_state",
         "over_budget",
+        "cost_status",
+        "calls",
+        "unknown_calls",
+        "partial_calls",
+        "past_promise_calls",
+        "all_input_tokens",
+        "all_output_tokens",
+        "all_total_tokens",
         "prices_checked",
     }
     assert payload["command"] == "cost"

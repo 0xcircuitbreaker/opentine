@@ -9,6 +9,8 @@ if TYPE_CHECKING:
     from opentine.billing.catalog import PricingCatalog
     from opentine.billing.types import RateCard
 
+#: How the warning for a price past its promised date starts.
+PROMISED = "the provider promised this price until "
 NO_CARD = "no exact provider/model rate card; price is unknown"
 
 #: Providers a catalog miss can never be a catalog *gap* for: the public catalog
@@ -50,10 +52,7 @@ def past_promise(card: RateCard, when: date) -> str | None:
         return None
     if when <= promised or (card.verified_at is not None and card.verified_at > promised):
         return None
-    return (
-        f"the provider promised this price until {promised}; it may have changed since "
-        "(run `tine pricing update`)"
-    )
+    return f"{PROMISED}{promised}; it may have changed since (run `tine pricing update`)"
 
 
 def explained(
@@ -76,4 +75,12 @@ def explained(
     return warnings if note is None else (*warnings, note)
 
 
-__all__ = ["NO_CARD", "UNPRICED_PROVIDERS", "ended_note", "ended_on", "explained", "past_promise"]
+__all__ = [
+    "NO_CARD",
+    "PROMISED",
+    "UNPRICED_PROVIDERS",
+    "ended_note",
+    "ended_on",
+    "explained",
+    "past_promise",
+]

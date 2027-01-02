@@ -16,6 +16,7 @@ from rich.text import Text
 
 from opentine import _safe_write
 from opentine._actions_calls import Calls
+from opentine._cost_known import usd
 from opentine._graph_fork_slice import retained_closure
 from opentine._step_text import MAX_SHOWN_ARGUMENT, step_text
 from opentine.commands.text import displayable
@@ -237,8 +238,8 @@ def _step_label(step, inputs: dict | None = None) -> Text:
     return Text.from_markup(label, emoji=False)  # shortcodes in step text stay literal
 
 
-def _cost_str(cost: float) -> str:
-    return f"${cost:.4f}" if cost < 0.01 else f"${cost:.3f}"
+#: One step's or one group's amount; a total says what it does not cover (``Known.text``).
+_cost_str = usd
 
 
 def _hex12(digest: str) -> str:

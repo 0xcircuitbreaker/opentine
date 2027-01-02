@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from opentine.commands.stats_facts import entry_known
 from opentine.core import short_id
 
 
@@ -49,4 +50,5 @@ def _entry(entry: Any) -> dict[str, Any]:
         "tags": list(entry.tags),
         "file": entry.file,
         "unreadable": bool(entry.unreadable),
+        **entry_known(entry).to_dict(),
     }

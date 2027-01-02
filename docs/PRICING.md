@@ -195,6 +195,24 @@ import:
 - A copy of a response with zeroed counters, which Claude Code can write after
   it compacts a session, bills nothing.
 
+### What a shown cost covers
+
+`tine cost`, `tine show`, `tine ls` and `tine stats` say what a total leaves out:
+
+| Shown | Meaning |
+|---|---|
+| `unknown` | no model call of the run has a price |
+| `>= $1.230 (2 of 9 calls unpriced)` | the known part; the real cost is higher |
+| `<$0.0001` | a real cost too small to print |
+| `$0.0000` | free: a local model, or no model call |
+| `$1.230 (1 of 9 calls priced after the promised date)` | the price may have changed |
+
+With `--json` the same objects carry `cost_status` (`complete`, `partial`, `unknown`),
+`calls`, `unknown_calls`, `partial_calls` and `past_promise_calls`. A step that a fork
+shares with its source counts once in `tine stats`. The token counts shown include image,
+audio and video tokens (`all_total_tokens` in JSON); `total_tokens` stays the text-token
+sum that signed cost statements hold.
+
 ### Re-pricing a recorded run (`tine pricing reprice`)
 
 `tine pricing reprice` re-derives cost from what the run recorded. It prices every step

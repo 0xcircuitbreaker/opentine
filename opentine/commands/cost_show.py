@@ -7,6 +7,7 @@ from typing import Any
 
 from rich.table import Table
 
+from opentine._cost_known import Known, run_facts, run_known, run_tokens, summarize
 from opentine.billing import CatalogError, load_catalogs
 from opentine.commands.common import BRAND, BRAND_DIM, _cost_str, _terminal, console
 from opentine.commands.render import _budget_str
@@ -37,31 +38,43 @@ def _print_checked(run: Run) -> None:
 
 
 def print_cost(run: Run) -> None:
-    breakdown = run.cost_breakdown()
+    breakdown, tokens = run.cost_breakdown(), run_tokens(run)
+    facts = list(zip(run.steps, run_facts(run), strict=True))
     console.print(
         f"[{BRAND}]# Cost[/] {_terminal(short_id(run.id))} "
-        f"total={_cost_str(breakdown.total_cost)} "
-        f"tokens={breakdown.total_tokens} "
-        f"(in {breakdown.input_tokens} / out {breakdown.output_tokens})"
+        f"total={run_known(run).text()} "
+        f"tokens={tokens['all_total_tokens']} "
+        f"(in {tokens['all_input_tokens']} / out {tokens['all_output_tokens']})"
     )
-    for title, values in (("By model", breakdown.by_model), ("By step kind", breakdown.by_kind)):
+    groups = (
+        ("By model", breakdown.by_model, lambda step: step.model_info),
+        ("By step kind", breakdown.by_kind, lambda step: step.kind.value),
+    )
+    for title, values, key in groups:
         if not values:
             continue
         table = Table(title=title, border_style=BRAND_DIM)
         table.add_column(title.removeprefix("By ").title())
         table.add_column("Cost", justify="right")
-        for name, cost in sorted(values.items(), key=lambda item: item[1], reverse=True):
-            table.add_row(_terminal(name or "-"), _cost_str(cost))
+        for name, _ in sorted(values.items(), key=lambda item: item[1], reverse=True):
+            known = summarize(fact for step, fact in facts if key(step) == name)
+            table.add_row(_terminal(name or "-"), known.text())
         console.print(table)
     if run.budget():
         console.print(f"[{BRAND_DIM}]Budget:[/] {_budget_str(run.budget())}")
     _print_checked(run)
 
 
+def _repriced(pricing: Any) -> Known:
+    counts = pricing.status_counts
+    calls, partial = sum(counts.values()), counts.get("partial", 0)
+    return Known(pricing.total_cost, calls, pricing.unknown_steps, partial)
+
+
 def print_price(run: Run, pricing: Any) -> None:
     console.print(
         f"[{BRAND}]# Price[/] {_terminal(short_id(run.id))} "
-        f"total={_cost_str(pricing.total_cost)} "
+        f"total={_repriced(pricing).text()} "
         f"priced={pricing.priced_steps} unknown={pricing.unknown_steps} "
         f"[{BRAND_DIM}]at[/] {_terminal(pricing.effective_at)}"
     )

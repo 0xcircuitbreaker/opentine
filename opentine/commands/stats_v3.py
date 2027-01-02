@@ -17,13 +17,18 @@ from every other number, mirroring the legacy mode's corrupt-row rule.
 from __future__ import annotations
 
 import argparse
+import json
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
-from opentine.commands.common import BRAND, BRAND_DIM, _cost_str, _terminal, console
+from opentine._cost_known import StepFact, step_facts, summarize
+from opentine.commands.common import BRAND, BRAND_DIM, _terminal, console
 from opentine.commands.errors import fail
 from opentine.commands.json import emit
+from opentine.commands.stats_show import row_cost
 
 STATS_REPO_SCOPE = "v3-repository"
 STATS_REPO_NOTE = (
@@ -55,6 +60,43 @@ def _day(created_at: float | None) -> str:
         return datetime.fromtimestamp(float(created_at), UTC).strftime("%Y-%m-%d")
     except (TypeError, OSError, OverflowError, ValueError):
         return "(undated)"
+
+
+def _harness(repo, payload: dict[str, Any]) -> bool:
+    """Whether ``tine run --harness`` recorded this run (:func:`harness_run`)."""
+    manifests = payload.get("manifests")
+    oid = manifests.get("run") if isinstance(manifests, dict) else None
+    try:
+        manifest = json.loads(repo.get(oid).body) if isinstance(oid, str) else None
+    except Exception:
+        return False
+    return isinstance(manifest, dict) and manifest.get("kind") == "external-harness"
+
+
+def _facts(
+    listed: list[str], events: dict[str, dict[str, Any]], costs: dict[str, float], harness: bool
+) -> list[StepFact]:
+    steps = [
+        SimpleNamespace(
+            id=oid,
+            kind=str(events[oid].get("kind") or "model"),
+            provider=events[oid].get("provider"),
+            model=events[oid].get("model"),
+            usage=_mapping(events[oid].get("usage")),
+            billing=_mapping(events[oid].get("billing")),
+            cost=costs[oid],
+        )
+        for oid in listed
+        if oid in costs
+    ]
+    facts = step_facts(steps, harness=harness)
+    return [
+        fact._replace(cost=Decimal(str(step.cost))) for step, fact in zip(steps, facts, strict=True)
+    ]
+
+
+def _mapping(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
 
 
 def collect(repo) -> dict[str, Any]:
@@ -91,7 +133,7 @@ def collect(repo) -> dict[str, Any]:
                 "created_at": payload.get("created_at"),
                 "events": len(listed),
                 "cost": sum(costs[item] for item in listed if item in costs),
-                "step_costs": costs,
+                "facts": _facts(listed, events, costs, _harness(repo, payload)),
             }
         )
     blobs = [oid for oid in sizes if oid.startswith("blob:")]
@@ -110,22 +152,21 @@ def collect(repo) -> dict[str, Any]:
 def aggregate(runs: list[dict[str, Any]]) -> dict[str, Any]:
     count = len(runs)
     costs = [row["cost"] for row in runs]
-    once: dict[str, float] = {}
-    for row in runs:
-        once.update(row["step_costs"])
+    known = summarize(fact for row in runs for fact in row["facts"])
     steps = sum(row["events"] for row in runs)
     times = [float(row["created_at"]) for row in runs if row["created_at"] is not None]
     return {
         "runs": count,
         "steps_total": steps,
         "steps_mean": (steps / count) if count else 0.0,
-        "cost_total": sum(once.values()),
+        "cost_total": known.cost,
         "cost_mean": (sum(costs) / count) if count else 0.0,
         "cost_max": max(costs) if costs else 0.0,
         "models": sorted({row["model"] for row in runs}),
         "statuses": sorted({row["status"] for row in runs}),
         "first_created_at": min(times) if times else None,
         "last_created_at": max(times) if times else None,
+        **known.to_dict(),
     }
 
 
@@ -182,13 +223,11 @@ def cmd_stats_repo(args: argparse.Namespace) -> None:
     console.print(
         f"[{BRAND}]# Stats[/] {totals['runs']} run(s)  events={store['events']}  "
         f"blobs={store['blobs']}  objects={store['objects']}  bytes={store['bytes']}  "
-        f"cost={_cost_str(totals['cost_total'])}"
+        f"cost={row_cost(totals)}"
     )
     console.print(f"  models: {_terminal(', '.join(totals['models'])) or '-'}")
     if store["unreadable"]:
         console.print(f"  [red]unreadable:[/] {store['unreadable']} object(s), excluded")
     for row in groups:
-        console.print(
-            f"  {_terminal(row['key'])}  {row['runs']} run(s)  {_cost_str(row['cost_total'])}"
-        )
+        console.print(f"  {_terminal(row['key'])}  {row['runs']} run(s)  {row_cost(row)}")
     console.print(f"[{BRAND_DIM}]{STATS_REPO_NOTE}[/]")

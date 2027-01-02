@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine._canon import _redact
+from opentine._cost_known import run_known
 from opentine.graph import Run
 from opentine.redaction import redact_value
 
@@ -39,6 +40,13 @@ class IndexEntry:
     providers: list[str] = field(default_factory=list)
     #: ``text`` holds only the first MAX_INDEX_TEXT_CHARS of the run's searchable text.
     truncated: bool = False
+    #: Model calls, and those with no price, half a price, or a price past its promise.
+    calls: int = 0
+    unknown_calls: int = 0
+    partial_calls: int = 0
+    past_promise_calls: int = 0
+    #: The run this one was forked from: the two share steps.
+    forked_from: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -48,9 +56,10 @@ class IndexEntry:
         fields = set(cls.__dataclass_fields__)
         entry = cls(**{key: value for key, value in data.items() if key in fields})
         strings = (entry.file, entry.run_id, entry.model, entry.status, entry.text, entry.harness)
+        counts = (entry.calls, entry.unknown_calls, entry.partial_calls, entry.past_promise_calls)
         numbers = (entry.cost, entry.created_at, entry.mtime)
         if (
-            not all(isinstance(value, str) for value in strings)
+            not all(isinstance(value, str) for value in (*strings, entry.forked_from))
             or Path(entry.file).name != entry.file
             or not entry.file.endswith(".tine")
             or any(character in entry.file for character in ("/", "\\", "\0"))
@@ -61,7 +70,8 @@ class IndexEntry:
                 for value in numbers
             )
             or any(
-                type(value) is not int or value < 0 for value in (entry.steps, entry.format_version)
+                type(value) is not int or value < 0
+                for value in (entry.steps, entry.format_version, *counts)
             )
             or not isinstance(entry.tags, list)
             or not all(isinstance(tag, str) for tag in entry.tags)
@@ -134,6 +144,8 @@ def run_agent(run: Run) -> str:
 
 def entry_from_run(run: Run, file: str, mtime: float) -> IndexEntry:
     text, truncated = searchable_text(run)
+    known = run_known(run)
+    source = run.metadata.get("forked_from") if isinstance(run.metadata, dict) else None
     return IndexEntry(
         file=file,
         run_id=run.id,
@@ -149,4 +161,9 @@ def entry_from_run(run: Run, file: str, mtime: float) -> IndexEntry:
         harness=run_agent(run),
         providers=sorted({step.provider for step in run.steps if step.provider})[:32],
         truncated=truncated,
+        calls=known.calls,
+        unknown_calls=known.unknown,
+        partial_calls=known.partial,
+        past_promise_calls=known.late,
+        forked_from=source if isinstance(source, str) else "",
     )
