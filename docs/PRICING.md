@@ -25,6 +25,10 @@ All arithmetic uses `Decimal`. The legacy numeric response field `cost` remains
 the known USD subtotal for compatibility. For incomplete billing, `cost` can be
 non-zero while `billing.amount_usd` is `null`.
 
+A provider can promise a price only until a date (`guaranteed_through` on the card). A
+later run keeps its amount and status, and `billing.warnings` says that the price may
+have changed.
+
 ## Resolution and lifecycle
 
 Resolution order is:
@@ -525,6 +529,11 @@ enterprise committed-spend customers, whom Groq explicitly exempts.
 
 Release maintainers sign snapshots with
 `python -m scripts.sign_pricing_catalog ... --key /secure/private.pem --key-id ...`.
+It first runs `scripts/check_pricing_catalog.py` and signs nothing that fails: a card
+that ends within 45 days with no successor, a price promise or review date that is near,
+a default model about to shut down, a price not read for 60 days, or a date in the
+future. A daily CI job runs the same check and compares the cards with the providers'
+price pages.
 Private release keys must remain outside the source tree; old public keys stay
 trusted after a public release unless they are explicitly revoked. The `r3` key
 is the first public OpenTine catalog trust anchor; unpublished pre-release keys

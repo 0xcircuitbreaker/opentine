@@ -26,6 +26,22 @@ UNPRICED_PROVIDERS: dict[str, str] = {
 }
 
 
+def _past_promise(card: RateCard | None, when: date) -> str | None:
+    """A warning for a run after the last day its price was promised, and never re-read since."""
+    try:
+        promised = date.fromisoformat(card.metadata["guaranteed_through"]) if card else None
+    except (KeyError, TypeError, ValueError):
+        return None
+    if card is None or promised is None or when <= promised:
+        return None
+    if card.verified_at is not None and card.verified_at > promised:
+        return None
+    return (
+        f"the provider promised this price until {promised}; it may have changed since "
+        "(run `tine pricing update`)"
+    )
+
+
 def override_card(
     provider: str,
     model: str,
@@ -82,12 +98,15 @@ def bill(
         service_tier=service_tier,
         catalog_provenance=selected.provenance,
     )
-    note = UNPRICED_PROVIDERS.get(provider.strip().casefold()) if card is None else None
+    note = (
+        UNPRICED_PROVIDERS.get(provider.strip().casefold())
+        if card is None
+        else _past_promise(card, when)
+    )
     if note is None:
         return result
-    # Only the warning line changes: status stays "unknown" and no amount is
-    # invented, so an unpriced run still fails a completeness gate exactly as
-    # before — it just says why.
+    # Only the warning line changes, never the status or the amount: an unpriced run
+    # still fails a completeness gate, and a price past its promise is still our best one.
     return BillingResult(
         result.status,
         result.amount_usd,
