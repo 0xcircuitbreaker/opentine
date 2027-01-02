@@ -169,9 +169,15 @@ class TimeoutRequestHandler(WSGIRequestHandler):
 
     def parse_request(self) -> bool:
         try:
-            return super().parse_request()
+            if not super().parse_request():
+                return False
         finally:
             self._header_timer.cancel()
+        # WSGI gives ``X_Forwarded_For`` and ``X-Forwarded-For`` one name, so the first
+        # could stand in for a header that only a proxy sets.
+        for name in {name for name in self.headers if "_" in name}:
+            del self.headers[name]
+        return True
 
     def finish(self) -> None:
         timer = getattr(self, "_header_timer", None)

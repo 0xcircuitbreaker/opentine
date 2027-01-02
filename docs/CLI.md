@@ -439,6 +439,11 @@ otherwise it comes from the issuer's discovery document; every URL must be
 rotated. After 5 consecutive failed authentications a client gets 429 with
 `Retry-After` for a delay that doubles per failure (up to 5 minutes), and a 500
 answers only `{"error":"internal","request_id":...}`, logging the exception.
+Failures are counted per client address. Behind a reverse proxy every client has the
+proxy's, so name the proxy: `serve --trusted-proxy IP_OR_CIDR` (repeatable) takes the
+client's address from the `X-Forwarded-For` header such a proxy sends, and ignores the
+header from anyone else. The proxy must append the address it saw, not pass on the header
+as it came. `--max-connections-per-peer` still counts the proxy's own connections.
 
 New in 0.52: `tine serve` implements the admin surface (SPEC 8.27; operations
 tagged `admin` in `docs/api/openapi-v1.yaml`): `GET`/`DELETE /v1/session`,

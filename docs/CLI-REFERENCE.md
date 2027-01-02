@@ -5211,6 +5211,7 @@ Run the minimal self-hosted v3 remote
 | `--max-upload-mb MAX_UPLOAD_MB` | Max resumed pack size (MiB) |
 | `--max-connections MAX_CONNECTIONS` | Maximum worker threads |
 | `--max-connections-per-peer MAX_CONNECTIONS_PER_PEER` | Worker threads one peer may hold (half) |
+| `--trusted-proxy IP_OR_CIDR` | Take client addresses from this reverse proxy's X-Forwarded-For (repeatable) |
 | `--migrate-legacy-audit` | One-time trust-on-migration for pre-HMAC audit rows |
 | `--reanchor-audit-head SHA256` | Recover a verified chain only when its computed head equals SHA256 |
 | `--otlp` | Serve an OTLP/HTTP receiver that saves runs instead |
@@ -6958,6 +6959,7 @@ Check a JSON document against its schema
 | `--max-upload-mb MAX_UPLOAD_MB` | Max resumed pack size (MiB) |
 | `--max-connections MAX_CONNECTIONS` | Maximum worker threads |
 | `--max-connections-per-peer MAX_CONNECTIONS_PER_PEER` | Worker threads one peer may hold (half) |
+| `--trusted-proxy IP_OR_CIDR` | Take client addresses from this reverse proxy's X-Forwarded-For (repeatable) |
 | `--migrate-legacy-audit` | One-time trust-on-migration for pre-HMAC audit rows |
 | `--reanchor-audit-head SHA256` | Recover a verified chain only when its computed head equals SHA256 |
 | `--otlp` | Serve an OTLP/HTTP receiver that saves runs instead |
