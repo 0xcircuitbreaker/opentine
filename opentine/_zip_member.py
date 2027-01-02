@@ -8,9 +8,10 @@ module inflates it itself: ``zipfile`` takes 64 KiB of it at once, which can hol
 
 from __future__ import annotations
 
-import copy
+import struct
 import zipfile
 import zlib
+from collections.abc import Iterator
 from importlib import import_module
 
 ZSTANDARD = 93  # ``zipfile.ZIP_ZSTANDARD`` from Python 3.14; older versions refuse it
@@ -28,28 +29,52 @@ def check_method(info: zipfile.ZipInfo, *, zstandard: bool = False) -> None:
         )
 
 
+def _packed(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> Iterator[bytes]:
+    """The bytes *info* stores, still compressed, in small pieces.
+
+    Read from the file itself: ``zipfile`` only hands out what it has inflated, and newer
+    versions refuse an entry whose method was changed to get at them.
+    """
+    source = archive.fp
+    if source is None:
+        raise zipfile.BadZipFile("the zip is closed")
+    source.seek(info.header_offset)
+    header = source.read(30)
+    if len(header) < 30 or header[:4] != b"PK\3\4":
+        raise zipfile.BadZipFile(f"{info.filename!r} has no local header")
+    flags, method = struct.unpack_from("<2H", header, 6)
+    if (flags | info.flag_bits) & 1 or method != info.compress_type:
+        raise zipfile.BadZipFile(f"{info.filename!r} is encrypted or its headers disagree")
+    at = info.header_offset + 30 + sum(struct.unpack_from("<2H", header, 26))
+    left = info.compress_size
+    while left:
+        source.seek(at)
+        piece = source.read(min(_PIECE, left))
+        if not piece:
+            return
+        yield piece
+        at, left = at + len(piece), left - len(piece)
+
+
 def _zstandard(archive: zipfile.ZipFile, info: zipfile.ZipInfo, room: int) -> bytes:
     """The one Zstandard frame of *info*, never more than a byte past *room*."""
     try:
         zstd = import_module("compression.zstd")
     except ImportError:
         raise NotImplementedError("Zstandard members need Python 3.14 or newer") from None
-    packed = copy.copy(info)  # the same member, read as the compressed bytes it stores
-    packed.compress_type, packed.file_size = zipfile.ZIP_STORED, info.compress_size
-    del packed.CRC  # of the content, not of these bytes
     limits = {zstd.DecompressionParameter.window_log_max: _WINDOW_LOG}
     decoder, out = zstd.ZstdDecompressor(options=limits), bytearray()
-    with archive.open(packed) as handle:
-        while not decoder.eof:
-            piece = handle.read(_PIECE) if decoder.needs_input else b""
-            if not piece and decoder.needs_input:
-                raise zipfile.BadZipFile(f"{info.filename!r} ends before its Zstandard frame does")
-            try:
-                out += decoder.decompress(piece, max_length=room + 1 - len(out))
-            except zstd.ZstdError as exc:
-                raise zipfile.BadZipFile(f"{info.filename!r}: {exc}") from None
-            if len(out) > room:
-                raise zipfile.BadZipFile(f"{info.filename!r} is larger than it declares")
+    pieces = _packed(archive, info)
+    while not decoder.eof:
+        piece = next(pieces, b"") if decoder.needs_input else b""
+        if not piece and decoder.needs_input:
+            raise zipfile.BadZipFile(f"{info.filename!r} ends before its Zstandard frame does")
+        try:
+            out += decoder.decompress(piece, max_length=room + 1 - len(out))
+        except zstd.ZstdError as exc:
+            raise zipfile.BadZipFile(f"{info.filename!r}: {exc}") from None
+        if len(out) > room:
+            raise zipfile.BadZipFile(f"{info.filename!r} is larger than it declares")
     if zlib.crc32(out) != info.CRC:
         raise zipfile.BadZipFile(f"Bad CRC-32 for file {info.filename!r}")
     return bytes(out)

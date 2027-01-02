@@ -40,7 +40,8 @@ def test_the_client_is_the_last_address_that_is_no_trusted_proxy(peer, header, e
     assert client(peer, header, PROXIES) == expected
 
 
-@pytest.mark.parametrize("entry", ["[" + ":" * 60_000, "[" + "[:" * 30_000, "9" * 60_000])
+@pytest.mark.parametrize("entry", ["[" + ":" * 60_000, "[" + "[:" * 30_000, "9" * 60_000],
+                         ids=["colons", "brackets", "digits"])  # fmt: skip
 def test_a_long_entry_takes_no_time(entry):
     started = time.perf_counter()
     for _ in range(20):

@@ -193,6 +193,19 @@ def test_a_zstandard_member_is_read_whole_and_checked(tmp_path):
             _inspect_log.read_log(_zstd_zip(tmp_path / "bad.eval", held, size, check))
 
 
+@needs_zstd
+def test_a_zstandard_member_whose_two_headers_disagree_is_refused(tmp_path):
+    path = _zstd_zip(tmp_path / "a.eval", _repeats(1), size=4_000)
+    data = bytearray(path.read_bytes())
+    assert data[:4] == b"PK\3\4" and data[8:10] == (93).to_bytes(2, "little")
+    for at, value in ((8, 0), (6, data[6] | 1)):  # another method; encrypted
+        held = bytearray(data)
+        held[at] = value
+        path.write_bytes(held)
+        with pytest.raises(_inspect_log.InspectLogError, match="headers disagree"):
+            _inspect_log.read_log(path)
+
+
 @pytest.mark.skipif(sys.version_info >= (3, 14), reason="read from Python 3.14")
 def test_a_zstandard_member_is_refused_before_python_3_14(tmp_path):
     path = _zstd_zip(tmp_path / "a.eval", _repeats(1), size=4_000)
