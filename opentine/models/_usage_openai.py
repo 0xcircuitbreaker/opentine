@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from opentine.billing import Usage
@@ -68,6 +69,44 @@ def _cache_writes(
     if short or long:  # a total above its split keeps the remainder at the default
         return max(written, short + long) - long, long
     return written, detail(details, "cache_write_1h_tokens")
+
+
+#: Hosted tools OpenAI bills per call, beside the tokens, by their output item.
+_TOOL_CALLS = {
+    "web_search_call": "web_search",
+    "file_search_call": "file_search",
+    "code_interpreter_call": "code_interpreter",
+    "image_generation_call": "image_generation",  # the image model's own tokens
+    "shell_call": "shell",  # its container
+}
+
+
+def openai_tool_calls(response: Any, request: Any = None) -> dict[str, int]:
+    """``requests:<tool>`` counts of the hosted tools a reply ran.
+
+    A card without a rate for one gives ``partial``. Opening or searching a page a web
+    search found is not a search. Chat Completions lists no calls: a request with
+    ``web_search_options`` searches once.
+    """
+    counts: dict[str, int] = {}
+    output = value(response, "output")
+    for item in output if isinstance(output, (list, tuple)) else ():
+        kind = value(item, "type")
+        tool = _TOOL_CALLS.get(kind) if isinstance(kind, str) else None
+        if tool is None or value(item, "status") not in (None, "completed"):
+            continue
+        if tool == "shell" and value(value(item, "environment"), "type") == "local":
+            continue  # ran on the caller's machine
+        if tool == "web_search" and value(value(item, "action"), "type") not in (None, "search"):
+            continue
+        counts[f"requests:{tool}"] = counts.get(f"requests:{tool}", 0) + 1
+    if not counts and output is None and value(request, "web_search_options") is not None:
+        counts["requests:web_search"] = 1
+    return counts
+
+
+def with_tool_calls(usage: Usage, calls: dict[str, int]) -> Usage:
+    return replace(usage, extra={**usage.extra, **calls}) if calls else usage
 
 
 def openai_usage(

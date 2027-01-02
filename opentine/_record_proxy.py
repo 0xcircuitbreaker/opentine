@@ -125,6 +125,7 @@ class _Handler(GuardedHandler):
         started = time.monotonic()
         record: dict[str, Any] = {"upstream": name, "path": "/" + rest, "request": body}
         record["started"] = started
+        record["host"] = urlsplit(self.server.bases[name]).hostname or ""
         gate, ticket = self.server.gate, None
         if gate is not None:  # 0.87: --budget (opentine._record_budget); 0.91: stop policy
             decision = self._admit(gate, name, rest, body)

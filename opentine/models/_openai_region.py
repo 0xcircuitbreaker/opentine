@@ -46,3 +46,14 @@ def residency_tier(
     if tier in (None, "", "default", "standard", "auto"):
         return "regional"
     return f"{tier}_regional"
+
+
+def residency_calls(calls: dict[str, int], tier: str | None) -> dict[str, int]:
+    """Hosted tool *calls* as billed at *tier*.
+
+    OpenAI does not say whether its 10% covers the fees for hosted tools, so on a
+    surcharged host they are counted under a name of their own, which no card prices.
+    """
+    if not (tier or "").endswith("regional"):
+        return calls
+    return {f"{name}_regional": count for name, count in calls.items()}

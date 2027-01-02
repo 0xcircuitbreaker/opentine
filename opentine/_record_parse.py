@@ -13,9 +13,8 @@ import json
 from typing import Any, NamedTuple
 
 from opentine._record_proxy import UPSTREAMS
+from opentine._record_tier import billed_tier, tool_calls
 from opentine._usage_anthropic import side_tier
-from opentine.models._anthropic_rules import pricing_tier
-from opentine.models._google_billing import google_service_tier
 from opentine.models._usage import (
     anthropic_side_calls,
     anthropic_usage,
@@ -128,23 +127,7 @@ class Reply(NamedTuple):
     text: str
     usage: Any
     tier: str | None  # the service tier the reply names
-
-
-def _tier(dialect: str, request: dict[str, Any], usage: Any, found: list[dict[str, Any]]) -> Any:
-    usage = usage if isinstance(usage, dict) else {}
-    if dialect == "gemini":
-        return google_service_tier(usage, None)
-    if dialect == "anthropic":
-        if not usage:
-            return None
-        if request.get("speed") == "fast":  # a reply that names no speed ran as asked
-            usage = {"speed": "fast", **usage}
-        return pricing_tier({"usage": usage}, None, request.get("inference_geo"))
-    tier = None
-    for item in found:
-        reply = item["response"] if isinstance(item.get("response"), dict) else item
-        tier = reply.get("service_tier") or tier
-    return None if tier == "auto" else tier  # what was asked, not what ran
+    tools: dict[str, int] = {}  # calls of hosted tools, billed beside the tokens
 
 
 def read_reply(record: dict[str, Any]) -> Reply:
@@ -157,9 +140,9 @@ def read_reply(record: dict[str, Any]) -> Reply:
     body = None if sse else _json(raw)
     events = _sse_events(raw) if sse else []
     model, text, usage = _REPLIES.get(dialect, _openai_reply)(body, events)
-    tier = _tier(dialect, request, usage, [body] if isinstance(body, dict) else events)
-    named = isinstance(tier, str) and 0 < len(tier) <= 64
-    return Reply(request, model, text, usage, tier if named else None)
+    found = [body] if isinstance(body, dict) else events
+    tier = billed_tier(record, request, usage, found, model)
+    return Reply(request, model, text, usage, tier, tool_calls(dialect, request, found, tier))
 
 
 def _usage(provider: str, dialect: str, raw: dict[str, Any]) -> dict[str, Any] | None:
@@ -216,12 +199,14 @@ def call_steps(record: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _step(record: dict[str, Any], reply: Reply) -> dict[str, Any]:
     _, _, provider, dialect = UPSTREAMS[record["upstream"]]
-    request, model, text, raw_usage, tier = reply
+    request, model, text, raw_usage, tier, tools = reply
     raw = record.get("response") or b""
     # The query string can carry a key (Gemini's ``?key=``): never record it.
     path = str(record.get("path", "")).split("?", 1)[0]
     model = model or str(request.get("model") or "") or _path_model(path)
     usage = _usage(provider, dialect, raw_usage) if isinstance(raw_usage, dict) else None
+    if usage is not None:
+        usage.update(tools)
     inputs = {"path": path}
     inputs.update(request)
     if tier:

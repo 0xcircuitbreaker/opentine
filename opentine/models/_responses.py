@@ -10,7 +10,7 @@ from opentine.kernel import KernelError, canonical_json
 from opentine.models._chat_billing import requires_cache_write
 from opentine.models._metered import metered_response
 from opentine.models._model_traits import openai_omits_temperature
-from opentine.models._openai_region import residency_tier
+from opentine.models._openai_region import residency_calls, residency_tier
 from opentine.models._provider_meta import model_name, validated_rates
 from opentine.models._responses_request import plain as _plain
 from opentine.models._responses_request import response_input, response_tools
@@ -20,6 +20,7 @@ from opentine.models._streaming import MAX_STREAM_CALLS, SizeBudget, TextBuffer,
 from opentine.models._terminal import reject_unsafe_tool_calls, response_terminal
 from opentine.models._tool_args import bounded_tool_arguments
 from opentine.models._usage import openai_missing_usage, openai_usage, value
+from opentine.models._usage_openai import openai_tool_calls, with_tool_calls
 
 
 def parse_response(response: Any, forced_status: str | None = None) -> dict[str, Any]:
@@ -143,13 +144,17 @@ class ResponsesTransport:
                 self.provider, self.model, reported_model, self.catalog
             ),
         )
+        tier = self._tier(observed_tier or self.service_tier, reported_model)
+        calls = openai_tool_calls(response)
         return metered_response(
             self.provider,
             self.model,
-            openai_usage(raw_usage),
+            with_tool_calls(
+                openai_usage(raw_usage), residency_calls(calls, tier) if self.regional else calls
+            ),
             catalog=self.catalog,
             rate_override=self.rate_override,
-            service_tier=self._tier(observed_tier or self.service_tier, reported_model),
+            service_tier=tier,
             unmetered=self.unmetered,
             usage_reported=raw_usage is not None,
             missing_usage=missing,

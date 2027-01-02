@@ -19,6 +19,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from opentine._record_parse import call_steps
+from opentine._record_tier import vendor_of
 from opentine.redaction import redact_value
 from opentine.trace._import_guard import shape_checked
 from opentine.trace._transcript_common import bounded_id, event
@@ -26,11 +27,8 @@ from opentine.trace.schema import TraceEvent
 
 MAX_ENTRIES = 100_000
 _HOSTS = {
-    "api.openai.com": "openai",
     "api.anthropic.com": "anthropic",
     "generativelanguage.googleapis.com": "gemini",
-    "api.deepseek.com": "deepseek",
-    "api.x.ai": "xai",
 }
 _PATHS = (
     ("/chat/completions", "openai"),
@@ -45,8 +43,8 @@ def upstream_for(url: str) -> str | None:
     """The ``tine record`` upstream a request URL belongs to, or ``None``."""
     parts = urlsplit(url)
     host = (parts.hostname or "").lower()
-    if host in _HOSTS:
-        return _HOSTS[host]
+    if known := _HOSTS.get(host) or vendor_of(host):
+        return known
     if host.endswith((".openai.azure.com", ".cognitiveservices.azure.com")):
         return "azure"
     path = parts.path.rstrip("/")
@@ -80,6 +78,7 @@ def _record(entry: dict[str, Any], upstream: str) -> dict[str, Any]:
     status = response.get("status") if isinstance(response, dict) else 0
     record: dict[str, Any] = {
         "upstream": upstream,
+        "host": urlsplit(str(request.get("url") or "")).hostname or "",
         "path": urlsplit(str(request.get("url") or "")).path,
         "request": _body(request, "postData"),
         "response": _body(response, "content"),
