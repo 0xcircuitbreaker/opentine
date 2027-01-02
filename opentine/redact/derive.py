@@ -29,6 +29,7 @@ from opentine.kernel import TREE_SCHEMA, ObjectEnvelope, validate_links
 from opentine.redact import publish as _redact_publish
 from opentine.redact.copy_out import KIND, sign
 from opentine.redact.publish import PUBLISH_RULESET
+from opentine.redact.publish_json import keep_json
 from opentine.redaction import redact_blob
 from opentine.repository._run_graph import validate_run_graph
 from opentine.repository.pack import create_pack
@@ -94,7 +95,8 @@ def _derived(
         body, found = _redact_publish.scrub_bytes(_stable(envelope.body), login=login)
         counts.update(found)
         if deny is not None:
-            body, hits = deny.scrub_bytes(body)
+            scrubbed, hits = deny.scrub_bytes(body)
+            body = keep_json(body, scrubbed)
             counts.update({"contributor": hits} if hits else {})
         return ObjectEnvelope.create("blob", body, envelope.schema)
     if envelope.encoding == "raw":  # a tree: its entries are links

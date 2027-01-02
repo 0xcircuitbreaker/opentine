@@ -31,7 +31,14 @@ from collections import Counter
 from typing import Any
 
 from opentine.redact import telemetry as _redact_telemetry
-from opentine.redact.publish_patterns import EMAIL, PATH, URL_USER, login_at, mark_starts
+from opentine.redact.publish_json import keep_json, parses
+from opentine.redact.publish_marks import (
+    free_marks,
+    login_after_backslash,
+    mark_percent,
+    mark_starts,
+)
+from opentine.redact.publish_patterns import EMAIL, PATH, URL_USER, login_at
 
 PUBLISH_RULESET = "opentine-redaction/2+publish/1"
 HOME, EMAIL_TOKEN, USER = "<HOME>", "<EMAIL>", "<USER>"
@@ -41,6 +48,7 @@ GENERIC_LOGINS = frozenset({"", "local", "root", "nobody", "unknown", "user", "a
 SERVICE_ACCOUNTS = frozenset(
     {"git", "hg", "svn", "ubuntu", "ec2-user", "centos", "debian", "admin", "root", "deploy"}
 )
+_AT_SIGNS = ("@", "\uff20", "%40", "u0040", "x40", "uff20", "uFF20", "uFf20", "ufF20")
 ACTOR_KEYS = frozenset({"actor", "actors", "writers"})
 
 #: Generic TLDs an address plausibly uses; any other two-letter label is a ccTLD.
@@ -71,8 +79,11 @@ def _tld_ok(tld: str) -> bool:
     return tld in _TLDS or (len(tld) == 2 and tld not in _NOT_CC)
 
 
-def scrub_text(text: str, *, login: str | None) -> tuple[str, Counter[str]]:
-    """*text* with homes, addresses and ssh logins replaced, and the counts by kind."""
+def scrub_text(text: str, *, login: str | None, in_json: bool = False) -> tuple[str, Counter[str]]:
+    """*text* with homes, addresses and ssh logins replaced, and the counts by kind.
+
+    *in_json* says that *text* is a whole JSON document, so its backslashes come in escapes.
+    """
     counts: Counter[str] = Counter()
 
     def path(match: re.Match[str]) -> str:
@@ -109,30 +120,47 @@ def scrub_text(text: str, *, login: str | None) -> tuple[str, Counter[str]]:
         text, removed = _redact_telemetry.scrub_session_paths(text)
         if removed:
             counts["telemetry"] += removed
-    text, mark = mark_starts(text)
+    mine = login if login is not None and login.lower() not in SERVICE_ACCOUNTS else None
+    address = any(sign in text for sign in _AT_SIGNS)
+    if mine and address and "\\" in text:  # before an escape's letter is set apart from it
+        text = login_after_backslash(mine, in_json).sub(
+            lambda match: match.group(1) + own(match), text
+        )
+    mark, percent = free_marks(text)
+    if mark:
+        text = mark_starts(text, mark)
     if "/" in text or "\\" in text or "~" in text or "%" in text:
-        text = PATH.sub(path, text)
-    if "@" in text or "\uff20" in text or "%40" in text or "\\u0040" in text:
+        text = PATH.sub(path, mark_percent(text, percent)).replace(percent, "")
+
+    def addresses(text: str) -> str:
         text = URL_USER.sub(url_user, text)  # first: ``user:pw@host`` is no address
         text = EMAIL.sub(email, text)
-        if login is not None and login.lower() not in SERVICE_ACCOUNTS:
-            text = login_at(login).sub(own, text)
-    return text.replace(mark, "") if mark else text, +counts
+        return login_at(mine).sub(own, text) if mine else text
+
+    if address:
+        text = addresses(text)
+        if "%" in text:  # ``%0Abob@host``; not at first, as ``bob%2Btag@host`` is one address
+            text = addresses(mark_percent(text, percent, address=True)).replace(percent, "")
+    return text.replace(mark, ""), +counts
 
 
 def scrub_bytes(body: bytes, *, login: str | None) -> tuple[bytes, Counter[str]]:
-    """A blob's bytes scrubbed as UTF-8 text; bytes that are not UTF-8 are kept."""
+    """A blob's bytes scrubbed as UTF-8 text; bytes that are not UTF-8 are kept.
+
+    A blob that was JSON still is, or ``ValueError`` (:mod:`opentine.redact.publish_json`).
+    """
     try:
         text = body.decode("utf-8")
     except UnicodeDecodeError:
         return body, Counter()
     text, removed = _redact_telemetry.scrub_nested(text)  # a JSON blob holding a capture
-    clean, counts = scrub_text(text, login=login)
+    in_json = login is not None and "\\" + login in text and parses(text)
+    clean, counts = scrub_text(text, login=login, in_json=in_json)
     if removed:
         counts["telemetry"] += removed
     if login is not None and '"' in clean:
         clean = _json_actors(clean, login, counts)
-    return (clean.encode("utf-8"), counts) if counts else (body, counts)
+    return (keep_json(body, clean.encode("utf-8")), counts) if counts else (body, counts)
 
 
 _ACTOR_FIELD = re.compile(r'("(?:actor|actors|writers)"\s*:\s*)("[^"\\]*"|\[[^\]]*\])')
