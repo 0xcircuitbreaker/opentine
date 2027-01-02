@@ -12,6 +12,7 @@ from opentine.remote import (
     LocalKeyProvider,
     StaticTokenIdentityProvider,
     _admin_logins,
+    _admin_store,
     server,
 )
 from opentine.remote import _state_file as state_file
@@ -139,3 +140,32 @@ def test_one_more_session_than_the_limit_ends_the_oldest_of_that_subject(app, mo
     tokens = [store.open_session("ann", "dev")["token"] for _ in range(5)]
     assert [bool(store.session(token)) for token in tokens] == [False, False, True, True, True]
     assert store.session(first)
+
+
+def test_only_tenants_a_subject_created_count_towards_its_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(_admin_store, "MAX_TENANTS_PER_SUBJECT", 2)
+    store = _admin_store.AdminStore(tmp_path)
+    for name in ("m1", "m2"):
+        store.create_tenant(name, name, "mallory")
+        store.set_member(name, "ann", "admin")
+        store.set_member(name, "mallory", None)  # leaving does not free a place either
+    assert "created_by" not in store.create_tenant("a1", "a1", "ann")
+    store.create_tenant("a2", "a2", "ann")
+    for subject in ("ann", "mallory"):
+        with pytest.raises(Conflict, match="too many tenants"):
+            store.create_tenant("more", "more", subject)
+
+
+def test_tenants_of_an_older_server_count_for_their_only_admin(tmp_path, monkeypatch):
+    monkeypatch.setattr(_admin_store, "MAX_TENANTS_PER_SUBJECT", 2)
+    store = _admin_store.AdminStore(tmp_path)
+    for name in ("t1", "t2"):
+        store.create_tenant(name, name, "mallory")
+        store.set_member(name, "ann", "reader")
+    with store.edit() as state:
+        for row in state["tenants"].values():
+            del row["created_by"]
+    store = _admin_store.AdminStore(tmp_path)
+    store.create_tenant("a1", "a1", "ann")
+    with pytest.raises(Conflict, match="too many tenants"):
+        store.create_tenant("t3", "t3", "mallory")

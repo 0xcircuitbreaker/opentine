@@ -4285,7 +4285,8 @@ still travel only through the protocol routes, client-signed.
   provider identity to a subject and never mints a key or vouches for a
   signature. `tine serve` implements none.
 - **Tenants.** `GET`/`POST /v1/tenants` list the caller's tenants and create
-  one (the creator is its admin). On `tine serve` creation is open to sessions
+  one (the creator is its admin). A subject creates at most 100; tenants it was
+  only added to do not count. On `tine serve` creation is open to sessions
   only with `--open-signup`; an admin bearer token may always register its own
   tenant. A name is claimable by anyone else only when nothing on the server
   knows it (`409 tenant.exists`): no data or audited use, no static bearer

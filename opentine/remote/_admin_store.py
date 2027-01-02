@@ -60,6 +60,13 @@ def _save(path: Path, text: str) -> None:
     atomic_bytes(path, text.encode() + b"\n")
 
 
+def _created(row: dict[str, Any], subject: str) -> bool:
+    """Whether *subject* made the tenant; rows of older servers do not say, so their only admin."""
+    if "created_by" in row:
+        return row["created_by"] == subject
+    return [who for who, role in row["members"].items() if role == "admin"] == [subject]
+
+
 class AdminStore(LoginRows):
     def __init__(self, root: str | Path, *, clock=time.time):
         self.path = Path(root) / "admin" / "state.json"
@@ -103,11 +110,12 @@ class AdminStore(LoginRows):
         with self.edit() as state:
             if name in state["tenants"]:
                 raise Conflict("tenant already exists", "tenant.exists")
-            owned = sum(owner in row["members"] for row in state["tenants"].values())
-            if owned >= MAX_TENANTS_PER_SUBJECT:
+            made = sum(_created(row, owner) for row in state["tenants"].values())
+            if made >= MAX_TENANTS_PER_SUBJECT:
                 raise Conflict("too many tenants for this subject", "tenant.limit")
             row = {"display_name": display_name, "archived": False, "created": self.clock(),
-                   "members": {owner: "admin"}, "settings": {}, "retention": None}  # fmt: skip
+                   "created_by": owner, "members": {owner: "admin"}, "settings": {},
+                   "retention": None}  # fmt: skip
             state["tenants"][name] = row
         return self.public_tenant(name, row, "admin")
 
