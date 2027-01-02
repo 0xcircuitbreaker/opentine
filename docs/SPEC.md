@@ -2603,10 +2603,12 @@ bundle that does not open refuses (fail closed). Roles only in the unsigned
 `.tine/key-roles.toml` are *unpinned*: they may refuse (key separation) and
 grant nothing. No kind, claim or wire format changes.
 
-A key with a `revoked_at` in that bundle's `key_lifecycle` grants nothing either,
-whatever role names it. It still restricts: it stays in the `optimizer` role, what it
-signed to block or withdraw still counts, and a role that names only revoked keys counts
-as a role nobody holds, not as one the owner left out. A key past its `not_after` keeps its
+A key with a `revoked_at`, in that bundle's `key_lifecycle` or in the machine's own
+lifecycle file, grants nothing either, whatever role names it. It still restricts: it
+stays in the `optimizer` role, and what it signed to block, withdraw or report still
+counts. Where its newest record replaced an older one (a threshold, a monitor's operating
+point, a budget or sampling policy), the older one does not come back. A role that names
+only revoked keys counts as a role nobody holds, not as one the owner left out. A key past its `not_after` keeps its
 roles, because a role check has no verified signing time.
 
 **Integrity taint (0.59, claim convention).** `tine safety integrity check RUN --key
@@ -3640,7 +3642,9 @@ being published. `GET /v1/tenants/<t>/transparency/checkpoint`,
 `checkpoint`, `size`, `vkey` and `proof` or a receipt. The client pins the
 log key on first contact in `.tine/log/remotes/<id>/` and stores the newest
 checkpoint; each fetch checks consistency *before importing* and each push
-fetches, verifies and stores the receipt of its `update_ref` row. A server
+fetches, verifies and stores the receipt of its `update_ref` row. `tine serve` reads
+entries and receipts through an index beside the log (`<db>.tlog-index`), which it
+checks against the signed checkpoint; the index can be deleted and is built again. A server
 with no log is `unavailable`; one that had a log and stops serving it is
 refused.
 
@@ -3790,7 +3794,9 @@ request.
   lists records without tokens, `DELETE shares/<id>` revokes. Without a
   bearer, `GET /v1/share/<token>`, `POST /v1/share/<token>/closure` and
   `GET /v1/share/<token>/objects/<oid>` read the bound run and only objects
-  in its closure.
+  in its closure. On `tine serve` these downloads count towards the tenant's
+  `egress_bytes` (`429` once used up), and `GET shares` lists the newest 100 ended
+  links beside the live ones.
 
 An object that is absent, in another tenant, outside a share, or not
 authorized, and a share token that is unknown, expired or revoked, all answer
@@ -3976,7 +3982,8 @@ upload-pack or receive-pack for code. A client pins a remote's project with
   A public project over private code is refused (`mirror.private-upstream`).
 - `POST mirror/sync` (`update_ref`) is the webhook-triggered sync: `429` with
   `Retry-After` inside `min_interval_seconds`. The remote also polls every
-  linked mirror each `poll_seconds`.
+  linked mirror each `poll_seconds`; one that fails does not stop the others. The
+  tenant's `mirror_bytes` limit holds for polled syncs too.
 - `GET mirror` (`read_ref`): the link and the last sync, whose `state` is the
   body of an `opentine.mirror-state` (§4.17), unsigned here: a host statement.
 - `DELETE mirror` (`update_ref`) unlinks: the mirror, its state and every
@@ -3988,7 +3995,9 @@ upload-pack or receive-pack for code. A client pins a remote's project with
   `X-OpenTine-Upstream`, `X-OpenTine-Synced-At` and `X-OpenTine-Computed-By`.
   `search` ranks the default branch head's text files with the `tine repo search
   --hybrid` fusion (BM25 and `hash-ngram/1` vectors, reciprocal rank fusion),
-  from an index kept inside the tenant's mirror.
+  from an index kept inside the tenant's mirror. On `tine serve` the index holds at most
+  64 MiB of text, in at most 5000 text files, from folders up to 100 levels deep and counts towards the mirror's size
+  limit. A repository that cannot be indexed is mirrored without search.
 - Push, git smart HTTP (`info/refs`, `git-upload-pack`, `git-receive-pack`),
   archive downloads, LFS and every non-`GET` under `code/` answer `403` with
   `mirror.push-refused`, `mirror.git-protocol-refused`,
@@ -4203,7 +4212,8 @@ kind or wire format:
   reader out of band.
 - **Payload.** `{"trust_bundle": 1, "serial", "issued_at", ["expires_at"],
   "trust_policy", ["witness_network"], ["log_keys"], ["admission_policies"],
-  ["key_roles"]}` and no other key. `serial` is a positive integer below 2^53; times are RFC
+  ["key_roles"], ["oversight"], ["monitors"], ["tripwires"], ["custody"], ["data"],
+  ["governance"]}` and no other key. `serial` is a positive integer below 2^53; times are RFC
   3339 with an offset, `expires_at` after `issued_at`. `trust_policy` is an
   entry of `trust-policies.json` limited to its portable fields (`pin`,
   `require_receipt`, `cert_identity`, `cert_oidc_issuer`, `require_sct`,
@@ -4214,8 +4224,10 @@ kind or wire format:
   `{"version": 1, "roles": {ROLE: [FP, ...]}}`, the JSON form of
   `.tine/key-roles.toml` with each listed role a non-empty, sorted, duplicate-free
   list of `sha256:` fingerprints (roles `optimizer`, `scorer`, `dataset`,
-  `verdict`, `approver`, `policy`, `stopper`). Each part is valid exactly
-  when its own format says so.
+  `verdict`, `approver`, `policy`, `eval`, `curator`, `monitor`, `auditor`, `runner`,
+  `reviewer`, `custodian`, `selector`, `publisher`, `moderator`, `stopper`). The last six
+  parts are rules of the Python tools, each a table with `"version": 1`. Each part is valid
+  exactly when its own format says so.
 - **Reading.** A reader MUST refuse a bundle that the pinned owner key did not
   sign, whose first line is not that key's name, whose payload is not
   canonical, that has expired, or whose serial is lower than the highest it
@@ -4236,8 +4248,8 @@ kind or wire format:
   origin only) and the owner key from its host page's `<meta>` tags, so its
   pins are exactly as trustworthy as the origin that serves the page; it keeps
   the highest serial per owner key in the browser. The TS reader checks the
-  witness registry and admission policies only by their `schema`/`kind`; the
-  full validators run in `tine trust bundle verify`.
+  witness registry and admission policies only by their `schema`/`kind`, and the
+  rules of the Python tools only by their `version`; the full validators run in `tine trust bundle verify`.
 
 `tine trust bundle create|verify` write and check bundles (Part 12,
 `tine-cli-trust-bundle-1`); the TS verifier's `openTrustBundle` reads them in a
@@ -4308,7 +4320,8 @@ still travel only through the protocol routes, client-signed.
 - **Settings, retention, holds.** Settings are display metadata
   (`description`, `homepage`, `default_ref`) plus the published fair-use
   `limits`. A retention policy uses the fields of `retention.toml` (0.39:
-  `keep_days`, `refs`, `status`, `tier`); the server stores it and
+  `keep_days`, `refs`, `status`, `tier`); a rule name is at most 200 characters
+  with no control characters. The server stores it and
   never deletes on its own (`server_deletes: false`). Holds are the
   `tine-holds/1` rows every object delete already refuses (`<root>/.holds/<tenant>`,
   mirrored as cloud legal holds on a WORM store); only stored objects can be held.
@@ -4319,7 +4332,10 @@ still travel only through the protocol routes, client-signed.
   (`tenant.forbidden`); `404` anything the caller may not see, including every
   tenant route of a tenant it has no role in; `409` a state conflict; `429`
   a published limit or repeated failed authentication, with nothing deleted to
-  make room.
+  make room. `tine serve` answers `400` to a body over 64 KiB on these routes, and `429`
+  (`state.limit`) to a change that takes the tenants one user created past 2 MiB of its
+  state file together. A change of a member's role, an archive or unarchive, and a change
+  that makes the state smaller are never refused for its size.
 
 `scripts/check_api_contract.py` takes a hosted deployment's route dump and
 lists every `/api/*` route with no documented operation. No byte format changed.

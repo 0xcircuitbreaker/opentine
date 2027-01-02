@@ -153,6 +153,7 @@ The log reader (`opentine._inspect_log`) refuses with `InspectLogError` (a
 | messages per sample | 10 000 |
 
 Encrypted members, unsupported zip versions and corrupt deflate streams are
-refusals. The reader is the `inspect` target of `scripts/fuzz.py`, seeded from
+refusals, and so are members compressed with bzip2 or LZMA. Zstandard members need
+Python 3.14 and a window of at most 64 MiB. The reader is the `inspect` target of `scripts/fuzz.py`, seeded from
 the committed fixtures; triaged inputs live in `tests/fuzz_regressions/inspect/`.
 The METR reader caps the family file at 4 MiB and task data nesting at 64.

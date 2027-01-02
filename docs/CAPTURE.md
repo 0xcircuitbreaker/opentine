@@ -611,6 +611,13 @@ tine mcp-proxy --http-upstream https://mcp.example.com/mcp --listen 127.0.0.1:88
 - **Bounded.** At most 16 MiB of one message is recorded (a larger one is
   stored as an `opentine_oversize` marker); an HTTP request body over 64 MiB is
   refused with 413; unanswered requests are capped at 4,096.
+- **Nothing left out in silence.** A request body in a charset other than UTF-8 is refused
+  with 415. An answer whose body the proxy cannot read as MCP messages leaves a step with
+  `unrecorded: true` that says why: any content type but JSON and an event stream, another
+  charset, a content encoding, a redirect to another server. Then, and after an oversized,
+  unparsed or dropped message, the run's `mcp_proxy` metadata says `complete: false`. Text in
+  a 202 answer, an empty body, and an event with a name of its own (`ping`) are not missed,
+  because clients skip them, unless they may hold a JSON-RPC message.
 - **Incremental.** The run is re-saved (atomically) at most every 0.2 s while it
   grows, so a killed proxy leaves a partial run. Without `--save` it is written
   to `.tine_runs/mcp-proxy-<UTC time>-<pid>.tine`. `--repo PATH [--ref REF]`

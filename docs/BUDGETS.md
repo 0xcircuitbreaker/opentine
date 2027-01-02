@@ -49,6 +49,10 @@ own limit cannot do it. Editing the file, signing a new policy with its own
 key or replaying an older policy each leaves the old limits in place, and the
 attempt is routed to oversight (below).
 
+Revoking a policy key drops the raises it signed and keeps the caps: the ledger is read both
+with and without the revocation, and the stricter decision holds. When the key's refused
+policy also narrowed the model path, `check` denies until a policy key signs a new one.
+
 ## Ledger
 
 ```sh
