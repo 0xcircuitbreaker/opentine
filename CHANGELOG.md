@@ -1,5 +1,129 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+Checks that can now fail or refuse where they passed before:
+
+- A merge gate that asks for several eval verdicts counts each judged item once. The
+  same verdict sent twice, or signed again, no longer counts twice.
+- Merge gates respect `tine key revoke` and key windows on the machine that lands: an
+  eval verdict, approval or server VSA by a withdrawn key no longer counts. A failed
+  verdict or a `reject` by such a key still blocks.
+- A key that the trust bundle revokes no longer grants a role that the same bundle names
+  it for, such as `policy`, `approver` or `runner`, also for records it signed before.
+  `tine trust bundle create` warns about such a key. To retire a key and keep its old
+  records valid, set `not_after` instead.
+- `tine promote` accepts no eval or approval by a key that the trust bundle revokes, also
+  when the bundle names no roles.
+- Revoking a key, in the trust bundle or with `tine key revoke`, no longer lifts what it
+  signed to restrict: hub delistings, withdrawn approvals, loop stops, crossed thresholds,
+  transcript flags, recorded sabotage, budget caps, custody gaps, destroyed weights and the
+  like still count, and a safety case keeps its update deadline. Where a revoked key signed
+  the newest threshold, tripwire registry, monitor operating point or sampling policy, the
+  older one does not come back: sign a new one.
+- The TypeScript verifier and the browser viewer apply the `key_lifecycle` of a trust
+  bundle, as `tine verify --policy` does. A signature by a key the owner revoked there
+  now fails, also in a `tine bundle` file and when the key is still pinned.
+- The TypeScript verifier and the browser viewer accept a trust bundle with any role and
+  section that `tine` accepts. They check the newer sections only by their `version`.
+- The TypeScript verifier's `--trust-embedded` fails an unsigned file, as `tine verify
+  --trust-embedded-key` does. For a `tine bundle` file, every run that a ref names must be
+  signed (`bundle.unsigned`). Without the flag nothing changes. Library callers ask for it
+  with `requireSignature`.
+- `tine-verify.pyz` refuses a compressed file whose header pads its length, as `tine
+  verify` and the other verifiers do. No OpenTine release writes one.
+- `tine share publish` also scans attached files saved as Latin-1, UTF-16 or UTF-32, and
+  the readable text of binary files. They passed unscanned before.
+- The shell tool reads a sed script the way sed does, so it sees a command after any
+  kind of address. It refuses sed script files (`-f`) and every spelling of zip's `-TT`.
+- `tine rewind` needs `--allow-agent-config` to restore start-up files of language
+  consoles and debuggers, such as `.pdbrc`, `.Rprofile`, `.irbrc` and `.pryrc`.
+- When a trust bundle has revoked every scorer key, a promotion track accepts no eval
+  signer. Before, it accepted every signer the track's policy names.
+- A time outside the years 1 to 9999 once its zone is applied, and the hour 24:00, are
+  refused as malformed on every Python version and in the TypeScript verifier, and so is an ISO
+  week date such as `2026-W01-1`. Dates that
+  do not exist, such as 30 February, were accepted there. In a signature to a merge gate,
+  such a time counts as none.
+- A `tine bundle` file with a null or wrongly typed `signatures`, `transparency`,
+  `tombstones` or `redacted_public`, or an empty ref name, is refused by both verifiers.
+- The MCP HTTP proxy refuses a request body whose `Content-Type` names a charset other
+  than UTF-8, or that has two `Content-Type` headers (415). It reads event streams with
+  every line ending. An answer it cannot record, whatever its content type, leaves a step
+  that says so, and the run is marked incomplete, as it is after an oversized, unparsed or
+  dropped message. Text in a 202 answer and `ping` events do not count as missing.
+- `tine dataset awareness-series` lists reports for `N` and `gen-N` as one generation, as
+  `tine study trends` already did.
+- Lineage import, Inspect logs and `audit-kit verify` read zip members in small pieces
+  up to the declared size, and refuse bzip2 and LZMA members. Zstandard members, which
+  Python 3.14 can read, are limited to a 64 MiB window.
+
+`tine repo serve`. State stored by older servers still loads:
+
+- A retention rule name is at most 200 characters with no control characters, and a
+  request body on the admin routes at most 64 KiB.
+- The tenants a user created take at most 2 MiB of the server's state file together. A
+  change that makes them larger is refused (`429 state.limit`); making them smaller,
+  changing a member's role, and archiving or reopening a tenant always work. Members can
+  now be removed from an archived tenant.
+- Request headers with `_` in their name are dropped, so none can stand in for
+  `X-Forwarded-For`.
+- A user has at most 20 passkeys and 100 sessions. The 21st passkey is refused (`429
+  passkey.limit`); the 101st session ends the oldest. Passkeys a user already has keep
+  working.
+- A tenant's newest 100 ended share links and newest 1000 ended tokens stay listed; older
+  ended ones are removed when a new one is made. Live ones are never removed.
+- What a share link serves counts towards its tenant's daily egress limit, and is
+  refused with 429 once that is used up, as for the tenant's other downloads.
+- When every pending-upload slot is taken, a tenant that holds fewer than others gets
+  one: the longest idle upload of the tenant with the most ends and has to be started
+  again. Before, every tenant had to wait.
+- Webhooks: a receiver that takes more than 2 s, with or without an answer, counts as
+  slow, and one quick answer no longer clears that at once. Sixteen deliveries
+  run at once instead of four. When 20,000 deliveries wait, the tenant with the most
+  waiting loses one, not the tenant that sends. A tenant's first delivery after a server
+  start can still wait behind slow receivers.
+- Code mirror: the search index holds each file's text once, at most 64 MiB in all, and
+  counts towards the mirror's size limit. Binary files take no place of the 5000 text
+  files. Folders are read to 100 levels. A tenant's
+  `mirror_bytes` limit also applies to polled syncs. Older indexes answer until the next
+  sync.
+- Only tenants a user created count towards their limit of 100, not the ones others added
+  them to.
+
+### Added
+
+- `tine repo serve --trusted-proxy IP_OR_CIDR`: behind that reverse proxy, login backoff
+  counts failures per client, from `X-Forwarded-For`. Without the option, one client's
+  failures still slow down logins for everyone behind the proxy. Addresses with a port and
+  IPv6 addresses in brackets are read too.
+
+- The suite is now **1172 conformance vectors**; 515 of the 1172 refuse input, and the adapter contract still has one entry point: 75 ops.
+
+### Fixed
+
+- `tine repo serve check-vsas` refuses a named pipe or a device among a server's files
+  instead of waiting for it.
+- Imports of a malformed Jules, A2A, HAR or OTLP file, and unreadable zip members, end in
+  one clear message instead of a Python error.
+- `tine repo serve` parses the tenants, members and sessions file once per change, not for
+  every request, and looks up a share link without reading every link on the server.
+- `tine repo serve` reads a tenant's transparency-log entries and receipts through an
+  index file beside the log (`<db>.tlog-index`), so a request no longer reads the whole
+  log. The index is checked against the signed checkpoint and is built again when missing;
+  the first read after an upgrade builds it and takes longer.
+- A code repository that cannot be indexed still mirrors, without search, and a mirror
+  that fails to sync no longer stops the polling of the others.
+- Redaction of a long run of `eyJ-` text, the containment scan that the monitor gate runs
+  on every call, judge replies with many empty lines and the contributor deny-list take
+  time in step with the length of the text. 100 KB of such text took seconds.
+- The search index reads long tool arguments once when it looks for file paths, and keeps
+  at most 16 MiB of tool text per run.
+- The witness and review-runner images build on Python 3.14.11, pinned by digest. The
+  witness image installs 0.99.23.
+
 ## 0.99.23 — Push record check (2027-01-02)
 
 ### Added
