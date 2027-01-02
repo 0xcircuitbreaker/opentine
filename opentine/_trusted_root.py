@@ -106,11 +106,11 @@ def _time(value: Any, what: str) -> datetime:
         raise ValueError(f"{what} is not an RFC 3339 time")
     try:
         when = datetime.fromisoformat(value)
-    except ValueError:
+        if when.tzinfo is not None:
+            return when.astimezone(UTC)
+    except (ValueError, OverflowError):  # its UTC time may fall outside the years 1 to 9999
         raise ValueError(f"{what} is not an RFC 3339 time") from None
-    if when.tzinfo is None:
-        raise ValueError(f"{what} has no time zone")
-    return when.astimezone(UTC)
+    raise ValueError(f"{what} has no time zone")
 
 
 def _window(item: dict, what: str) -> _Window:

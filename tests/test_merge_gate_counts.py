@@ -165,3 +165,27 @@ def test_an_unreadable_key_registry_admits_nothing() -> None:
     registry_path().write_bytes(b"{")
     assert not _evals([_verdict()], 1)["ok"]
     assert not _approvals([_approval(SCORER)], SCORER)["ok"]
+
+
+@pytest.mark.parametrize("at", ["9999-12-31T12:00:00-23:59", "0001-01-01T00:00:00+23:59",
+                                "9999-12-31T12:00-23:59"])  # fmt: skip
+def test_a_signing_time_outside_the_calendar_is_read_as_no_time(at: str) -> None:
+    limited, free = _key(3), _key(4)
+    _limit(limited, revoked_at="2026-06-01T00:00:00Z")
+    rows = [_approval(limited, at=at), _approval(free)]
+    assert _approvals(rows, limited, free)["ok"]
+    assert not _approvals(rows[:1], limited, free)["ok"]
+
+
+@pytest.mark.parametrize("value", ["9999-12-31T12:00:00-23:59", "0001-01-01T00:00:00+23:59",
+                                   "2026-06-01T24:00:00Z", "2026-02-30T00:00:00Z"])  # fmt: skip
+def test_every_time_reader_refuses_a_time_outside_the_calendar(value: str) -> None:
+    from opentine import _key_lifecycle
+    from opentine._pyz import _delegation, _keyless
+
+    with pytest.raises(ValueError):
+        _key_lifecycle.parse_time(value, "signed_at")
+    with pytest.raises(ValueError):
+        _delegation.parse_time(value, "signed_at")
+    with pytest.raises(ValueError):
+        _keyless._time(value, "signed_at")

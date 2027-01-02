@@ -343,6 +343,47 @@
       "checklist": [
         8
       ],
+      "expect": "reject",
+      "id": "keyless-tsa.hour-24",
+      "input": {
+        "value": {
+          "leaf": {
+            "end": "2026-06-01T10:10:00Z",
+            "start": "2026-06-01T10:00:00Z"
+          },
+          "receipt": "verified",
+          "signature": "6jxd9MtJvQhM4eOMk7Iw+7zmrUrLWXayl/0W8M/TGaGiLZfZ85JYC4TYhnZQ63R0kxCzHVguloQkOTi/UKDpBQ==",
+          "tokens": [
+            {
+              "accuracy_us": {
+                "$i": "0"
+              },
+              "gen_time": "2026-06-01T24:00:00Z",
+              "hash_algorithm": "sha256",
+              "message_imprint": "bd3f702267489fc722caa5caab3a78e2f957e6e31a47aeb5728d46ced72c2e0e",
+              "tsa_valid_for": {
+                "start": "2025-01-01T00:00:00Z"
+              }
+            }
+          ]
+        }
+      },
+      "intent": "a genTime at 24:00 is refused",
+      "op": "keyless.signing-time",
+      "profile": "verifier",
+      "reason": "keyless.malformed",
+      "section": "8.12.1",
+      "tier": "core",
+      "x_display": "{\"leaf\": {\"end\": \"2026-06-01T10:10:00Z\", \"start\": \"2026-06-01T10:00:00Z\"}, \"receipt\": \"verified\", \"signature\": \"6jxd9MtJvQhM4eOMk7Iw+7zmrUrLWXayl/0W8M/TGaGiLZfZ85JYC4TYhnZQ63R0kxCzHVguloQkOTi/UKDpBQ==\", \"tokens\": [{\"accuracy_us\": {\"$i\": \"0\"}, \"gen_time\": \"2026-06-01T24:00:00Z\", \"hash_algorithm\": \"sha256\", \"message_imprint\": \"bd3f702267489fc722caa5caab3a78e2f957e6e31a47aeb5728d46ced72c2e0e\", \"tsa_v...",
+      "x_reference": {
+        "exception": "TsaBindError",
+        "message": "keyless input is malformed: token 0 gen_time '2026-06-01T24:00:00Z' is not an RFC 3339 time"
+      }
+    },
+    {
+      "checklist": [
+        8
+      ],
       "expect": "accept",
       "id": "keyless-tsa.microseconds",
       "input": {
@@ -379,6 +420,47 @@
       "tier": "core",
       "x_display": "{\"leaf\": {\"end\": \"2026-06-01T10:10:00Z\", \"start\": \"2026-06-01T10:00:00Z\"}, \"receipt\": \"verified\", \"signature\": \"6jxd9MtJvQhM4eOMk7Iw+7zmrUrLWXayl/0W8M/TGaGiLZfZ85JYC4TYhnZQ63R0kxCzHVguloQkOTi/UKDpBQ==\", \"tokens\": [{\"accuracy_us\": {\"$i\": \"0\"}, \"gen_time\": \"2026-06-01T10:05:00.000123Z\", \"hash_algorithm\": \"sha256\", \"message_imprint\": \"bd3f702267489fc722caa5caab3a78e2f957e6e31a47aeb5728d46ced72c2e0e\",...",
       "x_reference": null
+    },
+    {
+      "checklist": [
+        8
+      ],
+      "expect": "reject",
+      "id": "keyless-tsa.no-such-day",
+      "input": {
+        "value": {
+          "leaf": {
+            "end": "2026-06-01T10:10:00Z",
+            "start": "2026-06-01T10:00:00Z"
+          },
+          "receipt": "verified",
+          "signature": "6jxd9MtJvQhM4eOMk7Iw+7zmrUrLWXayl/0W8M/TGaGiLZfZ85JYC4TYhnZQ63R0kxCzHVguloQkOTi/UKDpBQ==",
+          "tokens": [
+            {
+              "accuracy_us": {
+                "$i": "0"
+              },
+              "gen_time": "2026-06-31T10:05:00Z",
+              "hash_algorithm": "sha256",
+              "message_imprint": "bd3f702267489fc722caa5caab3a78e2f957e6e31a47aeb5728d46ced72c2e0e",
+              "tsa_valid_for": {
+                "start": "2025-01-01T00:00:00Z"
+              }
+            }
+          ]
+        }
+      },
+      "intent": "a genTime on a day the month does not have is refused",
+      "op": "keyless.signing-time",
+      "profile": "verifier",
+      "reason": "keyless.malformed",
+      "section": "8.12.1",
+      "tier": "core",
+      "x_display": "{\"leaf\": {\"end\": \"2026-06-01T10:10:00Z\", \"start\": \"2026-06-01T10:00:00Z\"}, \"receipt\": \"verified\", \"signature\": \"6jxd9MtJvQhM4eOMk7Iw+7zmrUrLWXayl/0W8M/TGaGiLZfZ85JYC4TYhnZQ63R0kxCzHVguloQkOTi/UKDpBQ==\", \"tokens\": [{\"accuracy_us\": {\"$i\": \"0\"}, \"gen_time\": \"2026-06-31T10:05:00Z\", \"hash_algorithm\": \"sha256\", \"message_imprint\": \"bd3f702267489fc722caa5caab3a78e2f957e6e31a47aeb5728d46ced72c2e0e\", \"tsa_v...",
+      "x_reference": {
+        "exception": "TsaBindError",
+        "message": "keyless input is malformed: token 0 gen_time '2026-06-31T10:05:00Z' is not an RFC 3339 time"
+      }
     },
     {
       "checklist": [

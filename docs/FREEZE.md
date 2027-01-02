@@ -370,7 +370,7 @@ recorded under "Rulings after the freeze (0.51)" below.
 `29-localpack` gained three cases (no new family, kind or format): codec 3,
 the zstd-with-dictionary stored form of 0.50 (SPEC 2.3), which the TS verifier
 now decodes (`ts/verifier/src/zstddict.ts`). They carry `requires: ["zlib",
-"zstd"]`. The suite is 61 families and 1166 cases; the TS verifier answers
+"zstd"]`. The suite is 61 families and 1172 cases; the TS verifier answers
 1152, the 14 writer-side cases aside.
 
 Browser trust bundles (SPEC 8.26, `tine trust bundle create|verify`) are a

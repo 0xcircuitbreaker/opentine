@@ -27,15 +27,11 @@ function fail(code: string, message: string): never {
 
 /** Microseconds since the epoch, as Python's datetime keeps them (Date only has ms). */
 function time(value: JValue | undefined, what: string): bigint {
-  let ms: number;
   try {
-    ms = parseTime(value, what);
+    return parseTime(value, what);
   } catch {
     return fail("malformed", `${what} is not an RFC 3339 time with a zone`);
   }
-  const fraction = /:\d{2}\.(\d{1,6})/.exec(value as string);
-  const micros = fraction ? BigInt(fraction[1].padEnd(6, "0").slice(3)) : 0n;
-  return BigInt(Math.floor(ms)) * 1000n + micros;
 }
 
 function window(value: JValue | undefined, what: string): [bigint, bigint | null] {

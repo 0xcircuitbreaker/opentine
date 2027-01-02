@@ -23,6 +23,7 @@ DOMAIN = b"opentine.delegation.v1:"
 FPR = re.compile(r"sha256:[0-9a-f]{64}")
 NAME = re.compile(r"[A-Za-z0-9_.:*/-]{1,128}")
 FIELDS = ("scheme", "issuer", "subject", "scope", "not_before", "not_after", "parent")
+_DAY_END = re.compile(r"[^-\d.,:+W]24")
 MAX_CHAIN = 8
 MAX_NAMES = 64
 
@@ -36,11 +37,13 @@ def parse_time(value: Any, what: str = "time") -> datetime:
         raise _no("malformed", f"{what} must be an RFC 3339 time")
     try:
         when = datetime.fromisoformat(value)
-    except ValueError:
+        if _DAY_END.search(value):  # Python 3.14 reads 24:00 as the next day, others refuse it
+            raise ValueError
+        if when.tzinfo is not None:
+            return when.astimezone(UTC)
+    except (ValueError, OverflowError):  # its UTC time may fall outside the years 1 to 9999
         raise _no("malformed", f"{what} {value!r} is not an RFC 3339 time") from None
-    if when.tzinfo is None:
-        raise _no("malformed", f"{what} {value!r} has no time zone")
-    return when.astimezone(UTC)
+    raise _no("malformed", f"{what} {value!r} has no time zone")
 
 
 def _names(value: Any, what: str) -> list[str]:

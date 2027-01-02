@@ -84,6 +84,10 @@ KEYLESS_TSA = Family(
            [{**GOOD, "message_imprint": " ".join(GOOD["message_imprint"][i:i + 2]
                                                   for i in range(0, 64, 2))}],
            "keyless.malformed"),
+        _k("no-such-day", REJECT, "a genTime on a day the month does not have is refused",
+           [_token("2026-06-31T10:05:00Z")], "keyless.malformed"),
+        _k("hour-24", REJECT, "a genTime at 24:00 is refused",
+           [_token("2026-06-01T24:00:00Z")], "keyless.malformed"),
         _k("float-accuracy", REJECT, "accuracy_us is an integer, not a float",
            [{**GOOD, "accuracy_us": 0.0}], "keyless.malformed"),
     ),

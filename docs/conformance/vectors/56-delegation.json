@@ -148,6 +148,176 @@
         8
       ],
       "expect": "reject",
+      "id": "delegation.hour-24",
+      "input": {
+        "value": {
+          "actions": [
+            "Bash"
+          ],
+          "agent": "coder",
+          "at": "2026-06-01T24:00:00Z",
+          "chain": [
+            {
+              "issuer": "sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+              "not_after": "2027-01-01T00:00:00Z",
+              "not_before": "2026-01-01T00:00:00Z",
+              "parent": "",
+              "scheme": "opentine-delegation/1",
+              "scope": {
+                "actions": [
+                  "*"
+                ],
+                "agents": [
+                  "*"
+                ],
+                "max_depth": {
+                  "$i": "1"
+                }
+              },
+              "signature": {
+                "alg": "ed25519",
+                "public_key": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+                "scheme": "tine-sig/3",
+                "signed_at": "2026-01-01T00:00:00Z",
+                "signer": "sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+                "value": "0d3157a3e76364429d7f54e30c3ff0f2d5eb77538392e4993b327dd456f874021158c6c73dd998a98d2f0730a9ba38766f92da6011110ec5786599241b963b09"
+              },
+              "subject": "sha256:24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28"
+            },
+            {
+              "issuer": "sha256:24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28",
+              "not_after": "2027-01-01T00:00:00Z",
+              "not_before": "2026-01-01T00:00:00Z",
+              "parent": "sha256:e506fa11711c4e56146f4e9924b8bb055db723ff8b316f679296a842b5bfe147",
+              "scheme": "opentine-delegation/1",
+              "scope": {
+                "actions": [
+                  "Bash",
+                  "Read"
+                ],
+                "agents": [
+                  "coder"
+                ],
+                "max_depth": {
+                  "$i": "0"
+                }
+              },
+              "signature": {
+                "alg": "ed25519",
+                "public_key": "29acbae141bccaf0b22e1a94d34d0bc7361e526d0bfe12c89794bc9322966dd7",
+                "scheme": "tine-sig/3",
+                "signed_at": "2026-01-01T00:00:00Z",
+                "signer": "sha256:24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28",
+                "value": "a7716af3717697f51b04c3662bcb51d1a20eb80864ca954e01b22fd6cdc8d19a78fe277e1e14533096ef14a7222c93d373721d72260335e390673a75cd30cf0e"
+              },
+              "subject": "sha256:03396219237f75a64f12aeb7f39723abf400b160c364980a765dac24aeba2464"
+            }
+          ],
+          "signer": "sha256:03396219237f75a64f12aeb7f39723abf400b160c364980a765dac24aeba2464"
+        }
+      },
+      "intent": "a signing time at 24:00 is refused",
+      "op": "delegation.verify",
+      "profile": "verifier",
+      "reason": "delegation.malformed",
+      "section": "4.10",
+      "tier": "core",
+      "x_display": "{\"actions\": [\"Bash\"], \"agent\": \"coder\", \"at\": \"2026-06-01T24:00:00Z\", \"chain\": [{\"issuer\": \"sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c\", \"not_after\": \"2027-01-01T00:00:00Z\", \"not_before\": \"2026-01-01T00:00:00Z\", \"parent\": \"\", \"scheme\": \"opentine-delegation/1\", \"scope\": {\"actions\": [\"*\"], \"agents\": [\"*\"], \"max_depth\": {\"$i\": \"1\"}}, \"signature\": {\"alg\": \"ed25519\", \"publi...",
+      "x_reference": {
+        "exception": "DelegationError",
+        "message": "signing time '2026-06-01T24:00:00Z' is not an RFC 3339 time"
+      }
+    },
+    {
+      "checklist": [
+        8
+      ],
+      "expect": "reject",
+      "id": "delegation.no-such-day",
+      "input": {
+        "value": {
+          "actions": [
+            "Bash"
+          ],
+          "agent": "coder",
+          "at": "2026-02-30T00:00:00Z",
+          "chain": [
+            {
+              "issuer": "sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+              "not_after": "2027-01-01T00:00:00Z",
+              "not_before": "2026-01-01T00:00:00Z",
+              "parent": "",
+              "scheme": "opentine-delegation/1",
+              "scope": {
+                "actions": [
+                  "*"
+                ],
+                "agents": [
+                  "*"
+                ],
+                "max_depth": {
+                  "$i": "1"
+                }
+              },
+              "signature": {
+                "alg": "ed25519",
+                "public_key": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+                "scheme": "tine-sig/3",
+                "signed_at": "2026-01-01T00:00:00Z",
+                "signer": "sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+                "value": "0d3157a3e76364429d7f54e30c3ff0f2d5eb77538392e4993b327dd456f874021158c6c73dd998a98d2f0730a9ba38766f92da6011110ec5786599241b963b09"
+              },
+              "subject": "sha256:24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28"
+            },
+            {
+              "issuer": "sha256:24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28",
+              "not_after": "2027-01-01T00:00:00Z",
+              "not_before": "2026-01-01T00:00:00Z",
+              "parent": "sha256:e506fa11711c4e56146f4e9924b8bb055db723ff8b316f679296a842b5bfe147",
+              "scheme": "opentine-delegation/1",
+              "scope": {
+                "actions": [
+                  "Bash",
+                  "Read"
+                ],
+                "agents": [
+                  "coder"
+                ],
+                "max_depth": {
+                  "$i": "0"
+                }
+              },
+              "signature": {
+                "alg": "ed25519",
+                "public_key": "29acbae141bccaf0b22e1a94d34d0bc7361e526d0bfe12c89794bc9322966dd7",
+                "scheme": "tine-sig/3",
+                "signed_at": "2026-01-01T00:00:00Z",
+                "signer": "sha256:24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28",
+                "value": "a7716af3717697f51b04c3662bcb51d1a20eb80864ca954e01b22fd6cdc8d19a78fe277e1e14533096ef14a7222c93d373721d72260335e390673a75cd30cf0e"
+              },
+              "subject": "sha256:03396219237f75a64f12aeb7f39723abf400b160c364980a765dac24aeba2464"
+            }
+          ],
+          "signer": "sha256:03396219237f75a64f12aeb7f39723abf400b160c364980a765dac24aeba2464"
+        }
+      },
+      "intent": "a signing time on a day the month does not have is refused",
+      "op": "delegation.verify",
+      "profile": "verifier",
+      "reason": "delegation.malformed",
+      "section": "4.10",
+      "tier": "core",
+      "x_display": "{\"actions\": [\"Bash\"], \"agent\": \"coder\", \"at\": \"2026-02-30T00:00:00Z\", \"chain\": [{\"issuer\": \"sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c\", \"not_after\": \"2027-01-01T00:00:00Z\", \"not_before\": \"2026-01-01T00:00:00Z\", \"parent\": \"\", \"scheme\": \"opentine-delegation/1\", \"scope\": {\"actions\": [\"*\"], \"agents\": [\"*\"], \"max_depth\": {\"$i\": \"1\"}}, \"signature\": {\"alg\": \"ed25519\", \"publi...",
+      "x_reference": {
+        "exception": "DelegationError",
+        "message": "signing time '2026-02-30T00:00:00Z' is not an RFC 3339 time"
+      }
+    },
+    {
+      "checklist": [
+        8
+      ],
+      "expect": "reject",
       "id": "delegation.scope-violation",
       "input": {
         "value": {
@@ -567,6 +737,91 @@
       "x_reference": {
         "exception": "DelegationError",
         "message": "certificate 1: subject is not the signer sha256:24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28"
+      }
+    },
+    {
+      "checklist": [
+        8
+      ],
+      "expect": "reject",
+      "id": "delegation.year-0",
+      "input": {
+        "value": {
+          "actions": [
+            "Bash"
+          ],
+          "agent": "coder",
+          "at": "0001-01-01T00:00:00+23:59",
+          "chain": [
+            {
+              "issuer": "sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+              "not_after": "2027-01-01T00:00:00Z",
+              "not_before": "2026-01-01T00:00:00Z",
+              "parent": "",
+              "scheme": "opentine-delegation/1",
+              "scope": {
+                "actions": [
+                  "*"
+                ],
+                "agents": [
+                  "*"
+                ],
+                "max_depth": {
+                  "$i": "1"
+                }
+              },
+              "signature": {
+                "alg": "ed25519",
+                "public_key": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+                "scheme": "tine-sig/3",
+                "signed_at": "2026-01-01T00:00:00Z",
+                "signer": "sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+                "value": "0d3157a3e76364429d7f54e30c3ff0f2d5eb77538392e4993b327dd456f874021158c6c73dd998a98d2f0730a9ba38766f92da6011110ec5786599241b963b09"
+              },
+              "subject": "sha256:24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28"
+            },
+            {
+              "issuer": "sha256:24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28",
+              "not_after": "2027-01-01T00:00:00Z",
+              "not_before": "2026-01-01T00:00:00Z",
+              "parent": "sha256:e506fa11711c4e56146f4e9924b8bb055db723ff8b316f679296a842b5bfe147",
+              "scheme": "opentine-delegation/1",
+              "scope": {
+                "actions": [
+                  "Bash",
+                  "Read"
+                ],
+                "agents": [
+                  "coder"
+                ],
+                "max_depth": {
+                  "$i": "0"
+                }
+              },
+              "signature": {
+                "alg": "ed25519",
+                "public_key": "29acbae141bccaf0b22e1a94d34d0bc7361e526d0bfe12c89794bc9322966dd7",
+                "scheme": "tine-sig/3",
+                "signed_at": "2026-01-01T00:00:00Z",
+                "signer": "sha256:24f6ed6acbfe1009c030d7ca567c33ca4830911498236b5561a6c82abec5de28",
+                "value": "a7716af3717697f51b04c3662bcb51d1a20eb80864ca954e01b22fd6cdc8d19a78fe277e1e14533096ef14a7222c93d373721d72260335e390673a75cd30cf0e"
+              },
+              "subject": "sha256:03396219237f75a64f12aeb7f39723abf400b160c364980a765dac24aeba2464"
+            }
+          ],
+          "signer": "sha256:03396219237f75a64f12aeb7f39723abf400b160c364980a765dac24aeba2464"
+        }
+      },
+      "intent": "a signing time whose UTC year is below 1 is refused",
+      "op": "delegation.verify",
+      "profile": "verifier",
+      "reason": "delegation.malformed",
+      "section": "4.10",
+      "tier": "core",
+      "x_display": "{\"actions\": [\"Bash\"], \"agent\": \"coder\", \"at\": \"0001-01-01T00:00:00+23:59\", \"chain\": [{\"issuer\": \"sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c\", \"not_after\": \"2027-01-01T00:00:00Z\", \"not_before\": \"2026-01-01T00:00:00Z\", \"parent\": \"\", \"scheme\": \"opentine-delegation/1\", \"scope\": {\"actions\": [\"*\"], \"agents\": [\"*\"], \"max_depth\": {\"$i\": \"1\"}}, \"signature\": {\"alg\": \"ed25519\", \"...",
+      "x_reference": {
+        "exception": "DelegationError",
+        "message": "signing time '0001-01-01T00:00:00+23:59' is not an RFC 3339 time"
       }
     }
   ],

@@ -118,8 +118,18 @@ DELEGATION = Family(
             [_cert(ROOT, MID), _cert(MID, LEAF, _cert(ROOT, MID))],
             "delegation.too-deep",
         ),
+        *(
+            _case(name, REJECT, intent, CHAIN, "delegation.malformed", at=at)
+            for name, intent, at in (
+                ("no-such-day", "a signing time on a day the month does not have is refused",
+                 "2026-02-30T00:00:00Z"),
+                ("hour-24", "a signing time at 24:00 is refused", "2026-06-01T24:00:00Z"),
+                ("year-0", "a signing time whose UTC year is below 1 is refused",
+                 "0001-01-01T00:00:00+23:59"),
+            )
+        ),
     ),
-)
+)  # fmt: skip
 
 
 def _revoked(name: str, expect: str, intent: str, revoked: dict, **request) -> Case:
@@ -178,6 +188,15 @@ REVOCATION = Family(
             {"sha256:" + "0" * 64: BEFORE},
             time_verified=False,
         ),  # fmt: skip
+        _case(
+            "no-such-day",
+            REJECT,
+            "a revoked_at on a day the month does not have is refused",
+            CHAIN,
+            "delegation.malformed",
+            "delegation-revocation",
+            revoked={LEAF_FPR: "2026-06-31T00:00:00Z"},
+        ),
     ),
 )
 

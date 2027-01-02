@@ -26,7 +26,7 @@ from __future__ import annotations
 from typing import Any
 
 from opentine import _signed_doc
-from opentine._delegation import DOMAIN, MAX_CHAIN, DelegationError, body, digest
+from opentine._delegation import DOMAIN, MAX_CHAIN, DelegationError, body, digest, instant
 from opentine._key_lifecycle import parse_time
 from opentine._signing_pins import key_fingerprint
 
@@ -78,7 +78,7 @@ def _revocation(
                 continue
             if not verified:
                 raise _fail("revoked", index, f"key {key} revoked at {at}; no verified time")
-            if parse_time(at, "revoked_at") <= when:
+            if instant(at, "revoked_at") <= when:
                 raise _fail("revoked", index, f"key {key} revoked at {at}, before signing")
 
 
@@ -102,7 +102,7 @@ def verify_chain(
     """
     if not isinstance(chain, list) or not chain or len(chain) > MAX_CHAIN:
         raise DelegationError("delegation.malformed", f"a chain holds 1..{MAX_CHAIN} certificates")
-    when = parse_time(at, "signing time")
+    when = instant(at, "signing time")
     checked: list[dict[str, Any]] = []
     for index, cert in enumerate(chain):
         current = body(cert)

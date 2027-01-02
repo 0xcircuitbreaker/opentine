@@ -34,13 +34,13 @@ def _no(code: str, message: str) -> Refused:
 
 def _time(value: Any, what: str) -> datetime:
     try:
-        ok = isinstance(value, str) and _RFC3339.fullmatch(value)
+        ok = isinstance(value, str) and _RFC3339.fullmatch(value) and value[11:13] != "24"
         when = datetime.fromisoformat(value) if ok else None
-    except ValueError:
-        when = None
-    if when is None or when.tzinfo is None:
-        raise _no("malformed", f"{what} is not an RFC 3339 time with a zone")
-    return when.astimezone(UTC)
+        if when is not None and when.tzinfo is not None:
+            return when.astimezone(UTC)
+    except (ValueError, OverflowError):  # its UTC time may fall outside the years 1 to 9999
+        pass
+    raise _no("malformed", f"{what} is not an RFC 3339 time with a zone")
 
 
 def _window(value: Any, what: str) -> tuple[datetime, datetime | None]:

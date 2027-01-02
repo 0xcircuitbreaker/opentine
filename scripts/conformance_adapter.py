@@ -46,6 +46,7 @@ _OP_CODES: dict[str, tuple[tuple[str, str], ...]] = {
         ("is malformed", "agent.field-malformed"),
     ),
     "delegation.verify": (
+        ("is not an RFC 3339 time", "delegation.malformed"),
         ("revoked at", "delegation.revoked"),
         ("is outside", "delegation.expired"),
         ("is not delegated", "delegation.scope-violation"),

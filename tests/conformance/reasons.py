@@ -727,6 +727,12 @@ REASONS: dict[str, Reason] = {
         "derive a ref for an agent that names no harness",
     ),
     # --- delegation (4.10) ---------------------------------------------------- #
+    "delegation.malformed": R(
+        "4.10",
+        None,
+        "a certificate or a time that is not of its exact form, or is no time of the calendar",
+        "round an impossible day, or 24:00, to the next one",
+    ),
     "delegation.expired": R(
         "4.10",
         None,

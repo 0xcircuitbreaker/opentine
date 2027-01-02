@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from datetime import datetime
 from typing import Any
 
 from opentine import _signed_doc
@@ -46,6 +47,14 @@ class DelegationError(ValueError):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code
+
+
+def instant(value: Any, what: str) -> datetime:
+    """:func:`parse_time`, refusing with ``delegation.malformed``."""
+    try:
+        return parse_time(value, what)
+    except ValueError as exc:
+        raise DelegationError("delegation.malformed", str(exc)) from None
 
 
 def _malformed(message: str) -> DelegationError:
@@ -89,8 +98,8 @@ def body(cert: Any) -> dict[str, Any]:
         raise _malformed("parent must be empty or sha256: + 64 lower hex")
     if out["scope"] != check_scope(out["scope"]):
         raise _malformed("scope lists must be sorted and free of duplicates")
-    start = parse_time(out["not_before"], "not_before")
-    end = parse_time(out["not_after"], "not_after")
+    start = instant(out["not_before"], "not_before")
+    end = instant(out["not_after"], "not_after")
     if end <= start:
         raise _malformed("not_after must be later than not_before")
     return out
@@ -153,6 +162,7 @@ __all__ = [
     "body",
     "check_scope",
     "digest",
+    "instant",
     "issue",
     "summary",
 ]

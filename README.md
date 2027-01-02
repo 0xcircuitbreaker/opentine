@@ -214,7 +214,7 @@ Reference:
 - [MODELS.md](https://github.com/0xcircuitbreaker/opentine/blob/main/docs/MODELS.md): providers, adapters and local servers.
 - [SPEC.md](https://github.com/0xcircuitbreaker/opentine/blob/main/docs/SPEC.md): the normative, byte-level format specification — written for someone implementing a reader, writer or verifier in another language.
 - [DEPRECATION.md](https://github.com/0xcircuitbreaker/opentine/blob/main/docs/DEPRECATION.md): the deprecation policy — old formats stay readable for ever; writer windows, wire negotiation, and how a CLI flag, exit code, `--json` shape or SPEC MUST may be deprecated.
-- [conformance/](https://github.com/0xcircuitbreaker/opentine/blob/main/docs/conformance/README.md): 1166 runnable conformance vectors for that specification, language-neutral, with a stdlib-only runner and an ~80-line adapter contract.
+- [conformance/](https://github.com/0xcircuitbreaker/opentine/blob/main/docs/conformance/README.md): 1172 runnable conformance vectors for that specification, language-neutral, with a stdlib-only runner and an ~80-line adapter contract.
 - [SECURITY_MODEL.md](https://github.com/0xcircuitbreaker/opentine/blob/main/docs/SECURITY_MODEL.md): trust, redaction, signing, and remote security.
 - [SUPPORT.md](https://github.com/0xcircuitbreaker/opentine/blob/main/SUPPORT.md): supported runtimes and support levels.
 - [TROUBLESHOOTING.md](https://github.com/0xcircuitbreaker/opentine/blob/main/docs/TROUBLESHOOTING.md): common install, provider, and verification failures.

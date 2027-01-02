@@ -19,6 +19,7 @@ signer's own ``signed_at`` claim cannot move a signature before a revocation.
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,6 +34,7 @@ FILE_NAME = "key-lifecycle.json"
 TIMES = ("not_before", "not_after", "revoked_at")
 EXTRA = ("successor", "predecessor", "endorsement")
 MAX_BYTES = 1 << 20
+_DAY_END = re.compile(r"[^-\d.,:+W]24")
 
 
 def parse_time(value: Any, what: str = "time") -> datetime:
@@ -41,11 +43,13 @@ def parse_time(value: Any, what: str = "time") -> datetime:
         raise ValueError(f"{what} must be an RFC 3339 time")
     try:
         when = datetime.fromisoformat(value)
-    except ValueError:
+        if _DAY_END.search(value):  # Python 3.14 reads 24:00 as the next day, others refuse it
+            raise ValueError
+        if when.tzinfo is not None:
+            return when.astimezone(UTC)
+    except (ValueError, OverflowError):  # its UTC time may fall outside the years 1 to 9999
         raise ValueError(f"{what} {value!r} is not an RFC 3339 time") from None
-    if when.tzinfo is None:
-        raise ValueError(f"{what} {value!r} has no time zone")
-    return when.astimezone(UTC)
+    raise ValueError(f"{what} {value!r} has no time zone")
 
 
 def stamp(when: datetime) -> str:

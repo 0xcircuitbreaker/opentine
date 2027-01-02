@@ -9,6 +9,7 @@ import { canonicalJson } from "./canon.js";
 import { sha256Hex } from "./crypto.js";
 import { TineError } from "./errors.js";
 import { codePointCompare, isInt, isObject, type JObject, type JValue } from "./json.js";
+import { momentOf } from "./lifecycle.js";
 import { SCHEME_V3 } from "./artifact.js";
 import { verifyBlock, type Header } from "./signature.js";
 
@@ -36,11 +37,10 @@ function fail(code: string, message: string): never {
   throw new TineError(message, `delegation.${code}`);
 }
 
-/** `_key_lifecycle.parse_time`: an RFC 3339 instant with a zone, as epoch ms. */
-export function parseTime(value: JValue | undefined, what: string): number {
-  const when = typeof value === "string" && RFC3339.test(value) ? Date.parse(value.replace(" ", "T")) : NaN;
-  if (Number.isNaN(when)) fail("malformed", `${what} is not an RFC 3339 time with a zone`);
-  return when;
+/** `_key_lifecycle.parse_time`: an RFC 3339 instant with a zone, as epoch microseconds. */
+export function parseTime(value: JValue | undefined, what: string): bigint {
+  const when = typeof value === "string" && RFC3339.test(value) ? momentOf(value) : null;
+  return when ? when.at : fail("malformed", `${what} is not an RFC 3339 time with a zone`);
 }
 
 function names(value: JValue | undefined, what: string): string[] {
@@ -172,7 +172,7 @@ export interface DelegationRequest {
   timeVerified?: boolean;
 }
 
-function checkRevocation(checked: Cert[], request: DelegationRequest, when: number): void {
+function checkRevocation(checked: Cert[], request: DelegationRequest, when: bigint): void {
   const revoked = request.revoked;
   if (!revoked) return;
   checked.forEach((cert, index) => {
