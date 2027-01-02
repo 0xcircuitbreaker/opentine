@@ -368,7 +368,9 @@ something) never outlives a local revocation: `tine promote`, `tine lineage chec
 merge gates, oversight approvals and the pinned monitor, auditor, curator, policy and similar roles
 drop a revoked key. What a revoked key says to block (a `reject`, a failed verdict at a
 merge gate) still counts, and a role that only restricts (`optimizer`) keeps it. Not
-covered: other machines, for which the owner re-signs the trust bundle; records
+covered: other machines, for which the owner re-signs the trust bundle with the
+revocation in its `key_lifecycle` (the TypeScript verifier and the browser viewer apply
+it), or without the key; records
 in a custody log (`tine custody verify`), whose old entries outlive the keys that signed
 them; revocation is local state, not distributed (there is no CRL or
 transparency log of revocations), and a token's `accuracy` does not yet widen

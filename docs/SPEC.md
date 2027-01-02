@@ -4218,6 +4218,13 @@ kind or wire format:
   one under any other key `mismatch`. An unsigned artifact does not pass under pins, nor
   does a bundle with a ref to a run no pinned key signed. With no pin, nothing changes. A viewer
   without a bundle, or whose bundle does not open, pins nothing and says so.
+- **Key windows.** `key_lifecycle` applies as in `tine verify --policy` (§4.10.1 names the
+  sources): a signature that verifies by a key with a `revoked_at` is `mismatch` unless a
+  verified signing time puts it earlier, and so is one whose stated or verified time is
+  outside the window. With several blocks the first one that is not refused counts. A reader
+  that cannot read the table refuses the bundle, and one that does not apply it MUST refuse a
+  bundle that carries it. The TS verifier and the browser viewer check no timestamp token,
+  so a key they see revoked never passes there.
 - **Where the anchor comes from.** The run viewer takes the bundle URL (same
   origin only) and the owner key from its host page's `<meta>` tags, so its
   pins are exactly as trustworthy as the origin that serves the page; it keeps

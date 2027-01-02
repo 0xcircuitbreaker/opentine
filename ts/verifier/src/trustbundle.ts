@@ -20,6 +20,7 @@ import { canonicalText } from "./canon.js";
 import { ed25519Verify } from "./crypto.js";
 import { TineError } from "./errors.js";
 import { isInt, isObject, KERNEL, parseText, type JObject, type JValue } from "./json.js";
+import { keyLifecycleOf, type KeyWindow } from "./lifecycle.js";
 
 export const MAX_BUNDLE_BYTES = 1 << 20;
 const DASH = "— ";
@@ -44,12 +45,15 @@ export interface TrustBundle {
   serial: number;
   issuedAt: string;
   expiresAt: string | null;
-  /** Pinned Ed25519 signer fingerprints (`sha256:` + 64 hex), from the trust policy's `pin`. */
+  /** Pinned Ed25519 signer fingerprints (`sha256:` + 64 hex), from the trust policy's `pin`; use with `lifecycle`. */
   pins: Set<string>;
+  /** Key windows from the trust policy's `key_lifecycle`: a key it revokes counts for nothing. */
+  lifecycle: Map<string, KeyWindow>;
   logKeys: string[];
   witnessNetwork: JObject | null;
   admissionPolicies: string[];
   /** Key roles the owner signed (0.59): `{role: [fingerprint]}`, or null when the bundle names none.
+   * A key the bundle revokes is left out, except from `optimizer`, which only restricts.
    * Only these grant `policy`/`scorer`/`stopper` powers; an unsigned `.tine/key-roles.toml` is unpinned. */
   keyRoles: Record<string, string[]> | null;
   /** `sha256:` + hex of the bundle bytes: a cache key. */
@@ -120,6 +124,7 @@ function payloadOf(payload: JValue): JObject {
     bad(`trust_policy may only hold ${[...PORTABLE].join(", ")}`);
   }
   if (strings(policy.get("pin"), "pin").some((pin) => !PIN.test(pin))) bad("pin must list sha256:<64 hex> fingerprints");
+  windowsOf(policy);
   for (const vkey of strings(payload.get("log_keys"), "log_keys")) parseVkey(vkey);
   const network = payload.get("witness_network");
   if (network !== undefined && (!isObject(network) || network.get("schema") !== "opentine-witness-network/1")) {
@@ -135,6 +140,14 @@ function payloadOf(payload: JValue): JObject {
   const roles = payload.get("key_roles");
   if (roles !== undefined) keyRolesOf(roles);
   return payload;
+}
+
+function windowsOf(policy: JObject): Map<string, KeyWindow> {
+  try {
+    return keyLifecycleOf(policy.get("key_lifecycle"));
+  } catch (exc) {
+    return bad((exc as Error).message);
+  }
 }
 
 function keyRolesOf(value: JValue): Record<string, string[]> {
@@ -211,16 +224,22 @@ export function openTrustBundle(note: Uint8Array, ownerVkey: string, options: Op
   if (serial < (options.minSerial ?? 0)) bad(`serial ${serial} is older than ${options.minSerial}`);
   const policy = doc.get("trust_policy") as JObject;
   const admission = doc.get("admission_policies");
+  const lifecycle = windowsOf(policy);
+  const roles = doc.has("key_roles") ? keyRolesOf(doc.get("key_roles") as JValue) : null;
+  for (const [role, keys] of Object.entries(roles ?? {})) {
+    if (roles && role !== "optimizer") roles[role] = keys.filter((key) => !lifecycle.get(key)?.revokedAt);
+  }
   return {
     owner: name,
     serial,
     issuedAt: doc.get("issued_at") as string,
     expiresAt: typeof expires === "string" ? expires : null,
     pins: new Set(strings(policy.get("pin"), "pin")),
+    lifecycle,
     logKeys: strings(doc.get("log_keys"), "log_keys"),
     witnessNetwork: (doc.get("witness_network") as JObject | undefined) ?? null,
     admissionPolicies: isObject(admission) ? [...admission.keys()].sort() : [],
-    keyRoles: doc.has("key_roles") ? keyRolesOf(doc.get("key_roles") as JValue) : null,
+    keyRoles: roles,
     digest: `sha256:${createHash("sha256").update(note).digest("hex")}`,
   };
 }

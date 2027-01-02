@@ -1,0 +1,985 @@
+{
+ "about": "verdicts under the key windows of a trust bundle (py, ts and browser); files names rows of pinned_bundles.json; regenerate with python -m tests.test_key_windows_fixture",
+ "blocks": {
+  "early": {
+   "alg": "ed25519",
+   "public_key": "197f6b23e16c8532c6abc838facd5ea789be0c76b2920334039bfa8b3d368d61",
+   "scheme": "tine-sig/3",
+   "signed_at": "2025-12-31T23:59:59Z",
+   "value": "71f25bdf08da3b18d08b2b448e36d7056ad792673917a16d61f5a1b2f9dd2ba383a62e0732e988bd7640cc3aae4541ea73e408a857ccba60d241398b95f8b105"
+  },
+  "inside": {
+   "alg": "ed25519",
+   "public_key": "197f6b23e16c8532c6abc838facd5ea789be0c76b2920334039bfa8b3d368d61",
+   "scheme": "tine-sig/3",
+   "signed_at": "2026-06-01T00:00:00Z",
+   "value": "5666a7aec10bdcf2f295802e4117b18f7fc73e5b6fb96bdd24bc15ee52cc2e9f5f5779df007cf07209d07ef61ab6f3d5d3f7e9214217c6d8f4bf898722c9cd07"
+  },
+  "late": {
+   "alg": "ed25519",
+   "public_key": "197f6b23e16c8532c6abc838facd5ea789be0c76b2920334039bfa8b3d368d61",
+   "scheme": "tine-sig/3",
+   "signed_at": "2026-06-01T02:00:01+02:00",
+   "value": "e4b15045b8a1fa7b617cd6c087b7ca3f4cea3c07e60419a7a42d729e4f0d5362c15c95b6602a9d4cc81efc3fda35451c184624be9b600f92850a666ecfbe820a"
+  },
+  "odd": {
+   "alg": "ed25519",
+   "public_key": "197f6b23e16c8532c6abc838facd5ea789be0c76b2920334039bfa8b3d368d61",
+   "scheme": "tine-sig/3",
+   "signed_at": "yesterday",
+   "value": "a6eafccd131a6a0e6dfc430476ff3febdde5bfd9ace47118844c205d7005c52cc7e378c5ca2333fbe6cfd557cb5bb280f2e7ba4326beee1ef12fdba27acd3709"
+  },
+  "two": {
+   "alg": "ed25519",
+   "public_key": "4508a07aa941707f3eb2db94c8897a80b2c1197476b6de213ac273df7d86c4ff",
+   "scheme": "tine-sig/3",
+   "signed_at": "2026-07-01T00:00:00Z",
+   "value": "30e90da8c3d630606541dc3fff04883b58aad6e90f535851fb661ebe22415e2df9c5672d3e1b79fb0296c70aa80d9e044d5391edfbefde7c0b8976ae4399b702"
+  },
+  "untimed": {
+   "alg": "ed25519",
+   "public_key": "197f6b23e16c8532c6abc838facd5ea789be0c76b2920334039bfa8b3d368d61",
+   "scheme": "tine-sig/3",
+   "value": "e2b9c702efcda17c89b7191abd367ca3b95549faf8e7c648dd3ae2785b018f224b01aa0471e849fe71122bae8cabe0505308066492245a6ac0ff24177ab55701"
+  }
+ },
+ "cases": [
+  {
+   "blocks": [
+    "early"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "early.open",
+   "trust": "open"
+  },
+  {
+   "blocks": [
+    "early"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "early.revoked",
+   "trust": "revoked"
+  },
+  {
+   "blocks": [
+    "early"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2098-12-31T22:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "early.revoked-later",
+   "trust": "revoked-later"
+  },
+  {
+   "blocks": [
+    "early"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "early.revoked-one-of-two",
+   "trust": "revoked-one-of-two"
+  },
+  {
+   "blocks": [
+    "early"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "early.revoked-unpinned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "blocks": [
+    "early"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.not-yet-valid: claimed signing time (unverified) 2025-12-31T23:59:59Z is before not_before 2026-01-01T00:00:00Z"
+   ],
+   "id": "early.window",
+   "trust": "window"
+  },
+  {
+   "blocks": [
+    "inside"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "inside.open",
+   "trust": "open"
+  },
+  {
+   "blocks": [
+    "inside"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "inside.revoked",
+   "trust": "revoked"
+  },
+  {
+   "blocks": [
+    "inside"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2098-12-31T22:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "inside.revoked-later",
+   "trust": "revoked-later"
+  },
+  {
+   "blocks": [
+    "inside"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "inside.revoked-one-of-two",
+   "trust": "revoked-one-of-two"
+  },
+  {
+   "blocks": [
+    "inside"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "inside.revoked-unpinned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "blocks": [
+    "inside"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "inside.window",
+   "trust": "window"
+  },
+  {
+   "blocks": [
+    "late"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "late.open",
+   "trust": "open"
+  },
+  {
+   "blocks": [
+    "late"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "late.revoked",
+   "trust": "revoked"
+  },
+  {
+   "blocks": [
+    "late"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2098-12-31T22:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "late.revoked-later",
+   "trust": "revoked-later"
+  },
+  {
+   "blocks": [
+    "late"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "late.revoked-one-of-two",
+   "trust": "revoked-one-of-two"
+  },
+  {
+   "blocks": [
+    "late"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "late.revoked-unpinned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "blocks": [
+    "late"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.expired: claimed signing time (unverified) 2026-06-01T00:00:01Z is after not_after 2026-06-01T00:00:00Z"
+   ],
+   "id": "late.window",
+   "trust": "window"
+  },
+  {
+   "blocks": [
+    "odd"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "odd.open",
+   "trust": "open"
+  },
+  {
+   "blocks": [
+    "odd"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "odd.revoked",
+   "trust": "revoked"
+  },
+  {
+   "blocks": [
+    "odd"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2098-12-31T22:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "odd.revoked-later",
+   "trust": "revoked-later"
+  },
+  {
+   "blocks": [
+    "odd"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "odd.revoked-one-of-two",
+   "trust": "revoked-one-of-two"
+  },
+  {
+   "blocks": [
+    "odd"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "odd.revoked-unpinned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "blocks": [
+    "odd"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "odd.window",
+   "trust": "window"
+  },
+  {
+   "blocks": [
+    "untimed"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "untimed.open",
+   "trust": "open"
+  },
+  {
+   "blocks": [
+    "untimed"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "untimed.revoked",
+   "trust": "revoked"
+  },
+  {
+   "blocks": [
+    "untimed"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2098-12-31T22:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "untimed.revoked-later",
+   "trust": "revoked-later"
+  },
+  {
+   "blocks": [
+    "untimed"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "untimed.revoked-one-of-two",
+   "trust": "revoked-one-of-two"
+  },
+  {
+   "blocks": [
+    "untimed"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "untimed.revoked-unpinned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "blocks": [
+    "untimed"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "untimed.window",
+   "trust": "window"
+  },
+  {
+   "blocks": [
+    "two"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "sha256:26f3cfc4e47f703666721413ce07c50f3565672f4aecc104a59835e7fc70b52e is not a pinned key"
+   ],
+   "id": "two.open",
+   "trust": "open"
+  },
+  {
+   "blocks": [
+    "two"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "sha256:26f3cfc4e47f703666721413ce07c50f3565672f4aecc104a59835e7fc70b52e is not a pinned key"
+   ],
+   "id": "two.revoked",
+   "trust": "revoked"
+  },
+  {
+   "blocks": [
+    "two"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "sha256:26f3cfc4e47f703666721413ce07c50f3565672f4aecc104a59835e7fc70b52e is not a pinned key"
+   ],
+   "id": "two.revoked-later",
+   "trust": "revoked-later"
+  },
+  {
+   "blocks": [
+    "two"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "two.revoked-one-of-two",
+   "trust": "revoked-one-of-two"
+  },
+  {
+   "blocks": [
+    "two"
+   ],
+   "expect": [
+    true,
+    "verified-tofu",
+    "ok"
+   ],
+   "id": "two.revoked-unpinned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "blocks": [
+    "two"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "sha256:26f3cfc4e47f703666721413ce07c50f3565672f4aecc104a59835e7fc70b52e is not a pinned key"
+   ],
+   "id": "two.window",
+   "trust": "window"
+  },
+  {
+   "blocks": [
+    "late",
+    "inside"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "late+inside.open",
+   "trust": "open"
+  },
+  {
+   "blocks": [
+    "late",
+    "inside"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "late+inside.revoked",
+   "trust": "revoked"
+  },
+  {
+   "blocks": [
+    "late",
+    "inside"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2098-12-31T22:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "late+inside.revoked-later",
+   "trust": "revoked-later"
+  },
+  {
+   "blocks": [
+    "late",
+    "inside"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "late+inside.revoked-one-of-two",
+   "trust": "revoked-one-of-two"
+  },
+  {
+   "blocks": [
+    "late",
+    "inside"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "late+inside.revoked-unpinned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "blocks": [
+    "late",
+    "inside"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "late+inside.window",
+   "trust": "window"
+  },
+  {
+   "blocks": [
+    "inside",
+    "two"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "inside+two.open",
+   "trust": "open"
+  },
+  {
+   "blocks": [
+    "inside",
+    "two"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "inside+two.revoked",
+   "trust": "revoked"
+  },
+  {
+   "blocks": [
+    "inside",
+    "two"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2098-12-31T22:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "inside+two.revoked-later",
+   "trust": "revoked-later"
+  },
+  {
+   "blocks": [
+    "inside",
+    "two"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "inside+two.revoked-one-of-two",
+   "trust": "revoked-one-of-two"
+  },
+  {
+   "blocks": [
+    "inside",
+    "two"
+   ],
+   "expect": [
+    true,
+    "verified-tofu",
+    "ok"
+   ],
+   "id": "inside+two.revoked-unpinned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "blocks": [
+    "inside",
+    "two"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "inside+two.window",
+   "trust": "window"
+  },
+  {
+   "blocks": [
+    "two",
+    "inside"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "two+inside.open",
+   "trust": "open"
+  },
+  {
+   "blocks": [
+    "two",
+    "inside"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2026-06-01T00:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "two+inside.revoked",
+   "trust": "revoked"
+  },
+  {
+   "blocks": [
+    "two",
+    "inside"
+   ],
+   "expect": [
+    false,
+    "mismatch",
+    "lifecycle.revoked-unverified-time: key revoked at 2098-12-31T22:00:00Z; no verified signing time shows it signed earlier"
+   ],
+   "id": "two+inside.revoked-later",
+   "trust": "revoked-later"
+  },
+  {
+   "blocks": [
+    "two",
+    "inside"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "two+inside.revoked-one-of-two",
+   "trust": "revoked-one-of-two"
+  },
+  {
+   "blocks": [
+    "two",
+    "inside"
+   ],
+   "expect": [
+    true,
+    "verified-tofu",
+    "ok"
+   ],
+   "id": "two+inside.revoked-unpinned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "blocks": [
+    "two",
+    "inside"
+   ],
+   "expect": [
+    true,
+    "verified",
+    "ok (pinned key)"
+   ],
+   "id": "two+inside.window",
+   "trust": "window"
+  }
+ ],
+ "document": {
+  "annotations": [
+   {
+    "body": {
+     "compatibility": "run-metadata-v1",
+     "previous_id": null,
+     "target_id": "run:sha256:60e0915800bf591ac65eb1405409b0da4320d61a6c55ab7cd09570a3c4f06965",
+     "value": {
+      "metadata": {
+       "fixture": "golden-v2"
+      },
+      "tags": []
+     }
+    },
+    "encoding": "json",
+    "id": "annotation:sha256:f138e3500b053f5041ce1bb09f2edd235d28f23bc0458524390d5325447afd9c",
+    "schema": 1,
+    "type": "annotation"
+   }
+  ],
+  "format_version": 4,
+  "kind": "tine-artifact/4",
+  "objects": {
+   "blob:sha256:21692b9498da5406321d94de374139a6b0cfafbd3b4b2a8b64b700afb6977f62": {
+    "data": "eyJhcmd1bWVudHMiOnsicGF0aCI6IlJFQURNRS5tZCJ9LCJuYW1lIjoicmVhZCJ9",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "blob:sha256:3454d725e4d15574ab7bf4240b7d60dda947750fcf544164eb108af8b5e3dc51": {
+    "data": "eyJtZXNzYWdlcyI6W3siY29udGVudCI6InRhc2siLCJyb2xlIjoidXNlciJ9LHsiY29udGVudCI6InBsYW4iLCJyb2xlIjoiYXNzaXN0YW50Iiwic3RlcF9pZCI6ImV2ZW50OnNoYTI1Njo0MjQzMzE2NDA3ODViZWVjNmY4NDU4ZmYxNzJmOWIxNDEyODhiMTdhNzhkZDc3NjU5Yjk5YTQ5OWJiMTZkMmFhIn0seyJjb250ZW50Ijoib2siLCJuYW1lIjoicmVhZCIsInJvbGUiOiJ0b29sIiwic3RlcF9pZCI6ImV2ZW50OnNoYTI1NjoyYzdmMDViMjBkNDllNWEzZTg1ZWQ4MDJiZjU4MTQzOTMzYzZlOGE5YzhlZDk4Mzk0NjJkNTk0MTc2OGEzNmMwIn0seyJjb250ZW50IjoiZG9uZSIsInJvbGUiOiJhc3Npc3RhbnQiLCJzdGVwX2lkIjoiZXZlbnQ6c2hhMjU2OmMyNjRjMzJhNjk0NGUzNTIzYTQyNGJmMDkwNzk1OGU0NjMyMmQ4YmFkZDEyNjQ2YzRiOWI4OTJiZDlmODA1ZDcifV19",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "blob:sha256:566e59d661036f029f57de36105238cc49f4891deee9831c8f205489d9aa5170": {
+    "data": "eyJwcm9maWxlIjoic2VjdXJlIn0=",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "blob:sha256:784b35881045478212f3208865001b2e58aa282dc414484e7a03f06cd3855326": {
+    "data": "dGFzaw==",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "blob:sha256:7871c29b6cb21bb0efd0fa9e3e22f2d5c806164e44913c08cd1de457dfe44e20": {
+    "data": "c3lzdGVt",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "blob:sha256:78a79b824e7f2aa28a1b59da191c2be99321edeff8f287da82b245878780abaf": {
+    "data": "eyJyZXN1bHQiOiJvayJ9",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "blob:sha256:7bbd6f0678255462f5416cf67b6d7c154281c5385b1bf5ef132d20f5af0acd07": {
+    "data": "e30=",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "blob:sha256:817a68f7043fa1a0594efb4118b989db7a594949a2b669cc640bac993f7094f3": {
+    "data": "eyJ0ZXh0IjoiZG9uZSJ9",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "blob:sha256:c3195325262ebf602a6cc3e91113295e61eef5836b0e5abe7e6075c9e550ead6": {
+    "data": "eyJraW5kIjoib3BlbnRpbmUtbmF0aXZlIiwibW9kZWwiOnsibmFtZSI6Im1vY2stZ29sZGVuIn0sInJlcGxheSI6WyJjYWNoZSIsInJlcnVuIl0sInJlc3VtZSI6dHJ1ZSwidG9vbHMiOlsicmVhZCJdfQ==",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "blob:sha256:de43a103d3b58427ea1eebc38c9e41a76e6f74e213498f7cc681539c8abf0847": {
+    "data": "eyJmaXh0dXJlLWNhY2hlLWtleSI6IltSRURBQ1RFRF0ifQ==",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "blob:sha256:edbc6af7f92a127c7fc941a48674fce3d010522723aff58f72fc311a196e565a": {
+    "data": "eyJ0ZXh0IjoicGxhbiJ9",
+    "encoding": "raw",
+    "schema": 1,
+    "type": "blob"
+   },
+   "event:sha256:2c7f05b20d49e5a3e85ed802bf58143933c6e8a9c8ed9839462d5941768a36c0": {
+    "body": {
+     "billing": {},
+     "causal_ids": [],
+     "cost": 0,
+     "duration": 0.2,
+     "error": {},
+     "input_blob": "blob:sha256:21692b9498da5406321d94de374139a6b0cfafbd3b4b2a8b64b700afb6977f62",
+     "kind": "tool",
+     "legacy_step_id": "3b9a57549586df19d617e9a4ac0f67940c231ee3c2adb48e808cd4799d5b656f",
+     "model": "mock-golden",
+     "output_blob": "blob:sha256:78a79b824e7f2aa28a1b59da191c2be99321edeff8f287da82b245878780abaf",
+     "parent_ids": [
+      "event:sha256:424331640785beec6f8458ff172f9b141288b17a78dd77659b99a499bb16d2aa"
+     ],
+     "time_unix": 1710000002,
+     "tool": {
+      "name": "read"
+     },
+     "usage": {}
+    },
+    "encoding": "json",
+    "schema": 1,
+    "type": "event"
+   },
+   "event:sha256:424331640785beec6f8458ff172f9b141288b17a78dd77659b99a499bb16d2aa": {
+    "body": {
+     "billing": {},
+     "causal_ids": [],
+     "cost": 0,
+     "duration": 0.1,
+     "error": {},
+     "input_blob": "blob:sha256:edbc6af7f92a127c7fc941a48674fce3d010522723aff58f72fc311a196e565a",
+     "kind": "think",
+     "legacy_step_id": "5770e6d6688ddaf607114a0c44b0db2ae67530b16a8ac29bb22b64848e6f9bdd",
+     "model": "mock-golden",
+     "output_blob": "blob:sha256:7bbd6f0678255462f5416cf67b6d7c154281c5385b1bf5ef132d20f5af0acd07",
+     "parent_ids": [],
+     "time_unix": 1710000001,
+     "tool": {},
+     "usage": {}
+    },
+    "encoding": "json",
+    "schema": 1,
+    "type": "event"
+   },
+   "event:sha256:c264c32a6944e3523a424bf0907958e46322d8badd12646c4b9b892bd9f805d7": {
+    "body": {
+     "billing": {},
+     "causal_ids": [],
+     "cost": 0,
+     "duration": 0.3,
+     "error": {},
+     "input_blob": "blob:sha256:817a68f7043fa1a0594efb4118b989db7a594949a2b669cc640bac993f7094f3",
+     "kind": "done",
+     "legacy_step_id": "61d775725adcf0a334c77eb77643cca671d5a64fb05b98a2acb2d77443292178",
+     "model": "mock-golden",
+     "output_blob": "blob:sha256:7bbd6f0678255462f5416cf67b6d7c154281c5385b1bf5ef132d20f5af0acd07",
+     "parent_ids": [
+      "event:sha256:2c7f05b20d49e5a3e85ed802bf58143933c6e8a9c8ed9839462d5941768a36c0"
+     ],
+     "time_unix": 1710000003,
+     "tool": {},
+     "usage": {}
+    },
+    "encoding": "json",
+    "schema": 1,
+    "type": "event"
+   },
+   "run:sha256:60e0915800bf591ac65eb1405409b0da4320d61a6c55ab7cd09570a3c4f06965": {
+    "body": {
+     "created_at": 1710000000,
+     "events": [
+      "event:sha256:424331640785beec6f8458ff172f9b141288b17a78dd77659b99a499bb16d2aa",
+      "event:sha256:2c7f05b20d49e5a3e85ed802bf58143933c6e8a9c8ed9839462d5941768a36c0",
+      "event:sha256:c264c32a6944e3523a424bf0907958e46322d8badd12646c4b9b892bd9f805d7"
+     ],
+     "legacy_refs": {
+      "main": "event:sha256:c264c32a6944e3523a424bf0907958e46322d8badd12646c4b9b892bd9f805d7"
+     },
+     "manifests": {
+      "cache": "blob:sha256:de43a103d3b58427ea1eebc38c9e41a76e6f74e213498f7cc681539c8abf0847",
+      "policy": "blob:sha256:566e59d661036f029f57de36105238cc49f4891deee9831c8f205489d9aa5170",
+      "run": "blob:sha256:c3195325262ebf602a6cc3e91113295e61eef5836b0e5abe7e6075c9e550ead6",
+      "transcript": "blob:sha256:3454d725e4d15574ab7bf4240b7d60dda947750fcf544164eb108af8b5e3dc51"
+     },
+     "model": "mock-golden",
+     "prompt_blob": "blob:sha256:784b35881045478212f3208865001b2e58aa282dc414484e7a03f06cd3855326",
+     "roots": [
+      "event:sha256:424331640785beec6f8458ff172f9b141288b17a78dd77659b99a499bb16d2aa"
+     ],
+     "source_run_id": "golden-v2",
+     "status": "completed",
+     "system_blob": "blob:sha256:7871c29b6cb21bb0efd0fa9e3e22f2d5c806164e44913c08cd1de457dfe44e20",
+     "tips": [
+      "event:sha256:c264c32a6944e3523a424bf0907958e46322d8badd12646c4b9b892bd9f805d7"
+     ]
+    },
+    "encoding": "json",
+    "schema": 1,
+    "type": "run"
+   }
+  },
+  "root": "run:sha256:60e0915800bf591ac65eb1405409b0da4320d61a6c55ab7cd09570a3c4f06965",
+  "signatures": []
+ },
+ "files": [
+  {
+   "code": null,
+   "file": "pinned",
+   "trust": "open"
+  },
+  {
+   "code": "bundle.signer-withdrawn",
+   "file": "pinned",
+   "trust": "revoked"
+  },
+  {
+   "code": "bundle.signer-unpinned",
+   "file": "both",
+   "trust": "revoked"
+  },
+  {
+   "code": "bundle.signer-withdrawn",
+   "file": "pinned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "code": null,
+   "file": "both",
+   "trust": "revoked-one-of-two"
+  },
+  {
+   "code": null,
+   "file": "both",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "code": null,
+   "file": "unsigned",
+   "trust": "revoked-unpinned"
+  },
+  {
+   "code": null,
+   "file": "copy-pinned",
+   "trust": "open"
+  },
+  {
+   "code": "bundle.redacted-public-failed",
+   "file": "copy-pinned",
+   "trust": "revoked"
+  },
+  {
+   "code": "bundle.redacted-public-failed",
+   "file": "copy-pinned",
+   "trust": "revoked-unpinned"
+  }
+ ],
+ "owner_vkey": "owner.example/trust+92027f8f+AfpINBR/bmkMNpPv9hM2BGQDzYrioU8xs8QHNYVpI5Vl",
+ "times": {
+  "": null,
+  "2024-02-29T00:00:00Z": "2024-02-29T00:00:00Z 0",
+  "2026-02-30T00:00:00Z": null,
+  "2026-05-31T18:30-05:30": "2026-06-01T00:00:00Z 0",
+  "2026-06-01": null,
+  "2026-06-01 02:00:00+02:00": "2026-06-01T00:00:00Z 0",
+  "2026-06-01T00:00:00": null,
+  "2026-06-01T00:00:00.1234567Z": "2026-06-01T00:00:00Z 123456",
+  "2026-06-01T00:00:00Z": "2026-06-01T00:00:00Z 0",
+  "2026-06-01T25:00:00Z": null,
+  "2026-0601T00:00Z": null,
+  "20260601T000000Z": "2026-06-01T00:00:00Z 0",
+  "soon": null
+ },
+ "trust_bundles": {
+  "open": "b3duZXIuZXhhbXBsZS90cnVzdAp7Imlzc3VlZF9hdCI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwic2VyaWFsIjoxLCJ0cnVzdF9idW5kbGUiOjEsInRydXN0X3BvbGljeSI6eyJwaW4iOlsic2hhMjU2OmI2MDAzMDZjZmE3NjcyM2ZkZWMzOTVlNTNhOWIzZDlmZGI3OGIxZTJkN2EyM2MzMmZjYmNkMmRjNmQwYzQwOTIiXX19CgrigJQgb3duZXIuZXhhbXBsZS90cnVzdCBrZ0ovajZoWkwrSWlhRmpMTWRyalRFeUFyVHNzNVZBNnJnSkszSFljWm1IMis2cTZkTXdnQkM4ODRwNEdMdTFkTG5xbFFBR3QwVmxxejhNNXRHeHhkeWVWNndVPQo=",
+  "revoked": "b3duZXIuZXhhbXBsZS90cnVzdAp7Imlzc3VlZF9hdCI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwic2VyaWFsIjoxLCJ0cnVzdF9idW5kbGUiOjEsInRydXN0X3BvbGljeSI6eyJrZXlfbGlmZWN5Y2xlIjp7InNoYTI1NjpiNjAwMzA2Y2ZhNzY3MjNmZGVjMzk1ZTUzYTliM2Q5ZmRiNzhiMWUyZDdhMjNjMzJmY2JjZDJkYzZkMGM0MDkyIjp7InJldm9rZWRfYXQiOiIyMDI2LTA2LTAxVDAwOjAwOjAwWiJ9fSwicGluIjpbInNoYTI1NjpiNjAwMzA2Y2ZhNzY3MjNmZGVjMzk1ZTUzYTliM2Q5ZmRiNzhiMWUyZDdhMjNjMzJmY2JjZDJkYzZkMGM0MDkyIl19fQoK4oCUIG93bmVyLmV4YW1wbGUvdHJ1c3Qga2dKL2ozaUFNODBMUDdVK1I4QWJzSlJOUHZURXRKYUtiOFZFLzJlLytJbzY3QkdsR2hNY3FHOWxncTFtTVVIQ2hQT25PeHd2Z2dNT0s1eGt1cGgxNnBlSmx3bz0K",
+  "revoked-later": "b3duZXIuZXhhbXBsZS90cnVzdAp7Imlzc3VlZF9hdCI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwic2VyaWFsIjoxLCJ0cnVzdF9idW5kbGUiOjEsInRydXN0X3BvbGljeSI6eyJrZXlfbGlmZWN5Y2xlIjp7InNoYTI1NjpiNjAwMzA2Y2ZhNzY3MjNmZGVjMzk1ZTUzYTliM2Q5ZmRiNzhiMWUyZDdhMjNjMzJmY2JjZDJkYzZkMGM0MDkyIjp7InJldm9rZWRfYXQiOiIyMDk5LTAxLTAxVDAwOjAwOjAwKzAyOjAwIn19LCJwaW4iOlsic2hhMjU2OmI2MDAzMDZjZmE3NjcyM2ZkZWMzOTVlNTNhOWIzZDlmZGI3OGIxZTJkN2EyM2MzMmZjYmNkMmRjNmQwYzQwOTIiXX19CgrigJQgb3duZXIuZXhhbXBsZS90cnVzdCBrZ0ovanlwNU5jZDNxN0VIdUk2cjZvc2pRWXJzdkNjRHU1VlJZYXF2V0U1L1VOVjh4OW15QVBzKzU4YlZnZk9jQnZsUUhUZjV1NGhPbXpGQlZBR2lLQnJUZEFNPQo=",
+  "revoked-one-of-two": "b3duZXIuZXhhbXBsZS90cnVzdAp7Imlzc3VlZF9hdCI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwic2VyaWFsIjoxLCJ0cnVzdF9idW5kbGUiOjEsInRydXN0X3BvbGljeSI6eyJrZXlfbGlmZWN5Y2xlIjp7InNoYTI1NjpiNjAwMzA2Y2ZhNzY3MjNmZGVjMzk1ZTUzYTliM2Q5ZmRiNzhiMWUyZDdhMjNjMzJmY2JjZDJkYzZkMGM0MDkyIjp7InJldm9rZWRfYXQiOiIyMDI2LTA2LTAxVDAwOjAwOjAwWiJ9fSwicGluIjpbInNoYTI1NjpiNjAwMzA2Y2ZhNzY3MjNmZGVjMzk1ZTUzYTliM2Q5ZmRiNzhiMWUyZDdhMjNjMzJmY2JjZDJkYzZkMGM0MDkyIiwic2hhMjU2OjI2ZjNjZmM0ZTQ3ZjcwMzY2NjcyMTQxM2NlMDdjNTBmMzU2NTY3MmY0YWVjYzEwNGE1OTgzNWU3ZmM3MGI1MmUiXX19CgrigJQgb3duZXIuZXhhbXBsZS90cnVzdCBrZ0ovajVSSUhGZHgwRWxrNFZERGQ1YzFQUk9Ccm4zWFdtVHNJTmtTODZVb0pZdkdoTTFQRWs0cW1iZFFvNTY5dVBRQldFZmpXenJyZkw1WVB3ZEpFT2l0UWdZPQo=",
+  "revoked-unpinned": "b3duZXIuZXhhbXBsZS90cnVzdAp7Imlzc3VlZF9hdCI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwic2VyaWFsIjoxLCJ0cnVzdF9idW5kbGUiOjEsInRydXN0X3BvbGljeSI6eyJrZXlfbGlmZWN5Y2xlIjp7IkI2MDAzMDZDRkE3NjcyM0ZERUMzOTVFNTNBOUIzRDlGREI3OEIxRTJEN0EyM0MzMkZDQkNEMkRDNkQwQzQwOTIiOnsicmV2b2tlZF9hdCI6IjIwMjYtMDYtMDFUMDA6MDA6MDBaIiwic3VjY2Vzc29yIjoic2hhMjU2OjI2ZjNjZmM0ZTQ3ZjcwMzY2NjcyMTQxM2NlMDdjNTBmMzU2NTY3MmY0YWVjYzEwNGE1OTgzNWU3ZmM3MGI1MmUifX19fQoK4oCUIG93bmVyLmV4YW1wbGUvdHJ1c3Qga2dKL2o4TDM3dDFmczg4TSt6SXJ4ajc2bkhmNXRuNmR4WUROK3JwRW5TRVQ2WEZpd1pxT2dpVDZFVTcybzF4REo3NEVTcFBkVUpPV2U4bWlVODIvRWYrcDNnYz0K",
+  "window": "b3duZXIuZXhhbXBsZS90cnVzdAp7Imlzc3VlZF9hdCI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwic2VyaWFsIjoxLCJ0cnVzdF9idW5kbGUiOjEsInRydXN0X3BvbGljeSI6eyJrZXlfbGlmZWN5Y2xlIjp7InNoYTI1NjpiNjAwMzA2Y2ZhNzY3MjNmZGVjMzk1ZTUzYTliM2Q5ZmRiNzhiMWUyZDdhMjNjMzJmY2JjZDJkYzZkMGM0MDkyIjp7Im5vdF9hZnRlciI6IjIwMjYtMDYtMDFUMDA6MDA6MDAuOTAwWiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiJ9fSwicGluIjpbInNoYTI1NjpiNjAwMzA2Y2ZhNzY3MjNmZGVjMzk1ZTUzYTliM2Q5ZmRiNzhiMWUyZDdhMjNjMzJmY2JjZDJkYzZkMGM0MDkyIl19fQoK4oCUIG93bmVyLmV4YW1wbGUvdHJ1c3Qga2dKL2o3Um1GVXhGaUgxdDNLREN5SVlpRUF6RVZuZ3I1cmNST1V0VVEyTGQyN0wrTE5JRUFZSkxxaVF1ZThLVXpIVWJwV0NZTTJjOEpoc3RFZTJyeDV2L0lnVT0K"
+ }
+}

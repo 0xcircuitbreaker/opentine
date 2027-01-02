@@ -4,8 +4,9 @@
  *                       [--trust-bundle BUNDLE --owner-vkey VKEY]
  *
  * --trust-bundle (0.51) pins the signer fingerprints of an owner-signed trust
- * bundle (`tine trust bundle create`, SPEC 8.26) checked against --owner-vkey;
- * it implies --trust-embedded. It applies to a bundle file too: every run a ref names
+ * bundle (`tine trust bundle create`, SPEC 8.26) checked against --owner-vkey, and
+ * applies the bundle's `key_lifecycle`: a key it revokes fails. It
+ * implies --trust-embedded, and applies to a bundle file too: every run a ref names
  * and every signed run in it must then carry a block by a pinned key.
  *
  * FILE is a `.tine` artifact, (0.45) a `verdicts.jsonl` of `tine-eval-verdict/1`
@@ -88,7 +89,8 @@ async function main(argv: string[]): Promise<number> {
     return 2;
   }
   if (bundle !== undefined) {
-    keys.pins = openTrustBundle(readFileSync(bundle), owner as string).pins;
+    const trust = openTrustBundle(readFileSync(bundle), owner as string);
+    [keys.pins, keys.lifecycle] = [trust.pins, trust.lifecycle];
     keys.trustEmbedded = keys.publicKey == null && keys.hmacKey == null;
   }
   if (file.endsWith(".jsonl")) {
@@ -100,7 +102,7 @@ async function main(argv: string[]): Promise<number> {
   const source = fileSource(file);
   try {
     if (isBundle(await source.read(0, 12))) {
-      const bundle = await verifyBundle(source, { hmacKey: keys.hmacKey, publicKey: keys.publicKey, pins: keys.pins });
+      const bundle = await verifyBundle(source, keys);
       process.stdout.write(JSON.stringify(bundle, null, 2) + "\n");
       return bundle.ok ? 0 : 1;
     }

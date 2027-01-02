@@ -1082,7 +1082,9 @@ bundle: `opentine-verify FILE --trust-bundle bundle.note --owner-vkey VKEY`.
 FILE may be a `.tine` or a `tine bundle` file. A `.tine` must then carry a signature
 by a pinned key. So must every run a ref of a bundle names, and every signed run in it
 (`bundle.signer-unpinned` otherwise); a pinned key's redacted-copy record stands for the
-public run it names.
+public run it names. The policy's `key_lifecycle` applies in both: a key revoked there
+fails, even when it is still pinned. Create a new bundle with a higher serial to tell
+other machines about a revocation.
 
 ## Keyless run signing: `tine sign --keyless`, `tine trust keyless verify` (0.74)
 
