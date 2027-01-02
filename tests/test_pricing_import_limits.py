@@ -60,6 +60,19 @@ def test_a_reply_of_the_wrong_shape_is_a_call_of_unknown_cost(url, upstream, fie
             assert run_known(run).unknown == 1
 
 
+@pytest.mark.parametrize("usage", [{"more": 5}, {"input_tokens": None}, {"total": {}}])
+@pytest.mark.parametrize("url", [f"{OPENAI}/responses", f"{CLAUDE}/messages"])
+def test_usage_without_a_count_is_never_priced_at_zero(tmp_path, url, usage):
+    model = "gpt-5.2" if url.startswith(OPENAI) else "claude-opus-4-5"
+    for given, state in ((usage, "unknown"), ({"input_tokens": 0, "output_tokens": 0}, "complete")):
+        source, saved = tmp_path / "a.har", tmp_path / f"{state}.tine"
+        entries = [_entry(url, {"model": model, "usage": given})]
+        source.write_text(json.dumps({"log": {"entries": entries}}), encoding="utf-8")
+        argv = ["import", str(source), "--format", "har", "--price", "--save", str(saved)]
+        cli.main(argv)
+        assert run_known(Run.load(saved)).status == state
+
+
 @pytest.mark.parametrize(
     "note",
     [{}, {"calls": None}, {"calls": "x", "warnings": 5}, {"calls": 2, "warnings": [KEY, 5]}, [1]],

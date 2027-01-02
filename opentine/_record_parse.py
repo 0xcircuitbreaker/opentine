@@ -160,6 +160,9 @@ def read_reply(record: dict[str, Any]) -> Reply:
 
 
 def _usage(provider: str, dialect: str, raw: dict[str, Any]) -> dict[str, Any] | None:
+    """The counts of *raw*; ``None`` when it holds none that can be read, which is not $0."""
+    if not any(type(raw.get(name)) in (int, float) for name in _COUNTS):
+        return None
     try:
         if provider == "xai":
             # Grok counts reasoning beside the completion; a total that is only
@@ -173,6 +176,9 @@ def _usage(provider: str, dialect: str, raw: dict[str, Any]) -> dict[str, Any] |
         return None
 
 
+#: One of these is in every usage block a provider sends, 0 included.
+_COUNTS = ("input_tokens output_tokens prompt_tokens completion_tokens promptTokenCount "
+           "candidatesTokenCount totalTokenCount").split()  # fmt: skip
 _SIDES = (("prompt_tokens", "input_tokens"), ("completion_tokens", "output_tokens"))
 
 
