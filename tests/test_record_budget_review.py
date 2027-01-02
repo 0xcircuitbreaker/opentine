@@ -70,7 +70,7 @@ def _settle(monkeypatch, usage: dict, answered: str = "gpt-4o-mini") -> dict:
     )
     gate = RecordBudget(None, "agent:bot", None, run="r", now=lambda: 0)
     prices = {"gpt-4o-mini": 0.001, "gpt-4o": 1.0}
-    monkeypatch.setattr(gate, "_price", lambda prov, model, u: prices.get(model))
+    monkeypatch.setattr(gate, "_price", lambda prov, model, u, tier=None: prices.get(model))
     reply = {"model": answered, "usage": usage, "choices": []}
     record = {
         "upstream": "openai",

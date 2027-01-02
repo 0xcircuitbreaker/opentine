@@ -9,7 +9,8 @@ path can see:
 * the requested model, canonicalised (:func:`opentine._model_path.canonical`),
   must match the policy's ``model_path.allow``;
 * a pessimistic estimate (request bytes as input tokens, the request's output
-  limit or ``max_output_tokens`` times its fan-out, priced from the catalog) is
+  limit or ``max_output_tokens`` times its fan-out, priced from the catalog at the
+  dearest tier the request can run at, :mod:`opentine._record_price`) is
   *reserved* on the ledger before the call is forwarded, under one lock
   (:mod:`opentine._budget_lock`), so concurrent calls cannot race past a cap;
 * the call is *settled* from the usage the provider returned, or at the
@@ -62,12 +63,14 @@ class RecordBudget:
         self._lock = threading.Lock()
         self.denied = 0
 
-    def _price(self, provider: str, model: str, usage: dict[str, int]) -> float | None:
+    def _price(self, provider: str, model: str, usage: dict[str, Any],
+               tier: str | None = None) -> float | None:  # fmt: skip
         from opentine.billing import Usage, bill, load_catalogs
 
         if self.catalog is None:
             self.catalog = load_catalogs()
-        result = bill(provider, model, Usage(**usage), catalog=self.catalog)
+        result = bill(provider, model, Usage.from_dict(usage), catalog=self.catalog,
+                      service_tier=tier)  # fmt: skip
         return None if result.amount_usd is None else float(result.amount_usd)
 
     def _deny(self, code: str, detail: str, info: dict[str, Any], status: int = 403):
@@ -104,6 +107,7 @@ class RecordBudget:
     def _admit(self, provider, dialect, method, path, raw, role, info) -> dict[str, Any]:
         from opentine._budget_ledger import append
         from opentine._budget_status import check
+        from opentine._record_price import dearest, plausible_tiers, reservations
 
         body = check(self.repo, self.subject, now_ms=self.now(), key=self.key)
         policy = body["policy"]
@@ -115,7 +119,8 @@ class RecordBudget:
             return self._deny("budget.limit-reached", "budget reached: "
                               + (", ".join(body["over"]) or "ledger forked"), info)  # fmt: skip
         rules = policy.get("model_path") or _model_path.section({})
-        seen = _model_path.probe(dialect, method, path, raw, _parse(raw),
+        request = _parse(raw)
+        seen = _model_path.probe(dialect, method, path, raw, request,
                                  rules["max_output_tokens"])  # fmt: skip
         names = [_model_path.canonical(m, rules["aliases"]) for m in seen["models"]]
         info["model"] = (names[0] if names else "") or str((seen["models"] or [""])[0])[:128]
@@ -134,13 +139,14 @@ class RecordBudget:
         judge = role in _model_path.ROLES
         caps = {"tokens": policy["limits"]["tokens"], "money_usd": policy["limits"]["money_usd"]}
         jcaps = rules["judge"] if judge else {}
-        money = None
+        money, tiers = None, plausible_tiers(dialect, provider, request)
         if caps["money_usd"] is not None or jcaps.get("money_usd") is not None:
-            prices = [self._price(provider, n or "", usage) for n in (names or [""])]
-            if any(p is None for p in prices):
-                return self._deny("budget.model-unpriced", "a money cap is set and the "
-                                  "catalog has no price for this model", info)  # fmt: skip
-            money = max(prices)
+            money = dearest(self._price, provider, names or [""],
+                            reservations(dialect, raw, usage), tiers)  # fmt: skip
+            if money is None:
+                return self._deny("budget.model-unpriced", "a money cap is set and the catalog "
+                                  "has no price for this model at the tier asked for",
+                                  info)  # fmt: skip
         estimate = {"tokens": usage["input"] + usage["output"], "money_usd": money or 0.0}
         totals = body["totals"]
         for unit, cap in caps.items():
@@ -151,7 +157,7 @@ class RecordBudget:
                 return self._deny("budget.judge-would-exceed",
                                   f"the call could exceed the judge {unit} cap", info)  # fmt: skip
         ticket = {**info, "provider": provider, "estimate": usage, "money": money,
-                  "priced": money is not None, "names": names}  # fmt: skip
+                  "priced": money is not None, "names": names, "tiers": tiers}  # fmt: skip
         append(self.repo, self.subject, "spend", self._spend(ticket, usage, money, "reserve"),
                self.key, at_ms=self.now())  # fmt: skip
         return {"ok": True, "ticket": ticket}
@@ -169,23 +175,25 @@ class RecordBudget:
         if ticket is None:
             return
         from opentine._budget_ledger import append
-        from opentine._record_parse import step_args
+        from opentine._record_parse import read_reply, step_args
+        from opentine._record_price import STANDARD, dearest, reported_usage
 
         usage, money = dict(ticket["estimate"]), ticket["money"]
         if "status" not in record:  # never reached the provider: nothing was spent
             usage, money = {"input": 0, "output": 0}, 0.0
         else:
-            reported = step_args(record).get("usage")
-            if isinstance(reported, dict) and reported and _complete(record):
-                usage = _reported(reported, usage)
+            args = step_args(record)
+            reported = reported_usage(args["usage"]) if _complete(record) else None
+            if reported is not None:
+                usage = reported
                 if ticket["priced"]:  # the dearest of the asked and the answering model
-                    said = _model_path.canonical(step_args(record).get("model_info"))
-                    prices = [
-                        self._price(ticket["provider"], n, usage)
-                        for n in {*ticket["names"], ticket["model"], said}
-                        if n
-                    ]
-                    money = money if None in prices or not prices else max(prices)
+                    said = _model_path.canonical(args.get("model_info"))
+                    names = [n for n in {*ticket["names"], ticket["model"], said} if n]
+                    tier = read_reply(record).tier
+                    # A reply that names no tier ran at the one asked for.
+                    tiers = ((tier,) if tier else ticket.get("tiers", STANDARD)[0], ())
+                    price = dearest(self._price, ticket["provider"], names, [args["usage"]], tiers)
+                    money = money if price is None else price
         try:
             append(self.repo, self.subject, "spend", self._spend(ticket, usage, money, "settle"),
                    self.key, at_ms=self.now())  # fmt: skip
@@ -193,21 +201,12 @@ class RecordBudget:
             pass
 
 
-def _reported(reported: dict[str, Any], estimate: dict[str, int]) -> dict[str, int]:
-    """Usage as reported; the *estimate* when a field is not a whole number >= 0."""
-    groups = {"input": ("input", "cache_read", "cache_write_5m", "cache_write_1h"),
-              "output": ("output", "reasoning")}  # fmt: skip
-    values = [reported.get(k, 0) for g in groups.values() for k in g]
-    if any(isinstance(v, bool) or not isinstance(v, int) or not 0 <= v < 10**15 for v in values):
-        return dict(estimate)
-    return {u: sum(reported.get(k, 0) for k in g) for u, g in groups.items()}
-
-
 #: The last event of a finished stream, as a whole line so model text (always a JSON
 #: string, never a raw line break) cannot fake one; a cut stream settles at the estimate.
 #: Gemini's key appears unescaped only outside text.
-_ENDS = re.compile(rb'(?m)^(?:data: ?\[DONE\]|event: ?(?:message_stop|response\.completed))\r?$'
-                   rb'|"finishReason"')  # fmt: skip
+#: The line itself can be far from the end: ``response.completed`` repeats the whole reply.
+_ENDS = re.compile(rb"(?m)^(?:data: ?\[DONE\]|event: ?(?:message_stop|"
+                   rb"response\.(?:completed|incomplete|failed)))\r?$")  # fmt: skip
 
 
 def _complete(record: dict[str, Any]) -> bool:
@@ -218,7 +217,7 @@ def _complete(record: dict[str, Any]) -> bool:
         return False
     if "event-stream" not in str(record.get("content_type") or ""):
         return True
-    return _ENDS.search(raw[-65536:]) is not None
+    return _ENDS.search(raw) is not None or b'"finishReason"' in raw[-65536:]
 
 
 def refusal(decision: dict[str, Any]) -> bytes:
