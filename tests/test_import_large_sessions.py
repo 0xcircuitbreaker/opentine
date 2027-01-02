@@ -165,15 +165,15 @@ def _counts(totals):
     return totals["cost_status"], totals["calls"], totals["unknown_calls"]
 
 
-def test_a_plain_import_then_a_fleet_count_the_session_once(tmp_path, capsys):
-    source = _session(tmp_path, 3, {"a": 1_500, "b": 1_500, "c": 1_500})
+def test_a_plain_import_then_a_fleet_count_the_session_once(tmp_path, capsys, small_runs):
+    source = _session(tmp_path, 3, {"a": 3, "b": 3, "c": 3})  # one of them fits
     both, alone = tmp_path / "both", tmp_path / "alone"
     for path, flags in ((both, ()), (both, ("--fleet",)), (alone, ("--fleet",))):
         if not path.exists():
             Repo.init(path)
         _tine(capsys, "import", source, "--repo", path, "--price", *flags)
     totals, expected = _stats(both), _stats(alone)
-    assert _counts(totals) == _counts(expected) == ("complete", 4_503, 0)
+    assert _counts(totals) == _counts(expected) == ("complete", 12, 0)
     assert totals["cost_total"] == pytest.approx(expected["cost_total"])
 
 
