@@ -57,8 +57,9 @@ counts as the same model. Rates given for a `-latest` name, such as
 behind the name. An `unmetered` adapter keeps its override
 unconditionally.
 
-Supplying `base_url=` to `OpenAI`, or setting `OPENAI_BASE_URL`, selects the
-provider identity `openai-compatible` by default. Even if that endpoint exposes
+Supplying another server's `base_url=` to `OpenAI`, or setting `OPENAI_BASE_URL` to one,
+selects the provider identity `openai-compatible` by default. OpenAI's own address,
+spelled out, stays `openai`. Even if that endpoint exposes
 a model named `gpt-4o`, OpenTine will report unknown pricing unless the caller
 explicitly selects a provider or supplies a `rates=` override.
 
@@ -167,6 +168,19 @@ which have no list price, so the cost is `unknown`. Pass `rates=` to price it, o
 Alibaba's China hosts are `qwen-cn`. Together's and xAI's US hosts bill at the
 card's `us` rate, and `unknown` for a model whose card has none.
 
+Cloud endpoints can cost more in one region than worldwide:
+
+- On Bedrock, a model id without a prefix runs in the endpoint's own region and bills at
+  the card's `regional` rate, as `us.` or `eu.` ids do. Only `global.` ids bill the list
+  price. GovCloud regions are `bedrock-us-gov`, which has no card yet.
+- On Vertex AI, Gemini at a location other than `global` needs a card with a `regional`
+  rate. The bundled cards have none, so it is `unknown`.
+- At `global`, Vertex AI lists its own prices for `gemini-2.5-pro`, `gemini-2.5-flash` and
+  `gemini-3.5-flash`, and own Flex or Priority prices for some others. The cards hold the
+  Gemini API's, so those calls are `unknown`.
+
+A HAR file and `tine record` read OpenAI's, xAI's and Google's regional hosts the same way.
+
 ### OpenAI cache writes, cached media and tiers
 
 - OpenAI prices 30-minute and 12-hour cache writes apart. They are recorded as
@@ -178,6 +192,20 @@ card's `us` rate, and `unknown` for a model whose card has none.
 - Priority, Fast and Ultrafast can be served at the standard rate instead, so
   when OpenAI's reply names no tier the result is `unknown`.
 - Mistral counts audio input beside `prompt_tokens`; it is added to the total.
+- Web searches, file searches and code runs that a reply lists are `requests:web_search`,
+  `requests:file_search` and `requests:code_interpreter`. A Chat Completions request with
+  `web_search_options` counts one search. Generated images are `requests:image_generation`
+  and hosted shells `requests:shell`: their price depends on what the reply does not say,
+  so a call with one is `partial`. Gemini's grounding searches, read from a HAR
+  file or `tine record`, are `requests:google_search`. No bundled OpenAI or Gemini card
+  has a rate for them, so such a call is `partial`: its tokens without the fee.
+  OpenAI does not say what tools cost on a data-residency host, so a model with a
+  `regional` rate is `partial` there too (`requests:web_search_regional`).
+- A background response with a completion window of 2 or 8 hours bills less. It is recorded
+  at the tier `background_2h` or `background_8h`, and is `unknown` until a card has it.
+  A recorded fetch of such a response does not say which window it had: that is `unknown`
+  too for the models OpenAI gives windows (GPT-6.3 Astra, GPT-6.2 Astra and Sol, GPT-6.1
+  Terra and GPT-6 Luna), and for any model whose card has windows.
 
 ### What a Claude response bills beside its tokens
 
@@ -209,11 +237,38 @@ import:
 | `$0.0000` | free: a local model, or no model call |
 | `$1.230 (1 of 9 calls priced after the promised date)` | the price may have changed |
 
+Calls of subagents that an import left out count as unpriced calls of that run, unless
+another run of the repository holds them. An agent file that was not read counts as one
+call.
+
 With `--json` the same objects carry `cost_status` (`complete`, `partial`, `unknown`),
 `calls`, `unknown_calls`, `partial_calls` and `past_promise_calls`. A step that a fork
 shares with its source counts once in `tine stats`. The token counts shown include image,
 audio and video tokens (`all_total_tokens` in JSON); `total_tokens` stays the text-token
 sum that signed cost statements hold.
+
+### Costs that can still be wrong
+
+These are known, and not fixed yet:
+
+- **Claude Code** sessions: a run holds at most 3,000 events, so a plain import of a
+  larger session leaves out the subagents that do not fit, and `tine import` says how many
+  calls and tokens they had. `--fleet` keeps each one of up to 3,000 events as a run of
+  its own. Agent files over
+  256 MiB, or past 2 GiB together, are not read. A session with more than 3,000 events of
+  its own is refused.
+- **Gemini CLI** sessions: calls made by its subagents are not imported.
+- **Qwen Code** sessions on an OpenAI-style server: reasoning tokens can count twice.
+- **Pi** sessions: compaction and other side calls are not imported, and calls through
+  `openai-codex`, `google-generative-ai`, `moonshotai` or `amazon-bedrock` are `unknown`.
+- **Roo Code** tasks: after a failed request, usage can land on the wrong call.
+- **LangChain** logs of OpenAI calls: cache writes are priced as plain input.
+- **ATIF** files that hold only totals are `unknown`, with no warning that says why.
+- **Codex**: compressed sessions (`.jsonl.zst`) are named, not read. `codex exec` runs are
+  priced at the standard tier, also when Codex is set to a faster one.
+- `tine record` sent to another server (`--upstream`, `*_BASE_URL`) still prices calls as
+  the vendor's, and so does a HAR file whose calls are recognised by path alone.
+- A cancelled call, and a score judge whose model call fails, record no cost.
 
 ### Re-pricing a recorded run (`tine pricing reprice`)
 
@@ -516,7 +571,7 @@ Per MTok unless noted:
 - Google `gemini-4-carbon` $4 / $20 (from 2026-12-01; `gemini-4-argon` routes to
   it 2026-12-15); `gemini-4-neon` $3 / $15; `gemini-4-hydrogen` $1.50 / $7.50;
   `gemini-omni-1.2-flash` video output $12 (`gemini-omni-1.1-flash` routes to it
-  from 2026-12-03). `gemini-4-live` is priced as `gemini-3.8-live`.
+  from 2026-12-10). `gemini-4-live` is priced as `gemini-3.8-live`.
 - MiniMax `MiniMax-M4`: $0.80 / $3.10 / $0.05 cache read.
 - Anthropic Haiku 5.5 is tiered by prompt size (up to 100K: $0.10 in, $0.50
   out; above: $0.50 / $2.50); a re-signed card must model that tier.

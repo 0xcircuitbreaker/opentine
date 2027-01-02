@@ -124,6 +124,8 @@ still waits for approval at step 6.
 
    Fix what they report in the next signed catalog. A finding that is fine as it is
    goes in `scripts/pricing_exceptions.json` with a reason and its own last day.
+   `tine pricing update` reads `opentine/data/pricing_catalog.json` from `main`, so a
+   newly signed catalog reaches users who ask for it as soon as it is merged.
 2. Update the two things no gate enforces, in the release commit itself:
 
    - Set the heading date of the top `CHANGELOG.md` entry to the date the tag

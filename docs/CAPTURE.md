@@ -112,6 +112,19 @@ taken (`tine repo show`, `tine log`, `tine repo diff`, `tine push --ref`).
   that grew is a new run under its own ref and the earlier one stays; a sum over
   both should use `unique_steps` ([QUERY.md](QUERY.md)). To follow one growing
   session on one ref, for example from cron, import it with `--ref heads/NAME`.
+- **A run holds at most 3,000 events.** A plain import of a larger Claude Code session
+  keeps the session's own events and the subagents that fit, those that started first;
+  `tine import` prints how many it left out, with their calls and tokens (`warnings` in
+  `--json`), and `tine cost` shows a lower bound. `--fleet` keeps every subagent of up to
+  3,000 events, each in a run with only its own steps, and says what it left out. With
+  hundreds of subagents it takes minutes.
+- **The same large session imported both ways** counts once in `tine stats`, which knows
+  a Claude Code response by its session and message. `unique_steps` goes by step id, and
+  the subagents of a large `--fleet` have other ids than in a plain import: for a sum
+  with `tine query`, keep one of the two.
+- **A growing large session** can still be followed on one ref. When its own events leave
+  less room, a subagent that was kept may no longer fit; the import then says that the
+  ref is not continued, and `--force` replaces it.
 - **`--fleet`** stores the session's root run this way and each subagent under
   `heads/fleet/<root>/<agent>`, a new set each time. **Entire** checkpoints
   (`--all`) and **Inspect** logs keep the refs they always had, one per session or
@@ -260,16 +273,16 @@ Claude Code writes each subagent's transcript beside the session, in
 `subagents/workflows/<run id>/`; those are imported with the session
 (whether the format is detected or named), each
 subagent's steps hung under the tool step that spawned it or started its workflow (at most 1,000 files,
-real files only, each file on disk read once so hard links are skipped, the
-session's byte budget charged before a file is parsed, and the event cap; any left out
-are counted in `opentine.import_warnings`), and `--from-default-location` shows
+real files only, each file on disk read once so hard links are skipped, at most 256 MiB
+each and 2 GiB together, and the event cap; any left out are counted in
+`opentine.import_warnings`), and `--from-default-location` shows
 how many each session has. Each API response is billed once across the whole session, so a
 subagent transcript that repeats the response which spawned it is not counted
 twice. One message id on two request ids is two responses: some gateways reuse
 message ids. Responses a forked session copied from its parent (`forkedFrom`) are
 kept as context without usage. Fast-mode and US-only calls (`usage.speed`,
 `inference_geo`) keep their `fast` / `fast_us` / `us` tier, in transcripts and
-in Claude Code OTel logs alike. Claude Code telemetry that gives a cache-write total
+in Claude Code OTel logs alike, and a transcript's `batch` or `priority` call its own. Claude Code telemetry that gives a cache-write total
 without its 5-minute and 1-hour split is priced as 5-minute writes, with an import
 warning.
 

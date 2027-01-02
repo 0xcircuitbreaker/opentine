@@ -1,5 +1,72 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- A cost that leaves something out says so: `unknown`, `>= $1.230 (2 of 9 calls unpriced)`
+  or `<$0.0001`, where it used to read `$0.0000` or a plain total. The JSON of `cost`,
+  `show`, `ls` and `stats` gains `cost_status` and the counts. `tine stats` counts a step
+  that a fork shares with its source once. Signed cost statements are unchanged.
+- `tine pricing update` needs no address: it fetches the newest signed price list and keeps
+  it in its own file, `pricing-signed.json`, so your own `pricing.json` stays as it is.
+  `--dest` overwrites nothing but a signed price list. The newest signed list wins as a
+  whole. `tine cost` and `tine pricing` say when prices were last checked.
+- A preset or media call sent to another server (`--base-url`, `*_BASE_URL`) no longer gets
+  the vendor's list price: it is recorded as `openai-compatible`, `anthropic-compatible` or
+  `google-compatible`, with an unknown cost. Alibaba's China hosts are `qwen-cn`, and
+  Together's and xAI's US hosts bill their US rate. `tine record` names Azure `foundry`, as
+  the price list does.
+- OpenAI's own address, given explicitly (`OPENAI_BASE_URL=https://api.openai.com/v1`), is
+  OpenAI. Calls to it now use the Responses API, and the key in `OPENAI_API_KEY` pays
+  before the one in `OPENAI_COMPAT_API_KEY`, for chat and media alike.
+- `tine media speech` and `openai_media.speech` need an explicit model. The old default,
+  `gpt-4o-mini-tts`, shuts down on 2027-01-06 with `tts-1` and `tts-1-hd`, and its
+  replacement works only over OpenAI's Realtime API.
+- `tine record --budget` reserves each call at the dearest tier and cache write it can be
+  billed at, and settles it with every token type at its own rate, at the tier that ran.
+  Under a money cap it refuses a call whose tier has no price.
+
+### Fixed
+
+- Claude Code import reads the agents of workflows, which it skipped without a word.
+  Two requests that share a message id are two calls, and lines a fork copied cost nothing.
+  A session with more events than one run holds (3,000) keeps the subagents that fit;
+  `--fleet` keeps every subagent of up to 3,000 events, as a run of its own, and says what
+  its cost leaves out. To correct an older import, import the session into a new
+  repository: in the old one, calls the older version counted twice stay counted.
+- Claude Code import keeps every tool call of a response that other lines interrupt.
+- `tine import` prints what it could not read or keep, and its JSON gains `warnings`.
+  `tine cost` counts the calls that were left out as unpriced.
+- Codex import prices cache writes and the speed tier, counts compaction once, and no longer
+  bills a fork for its parent's history. `codex exec` usage is right from Codex 0.178.0 on
+  and for resumed threads. Archived sessions are listed.
+- Claude usage counts every cache write, web searches, and the compaction and advisor passes
+  billed beside an answer, and reads the batch and Priority tiers, the same way for live
+  calls, `tine record` and imports.
+- OpenAI web searches, file searches, code runs, hosted shells and generated images,
+  Gemini's grounding searches in a HAR file, and OpenAI background calls with a completion
+  window are no longer priced as plain calls: the cost is `partial` or `unknown`.
+- Bedrock calls without a `global.` prefix bill the regional rate, GovCloud calls are
+  `unknown`, and so are Gemini calls to a regional Vertex AI endpoint, and to the global one
+  for a model that Vertex AI prices apart from the Gemini API. HAR files and
+  `tine record` see the regional hosts of OpenAI, xAI and Google.
+- OpenAI usage reads 12-hour cache writes, cached audio and cached images apart. A
+  data-residency call to a new model with no regional rate, and a Fast call whose reply
+  names no tier, are now `unknown`. Mistral audio input is counted, and Groq's `on_demand`
+  tier is its standard one.
+- `tine record` keeps the model, text and usage of streamed Responses replies, and prices
+  Claude's fast mode and US-only inference.
+- A model call that fails after it was sent has an unknown cost instead of $0. One refused or
+  never sent is recorded as not billed. A stream that breaks off keeps the usage it reported,
+  as `partial`, and every adapter emits exactly one `usage` event.
+- Judge calls record their provider, model, usage and billing, so they can be repriced.
+- A price past the date until which its provider promised it is marked.
+- `rates=` given for a `-latest` name apply to the dated model that answers.
+
+Some imports can still miss or misprice calls
+([list](docs/PRICING.md#costs-that-can-still-be-wrong)).
+
 ## 0.99.24 — Trust and limits (2027-01-02)
 
 ### Changed
