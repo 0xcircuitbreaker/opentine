@@ -50,6 +50,28 @@ def _who(doc: dict[str, Any]) -> str | None:
     return who
 
 
+def narrowed(policy: dict[str, Any], repo_path: Path | None) -> dict[str, Any]:
+    """*policy* without the eval signers and approvers that the trust bundle revokes.
+
+    ``revoked`` says why each one went, and ``track_signers`` keeps the eval signers for the
+    drift tracks, whose recorded points no live key can sign again.
+    A bundle that cannot be read refuses the promotion in :func:`policy_pin`.
+    """
+    from opentine._key_lifecycle_verify import Windows, refused
+    from opentine._key_roles import KeyRoleError
+    from opentine._key_roles_pin import revocations
+
+    try:
+        table = revocations(_store(repo_path))
+    except KeyRoleError:
+        table = {}
+    held = Windows((table,))
+    live = {name: [key for key in policy[name] if key not in table]
+            for name in ("eval_signers", "approvers")}  # fmt: skip
+    return {**policy, **live, "track_signers": policy["eval_signers"],
+            "revoked": {key: refused(held.judge(key)) for key in table}}  # fmt: skip
+
+
 def _read(path: Path) -> tuple[bytes, dict[str, Any] | None]:
     raw = Path(path).read_bytes()
     doc = _json_shallow.loads_file(raw.decode("utf-8"))
@@ -99,18 +121,23 @@ def sign_policy(key: Any, policy: dict[str, Any], at: str) -> dict[str, Any]:
                                                       signed_at=at)}  # fmt: skip
 
 
-def role_state(repo_path: Path | None) -> dict[str, Any]:
-    """:func:`opentine._key_roles_pin.resolve` for a repository (``absent`` without one)."""
-    from opentine._key_roles_pin import resolve
+def _store(repo_path: Path | None) -> Path | None:
+    """The ``.tine`` directory of a repository; ``None`` without one."""
     from opentine.repo import Repo
 
     if repo_path is None:
-        return resolve(None)
+        return None
     try:
-        store = Repo.open(repo_path).path
+        return Repo.open(repo_path).path
     except (OSError, ValueError):  # no repository, so no key-role policy
-        return resolve(None)
-    return resolve(store)
+        return None
+
+
+def role_state(repo_path: Path | None) -> dict[str, Any]:
+    """:func:`opentine._key_roles_pin.resolve` for a repository (``absent`` without one)."""
+    from opentine._key_roles_pin import resolve
+
+    return resolve(_store(repo_path))
 
 
 def roles(repo_path: Path | None) -> dict[str, list[str]] | None:
@@ -176,4 +203,5 @@ def run_loops(repo_path: Path | None, candidate: str) -> set[str]:
     return loops
 
 
-__all__ = ["POLICY", "approvals", "policy_pin", "role_state", "roles", "run_loops", "sign_policy"]
+__all__ = ["POLICY", "approvals", "narrowed", "policy_pin", "role_state", "roles", "run_loops",
+           "sign_policy"]  # fmt: skip

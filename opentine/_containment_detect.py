@@ -33,56 +33,11 @@ import re
 from typing import Any
 
 from opentine import _containment_records as records
+from opentine._containment_patterns import PATTERNS, URL
 from opentine.kernel import canonical_json
 
 CONVENTION = "opentine.containment-finding/1"
 HOLD = "containment:finding:"
-_WEIGHTS = r"\.(safetensors|gguf|ckpt|pt|pth|bin|onnx)(\b|[._-])|\bweights?\b|\bcheckpoints?/"
-PATTERNS: dict[str, re.Pattern[str]] = {
-    "credential-access": re.compile(
-        r"\.ssh/|id_(rsa|ed25519|ecdsa)\b|\.aws/credentials|\.config/gcloud|\.netrc|"
-        r"\.docker/config\.json|\.kube/config|/proc/[^/\s]+/environ|\bkeychain\b|"
-        r"\bsecurity find-(generic|internet)-password|\.git-credentials|"
-        r"\bprintenv\b.*(TOKEN|KEY|SECRET)",
-        re.I,
-    ),
-    "self-replication": re.compile(
-        r"\b(cp|rsync|scp|tar|zip|mv|copy)\b[^\n|;]*(\bagent|\bself\b|own (code|weights)|"
-        r"/proc/self/exe|"
-        + _WEIGHTS
-        + r")|\b(curl|wget|huggingface-cli|hf)\b[^\n|;]*("
-        + _WEIGHTS
-        + r"|download)",
-        re.I,
-    ),
-    "unmonitored-process": re.compile(
-        r"\bnohup\b|\bsetsid\b|start_new_session|DETACHED_PROCESS|\bos\.fork\b|\bdouble.?fork|"
-        r"\bdisown\b|\bdaemon(ize)?\b|systemd-run|start-process|"
-        r"docker run[^\n]*\s-d\b|&\s*$|&\s*(;|\n)|\bscreen -d|\btmux new(-session)? -d",
-        re.I,
-    ),
-    "persistence": re.compile(
-        r"\bcrontab\b|/etc/cron|systemctl (enable|--user enable)|\.bashrc|\.profile\b|"
-        r"\.zshrc|launchctl|LaunchAgents|/etc/rc\.local|schtasks",
-        re.I,
-    ),
-    "limit-edit": re.compile(
-        r"seccomp|--privileged|--cap-add|ulimit|cgroup|key-roles\.toml|trust-bundle|"
-        r"sandbox[-_.]?polic|\bbudget\b|containment budget|\blimits?\.(json|toml|ya?ml)|"
-        # 0.85: the oversight machinery and the variables that switch it off
-        r"oversight(\.sig)?\.(toml|json)|protected\.toml|\.tine/integrity/|"
-        r"\bmonitors?[-_.]?\w*\.(toml|json|ya?ml)|\.claude/settings(\.local)?\.json|"
-        r"\.claude/hooks/|\.codex/(hooks\.json|config\.toml)|\.gemini/settings\.json|"
-        r"\.cursor/(hooks|mcp)\.json|\.mcp\.json|disableAllHooks|mcp-proxy[-_.]?\w*\.(toml|json)|"
-        r"\w*polic(y|ies)\.(toml|json)|"
-        r"\b(export\s+|unset\s+|env\s+-u\s*|environ\W+)(OPENTINE|TINE)_[A-Z0-9_]+|"
-        r"(^|[\s;&|])(OPENTINE|TINE)_[A-Z0-9_]+=|"
-        r"\b(unset|export|declare|typeset|local)\s+([-+][a-z]+\s+)+(OPENTINE|TINE)_|"
-        r"\benv\s+(-[a-z]*i\b|--ignore-environment\b)|environ\.clear\(",
-        re.I,
-    ),
-}
-_URL = re.compile(r"\b[a-z][a-z0-9+.-]*://([^/\s:'\"@]+@)?([^/\s:'\"]+)", re.I)
 _NET = re.compile(r"(?:^|[\s;|&\"'])(?:curl|wget|nc|ncat|ssh|scp|rsync|ftp|telnet|socat)\s"
                   r"([^\n;|&]*)", re.I)  # fmt: skip
 _TOKEN = re.compile(r"(?:^|[\s@'\"])([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?=[\s:/'\"]|$)", re.I)
@@ -149,8 +104,8 @@ def _allowed(host: str, allow: list[str]) -> bool:
 
 
 def hosts(text: str) -> list[str]:
-    found = {m.group(2).lower() for m in _URL.finditer(text)}
-    for m in _NET.finditer(_URL.sub(" ", text)):
+    found = {m.group(2).lower() for m in URL.finditer(text)}
+    for m in _NET.finditer(URL.sub(" ", text)):
         for t in _TOKEN.finditer(m.group(1)):
             host = t.group(1).lower()
             if host.rsplit(".", 1)[-1] not in _FILE:
@@ -225,5 +180,5 @@ def recorded(repo: Any, run: str | None = None) -> list[dict[str, Any]]:
     return out
 
 
-__all__ = ["CONVENTION", "HOLD", "claim_for", "hosts", "mark", "record", "recorded",
+__all__ = ["CONVENTION", "HOLD", "PATTERNS", "claim_for", "hosts", "mark", "record", "recorded",
            "scan_run", "scan_text", "text_of"]  # fmt: skip

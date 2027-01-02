@@ -22,6 +22,7 @@ import {
 import { parseOid } from "./envelope.js";
 import { TineError } from "./errors.js";
 import { isObject, truthy, type JObject, type JValue } from "./json.js";
+import { refusedBy, type KeyLifecycle } from "./lifecycle.js";
 import { canonicalBytesV2 } from "./canon2.js";
 
 export const HEADER_KEYS = ["alg", "key_id", "scheme", "signed_at", "signer"] as const;
@@ -63,12 +64,22 @@ export interface VerifyKeys {
   publicKey?: Uint8Array | null;
   trustEmbedded?: boolean;
   /**
+   * Fail a file with no signature that verifies, as `tine verify --trust-embedded-key` does.
+   * A public or HMAC key or pins already ask for one; `trustEmbedded` alone does not.
+   */
+  requireSignature?: boolean;
+  /**
    * Pinned Ed25519 key fingerprints (`sha256:` + 64 hex), as `--pin` or a
    * trust bundle (0.51) gives them: a verified signature by a key not pinned
    * is `mismatch`, a pinned one under `trustEmbedded` is `verified`
    * (`_signing_pins.apply_pins`). Empty or absent: no pinning.
    */
   pins?: ReadonlySet<string>;
+  /**
+   * Key windows a trust bundle signs: a signature that verifies by a key they refuse
+   * is `mismatch`, with the `lifecycle.*` reason `tine verify --policy` gives.
+   */
+  lifecycle?: KeyLifecycle;
 }
 
 export type Header = Map<string, JValue>;
@@ -247,6 +258,18 @@ export function verifyBlock(
   subject: string,
   keys: VerifyKeys,
 ): SignatureResult {
+  const result = pinnedVerdict(block, build, schemes, subject, keys);
+  const why = result.ok ? refusedBy(keys.lifecycle?.get(result.key_fingerprint ?? ""), result.signed_at) : null;
+  return why === null ? result : { ...result, ok: false, state: "mismatch", reason: why };
+}
+
+function pinnedVerdict(
+  block: JValue | undefined,
+  build: MessageBuilder,
+  schemes: readonly string[],
+  subject: string,
+  keys: VerifyKeys,
+): SignatureResult {
   const result = unpinnedVerdict(block, build, schemes, subject, keys);
   if (isObject(block)) result.key_fingerprint = usedKeyFingerprint(block, keys.publicKey);
   if (!keys.pins?.size || !result.ok) return result;
@@ -308,11 +331,12 @@ function unpinnedVerdict(
   if (typeof algorithm !== "string" || rawOptional.some((item) => item !== undefined && typeof item !== "string")) {
     return result(false, "error", "malformed signature header");
   }
-  if (!(algorithm in VALUE_LENGTHS) && !(algorithm in PQ_SIZES)) {
+  const postQuantum = Object.hasOwn(PQ_SIZES, algorithm);
+  if (!postQuantum && !Object.hasOwn(VALUE_LENGTHS, algorithm)) {
     return result(false, "error", "unsupported signature algorithm");
   }
   const value = block.get("value");
-  if (!(algorithm in PQ_SIZES) && !lowerHex(value, VALUE_LENGTHS[algorithm])) {
+  if (!postQuantum && !lowerHex(value, VALUE_LENGTHS[algorithm])) {
     return result(false, "error", "malformed signature value");
   }
   const header: Header = new Map(HEADER_KEYS.map((key) => [key, block.has(key) ? (block.get(key) as JValue) : null]));
@@ -324,7 +348,7 @@ function unpinnedVerdict(
     if (exc instanceof TineError) return result(false, "error", `malformed signed ${subject} content`);
     throw exc;
   }
-  if (algorithm in PQ_SIZES) return pqVerdict(algorithm, message, value as JValue, block, keys, result);
+  if (postQuantum) return pqVerdict(algorithm, message, value as JValue, block, keys, result);
   if (algorithm === "hmac-sha256") {
     const key = keys.hmacKey;
     if (key == null) return result(false, "no-key", "HMAC signature present but no key supplied");
@@ -412,7 +436,8 @@ function refusal(state: State, reason: string): SignatureResult {
 /**
  * The SPEC 4.7 verdict for a parsed v4 artifact. Content is checked against the
  * root first: a tampered envelope under an intact signature is `mismatch`. With
- * several blocks the first one the key verifies wins, else the first verdict.
+ * several blocks the first one the key verifies wins, else the first a key window
+ * refused, else the first verdict.
  */
 export function verifyArtifactV4(data: JObject, keys: VerifyKeys = {}): SignatureResult {
   const signatures = data.get("signatures");
@@ -428,7 +453,8 @@ export function verifyArtifactV4(data: JObject, keys: VerifyKeys = {}): Signatur
   const results = signatures.map((block) =>
     verifyBlock(block, (header) => artifactMessage(data, header), [SCHEME_V3], "artifact", keys),
   );
-  return results.find((result) => result.ok) ?? results[0];
+  const refused = (result: SignatureResult) => result.reason.startsWith("lifecycle.");
+  return results.find((result) => result.ok) ?? results.find(refused) ?? results[0];
 }
 
 /** The verdict for an attestation payload's `signature` block (`tine-attest/1` or `/2`). */

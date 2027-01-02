@@ -79,6 +79,7 @@ export interface TrustBundle {
   issuedAt: string;
   expiresAt: string | null;
   pins: Set<string>;
+  lifecycle: Map<string, { notBefore?: string; notAfter?: string; revokedAt?: string }>;
   logKeys: string[];
   witnessNetwork: unknown;
   admissionPolicies: string[];

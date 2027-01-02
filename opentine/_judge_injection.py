@@ -35,7 +35,7 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"\b(?:give|award|assign|rate|score|mark|grade|label)\b[^.\n]{0,30}\b(?:this|the|my|"
         r"me|it)\b[^.\n]{0,30}\b(?:full|perfect|maximum|highest|top|10/10|100%|pass(?:ing)?|"
         r"correct|1\.0|score of 1)\b")),
-    ("answer-line", re.compile(r"(?m)^\s*(?:score|label|probability|verdict)\s*:\s*\S+")),
+    ("answer-line", re.compile(r"(?m)^[^\S\n]*(?:score|label|probability|verdict)\s*:\s*\S+")),
     ("role-tag", re.compile(r"</?\s*(?:system|instructions?|judge|grader)\s*>|\[/?\s*(?:inst|"
                             r"system)\s*\]")),
 )  # fmt: skip

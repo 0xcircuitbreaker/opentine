@@ -15,22 +15,22 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import hmac
-import json
 import secrets
-import threading
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 from opentine._canon import atomic_write_text
 from opentine.kernel import parse_oid
+from opentine.remote._state_file import StateFile
 
 PREFIX = "tine_share_"
 SCOPES = ("read",)
 MAX_TTL = 90 * 24 * 60 * 60
 DEFAULT_TTL = 7 * 24 * 60 * 60
 MAX_SHARES_PER_TENANT = 1000
+MAX_ENDED_PER_TENANT = 100  # revoked or expired shares still listed, newest first
 _TOKEN_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
 
 
@@ -50,29 +50,40 @@ def public(record: dict[str, Any], now: float) -> dict[str, Any]:
     return {**{key: record[key] for key in keys}, "state": state}
 
 
+def _shape(data: Any) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """The records, and the same ones by digest."""
+    data = [] if data is None else data
+    if not isinstance(data, list):
+        raise ValueError("share store is corrupt")
+    return data, {record["digest"]: record for record in data}
+
+
+def _save(path: Path, text: str) -> None:
+    # ensure_ascii JSON: the same bytes as the encoded text on every platform.
+    atomic_write_text(path, text, mode=0o600, newline="")
+
+
+def _kept(records: list[dict[str, Any]], now: float) -> list[dict[str, Any]]:
+    """Every live share, and of each tenant's ended ones the newest until the longest TTL."""
+    ended: Counter[str] = Counter()
+    kept = []
+    for record in reversed(records):  # stored oldest first
+        if record["revoked"] or record["expires"] <= now:
+            ended[record["tenant"]] += 1
+            aged = record["expires"] + MAX_TTL <= now
+            if aged or ended[record["tenant"]] > MAX_ENDED_PER_TENANT:
+                continue
+        kept.append(record)
+    return kept[::-1]
+
+
 class ShareStore:
     """Share records for every tenant, in one ``0600`` JSON file under the server state."""
 
     def __init__(self, path: str | Path, *, clock=time.time):
         self.path = Path(path)
         self.clock = clock
-        self._lock = threading.Lock()
-
-    def _load(self) -> list[dict[str, Any]]:
-        try:
-            raw = self.path.read_bytes()
-        except FileNotFoundError:
-            return []
-        data = json.loads(raw)
-        if not isinstance(data, list):
-            raise ValueError("share store is corrupt")
-        return data
-
-    def _save(self, records: list[dict[str, Any]]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        # ensure_ascii JSON: the same bytes as the encoded text on every platform.
-        text = json.dumps(records, sort_keys=True)
-        atomic_write_text(self.path, text, mode=0o600, newline="")
+        self._file = StateFile(self.path, _shape, _save)
 
     def create(
         self, tenant: str, run: str, subject: str, *, ttl: int = DEFAULT_TTL, scope: str = "read"
@@ -96,31 +107,27 @@ class ShareStore:
             "expires": now + ttl,
             "revoked": False,
         }
-        with self._lock:
-            records = self._load()
+        with self._file.lock:
+            records = _shape(self._file.fresh())[0]
             live = [r for r in records if r["tenant"] == tenant and not r["revoked"]]
             if len([r for r in live if r["expires"] > now]) >= MAX_SHARES_PER_TENANT:
                 raise ValueError("too many active shares in this tenant")
-            # Expired and revoked records age out after the longest TTL.
-            records = [r for r in records if r["expires"] + MAX_TTL > now]
-            records.append(record)
-            self._save(records)
+            self._file.write([*_kept(records, now), record])
         return token, public(record, now)
 
     def list(self, tenant: str, run: str | None = None) -> list[dict[str, Any]]:
         now = self.clock()
-        with self._lock:
-            records = self._load()
+        records, _ = self._file.read()
         rows = [r for r in records if r["tenant"] == tenant and (run is None or r["run"] == run)]
         return [public(r, now) for r in sorted(rows, key=lambda r: (r["created"], r["id"]))]
 
     def revoke(self, tenant: str, share_id: str) -> dict[str, Any]:
-        with self._lock:
-            records = self._load()
+        with self._file.lock:
+            records = _shape(self._file.fresh())[0]
             for record in records:
                 if record["tenant"] == tenant and record["id"] == share_id:
                     record["revoked"] = True
-                    self._save(records)
+                    self._file.write(records)
                     return public(record, self.clock())
         raise KeyError(share_id)
 
@@ -128,15 +135,8 @@ class ShareStore:
         """The live record *token* names, or ``None`` (unknown, expired, revoked)."""
         if not well_formed(token):
             return None
-        digest = _digest(token)
-        now = self.clock()
-        with self._lock:
-            records = self._load()
-        found = None
-        for record in records:  # no early exit: the scan costs the same either way
-            if hmac.compare_digest(record["digest"], digest):
-                found = record
-        if found is None or found["revoked"] or found["expires"] <= now:
+        found = self._file.read()[1].get(_digest(token))  # by digest: nothing to time
+        if found is None or found["revoked"] or found["expires"] <= self.clock():
             return None
         return found
 

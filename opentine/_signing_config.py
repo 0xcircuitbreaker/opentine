@@ -33,7 +33,7 @@ TSA_VERSIONS = (1,)
 def _time(value: Any, what: str) -> datetime:
     try:
         return datetime.fromisoformat(str(value).replace("Z", "+00:00")).astimezone(UTC)
-    except ValueError:
+    except (ValueError, OverflowError):
         raise ValueError(f"{what} is not an RFC 3339 time") from None
 
 

@@ -15,9 +15,11 @@ second, and heals that one step itself.
 
 from __future__ import annotations
 
+import errno
 import os
 import shutil
 import sqlite3
+import stat
 import tempfile
 import time
 from collections.abc import Callable, Iterator
@@ -31,6 +33,8 @@ from opentine.repository import _winshare
 R = TypeVar("R", bound="Reader")
 #: Copies to try before the log counts as always changing.
 ATTEMPTS = 10
+#: A named pipe or a device is opened without waiting, and then refused.
+_FLAGS = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
 _ROWS = "SELECT sequence," + ",".join(FIELDS) + ",prev_hash,row_hash FROM audit ORDER BY sequence"
 
 
@@ -82,13 +86,30 @@ def _stats(path: Path) -> list[tuple[int, int, int] | None]:
     return found
 
 
+def _copy_file(source: str, target: str) -> None:
+    """Copy a regular file, no more of it than it held when opened."""
+    flags = _FLAGS
+    if source.endswith("-wal"):  # SQLite follows no link here either
+        flags |= getattr(os, "O_NOFOLLOW", 0)
+    with open(os.open(source, flags), "rb") as held, open(target, "wb") as out:
+        info = os.fstat(held.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise AuditLogError(f"{source} is not a regular file")
+        if info.st_size > shutil.disk_usage(os.path.dirname(target)).free:
+            raise OSError(errno.ENOSPC, "no room in the temporary folder for a copy of", source)
+        left = info.st_size
+        while left and (chunk := held.read(min(left, 1 << 20))):
+            out.write(chunk)
+            left -= len(chunk)
+
+
 def _copy(path: Path, copy: Path, key: bytes) -> str | None:
     """Copy the database to *copy*; the anchor of that moment, or None if it changed."""
     with _append_lock(Path(f"{path}.audit-lock")):
         before = _stats(path)
         for suffix in ("", "-wal"):
             try:
-                shutil.copyfile(f"{path}{suffix}", f"{copy}{suffix}")
+                _copy_file(f"{path}{suffix}", f"{copy}{suffix}")
             except FileNotFoundError:
                 Path(f"{copy}{suffix}").unlink(missing_ok=True)
         try:

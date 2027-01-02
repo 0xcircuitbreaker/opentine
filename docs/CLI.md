@@ -243,8 +243,8 @@ with its path and reason, and the other files are still restored):
 - Agent, editor, shell and tool configuration at any depth, without
   `--allow-agent-config`: `.claude`, `.mcp.json`, `.cursor`, `.codex`, `.gemini`,
   `.vscode`, `*.code-workspace`, `.idea`, `.devcontainer`, `.envrc`, `mise.toml`,
-  `.bashrc`, `.ssh` and similar. Such a file can start a command or grant an
-  agent permissions when the folder is next opened. The full list is
+  `.bashrc`, `.ssh`, `.pdbrc`, `.Rprofile` and similar. Such a file can start a command
+  or grant an agent permissions when the folder is next opened or a console starts in it. The full list is
   `opentine/_rewind_names.py`. `--tree` does not remove these files either.
 - A symbolic link named like the first folder of a protected path, such as
   `.github`: its target would be read as that folder.
@@ -439,6 +439,12 @@ otherwise it comes from the issuer's discovery document; every URL must be
 rotated. After 5 consecutive failed authentications a client gets 429 with
 `Retry-After` for a delay that doubles per failure (up to 5 minutes), and a 500
 answers only `{"error":"internal","request_id":...}`, logging the exception.
+Failures are counted per client address. Behind a reverse proxy every client has the
+proxy's, so name the proxy: `serve --trusted-proxy IP_OR_CIDR` (repeatable) takes the
+client's address from the `X-Forwarded-For` header such a proxy sends, and ignores the
+header from anyone else. An entry is an address, `IPV4:PORT`, `[IPV6]` or `[IPV6]:PORT`;
+at any other entry the client counts as the proxy that sent it. Headers with `_` in their
+name are dropped. The proxy must append the address it saw, not pass on the header as it came. `--max-connections-per-peer` still counts the proxy's own connections.
 
 New in 0.52: `tine serve` implements the admin surface (SPEC 8.27; operations
 tagged `admin` in `docs/api/openapi-v1.yaml`): `GET`/`DELETE /v1/session`,
@@ -602,7 +608,8 @@ New in 0.52 (SPEC 8.28): scoped, expiring, revocable API tokens.
 [--ref ...] [--ttl 90d] [--label TEXT]` prints a `tine_pat_` token once (only
 its SHA-256 is stored, in `R/auth.sqlite3`); a NAMESPACE is a ref
 (`heads/main`), a prefix ending in `/` (`heads/ci/`) or `*` (the default).
-`tine serve token list` shows the tenant's tokens without secrets and
+`tine serve token list` shows the tenant's live tokens and its newest 1000 ended ones,
+without secrets, and
 `tine serve token revoke ID` revokes one; a running server sees both at its
 next request. `--json` writes `tine-cli-serve-token-1`. A token limited to
 namespaces lists, fetches and (with `write`) moves only refs inside them and
@@ -731,7 +738,8 @@ checked, also with `--allow-insecure`; there is no option to skip that.
   a read-only link to one run that expires (`--ttl` seconds, or with an
   `s`/`m`/`h`/`d` suffix; at most 90 days). The token is shown once.
   `tine share link list [--run RUN]` lists ids and states (`active`, `expired`,
-  `revoked`), never tokens; `tine share link revoke ID` revokes one. `--json` prints
+  `revoked`), never tokens; a server keeps the newest 100 ended ones.
+  `tine share link revoke ID` revokes one. `--json` prints
   `tine-cli-share/1`.
 * `tine open RUN [--remote R] [--web-url URL] [--print] [--json]` prints the
   run's page in the web app and opens it on a terminal. The base is
@@ -1082,7 +1090,13 @@ bundle: `opentine-verify FILE --trust-bundle bundle.note --owner-vkey VKEY`.
 FILE may be a `.tine` or a `tine bundle` file. A `.tine` must then carry a signature
 by a pinned key. So must every run a ref of a bundle names, and every signed run in it
 (`bundle.signer-unpinned` otherwise); a pinned key's redacted-copy record stands for the
-public run it names.
+public run it names. The policy's `key_lifecycle` applies in both: a key revoked there
+fails, even when it is still pinned. Create a new bundle with a higher serial to tell
+other machines about a revocation, and leave the key out of its roles there: merge gates
+and the evals and approvals of `tine promote RUN --baseline LABEL --evals DIR` refuse a revoked
+key. Every other check still accepts it, `--canary` and the evals of `promotion.toml` included. `create` warns when a bundle still pins or names a key it revokes.
+Without the key in a role, what it signed to block stops counting too
+([SECURITY_MODEL.md](SECURITY_MODEL.md)).
 
 ## Keyless run signing: `tine sign --keyless`, `tine trust keyless verify` (0.74)
 
@@ -2092,7 +2106,9 @@ token is `HF_TOKEN` (or `--token-env`); an LFS upload URL on another host gets
 only the headers the Hub names for it, never the token.
 
 Both run the pre-push redaction gate over every object they would upload before
-any request: a hit refuses. `zenodo` takes `--allow-unredacted REASON` (logged,
+any request: a hit refuses. An `--attach` file is scanned as UTF-8, UTF-16, UTF-32 or
+Latin-1 text, and a binary file by its readable parts; text inside a compressed file is
+not seen. `zenodo` takes `--allow-unredacted REASON` (logged,
 like `tine push`); `hf` has no override, since a Hub dataset is public. Each
 successful upload is recorded as an op-log entry with where it went and the
 bundle digest. Tokens are never printed or logged; a failure names the HTTP
@@ -2141,7 +2157,9 @@ merge, one that adds nothing, or a failed gate moves the entry to `rejected`.
 `--gates FILE` is an `opentine-merge-gates/1` policy: a pinned server VSA key
 (and required levels, policy, resource), a minimum number of passing signed
 eval verdicts (optionally from listed signers), and a number of approvals from
-listed Ed25519 keys. `--evidence FILE` holds `{"vsa": [...], "evals": [...],
+listed Ed25519 keys. Verdicts for the same eval, dataset, item and scorer count
+once, and a key revoked with `tine key revoke` on the landing machine or in the
+trust bundle of a pinned owner admits nothing. `--evidence FILE` holds `{"vsa": [...], "evals": [...],
 "approvals": [...]}`; `approve` signs an `opentine.merge-approval` (`--reject`
 signs a veto). Since 0.52 a queue whose gates require approvals counts only
 approvals **issued** into it: `approve --queue QUEUE` also records a ticket in

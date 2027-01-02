@@ -23,7 +23,7 @@ import base64
 import binascii
 import os
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -102,15 +102,9 @@ def default_trusted_root() -> Path | None:
 
 
 def _time(value: Any, what: str) -> datetime:
-    if not isinstance(value, str):
-        raise ValueError(f"{what} is not an RFC 3339 time")
-    try:
-        when = datetime.fromisoformat(value)
-    except ValueError:
-        raise ValueError(f"{what} is not an RFC 3339 time") from None
-    if when.tzinfo is None:
-        raise ValueError(f"{what} has no time zone")
-    return when.astimezone(UTC)
+    from opentine._key_lifecycle import parse_time
+
+    return parse_time(value, what)
 
 
 def _window(item: dict, what: str) -> _Window:

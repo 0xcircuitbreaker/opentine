@@ -73,6 +73,8 @@ def _sdist_like_tree(root: Path) -> Path:
     for name in (
         "tests/test_audit_inventory_crlf.py",
         "tests/conftest.py",
+        "tests/_schema_guard.py",
+        "scripts/release_contents.py",
         "scripts/check_release_inventory.py",
         "pyproject.toml",
         ".gitattributes",

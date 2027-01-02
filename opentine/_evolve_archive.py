@@ -9,9 +9,9 @@ disk and no member's code is run. Refused, before any member is parsed:
   ``..`` component (no traversal);
 * a symlink, hard link, device or FIFO member, and in a directory any symlink;
 * the same member path twice (an archive may not say two things at once);
-* more than :data:`MAX_MEMBERS` members or :data:`MAX_BYTES` bytes in all; a compressed
-  tar is inflated only that far, and a header over 1 MiB is refused
-  (:mod:`opentine._evolve_tar`).
+* more than :data:`MAX_MEMBERS` members or :data:`MAX_BYTES` bytes in all; a zip
+  member must be stored or deflated, a compressed tar is inflated only that far, and a
+  header over 1 MiB is refused (:mod:`opentine._evolve_tar`).
 
 :func:`load_json` reads a member's JSON through :mod:`opentine._json_shallow`,
 refusing a repeated key and ``NaN``/``Infinity``; numbers keep their exact
@@ -26,11 +26,13 @@ import tarfile
 import zipfile
 import zlib
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow
 from opentine._evolve_tar import TarTooLarge, lzma_error, open_tar
+from opentine._zip_member import read_member
 
 MAX_MEMBERS = 20_000
 MAX_BYTES = 256 << 20
@@ -105,8 +107,7 @@ def _zip(path: Path, out: _Budget) -> None:
             if info.is_dir():
                 out.entry(raw)
                 continue
-            with archive.open(info) as handle:
-                out.add(raw, info.file_size, handle.read)
+            out.add(raw, info.file_size, partial(read_member, archive, info))
 
 
 def _tar(path: Path, out: _Budget) -> None:
@@ -137,7 +138,7 @@ def read(path: Path | str) -> dict[str, bytes]:
             _tar(path, out)
     except tarfile.ReadError as exc:
         raise ArchiveError(f"{path} is not a directory, zip or tar archive: {exc}") from exc
-    except (OSError, zipfile.BadZipFile, tarfile.TarError, EOFError, TarTooLarge, RecursionError,
+    except (OSError, zipfile.BadZipFile, tarfile.TarError, EOFError, TarTooLarge, RuntimeError,
             zlib.error, lzma_error()) as exc:  # fmt: skip
         raise ArchiveError(f"{path}: {exc}") from exc
     if not out.members:

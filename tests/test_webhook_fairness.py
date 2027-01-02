@@ -86,14 +86,16 @@ def test_tenants_take_turns(monkeypatch):
 def test_receivers_that_do_not_answer_never_take_every_thread(monkeypatch):
     monkeypatch.setattr(_webhook_delivery, "WORKERS", 0)
     status: dict[str, object] = {}
+    now = [0.0]
 
     def sender(url, *_args):
         found = status.get(url, 204)
         if isinstance(found, Exception):
+            now[0] += 2.1
             raise found
         return found
 
-    dispatcher = Dispatcher(Hooks(), sender=sender, base_delay=0.0)
+    dispatcher = Dispatcher(Hooks(), sender=sender, base_delay=0.0, clock=lambda: now[0])
     slow = [f"s{n}" for n in range(6)]
     status.update({f"https://{tenant}/": TimeoutError() for tenant in slow})
     for tenant in slow:
@@ -107,9 +109,109 @@ def test_receivers_that_do_not_answer_never_take_every_thread(monkeypatch):
     assert dispatcher._next()[0] == "acme"  # though four slow ones wait longer
     tenant, job = taken[0]
     status[f"https://{tenant}/"] = 204
+    now[0] += 1000
     dispatcher.deliver(job)
     dispatcher._done(tenant)
     assert dispatcher._next()[0] in slow and tenant not in dispatcher._slow
+
+
+def test_a_connection_that_drops_at_once_does_not_make_a_tenant_slow(monkeypatch):
+    monkeypatch.setattr(_webhook_delivery, "WORKERS", 0)
+    now, drop = [0.0], [True]
+
+    def sender(_url, *_args):
+        if drop.pop() if drop else False:
+            raise ConnectionResetError
+        return 204
+
+    dispatcher = Dispatcher(Hooks(), sender=sender, base_delay=0.0, clock=lambda: now[0])
+    dispatcher._quick["acme"] = 2
+    dispatcher(_event("acme"))
+    _tenant, job = dispatcher._next()
+    dispatcher.deliver(job)
+    assert "acme" not in dispatcher._slow and dispatcher._quick["acme"] == 2
+
+
+class Receivers:
+    """A dispatcher without threads, on a clock only its receivers move."""
+
+    def __init__(self, monkeypatch, **options):
+        monkeypatch.setattr(_webhook_delivery, "WORKERS", 0)
+        self.now, self.takes = 0.0, {}
+        self.dispatcher = Dispatcher(
+            Hooks(), sender=self._send, base_delay=0.0, clock=lambda: self.now, **options
+        )
+
+    def _send(self, url, *_args):
+        self.now += self.takes.get(url.removeprefix("https://").strip("/"), 0.1)
+        return 200
+
+    def serve(self, *tenants: str) -> None:
+        """One event for each, delivered one after the other."""
+        for tenant in tenants:
+            self.dispatcher(_event(tenant))
+            taken, job = self.dispatcher._next()
+            assert taken == tenant
+            self.dispatcher.deliver(job)
+            self.dispatcher._done(taken)
+
+
+def test_receivers_that_answer_late_count_as_slow(monkeypatch):
+    world = Receivers(monkeypatch)
+    late = [f"s{n}" for n in range(6)]
+    world.takes = dict.fromkeys(late, 18.0)  # each answers 200 just before the deadline
+    world.serve("acme", *late)
+    for tenant in late:
+        world.dispatcher(_event(tenant))
+    for _ in range(_webhook_delivery.SLOW_WORKERS):
+        assert world.dispatcher._next()[0] in late
+    world.dispatcher(_event("acme"))
+    assert world.dispatcher._next()[0] == "acme"
+
+
+def test_one_quick_answer_does_not_make_a_slow_receiver_quick(monkeypatch):
+    world = Receivers(monkeypatch)
+    world.takes = {"s": 18.0}
+    world.serve("s")
+    world.takes = {}
+    world.serve("s")
+    assert "s" in world.dispatcher._slow
+    world.now += 18.0 * _webhook_delivery.REST
+    world.serve("s")
+    assert "s" not in world.dispatcher._slow
+
+
+def test_tenants_not_yet_delivered_to_leave_a_thread_to_those_known_to_be_quick(monkeypatch):
+    world = Receivers(monkeypatch)
+    world.serve("acme")
+    for n in range(_webhook_delivery.UNPROVEN_WORKERS + 3):
+        world.dispatcher(_event(f"new{n}"))
+    for _ in range(_webhook_delivery.UNPROVEN_WORKERS):
+        assert world.dispatcher._next()[0].startswith("new")
+    world.dispatcher(_event("acme"))
+    assert world.dispatcher._next()[0] == "acme"
+
+
+def test_when_every_place_is_taken_the_longest_queue_loses_its_last(monkeypatch):
+    monkeypatch.setattr(_webhook_delivery, "MAX_TOTAL", 6)
+    dispatcher = Receivers(monkeypatch).dispatcher
+    for tenant in ("a", "b", "a", "b", "a", "a"):
+        dispatcher(_event(tenant))
+    dispatcher(_event("acme"))
+    assert [row["outcome"] for row in dispatcher.recent("a")] == ["dropped"]
+    assert dispatcher.recent("acme") == [] and len(dispatcher._queues["acme"]) == 1
+    for _ in range(9):  # however much they send, acme keeps its place
+        dispatcher(_event("a"))
+        dispatcher(_event("b"))
+    dispatcher(_event("acme"))
+    assert dispatcher.recent("acme") == []
+    assert {t: len(q) for t, q in dispatcher._queues.items()} == {"a": 2, "b": 2, "acme": 2}
+    dispatcher(_event("acme"))  # no longer queue to take from: its own is dropped
+    assert [row["outcome"] for row in dispatcher.recent("acme")] == ["dropped"]
+    assert dispatcher._total == 6
+    while dispatcher._total:
+        dispatcher._done(dispatcher._next()[0])
+    assert not dispatcher._queues
 
 
 def test_an_outcome_log_is_kept_per_tenant(monkeypatch):

@@ -33,7 +33,7 @@ import json
 import sqlite3
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -75,6 +75,26 @@ def _limits(raw: Any, label: str) -> dict[str, int | None]:
         if value is not None and bad:
             raise ValueError(f"{label}.{key}: a limit is a non-negative integer or null")
     return dict(raw)
+
+
+class Metered:
+    """A response body whose bytes are charged as egress once it is closed."""
+
+    def __init__(self, body: Iterable[bytes], charge: Any):
+        self.body, self.charge, self.sent = body, charge, 0
+
+    def __iter__(self) -> Iterator[bytes]:
+        for chunk in self.body:
+            self.sent += len(chunk)
+            yield chunk
+
+    def close(self) -> None:
+        try:
+            closer = getattr(self.body, "close", None)
+            if callable(closer):
+                closer()
+        finally:
+            self.charge(self.sent)
 
 
 class Limits:
@@ -190,4 +210,4 @@ class Limits:
         return {"tenant": tenant, "usage": metrics}
 
 
-__all__ = ["BASES", "FAIR_USE", "UNLIMITED", "LimitExceeded", "Limits", "POLICY"]
+__all__ = ["BASES", "FAIR_USE", "UNLIMITED", "LimitExceeded", "Limits", "Metered", "POLICY"]

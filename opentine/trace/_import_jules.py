@@ -52,6 +52,14 @@ def documents(raw: bytes) -> list[Any]:
     return decoded if isinstance(decoded, list) else [decoded]
 
 
+def rows(holder: dict[str, Any], key: str) -> list[Any]:
+    """The list *holder* has under *key*, empty when there is none."""
+    found = holder.get(key) or []
+    if not isinstance(found, list):
+        raise ValueError(f"{key} is not a list")
+    return found
+
+
 def _split(docs: list[Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     session: dict[str, Any] = {}
     activities: list[dict[str, Any]] = []
@@ -65,7 +73,7 @@ def _split(docs: list[Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
             session = doc["session"]
         elif "prompt" in doc and "sourceContext" in doc:
             session = doc
-        activities.extend(item for item in doc.get("activities") or [] if isinstance(item, dict))
+        activities.extend(item for item in rows(doc, "activities") if isinstance(item, dict))
     if not activities and not session:
         raise ValueError("no activities and no session")
     return session, activities[:MAX_ACTIVITIES]
@@ -114,7 +122,7 @@ def _step(act: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
     if "planGenerated" in act:
         plan = _get(_get(act, "planGenerated"), "plan")
         steps = [{"title": _clip(s.get("title"), 1024), "description": _clip(s.get("description"))}
-                 for s in plan.get("steps") or [] if isinstance(s, dict)]  # fmt: skip
+                 for s in rows(plan, "steps") if isinstance(s, dict)]  # fmt: skip
         return "model", {"outputs": {"plan_id": _clip(plan.get("id"), 256), "steps": steps}}
     if "progressUpdated" in act:
         done = _get(act, "progressUpdated")
@@ -159,7 +167,7 @@ def jules_events(data: bytes | str) -> list[TraceEvent]:
                 if key in fields:
                     fields[key] = redact_value(fields[key])
             events.append(event(kind, when, trace, span, attributes=attrs, **fields))
-        for index, art in enumerate(act.get("artifacts") or []):
+        for index, art in enumerate(rows(act, "artifacts")):
             found = _artifact(art) if isinstance(art, dict) else None
             if found is not None:
                 actor, inputs, outputs = found
@@ -172,4 +180,4 @@ def jules_events(data: bytes | str) -> list[TraceEvent]:
     return events
 
 
-__all__ = ["KINDS", "documents", "jules_events"]
+__all__ = ["KINDS", "documents", "jules_events", "rows"]

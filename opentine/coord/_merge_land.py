@@ -47,7 +47,7 @@ def prepare(
         refused = screen(value, evidence, now_ms())  # 0.52: queue id, nonce and expiry
         if refused:
             return _rejected(run, "gates: " + "; ".join(refused), fencing)
-        verdict = evaluate(value["gates"], evidence, run, value["target"])
+        verdict = evaluate(value["gates"], evidence, run, value["target"], repo.path)
         if not verdict["ok"]:
             return _rejected(run, "gates: " + "; ".join(verdict["failures"]), fencing)
         gates = verdict["gates"]

@@ -6,8 +6,8 @@ issued it). Only the SHA-256 digest of the secret is stored, in
 :func:`hmac.compare_digest`. Every authentication reads the row again, so a
 revocation or an expiry takes effect on the next request of a running server.
 What the token may reach is :mod:`_token_scope`. A token never deletes
-anything and is never ``admin``; a revoked row is kept (``revoked_at``) for
-the audit trail, and only expired CI tokens past a day are pruned.
+anything and is never ``admin``. A tenant's newest :data:`MAX_ENDED_PER_TENANT`
+revoked or expired tokens stay listed, and expired CI tokens for a day.
 """
 
 from __future__ import annotations
@@ -37,6 +37,7 @@ MAX_TTL = 366 * 24 * 3600
 MAX_CI_TTL = 3600
 #: Live (unrevoked, unexpired) tokens one tenant may hold.
 MAX_LIVE_PER_TENANT = 1000
+MAX_ENDED_PER_TENANT = 1000  # still listed; never none, they keep the tenant's name taken
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS tokens (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, digest BLOB NOT NULL, tenant TEXT NOT NULL,
@@ -46,6 +47,12 @@ CREATE TABLE IF NOT EXISTS seen_jti (issuer TEXT, jti TEXT, until REAL,
   PRIMARY KEY (issuer, jti));
 CREATE TABLE IF NOT EXISTS authored (tenant TEXT, oid TEXT, agent TEXT,
   PRIMARY KEY (tenant, oid, agent));
+CREATE INDEX IF NOT EXISTS tokens_by_tenant ON tokens (tenant);
+"""
+_PRUNE = """
+DELETE FROM tokens WHERE id IN (
+  SELECT id FROM tokens WHERE tenant = ? AND kind = 'pat' AND (revoked IS NOT NULL OR expires <= ?)
+  ORDER BY COALESCE(MIN(revoked, expires), expires) DESC, created DESC, id LIMIT -1 OFFSET ?)
 """
 #: 0.90 columns, added to a root minted before them (``_token_roles``).
 _ADDED = (("role", "TEXT"), ("agent", "TEXT"))
@@ -128,10 +135,10 @@ class TokenStore:
         with self._lock, self._db() as db:
             db.execute("DELETE FROM tokens WHERE kind = 'ci' AND expires < ?", (now - 86400,))
             db.execute("DELETE FROM seen_jti WHERE until < ?", (now,))
+            db.execute(_PRUNE, (tenant, now, MAX_ENDED_PER_TENANT))
             live = db.execute(
                 "SELECT COUNT(*) FROM tokens WHERE tenant = ? AND revoked IS NULL AND expires > ?",
-                (tenant, now),
-            ).fetchone()[0]
+                (tenant, now)).fetchone()[0]  # fmt: skip
             if live >= MAX_LIVE_PER_TENANT:
                 raise ValueError(f"tenant {tenant} already holds {live} live tokens")
             db.execute(

@@ -233,3 +233,41 @@ def test_catch_up_needs_the_release_commit_an_untagged_version_and_agreeing_file
 def test_release_on_green_catch_up_lists_main_history_from_head():
     workflow = _workflow("release-on-green.yml")
     assert "commits?sha=$HEAD_SHA&per_page=100" in workflow
+
+
+def test_every_workflow_installs_the_same_current_uv():
+    pins = {}
+    for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        found = re.findall(r'setup-uv@.*\n\s+with:\n(?:\s+#.*\n)*\s+version: "([^"]+)"', text)
+        assert len(found) == text.count("setup-uv@"), path.name
+        pins.update(dict.fromkeys(found, path.name))
+    assert len(pins) == 1, pins
+    (version,) = pins
+    assert tuple(int(part) for part in version.split(".")) >= (0, 13, 4)
+    docker = (ROOT / "scripts" / "ci_docker.py").read_text(encoding="utf-8")
+    assert f"uv=={version}" in docker
+
+
+def test_the_pypi_step_is_pinned_to_the_commit_of_its_release():
+    # git ls-remote: refs/tags/v1.14.3^{} of pypa/gh-action-pypi-publish
+    pin = "gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3"
+    assert pin in _workflow("publish.yml")
+
+
+@pytest.mark.parametrize("name", ["review-runner/Dockerfile", "witness/Containerfile"])
+def test_deploy_images_use_a_supported_python_pinned_by_digest(name):
+    text = (ROOT / "deploy" / name).read_text(encoding="utf-8")
+    (base,) = re.findall(r"^FROM (\S+)$", text, re.MULTILINE)
+    assert re.fullmatch(r"docker\.io/library/python:3\.14\.\d+-slim-\w+@sha256:[0-9a-f]{64}", base)
+    image = re.search(r"ARG OPENTINE_VERSION=([\d.]+)", text)
+    if image:
+        assert tuple(int(part) for part in image[1].split(".")) >= (0, 99, 22)
+
+
+def test_the_jetbrains_plugin_builds_with_a_current_kotlin():
+    build = ROOT / "ide" / "jetbrains" / "build.gradle.kts"
+    if not build.is_file():
+        pytest.skip("ide/ is not part of the sdist")
+    found = re.search(r'kotlin\.jvm"\) version "([\d.]+)"', build.read_text(encoding="utf-8"))
+    assert found and tuple(int(part) for part in found[1].split(".")) >= (2, 5, 0)

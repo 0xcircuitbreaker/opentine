@@ -1,16 +1,19 @@
 """Webhook delivery: a signed POST per (registration, event), retried with backoff (0.45.1).
 
-:data:`WORKERS` daemon threads drain one time-ordered queue per tenant, taking tenants in
-turn and never two deliveries of one tenant at once, and an attempt has 20 seconds in all
-(:mod:`opentine.remote._pinned_post`): a slow receiver holds up its own tenant only, and
-tenants whose receivers do not answer share :data:`SLOW_WORKERS` of the threads. A
-delivery is answered by any 2xx; 408, 429 and 5xx (and connection errors) are retried
-after ``base * 2**attempt`` seconds (1, 2, 4, 8 s by default) for :data:`ATTEMPTS`
-attempts in all, re-signing the timestamp each time; any other status gives
-up at once. A tenant's queue holds at most :data:`MAX_QUEUE` deliveries (all of them,
-:data:`MAX_TOTAL`); beyond that new ones are dropped, counted (``dropped``) and logged.
-Redirects are never followed. The last :data:`MAX_LOG` outcomes of a tenant are kept for
-``GET webhooks``.
+:data:`WORKERS` daemon threads drain one time-ordered queue per tenant, taking tenants
+in turn and never two deliveries of one tenant at once, and an attempt has 20 seconds in
+all (:mod:`opentine.remote._pinned_post`): a slow receiver holds up its own tenant only.
+A tenant whose receiver took more than :data:`QUICK` seconds, answer or not, is slow
+for at least :data:`REST` times as long as it took, and then until a quick answer. Slow
+tenants share :data:`SLOW_WORKERS` of the threads; they and tenants not known to be
+quick share :data:`UNPROVEN_WORKERS`. A delivery is answered by any 2xx;
+408, 429 and 5xx (and connection errors) are retried after ``base * 2**attempt`` seconds
+(1, 2, 4, 8 s by default) for :data:`ATTEMPTS` attempts in all, re-signing the timestamp
+each time; any other status gives up at once. A tenant's queue holds at most
+:data:`MAX_QUEUE` deliveries; beyond that new ones are dropped, counted (``dropped``)
+and logged. Past :data:`MAX_TOTAL` in all, the tenant with the longest queue loses the
+delivery it would have made last. Redirects are never followed. The last :data:`MAX_LOG`
+outcomes of a tenant are kept for ``GET webhooks``.
 """
 
 from __future__ import annotations
@@ -32,8 +35,11 @@ ATTEMPTS = 5
 MAX_QUEUE = 1000
 MAX_TOTAL = 20_000
 MAX_LOGS = 1024  # tenants whose outcomes are kept
-WORKERS = 4
-SLOW_WORKERS = 2  # of them, for tenants whose receiver last gave no answer
+WORKERS = 16  # started as needed; they mostly wait for answers
+SLOW_WORKERS = 4  # of them, for slow tenants
+UNPROVEN_WORKERS = 12  # of them, for slow tenants and those not yet known to be quick
+QUICK = 2.0  # seconds
+REST = 100  # times the length of a slow attempt
 MAX_LOG = 100
 RETRY = frozenset({408, 429})
 
@@ -44,15 +50,20 @@ def post(url: str, body: bytes, headers: dict[str, str], allow_private: bool) ->
 
 
 class Dispatcher:
-    def __init__(self, hooks: Webhooks, *, base_delay: float = 1.0, sender=post):
+    def __init__(
+        self, hooks: Webhooks, *, base_delay: float = 1.0, sender=post, clock=time.monotonic
+    ):
         self.hooks = hooks
         self.base_delay = base_delay
         self.sender = sender
+        self.clock = clock
         self.dropped = 0
         self._logs: OrderedDict[str, deque[dict[str, Any]]] = OrderedDict()
         self._queues: OrderedDict[str, list[tuple[float, int, dict[str, Any]]]] = OrderedDict()
         self._busy: set[str] = set()
-        self._slow: set[str] = set()  # tenants whose last attempt got no answer
+        self._slow: dict[str, float] = {}  # slow tenant -> when a quick answer ends that
+        self._quick: OrderedDict[str, None] = OrderedDict()  # tenants last answered quickly
+        self._total = 0  # deliveries in every queue
         self._order = itertools.count()
         self._cond = threading.Condition()  # reentrant: _push logs under it
         self._threads = 0
@@ -82,39 +93,84 @@ class Dispatcher:
                 self._push(0.0, {"attempt": 0, "payload": payload, "url": hook["url"]})
 
     def _push(self, delay: float, job: dict[str, Any]) -> None:
-        payload = job["payload"]
-        tenant = payload["event"]["tenant"]
+        tenant = job["payload"]["event"]["tenant"]
         with self._cond:
+            held = len(self._queues.get(tenant, ()))
+            if held >= MAX_QUEUE or (self._total >= MAX_TOTAL and not self._make_room(held)):
+                return self._drop(job)
             queue = self._queues.setdefault(tenant, [])
-            if len(queue) >= MAX_QUEUE or sum(map(len, self._queues.values())) >= MAX_TOTAL:
-                self.dropped += 1
-                self._logged(tenant, {"attempt": job["attempt"], "delivery": payload["delivery"],
-                                      "outcome": "dropped", "status": "queue full",
-                                      "webhook": payload["webhook"]})  # fmt: skip
-                return
-            heapq.heappush(queue, (time.monotonic() + delay, next(self._order), job))
+            heapq.heappush(queue, (self.clock() + delay, next(self._order), job))
+            self._total += 1
             if self._threads < WORKERS:
                 self._threads += 1
                 threading.Thread(target=self._run, daemon=True).start()
             self._cond.notify()
 
+    def _drop(self, job: dict[str, Any]) -> None:
+        payload = job["payload"]
+        self.dropped += 1
+        self._logged(payload["event"]["tenant"],
+                     {"attempt": job["attempt"], "delivery": payload["delivery"],
+                      "outcome": "dropped", "status": "queue full",
+                      "webhook": payload["webhook"]})  # fmt: skip
+
+    def _make_room(self, held: int) -> bool:
+        """Drop the last delivery of the longest queue, if that is longer than *held*."""
+        longest = max(self._queues, key=lambda tenant: len(self._queues[tenant]))
+        queue = self._queues[longest]
+        if len(queue) <= held:
+            return False
+        last = max(queue)
+        queue.remove(last)
+        heapq.heapify(queue)
+        if not queue:
+            del self._queues[longest]
+        self._total -= 1
+        self._drop(last[2])
+        return True
+
     def _next(self) -> tuple[str, dict[str, Any]]:
         """The next due delivery of the tenant served longest ago that has none running."""
         with self._cond:
             while True:
-                now, soonest = time.monotonic(), None
-                crowded = len(self._busy & self._slow) >= SLOW_WORKERS
+                now, soonest = self.clock(), None
+                crowded = sum(tenant in self._slow for tenant in self._busy) >= SLOW_WORKERS
+                unproven = sum(tenant not in self._quick for tenant in self._busy)
+                full = unproven >= UNPROVEN_WORKERS
                 for tenant, queue in self._queues.items():
                     if tenant in self._busy or not queue or (crowded and tenant in self._slow):
+                        continue
+                    if full and tenant not in self._quick:
                         continue
                     due = queue[0][0] - now
                     if due <= 0:
                         job = heapq.heappop(queue)[2]
+                        self._total -= 1
                         self._queues.move_to_end(tenant)
                         self._busy.add(tenant)
                         return tenant, job
                     soonest = due if soonest is None else min(soonest, due)
                 self._cond.wait(soonest)
+
+    def _timed(self, tenant: str, answered: bool, took: float) -> None:
+        """Whether *tenant*'s receiver is quick or slow, from the attempt just made.
+
+        One that failed at once (a dropped connection) took no one's time: nothing changes.
+        """
+        with self._cond:
+            now = self.clock()
+            if took > QUICK:
+                self._quick.pop(tenant, None)
+                until = max(self._slow.get(tenant, 0.0), now + took * REST)
+                if tenant not in self._slow and len(self._slow) >= MAX_LOGS:
+                    del self._slow[min(self._slow, key=self._slow.__getitem__)]
+                self._slow[tenant] = until
+            elif answered and self._slow.get(tenant, now) <= now:
+                self._slow.pop(tenant, None)
+                self._quick[tenant] = None
+                self._quick.move_to_end(tenant)
+                while len(self._quick) > MAX_LOGS:
+                    self._quick.popitem(last=False)
 
     def _done(self, tenant: str) -> None:
         with self._cond:
@@ -139,6 +195,7 @@ class Dispatcher:
         headers = {"Content-Type": "application/json", "User-Agent": "opentine-webhook/1"}
         headers[_webhook_sig.HEADER] = _webhook_sig.sign(self.hooks.key, body)
         headers[_webhook_sig.DELIVERY_HEADER] = payload["delivery"]
+        started = self.clock()
         try:
             status: int | str = self.sender(job["url"], body, headers, self.hooks.allow_private)
         except (OSError, ValueError, http.client.HTTPException) as exc:
@@ -146,11 +203,7 @@ class Dispatcher:
         ok = isinstance(status, int) and 200 <= status < 300
         retry = not ok and (not isinstance(status, int) or status in RETRY or status >= 500)
         attempt = job["attempt"] + 1
-        with self._cond:
-            if isinstance(status, int):
-                self._slow.discard(payload["event"]["tenant"])
-            elif len(self._slow) < MAX_LOGS:
-                self._slow.add(payload["event"]["tenant"])
+        self._timed(payload["event"]["tenant"], isinstance(status, int), self.clock() - started)
         outcome = "delivered" if ok else "retrying" if retry and attempt < ATTEMPTS else "failed"
         self._logged(
             payload["event"]["tenant"],

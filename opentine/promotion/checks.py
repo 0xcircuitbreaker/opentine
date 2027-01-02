@@ -110,9 +110,9 @@ def _eval(folder: Path, policy: dict[str, Any], runs: str | None, side: str, out
     rows = read_verdicts(folder) if checked["ok"] else []
     if not checked["ok"]:
         out.append(refusal("promote.eval-invalid", f"{side} eval {folder} does not verify"))
-    signers = {row["signer"] for row in rows}
-    unlisted = bool(signers - set(policy["eval_signers"]))
-    if why := "signed by an unlisted key" if unlisted else withdrawn_rows(rows):
+    unlisted = sorted({row["signer"] for row in rows} - set(policy["eval_signers"]))
+    revoked = next((r for k, r in policy.get("revoked", {}).items() if k in unlisted), None)
+    if why := (revoked or "signed by an unlisted key") if unlisted else withdrawn_rows(rows):
         out.append(refusal("promote.untrusted-eval", f"{side} verdicts {why}"))
     if runs is not None and rows and {row["run"] for row in rows} != {runs}:
         code = "promote.evals-not-candidate" if side.endswith("candidate") else (

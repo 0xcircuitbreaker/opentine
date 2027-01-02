@@ -44,7 +44,7 @@ Packaging a `.vsix` (`npx @vscode/vsce package`) is not part of CI.
 
 ## `jetbrains/`: IntelliJ Platform (skeleton)
 
-Kotlin and Gradle (Kotlin 2.0.21, IntelliJ Platform Gradle Plugin 2.1.0,
+Kotlin and Gradle (Kotlin 2.5.0, IntelliJ Platform Gradle Plugin 2.1.0,
 IntelliJ IDEA Community 2024.2.4 as the target, since-build 242). Actions:
 **OpenTine: Toggle AI Blame Gutter** (editor gutter menu, Tools menu) and
 **OpenTine: Verify This Line's Provenance** (editor context menu); the `tine`
@@ -60,10 +60,8 @@ gradle buildPlugin   # build/distributions/opentine-jetbrains-0.0.0.zip
 
 **Not built in CI.** Both tasks download the IntelliJ Platform (about 1 GB)
 and need a JDK 17 toolchain; the repository's CI has no such job, so this
-plugin is a skeleton. During the 0.48 work the core and its tests were compiled
-and passed once with Kotlin 2.0.21, Gson 2.11.0 and JUnit 4.13.2 outside this
-build; the IDE classes (`TineSettings.kt`, `Actions.kt`) and `plugin.xml` have
-not been compiled against the platform or run in an IDE. No Gradle wrapper is
+plugin is a skeleton. Both tasks last passed by hand with Kotlin 2.5.0, JDK 17
+and Gradle 8.14.3; the plugin has not been run in an IDE. No Gradle wrapper is
 committed; use Gradle 8.10 or newer.
 
 Neither directory is part of the Python sdist (`pyproject.toml` excludes

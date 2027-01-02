@@ -12,7 +12,7 @@ Off unless the operator turns it on (``tine serve --mirror``). A mirror is
 * ``search.sqlite3``: the code-search cache (``_mirror_search``).
 
 Unlinking removes the whole directory: mirror, state and caches. A sync is
-polled every ``poll_seconds`` or triggered by a webhook (``POST
+polled every ``poll_seconds`` (``_mirror_poll``) or triggered by a webhook (``POST
 project/mirror/sync``), never more often than ``min_interval_seconds``. A
 public project over private code is refused when the mirror is linked.
 """
@@ -187,7 +187,9 @@ def sync(root: Path, tenant: str, cfg: dict[str, Any], *, force: bool = False,
             waited = now - _epoch(before["synced_at"])
             if waited < cfg["min_interval_seconds"]:
                 raise TooSoon(max(1, int(cfg["min_interval_seconds"] - waited)))
-        limit = min(cfg["max_repo_bytes"], max_bytes or cfg["max_repo_bytes"])
+        limit = min(
+            cfg["max_repo_bytes"], cfg["max_repo_bytes"] if max_bytes is None else max_bytes
+        )
         found: dict[str, str] = {}
         fmt, status, reasons = "sha1", "synced", []
         try:
@@ -214,7 +216,7 @@ def sync(root: Path, tenant: str, cfg: dict[str, Any], *, force: bool = False,
         if status == "synced":  # under the lock, so an unlink cannot race the cache back
             from opentine.remote import _mirror_push, _mirror_search
 
-            _mirror_search.rebuild(root, tenant, linked["default_branch"])
+            _mirror_search.refresh(root, tenant, linked["default_branch"], limit)
             _mirror_push.spool(directory(root, tenant), _mirror_push.pushes(before, state))
     return state
 
@@ -223,28 +225,5 @@ def _stamp(epoch: float) -> str:
     return rfc3339_utc(epoch)
 
 
-def due(root: Path, cfg: dict[str, Any], now: float) -> list[str]:
-    """Tenants whose mirror was last synced ``poll_seconds`` or more before *now*."""
-    out = []
-    for place in sorted((Path(root) / ".mirrors").glob("*/link.json")):
-        state = state_of(root, place.parent.name)
-        if state is None or now - _epoch(state["synced_at"]) >= cfg["poll_seconds"]:
-            out.append(place.parent.name)
-    return out
-
-
-def poll(root: Path, cfg: dict[str, Any], now: float | None = None) -> list[str]:
-    """Sync every due mirror once (the ``tine serve --mirror`` poller calls this)."""
-    now = time.time() if now is None else now
-    synced = []
-    for tenant in due(root, cfg, now):
-        try:
-            sync(root, tenant, cfg, force=True, now=now)
-            synced.append(tenant)
-        except (LookupError, TooSoon, ValueError, OSError):
-            continue
-    return synced
-
-
-__all__ = ["DEFAULTS", "Refused", "TooSoon", "config", "directory", "due", "link", "link_of",
-           "poll", "repo", "state_of", "sync", "unlink"]  # fmt: skip
+__all__ = ["DEFAULTS", "Refused", "TooSoon", "config", "directory", "link", "link_of",
+           "repo", "state_of", "sync", "unlink"]  # fmt: skip

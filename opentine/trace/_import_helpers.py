@@ -236,5 +236,7 @@ def otel_spans(source: Iterable[dict[str, Any]] | dict[str, Any]) -> Iterator[di
         elif any(name in source for name in ("traceId", "trace_id", "spanId", "span_id")):
             yield source
         return
+    if not isinstance(source, Iterable):
+        raise ValueError("not an OTLP/JSON document: expected an object or a list of spans")
     for item in dictionaries(source):
         yield from otel_spans(item)

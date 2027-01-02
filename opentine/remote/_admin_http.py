@@ -20,6 +20,8 @@ from opentine.remote.backend import valid_tenant
 _TENANT_RESOURCES = ("", "archive", "unarchive", "members", "invitations", "settings",
                      "retention", "holds")  # fmt: skip
 _AUTH = "/v1/auth/"
+#: Every body here is small; what one may add to the shared state is bounded by it.
+MAX_BODY = 64 * 1024
 
 
 class Refused(Exception):
@@ -58,6 +60,7 @@ def admin_route(app: Any, path: str, method: str, environ, sr):
     if wait:
         body = {"error": "too many failed authentications", "code": "auth.throttled"}
         return app._json_response(sr, "429 Too Many Requests", body, [("Retry-After", str(wait))])
+    environ["opentine.max_body"] = min(MAX_BODY, app.max_request_bytes)  # for app._body
     try:
         return _route(app, surface, path, method, environ, sr, client)
     except Refused as exc:

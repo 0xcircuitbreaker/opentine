@@ -35,9 +35,10 @@ from opentine import _safe_write
 
 ABSTAIN = "ABSTAIN"
 LABEL_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
-_LABEL_LINE = re.compile(r"^\s*LABEL:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
-_PROB_LINE = re.compile(r"^\s*PROBABILITY:\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
-_ABSTAIN_LINE = re.compile(r"^\s*ABSTAIN\s*$", re.IGNORECASE | re.MULTILINE)
+# Leading blanks stop at the line end: ``\s*`` would read a run of empty lines again from each.
+_LABEL_LINE = re.compile(r"^[^\S\n]*LABEL:\s*(\S+)[^\S\n]*$", re.IGNORECASE | re.MULTILINE)
+_PROB_LINE = re.compile(r"^[^\S\n]*PROBABILITY:\s*(\S+)[^\S\n]*$", re.IGNORECASE | re.MULTILINE)
+_ABSTAIN_LINE = re.compile(r"^[^\S\n]*ABSTAIN[^\S\n]*$", re.IGNORECASE | re.MULTILINE)
 MAX_REPLY = 1 << 20
 
 DEFAULT_PROMPT = (

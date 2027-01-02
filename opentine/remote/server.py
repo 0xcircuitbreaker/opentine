@@ -22,6 +22,7 @@ from opentine.remote._serve_admission import add_admission_arguments, serve_admi
 from opentine.remote._serve_auth import add_auth_arguments, limits_config, serve_identities
 from opentine.remote._token_scope import ScopedPolicy
 from opentine.remote._token_store import TokenIdentityProvider, TokenStore
+from opentine.remote._trusted_proxy import add_proxy_argument, behind, networks
 from opentine.remote._worm_config import object_store_from_env
 from opentine.remote.app import RemoteApp
 from opentine.remote.backend import FilesystemObjectStore, SQLiteBackend
@@ -144,6 +145,7 @@ def add_serve_parser(subparsers: argparse._SubParsersAction) -> None:
     parser.add_argument(
         "--max-connections-per-peer", type=int, help="Worker threads one peer may hold (half)"
     )
+    add_proxy_argument(parser)
     parser.add_argument(
         "--migrate-legacy-audit",
         action="store_true",
@@ -190,6 +192,7 @@ def cmd_serve(args: argparse.Namespace, console: Any) -> None:
     limits += (args.max_upload_mb, args.max_connections, peer_limit or 1)
     if min(limits) < 1:
         raise SystemExit("timeout and server limits must be positive")
+    proxies = networks(args.trusted_proxy)
     identities = serve_identities(args)
     application = reference_app(
         args.root,
@@ -216,7 +219,7 @@ def cmd_serve(args: argparse.Namespace, console: Any) -> None:
     server = make_server(
         args.host,
         args.port,
-        application,
+        behind(application, proxies),
         server_class=server_class,
         handler_class=handler,
     )

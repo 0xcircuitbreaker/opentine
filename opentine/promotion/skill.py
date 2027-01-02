@@ -147,7 +147,10 @@ def gates(policy: dict[str, Any], repo_path: Path | None, candidate: str, curren
     probed, hinted = probes(policy, repo_path, (folders or {}).get("evals"))  # 0.92
     from opentine.promotion.tracks import findings as tracks
 
-    drifted, drift = tracks(policy, repo_path, candidate, lineage)  # 0.93: max_regression
+    listed = policy  # ``pins.narrowed`` keeps every listed signer for the tracks
+    if "track_signers" in policy:
+        listed = {**policy, "eval_signers": policy["track_signers"]}
+    drifted, drift = tracks(listed, repo_path, candidate, lineage)  # 0.93: max_regression
     from opentine.promotion.issues import findings as disjoint
 
     sides = {**(folders or {}), **(dict(zip(("holdout baseline", "holdout"), holdout,

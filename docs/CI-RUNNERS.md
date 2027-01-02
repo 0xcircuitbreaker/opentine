@@ -153,7 +153,7 @@ The scale-set name, `opentine-home`, is the `runs-on` label. In `values.yaml`:
 ### 5. Runner image
 
 Build `ghcr.io/<owner>/opentine-runner:<date>` from the ARC runner base image with
-uv 0.11.12, Python 3.11-3.14, Node 20 and the Playwright browsers. Build it in a
+uv 0.14.0, Python 3.11-3.14, Node 20 and the Playwright browsers. Build it in a
 hosted workflow, pin it by digest in `values.yaml`, and rebuild it monthly. A
 pre-built image saves 1-3 minutes per job.
 

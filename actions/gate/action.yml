@@ -93,7 +93,7 @@ inputs:
   opentine-version:
     description: Exact opentine version to install from PyPI (pinned).
     required: false
-    default: "0.99.23"
+    default: "0.99.24"
 
 outputs:
   ok:

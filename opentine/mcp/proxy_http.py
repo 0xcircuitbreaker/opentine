@@ -5,7 +5,8 @@ endpoint with its headers (``Mcp-Session-Id`` included) and the reply is
 streamed back chunk by chunk, SSE included, before the recorder sees a byte.
 On a loopback bind the ``Host`` header must name the loopback address and an
 ``Origin``, when sent, must be a loopback origin: the DNS-rebinding guard of
-the 0.35 OTLP receiver. Request bodies are bounded (413).
+the 0.35 OTLP receiver. Request bodies are bounded (413) and UTF-8 (415): the upstream
+gets their ``Content-Type`` without parameters, so it reads the text the guards read.
 
 0.63: with a monitor guard (:mod:`opentine.monitors.mcp`), a POSTed
 ``tools/call`` is decided before it is forwarded; a blocked call is answered
@@ -23,33 +24,10 @@ from urllib.parse import urlsplit
 from opentine._http_guard import GuardedHandler, LingeringGuardedServer
 from opentine._otlp_http import LOOPBACK_NAMES, _host_name
 from opentine._record_proxy import _HOP
+from opentine.mcp.proxy_answers import Answer, charset_problem
 from opentine.mcp.proxy_record import CLIENT, MAX_MESSAGE, SERVER, McpRecorder
 
 MAX_BODY = 4 * MAX_MESSAGE
-
-
-class _SseFeed:
-    """Split an SSE stream into ``data:`` payloads, keeping at most MAX_MESSAGE bytes."""
-
-    def __init__(self, recorder: McpRecorder) -> None:
-        self.recorder, self.line, self.data = recorder, bytearray(), bytearray()
-
-    def write(self, chunk: bytes) -> None:
-        self.line += chunk
-        while (cut := self.line.find(b"\n")) >= 0:
-            line = bytes(self.line[:cut]).rstrip(b"\r")
-            del self.line[: cut + 1]
-            if not line:
-                self.close()
-            elif line.startswith(b"data:") and len(self.data) < MAX_MESSAGE:
-                self.data += line[5:].removeprefix(b" ") + b"\n"
-        if len(self.line) > MAX_MESSAGE:
-            self.line.clear()
-
-    def close(self) -> None:
-        if self.data.strip():
-            self.recorder.feed(SERVER, bytes(self.data), len(self.data) >= MAX_MESSAGE)
-        self.data.clear()
 
 
 class _Handler(GuardedHandler):
@@ -99,6 +77,8 @@ class _Handler(GuardedHandler):
         if length < 0 or length > MAX_BODY:
             return self._refuse(413 if length > 0 else 400, "bad or oversized request body")
         body = self.rfile.read(length) if length else b""
+        if body and (refused := charset_problem(self.headers.get_all("Content-Type") or [])):
+            return self._refuse(415, refused)
         guard = self.server.guard
         if body and guard is not None:
             forward, back, blocked = guard.check(body)
@@ -127,8 +107,12 @@ class _Handler(GuardedHandler):
             http.client.HTTPSConnection if target.scheme == "https" else http.client.HTTPConnection
         )
         connection = kind(target.netloc, timeout=600)
-        headers = {k: v for k, v in self.headers.items() if k.lower() not in _HOP}
-        headers["Accept-Encoding"] = "identity"
+        skip = {*_HOP, "content-type"} if body else _HOP
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in skip}
+        if body:
+            sent = (self.headers.get("Content-Type") or "").split(";")[0].strip()
+            headers["Content-Type"] = sent or "application/json"
+        headers["Accept-Encoding"], answer = "identity", None
         try:
             connection.request(self.command, path, body=body or None, headers=headers)
             response = connection.getresponse()
@@ -139,23 +123,15 @@ class _Handler(GuardedHandler):
             self.send_header("Connection", "close")
             self.end_headers()
             self._sent, self.close_connection = True, True
-            kind_of = (response.getheader("Content-Type") or "").split(";")[0].strip().lower()
-            sse = _SseFeed(self.server.recorder) if kind_of == "text/event-stream" else None
-            kept = bytearray()
+            answer = Answer(self.server.recorder, self.command, response)
             while chunk := response.read1(65536):
                 self.wfile.write(chunk)
                 self.wfile.flush()
-                if sse is not None:
-                    sse.write(chunk)
-                elif len(kept) <= MAX_MESSAGE:
-                    kept += chunk
-            if sse is not None:
-                sse.close()
-            elif kind_of == "application/json" and kept:
-                oversize = len(kept) > MAX_MESSAGE
-                self.server.recorder.feed(SERVER, bytes(kept[:MAX_MESSAGE]), oversize)
+                answer.write(chunk)
         finally:
             connection.close()
+            if answer is not None:
+                answer.close()  # also when the stream broke off
 
     do_GET = do_POST = do_DELETE = _proxy
 

@@ -46,11 +46,12 @@ def utc(text: str, what: str) -> str:
 
     try:
         when = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except (AttributeError, ValueError):
+        if when.tzinfo is not None:
+            when = when.astimezone(UTC)
+            return f"{when.year:04d}-" + when.strftime("%m-%dT%H:%M:%SZ")
+    except (AttributeError, ValueError, OverflowError):
         raise ValueError(f"{what} {text!r} is not an ISO 8601 instant") from None
-    if when.tzinfo is None:
-        raise ValueError(f"{what} {text!r} has no UTC offset; times are never local")
-    return when.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    raise ValueError(f"{what} {text!r} has no UTC offset; times are never local")
 
 
 def well_formed(claim: Any) -> str | None:

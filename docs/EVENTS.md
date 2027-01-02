@@ -65,9 +65,14 @@ DELETE /v1/tenants/<tenant>/webhooks/<id>
 A 2xx answers a delivery. 408, 429, 5xx and connection errors are retried after
 1, 2, 4 and 8 s (five attempts), re-signing `t` each time; any other status
 gives up. Redirects are not followed. An attempt has 20 s in all, from connect to the
-answer. Four deliveries run at once, at most one per tenant, and tenants take turns, so
-one slow receiver delays its own tenant's events only. A tenant has at most 1000
-deliveries waiting; more are dropped and logged as `dropped`.
+answer. Sixteen deliveries run at once, at most one per tenant, and tenants take turns. A
+tenant whose receiver takes more than 2 s, with or without an answer, counts as slow for
+at least 100 times as long as that took, and then until it answers quickly again. A
+connection that drops at once changes nothing. Slow tenants share four of the sixteen, and together with tenants the server has not
+delivered to since it started, twelve; so slow receivers can delay a tenant's first event,
+but not those of a tenant whose receiver has answered quickly. A tenant has at most 1000
+deliveries waiting; more are dropped and logged as `dropped`. When 20,000 wait in all, the
+tenant with the most waiting loses one.
 
 **SSRF.** A target must be `https://` and every address its name resolves to
 must be global: loopback, private, link-local (including cloud metadata),

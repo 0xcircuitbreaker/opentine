@@ -38,7 +38,14 @@ MAX_INDEX_PROMPT_TEXT = 256 * 1024
 # a blob larger than the text budget is hashed in full (so its prefix is verified)
 # and only its prefix is indexed; past this size it is not read at all
 MAX_INDEX_SOURCE_BYTES = 64 * 1024 * 1024
-_PATH = re.compile(r"(?:[\w.~-]+/)+[\w.-]+|[\w-]+\.[A-Za-z0-9]{1,8}\b")
+# all tool calls of a run together; each call adds at most 64 KiB
+MAX_INDEX_TOOL_TEXT = 16 * 1024 * 1024
+# A path with folders (tried once per run of folder names, not from each character), or a
+# file name with a short suffix. The last part eats a word that is neither, so the search
+# does not start again inside it; it captures nothing.
+_PATH = re.compile(
+    r"((?<![\w.~-])(?<![\w.~-]/)(?:[\w.~-]+/)+[\w.-]+|[\w-]+\.[A-Za-z0-9]{1,8}\b)|[\w-]+"
+)
 _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, run_id TEXT UNIQUE NOT NULL,"
@@ -94,6 +101,11 @@ def _text(repo: Repo, oid: Any, budget: list[int]) -> str:
     return raw.decode("utf-8", errors="replace")
 
 
+def paths_in(text: str) -> set[str]:
+    """The file paths and file names in *text*."""
+    return set(_PATH.findall(text)) - {""}
+
+
 def extract(repo: Repo, run_id: str) -> tuple[tuple[Any, ...], tuple[str, ...]] | None:
     """``(runs row, docs row)`` for one run object, or None when it is not a run."""
     envelope = repo.get(run_id)
@@ -105,6 +117,7 @@ def extract(repo: Repo, run_id: str) -> tuple[tuple[Any, ...], tuple[str, ...]] 
     body = [_text(repo, payload.get(key), head) for key in ("system_blob", "prompt_blob")]
     budget = [MAX_INDEX_TEXT_PER_RUN - (MAX_INDEX_PROMPT_TEXT - head[0])]
     tools: list[str] = []
+    tool_room = MAX_INDEX_TOOL_TEXT
     models: set[str] = set()
     cost = latency = 0.0
     for event_id in list(payload.get("events") or [])[:MAX_INDEX_EVENTS_PER_RUN]:
@@ -124,10 +137,11 @@ def extract(repo: Repo, run_id: str) -> tuple[tuple[Any, ...], tuple[str, ...]] 
                 seen.add(oid)
                 body.append(_text(repo, oid, budget))
         tool = event.get("tool")
-        if isinstance(tool, dict) and tool:
-            tools.append(json.dumps(tool, sort_keys=True, default=str)[:65536])
+        if isinstance(tool, dict) and tool and tool_room > 0:
+            tools.append(json.dumps(tool, sort_keys=True, default=str)[: min(65536, tool_room)])
+            tool_room -= len(tools[-1])
     tool_text = "\n".join(tools)
-    paths = sorted(set(_PATH.findall(tool_text)))[:4096]
+    paths = sorted(paths_in(tool_text))[:4096]
     meta = [run_id, str(payload.get("status", "")), str(payload.get("source_run_id", ""))]
     meta += sorted(models) + [str(payload.get("model") or "")]
     try:

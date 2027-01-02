@@ -19,6 +19,7 @@ signer's own ``signed_at`` claim cannot move a signature before a revocation.
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,6 +34,11 @@ FILE_NAME = "key-lifecycle.json"
 TIMES = ("not_before", "not_after", "revoked_at")
 EXTRA = ("successor", "predecessor", "endorsement")
 MAX_BYTES = 1 << 20
+#: A calendar date, any one separator, a clock and a zone, as the TypeScript verifier reads them.
+_TIME = re.compile(
+    r"\d{4}(-?)\d\d\1\d\d.(?:[01]\d|2[0-3])(?:(:?)\d\d(?:\2\d\d(?:[.,]\d+)?)?)?"
+    r"(?:Z|[+-]\d\d(?:(:?)\d\d(?:\3\d\d)?)?)", re.ASCII | re.DOTALL,
+)  # fmt: skip
 
 
 def parse_time(value: Any, what: str = "time") -> datetime:
@@ -41,15 +47,16 @@ def parse_time(value: Any, what: str = "time") -> datetime:
         raise ValueError(f"{what} must be an RFC 3339 time")
     try:
         when = datetime.fromisoformat(value)
-    except ValueError:
-        raise ValueError(f"{what} {value!r} is not an RFC 3339 time") from None
-    if when.tzinfo is None:
-        raise ValueError(f"{what} {value!r} has no time zone")
-    return when.astimezone(UTC)
+        if when.tzinfo is not None and _TIME.fullmatch(value):
+            return when.astimezone(UTC)
+    except (ValueError, OverflowError):  # its UTC time may fall outside the years 1 to 9999
+        pass  # one message for every Python version: 3.14 reads 24:00, which the pattern refuses
+    raise ValueError(f"{what} {value!r} is not an RFC 3339 time")
 
 
 def stamp(when: datetime) -> str:
-    return when.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    when = when.astimezone(UTC)  # strftime does not pad a year below 1000 everywhere
+    return f"{when.year:04d}-" + when.strftime("%m-%dT%H:%M:%SZ")
 
 
 def check_entry(fpr: Any, entry: Any) -> tuple[str, dict[str, Any]]:

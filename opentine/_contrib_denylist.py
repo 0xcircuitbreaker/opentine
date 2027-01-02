@@ -37,9 +37,12 @@ MAX_TERMS = 10_000
 MAX_TERM = 1024
 MAX_LIST_BYTES = 4 * 1024 * 1024
 MARK = "[REDACTED:contributor]"
-_OID = re.compile(r"([a-z][a-z0-9_-]*):sha256:[0-9a-f]{64}")
-_KINDS = frozenset({"blob", "event", "run", "attestation", "annotation"})
-_SEP = r"[^0-9a-z]{0,4}"
+#: An object id from its kind, or after any other prefix only from the colon: a private name
+#: shaped like a prefix (``name:sha256:<hex>``) is scanned.
+_OID = re.compile(
+    r"(?:(?<![a-z0-9_-])(?:blob|event|run|attestation|annotation)|(?<=[a-z0-9_-]))"
+    r":sha256:[0-9a-f]{64}"
+)
 #: Latin look-alikes from Cyrillic and Greek, applied after casefold (review 0.75).
 _CONFUSABLE = str.maketrans(
     "\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u0501\u04bb\u04cf"
@@ -91,9 +94,8 @@ class DenyList:
         if len(cores) > MAX_TERMS:
             raise DenyListError(f"the deny-list holds more than {MAX_TERMS} terms")
         self._count = len(cores)
-        alts = (
-            "".join(re.escape(c) + _SEP for c in core[:-1]) + re.escape(core[-1]) for core in cores
-        )
+        # A separator is never the letter that comes next, so each start has one way to match.
+        alts = (core[0] + "".join(f"[^0-9a-z{c}]{{0,4}}{c}" for c in core[1:]) for core in cores)
         self._re = re.compile("|".join(alts))
 
     def __len__(self) -> int:
@@ -105,11 +107,7 @@ class DenyList:
     def spans(self, text: str) -> list[tuple[int, int]]:
         """Original ``[start, end)`` spans of every match outside object ids."""
         flat, where = normalise(text)
-        # Only a digest, and the prefix of a real object kind, is exempt: a
-        # private name shaped like a prefix (``name:sha256:<hex>``) is not.
-        exempt = [
-            (o.start() if o.group(1) in _KINDS else o.end(1), o.end()) for o in _OID.finditer(text)
-        ]
+        exempt = [o.span() for o in _OID.finditer(text)]
         out = []
         for found in self._re.finditer(flat):
             start, end = where[found.start()], where[found.end() - 1] + 1

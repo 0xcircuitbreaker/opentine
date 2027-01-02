@@ -67,6 +67,13 @@ def _body(holder: Any, key: str) -> bytes:
     return item["text"].encode("utf-8", "replace")
 
 
+def _seconds(entry: dict[str, Any]) -> float:
+    try:
+        return max(0.0, float(entry.get("time") or 0)) / 1000.0
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError("HAR entry time is not a number of milliseconds") from None
+
+
 def _record(entry: dict[str, Any], upstream: str) -> dict[str, Any]:
     request, response = entry.get("request") or {}, entry.get("response") or {}
     content = response.get("content") if isinstance(response, dict) else None
@@ -80,7 +87,7 @@ def _record(entry: dict[str, Any], upstream: str) -> dict[str, Any]:
         if isinstance(content, dict)
         else "",
         "status": status if isinstance(status, int) and status >= 0 else 0,
-        "duration": max(0.0, float(entry.get("time") or 0)) / 1000.0,
+        "duration": _seconds(entry),
     }
     if record["status"] == 0:
         record["error"] = "no response recorded"

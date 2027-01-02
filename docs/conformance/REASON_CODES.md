@@ -44,7 +44,7 @@ whose diagnostics are as coarse as the reference's is not marked wrong for it.
 * `chain.target-changed` == `chain.previous-unavailable`
 * `text.lone-surrogate` == `canon.unencodable-text` == `artifact.lone-surrogate`
 
-## The codes (230)
+## The codes (231)
 
 | code | SPEC | bound | refuses | MUST NOT repair by |
 |---|---|---|---|---|
@@ -74,6 +74,7 @@ whose diagnostics are as coarse as the reference's is not marked wrong for it.
 | `delegation.bad-signature` | 4.10 | -- | a certificate whose tine-sig/3 block fails or is not by the named issuer | trust the certificate body without checking its signature |
 | `delegation.broken-chain` | 4.10 | -- | a link whose issuer or parent digest does not match the certificate above it | verify each certificate alone and accept a chain that does not connect |
 | `delegation.expired` | 4.10 | -- | a chain whose certificate window does not contain the signing time | accept an expired or not-yet-valid certificate because its signature verifies |
+| `delegation.malformed` | 4.10 | -- | a certificate or a time that is not of its exact form, or is no time of the calendar | round an impossible day, or 24:00, to the next one |
 | `delegation.revoked` | 4.10.1 | -- | a chain with a key revoked at or before the verified signing time, or revoked at all when the signing time is only claimed | check revocation of the signing key alone, or trust the signer's claimed time |
 | `delegation.scope-violation` | 4.10 | -- | an agent or tool outside the leaf scope, or a link wider than its parent | treat a delegation as unscoped, or let a child widen what it was given |
 | `delegation.too-deep` | 4.10 | -- | a link the parent's max_depth does not allow | ignore max_depth and accept a chain of any length |

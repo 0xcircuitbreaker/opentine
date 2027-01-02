@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import secrets
 
-from opentine.remote._admin_store import digest
+from opentine.remote._admin_logins import digest
 
 
 def _invitation_live(store, token) -> bool:

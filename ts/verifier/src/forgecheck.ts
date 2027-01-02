@@ -68,7 +68,7 @@ function shape(check: JValue): JObject {
   const project = c.get("project_id");
   if (project !== null && !text(project, /^[a-z0-9][a-z0-9._-]{0,63}$/)) bad("bad project_id");
   const verify = obj(c.get("verify"), ["state", "runs"], "verify");
-  if (!(typeof verify.get("state") === "string" && (verify.get("state") as string) in CONCLUSION) || count(verify.get("runs")) === null) {
+  if (!(typeof verify.get("state") === "string" && Object.hasOwn(CONCLUSION, verify.get("state") as string)) || count(verify.get("runs")) === null) {
     bad("bad verify state or run count");
   }
   const ai = obj(c.get("ai"), ["ai_lines", "total_lines", "share_ppm"], "ai");

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote
 
 from opentine import _retention
@@ -108,7 +109,8 @@ def tenant_route(app, surface, caller, tenant, resource, method, environ, sr):
 
 def _members(app, surface, tenant, rest, method, environ, sr, done):
     store = surface.store
-    row = _row(surface, tenant, writable=method != "GET")
+    # Members leave an archived tenant too: nobody keeps access there, and it takes less room.
+    row = _row(surface, tenant, writable=method not in ("GET", "DELETE"))
     if not rest and method == "GET":
         return app._json_response(sr, "200 OK", _member_list(row["members"]))
     subject = unquote(rest)
@@ -148,12 +150,16 @@ def _settings(app, environ, current: dict) -> dict:
 def _policy(app, environ) -> dict:
     request = app._json(environ, "keep_days", "refs", "status", "tier")
     try:
-        policy = {"keep_days": _retention._days(request.get("keep_days", 14), "keep_days")}
+        policy: dict[str, Any] = {
+            "keep_days": _retention._days(request.get("keep_days", 14), "keep_days")
+        }
         for name in ("refs", "status", "tier"):
             policy[name] = _retention._table(request, name)
     except _retention.RetentionError as exc:
         raise ValueError(str(exc)) from exc
     tables = [policy[name] for name in ("refs", "status", "tier")]
+    for name in (name for table in tables for name in table):
+        check_text(name, "a retention rule name", empty=True)
     values = [policy["keep_days"], *(v for table in tables for v in table.values())]
     if max(map(len, tables)) > 100 or not all(math.isfinite(v) for v in values):
         raise ValueError("retention takes at most 100 rules per table, in finite days")

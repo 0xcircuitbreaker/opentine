@@ -20,6 +20,12 @@ From 0.59 those roles grant powers only when they come from a trust bundle
 file, or a bundle with no pinned owner) or ``absent``. A pinned owner with a
 bad, stale or rolled-back bundle raises :class:`KeyRoleError`: fail closed.
 Unpinned roles may still *refuse* (key separation); they never grant.
+
+The bundle can also revoke a key (``revoked_at`` in its trust policy's ``key_lifecycle``).
+The roles here do not look at that: to end a key's power, take it out of its roles.
+:func:`revocations` is for the two callers that do, ``tine promote --evals`` (evals,
+approvals) and the merge gates. Both only ask whether a signature admits something now, so a new
+signature by another key always gets past a refusal.
 """
 
 from __future__ import annotations
@@ -30,7 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from opentine import _json_shallow, _safe_write
-from opentine._key_roles import FILE_NAME, KeyRoleError, load, parse_doc
+from opentine._key_roles import FILE_NAME, OPTIMIZER, KeyRoleError, load, parse_doc
 
 BUNDLE_NAME = "trust-bundle.note"
 OWNER_ENV = "OPENTINE_TRUST_OWNER"
@@ -82,7 +88,7 @@ def bundle_path(store: Path) -> Path:
     return Path(named) if named else Path(store) / BUNDLE_NAME
 
 
-def _from_bundle(store: Path, owner: str) -> dict[str, list[str]] | None:
+def _payload(store: Path, owner: str) -> dict[str, Any]:
     from opentine._trust_bundle import BundleError, open_bundle
 
     try:
@@ -97,7 +103,51 @@ def _from_bundle(store: Path, owner: str) -> dict[str, list[str]] | None:
     except BundleError as exc:
         raise KeyRoleError(f"trust bundle: {exc}") from exc
     _remember(owner, payload["serial"])
+    return payload
+
+
+def _from_bundle(store: Path, owner: str) -> dict[str, list[str]] | None:
+    payload = _payload(store, owner)
     return parse_doc(payload["key_roles"]) if "key_roles" in payload else None
+
+
+def _revoked(policy: dict[str, Any]) -> dict[str, dict[str, str]]:
+    from opentine._key_lifecycle import check_table
+
+    table = check_table(policy.get("key_lifecycle", {}))
+    return {key: {"revoked_at": entry["revoked_at"]} for key, entry in table.items()
+            if "revoked_at" in entry}  # fmt: skip
+
+
+def revocations(store: Path | None) -> dict[str, dict[str, str]]:
+    """``{key: {"revoked_at": TIME}}`` from the pinned owner's bundle, a lifecycle table.
+
+    Empty without a pinned owner. :class:`KeyRoleError` when its bundle does not open.
+    """
+    owner = owner_vkey()
+    if store is None or owner is None:
+        return {}
+    return _revoked(_payload(Path(store), owner)["trust_policy"])
+
+
+def still_named(payload: dict[str, Any]) -> list[str]:
+    """What to say about each key that a bundle *payload* revokes and still trusts."""
+    policy, roles = payload["trust_policy"], payload.get("key_roles", {}).get("roles", {})
+    out = []
+    for key in sorted(_revoked(policy)):
+        held = sorted(r for r, keys in roles.items() if r != OPTIMIZER and key in keys)
+        if held:
+            out.append(
+                f"the bundle revokes {key} and still names it ({', '.join(held)}). Merge gates "
+                "and the evals and approvals of tine promote --evals refuse the key; every other "
+                "check still accepts it. Take the key out of the roles, and out of the "
+                "eval_signers of promotion.toml and of canary policies, to end that. "
+                "What it signed to block then stops counting too"
+            )
+        if key in policy.get("pin", []):
+            out.append(f"the bundle revokes {key} and still pins it: TypeScript and browser "
+                       "verifiers before 0.99.24 still accept it")  # fmt: skip
+    return out
 
 
 def resolve(store: Path | None) -> dict[str, Any]:
@@ -130,7 +180,6 @@ def granting(store: Path | None, role: str) -> tuple[set[str], str]:
     that ``tine key revoke`` withdrew on this machine.
     """
     from opentine._key_lifecycle_verify import withdrawn
-    from opentine._key_roles import OPTIMIZER, KeyRoleError
 
     try:
         found = resolve(store)
@@ -148,4 +197,4 @@ def granting(store: Path | None, role: str) -> tuple[set[str], str]:
 
 
 __all__ = ["BUNDLE_NAME", "UNPINNED", "bundle_path", "granting", "owner_vkey", "pinned",
-           "resolve"]  # fmt: skip
+           "resolve", "revocations", "still_named"]  # fmt: skip

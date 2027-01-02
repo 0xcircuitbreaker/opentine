@@ -26,6 +26,8 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+from opentine._zip_member import read_member
+
 MAX_LOG_BYTES = 256 << 20
 MAX_MEMBER_BYTES = 64 << 20
 MAX_TOTAL_BYTES = 512 << 20
@@ -158,13 +160,10 @@ def _read_zip(data: bytes) -> dict[str, Any]:
         seen.add(name)
         if name == "header.json" or name == "_journal/start.json" or name.startswith("samples/"):
             try:
-                with archive.open(info) as handle:
-                    raw = handle.read(MAX_MEMBER_BYTES + 1)
+                raw = read_member(archive, info, MAX_MEMBER_BYTES, zstandard=True)
             except (zipfile.BadZipFile, zlib.error, OSError, EOFError, ValueError,
                     RuntimeError) as exc:  # RuntimeError: encrypted or unsupported  # fmt: skip
                 raise InspectLogError(f"{name}: unreadable member ({exc})") from exc
-            if len(raw) > info.file_size or len(raw) > MAX_MEMBER_BYTES:
-                raise InspectLogError(f"{name}: member larger than it declares")
             members[name] = raw
     head_raw = members.get("header.json") or members.get("_journal/start.json")
     if head_raw is None:

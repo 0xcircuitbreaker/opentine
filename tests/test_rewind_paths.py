@@ -51,6 +51,12 @@ AGENT = [
     ".npmrc",
     ".cargo/config.toml",
     ".config/git/config",
+    ".pdbrc",
+    "lib/.Rprofile",
+    ".Renviron",
+    ".irbrc",
+    ".pryrc",
+    ".iex.exs",
 ]
 CONTROL = [
     ".travis.yml",

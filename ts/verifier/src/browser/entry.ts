@@ -8,7 +8,8 @@
  * an Ed25519 signature is checked under the key the file embeds
  * (`verified-tofu`) and an HMAC one cannot be checked (`no-key`). With one
  * (0.51, `openTrustBundle`, SPEC 8.26) its pinned fingerprints apply: a pinned
- * key reads `verified`, any other `mismatch`, as `tine verify --pin` does. A zlib-wrapped file is inflated here first, with
+ * key reads `verified`, any other `mismatch`, as `tine verify --pin` does, and so
+ * does one its `key_lifecycle` revokes. A zlib-wrapped file is inflated here first, with
  * `DecompressionStream`, under the reader's header, ratio and declared-length
  * rules; since 0.53 a refusal reads the CLI's reason text and carries its
  * reason code (`integrity.code`).
@@ -95,7 +96,7 @@ export async function verifyArtifact(raw: Uint8Array, name = "artifact", trust?:
       signature: null,
     };
   }
-  return verifyBytes(body, name, { trustEmbedded: true, pins: trust?.pins });
+  return verifyBytes(body, name, { trustEmbedded: true, pins: trust?.pins, lifecycle: trust?.lifecycle });
 }
 export { verifyMemory, verifyPrompt } from "../registry.js";
 // 0.75: the policy language and policy-file loader (`tine policy check` in the browser).

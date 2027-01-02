@@ -829,7 +829,7 @@ def test_rows_still_in_the_write_ahead_log_count(server, capsys):
 
 def _while_copying(monkeypatch, change, times: int) -> list[int]:
     """Call *change* during the first *times* copies of the database."""
-    copies, copy = [], _audit_read.shutil.copyfile
+    copies, copy = [], _audit_read._copy_file
 
     def copyfile(source, target):
         copy(source, target)
@@ -838,7 +838,7 @@ def _while_copying(monkeypatch, change, times: int) -> list[int]:
             if len(copies) <= times:
                 change(len(copies))
 
-    monkeypatch.setattr(_audit_read.shutil, "copyfile", copyfile)
+    monkeypatch.setattr(_audit_read, "_copy_file", copyfile)
     return copies
 
 
@@ -908,6 +908,31 @@ def test_the_copy_is_made_under_the_servers_append_lock(server, capsys, monkeypa
 
     _while_copying(monkeypatch, probe, 1)
     assert check(capsys)[0] == 0 and held
+
+
+@pytest.mark.skipif(os.name == "nt", reason="named pipes are POSIX")
+@pytest.mark.parametrize("name", ["metadata.sqlite3-wal", "metadata.sqlite3.audit-head"])
+@pytest.mark.parametrize("make", [os.mkfifo if os.name != "nt" else None,
+                                  lambda path: os.symlink("/dev/zero", path)])  # fmt: skip
+def test_a_file_that_never_ends_is_refused(server, capsys, name, make):
+    server.admit("a", 10)
+    server.move(10.1)
+    path = Path("srv", name)
+    path.unlink(missing_ok=True)
+    make(path)
+    code, result = check(capsys)
+    assert code in (1, 4) and "error" in result
+
+
+def test_no_more_is_copied_than_the_file_held_and_the_disk_has(tmp_path, monkeypatch):
+    source, target = tmp_path / "log", tmp_path / "copy"
+    source.write_bytes(b"x" * 1000)
+    _audit_read._copy_file(str(source), str(target))
+    assert target.read_bytes() == b"x" * 1000
+    usage = type("Usage", (), {"free": 999})
+    monkeypatch.setattr(_audit_read.shutil, "disk_usage", lambda _path: usage)
+    with pytest.raises(OSError, match="no room"):
+        _audit_read._copy_file(str(source), str(target))
 
 
 def test_a_restored_log_without_its_lock_file_is_read_and_gets_none(server, capsys):

@@ -14,7 +14,7 @@ C2SP `cosignature/v1` witness quorums (`src/tlog.ts`, SPEC 8.10-8.11), and
 `tine bundle verify` over a `ByteSource` (a browser `Blob`, a file, or bytes),
 with Python's refusal messages and `bundle.*` reason codes, and
 (0.51) codec-3 (zstd dictionary) pack blocks and owner-signed trust bundles
-(`src/trustbundle.ts`, SPEC 8.26).
+(`src/trustbundle.ts`, SPEC 8.26), whose `key_lifecycle` it applies (`src/lifecycle.ts`).
 
 ```
 npm ci && npm test      # builds, then runs docs/conformance in-process
@@ -22,6 +22,7 @@ node dist/src/cli.js run.tine
 node dist/src/cli.js ev/verdicts.jsonl --pubkey key.pub   # a tine eval's verdicts
 node dist/src/cli.js runs.bundle                         # a tine bundle, streamed (0.51)
 node dist/src/cli.js --version                           # the OpenTine release this build is for
+node dist/src/cli.js run.tine --trust-embedded            # fails an unsigned file; any signer passes
 node dist/src/cli.js run.tine --trust-bundle bundle.note --owner-vkey VKEY
 ```
 
@@ -58,7 +59,9 @@ A trust bundle (`tine trust bundle create`) is a signed note over existing
 trust documents; `openTrustBundle(bytes, ownerVkey, {minSerial})` checks it
 against the owner key the caller pins, and its `pins` (Ed25519 key
 fingerprints) go into `VerifyKeys.pins`: a signature by a pinned key is
-`verified`, by any other key `mismatch`, as `tine verify --pin` does. The
+`verified`, by any other key `mismatch`, as `tine verify --pin` does. Pass its
+`lifecycle` as `VerifyKeys.lifecycle` too, or a key the owner revoked there
+still passes. The
 browser build exports both, and the run viewer applies a bundle its page names.
 
 ## Conformance

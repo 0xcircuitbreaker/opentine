@@ -6,11 +6,13 @@ the queue is full. A worker thread parses them, pairs each request with its
 response by JSON-RPC id, redacts the payloads *before* they reach a step (so
 the content-addressed step ids hash redacted data only), and saves the run
 incrementally so a killed proxy leaves a partial run on disk. A recording
-failure is reported and the session carries on.
+failure is reported and the session carries on; the message leaves a step that says
+``unrecorded``, and the run is not ``complete``.
 """
 
 from __future__ import annotations
 
+import codecs
 import json
 import queue
 import threading
@@ -34,10 +36,19 @@ MAX_QUEUE, MAX_PENDING = 1024, 4096
 #: The least time between two incremental saves.
 SAVE_INTERVAL = 0.2
 CLIENT, SERVER = "client", "server"
+#: The relay's own word for an answer it passed on and could not read.
+UNREADABLE = "opentine_unreadable"
+#: Steps that stand for something the run does not hold, or not as the message it was.
+_LOST = frozenset({UNREADABLE, "opentine_unparsed", "opentine_oversize"})
 
 
 def _key(sender: str, ident: Any) -> str:
     return sender + ":" + json.dumps(ident, sort_keys=True)
+
+
+def _plain(value: Any) -> str:
+    """*value* as short text that any run can hold."""
+    return redact_text(str(value).encode("utf-8", "replace").decode("utf-8"))[:200]
 
 
 class McpRecorder:
@@ -54,7 +65,7 @@ class McpRecorder:
         self.run.metadata["mcp_proxy"] = {"command": shown, "transport": transport}
         self.run.metadata["capture"] = proxy_marker("mcp-proxy")  # checked at verify time
         mark_lenient(self.run)
-        self.dropped = self.steps = 0
+        self.dropped = self.steps = self.failed = 0
         self.pins = _mcp_tool_pins.ToolPins()  # 0.88: tools/list pin, tool_def_digest
         self.witnessed = False
         self._queue: queue.Queue[tuple[str, bytes, float] | None] = queue.Queue(MAX_QUEUE)
@@ -80,7 +91,11 @@ class McpRecorder:
             self._step(request, None, started, time.monotonic())
         self._pending.clear()
         meta = self.run.metadata["mcp_proxy"]
-        meta.update(exit_code=code, dropped=self.dropped, complete=True)
+        meta.update(
+            exit_code=code, dropped=self.dropped, complete=not (self.failed or self.dropped)
+        )
+        if self.failed:
+            meta["unrecorded"] = self.failed
         self.run.status = RunStatus.completed if code == 0 else RunStatus.failed
         self._save()
         # The finished run is signed with the proxy key: what lifts it to T2.
@@ -105,12 +120,13 @@ class McpRecorder:
 
     def _handle(self, sender: str, raw: bytes, now: float) -> None:
         try:
-            message = _mcp_tool_pins.loads(raw)  # duplicate keys kept for the digest
+            # Clients skip a byte order mark; duplicate keys are kept for the digest.
+            message = _mcp_tool_pins.loads(raw.removeprefix(codecs.BOM_UTF8))
         except (UnicodeDecodeError, ValueError, RecursionError):
             message = {"opentine_unparsed": raw[:4096].decode("utf-8", "replace")}
         for item in message if isinstance(message, list) else [message]:
-            if isinstance(item, dict):
-                self._message(sender, item, now)
+            whole = item if isinstance(item, dict) else {"opentine_unparsed": str(item)[:4096]}
+            self._message(sender, whole, now)
 
     def _message(self, sender: str, item: dict[str, Any], now: float) -> None:
         peer = SERVER if sender == CLIENT else CLIENT
@@ -127,9 +143,32 @@ class McpRecorder:
                 found = ({"method": "(unmatched response)", "_sender": peer}, now)
             self._step(found[0], item, found[1], now)
         else:
+            self.failed += not _LOST.isdisjoint(item)
             self._step({"method": "(unrecognised message)", "_sender": sender}, item, now, now)
 
     def _step(self, request: dict[str, Any], reply: Any, started: float, ended: float) -> None:
+        try:
+            self._record(request, reply, started, ended)
+        except Exception as exc:  # noqa: BLE001 - a run cannot hold every JSON value
+            self.failed += 1
+            self._report(f"mcp-proxy: a message could not be recorded: {_plain(exc)}")
+            self._placeholder(request, max(0.0, ended - started))
+        self.steps += 1
+        self._dirty = True
+
+    def _placeholder(self, request: dict[str, Any], duration: float) -> None:
+        """A step in place of a message the run cannot hold (an unpaired surrogate, NaN)."""
+        method, ident = _plain(request.get("method", "")), request.get("id")
+        params: Any = request.get("params")
+        params = params if isinstance(params, dict) else {}
+        inputs = {"method": method, "from": request.get("_sender"), "transport": self.transport}
+        if isinstance(ident, int | str):
+            inputs["id"] = _plain(ident) if isinstance(ident, str) else ident
+        info = {"name": _plain(params.get("name") or method), "type": "mcp", "method": method}
+        self.run.add_step(StepKind.tool, inputs, outputs={"unrecorded": True},
+                          duration=duration, tool_info=info)  # fmt: skip
+
+    def _record(self, request: dict[str, Any], reply: Any, started: float, ended: float) -> None:
         method = str(request.get("method", ""))
         inputs = {
             "method": method,
@@ -158,8 +197,6 @@ class McpRecorder:
             tool_info=info,
             error=redact_value(error) if error else None,
         )
-        self.steps += 1
-        self._dirty = True
 
     def _tool_defs(self, method: str, request: dict[str, Any], reply: dict[str, Any]) -> dict:
         """0.88: pin ``tools/list``; ``tool_def_digest`` and advisories on ``tools/call``."""
@@ -194,4 +231,4 @@ class McpRecorder:
         self._dirty, self._saved_at = False, time.monotonic()
 
 
-__all__ = ["CLIENT", "MAX_MESSAGE", "SERVER", "McpRecorder"]
+__all__ = ["CLIENT", "MAX_MESSAGE", "SERVER", "UNREADABLE", "McpRecorder"]

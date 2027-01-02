@@ -7,6 +7,7 @@ import threading
 from typing import Any
 
 from opentine.remote import _mirror_store as store
+from opentine.remote._mirror_poll import run
 
 
 def add_mirror_arguments(parser: argparse.ArgumentParser) -> None:
@@ -43,13 +44,13 @@ def attach_mirror(service: Any, options: dict[str, Any] | None) -> None:
     cfg = service.mirror
     if cfg is None or root is None or not cfg["poller"] or not cfg["poll_seconds"]:
         return
-    stop = threading.Event()
 
-    def loop() -> None:
-        while not stop.wait(cfg["poll_seconds"]):
-            store.poll(root, cfg)
+    def cap(tenant: str) -> int | None:  # set by the app once it has its limits
+        limits = getattr(service, "limits", None)
+        return None if limits is None else limits.limit(tenant, "mirror_bytes")
 
-    threading.Thread(target=loop, name="tine-mirror-poll", daemon=True).start()
+    work = (root, cfg, threading.Event(), cap)
+    threading.Thread(target=run, args=work, name="tine-mirror-poll", daemon=True).start()
 
 
 __all__ = ["add_mirror_arguments", "attach_mirror", "mirror_options"]

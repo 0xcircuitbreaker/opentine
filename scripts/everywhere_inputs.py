@@ -169,7 +169,7 @@ def bundle_cases(path: Path, scratch: Path, problems: list[str], cli: Path) -> l
         python_ok = False
     node = shutil.which("node")
     if node is not None and cli.is_file():
-        done = subprocess.run([node, str(cli), str(path), "--trust-embedded"],
+        done = subprocess.run([node, str(cli), str(path)],
                               capture_output=True, timeout=600, check=False)  # fmt: skip
         if (done.returncode == 0) != python_ok:
             problems.append(f"ts disagrees: bundle {path.name} (exit {done.returncode})")

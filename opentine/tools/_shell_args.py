@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from opentine.tools._sed_script import file_names, touches
+
 # Programs whose whole purpose is to run another program.
 _WRAPPERS = frozenset(
     {
@@ -26,7 +28,7 @@ _DENIED: dict[str, tuple[str, ...]] = {
         "-exec", "-execdir", "-ok", "-okdir", "-delete",
         "-fprint", "-fprint0", "-fprintf", "-fls",
     ),
-    "sed": ("-i", "--in-place"),
+    "sed": ("-i", "--in-place", "--file"),
     "tar": (
         "--to-command", "--checkpoint-action", "--use-compress-program", "-I",
         "--rsh-command", "--rmt-command", "--info-script", "--new-volume-script",
@@ -132,6 +134,36 @@ def _sed_script(arg: str) -> str | None:
     return None
 
 
+def _sed_operands(args: list[str]) -> set[int]:
+    """Where in *args* file names stand: every operand after the script.
+
+    The script is an ``-e`` value, else the first operand.
+    """
+    found, given, value = [], False, False
+    for index, arg in enumerate(args):
+        if value:
+            value = False
+        elif arg.startswith("-") and arg != "-":
+            if re.match(r"-[^-efl]*e|--e", arg):
+                given = True
+                value = _sed_script(arg) is None  # ``-e SCRIPT``: the next argument
+        else:
+            found.append(index)
+    return set(found if given else found[1:])
+
+
+def _cluster_option(name: str, arg: str) -> str | None:
+    """A refused option inside a group of short ones, where ``_DENIED`` cannot name it."""
+    if arg.startswith("--") or not arg.startswith("-"):
+        return None
+    if name == "zip" and "TT" in arg:  # ``-TT./prog``, ``-qTT``: the test command
+        return "-TT"
+    if name == "sed":
+        found = re.match(r"-[^efl]*f", arg)  # a script file is never read here
+        return "-f" if found else None
+    return None
+
+
 def refusal(parts: list[str], *, root: Path, cwd: Path) -> str | None:
     """Why ``parts`` may not run, or ``None`` when its arguments are acceptable."""
     name = _name(parts[0])
@@ -141,13 +173,17 @@ def refusal(parts: list[str], *, root: Path, cwd: Path) -> str | None:
     args = list(parts[1:])
     if name == "tar" and args and not args[0].startswith("-"):
         args[0] = "-" + args[0]  # old-style option cluster: ``tar cIf prog``
-    for arg in args:
+    files = _sed_operands(args) if name == "sed" else set()
+    plain = file_names(args) if name == "sed" else set()
+    for index, arg in enumerate(args):
         option = next((opt for opt in denied if _matches(arg, opt)), None)
         if option:
             return f"'{parts[0]} {option}' is refused"
-        script = _sed_script(arg) if name == "sed" else None
-        if script and _SED_EXEC.search(script):
+        script = _sed_script(arg) if name == "sed" and index not in plain else None
+        if script and (_SED_EXEC.search(script) or touches(script, exact=index in files)):
             return f"sed script {arg!r} executes or writes files and is refused"
         if any(_escapes(value, root, cwd) for value in _paths(name, arg) if value):
             return f"argument {arg!r} escapes shell policy root {root}"
+        if option := _cluster_option(name, arg):
+            return f"'{parts[0]} {option}' is refused"
     return None

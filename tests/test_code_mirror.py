@@ -7,7 +7,7 @@ import base64
 import pytest
 
 from opentine import _mirror_state
-from opentine.remote import _mirror_store
+from opentine.remote import _mirror_poll, _mirror_store
 from tests._mirror_fixture import UPSTREAM, call, fixture_repo, make_app, put_project, schema_errors
 
 C = "/v1/tenants/acme/project/code/"
@@ -153,6 +153,6 @@ def test_webhook_sync_honours_the_interval_and_polling_picks_up_new_commits(mirr
     root, cfg = app.service.objects.root, app.service.mirror
     state = _mirror_store.state_of(root, "acme")
     later = _mirror_store._epoch(state["synced_at"]) + cfg["poll_seconds"]
-    assert _mirror_store.due(root, cfg, later - 1) == []
-    assert _mirror_store.poll(root, cfg, later) == ["acme"]
+    assert _mirror_poll.due(root, cfg, later - 1) == []
+    assert _mirror_poll.poll(root, cfg, later) == ["acme"]
     assert call(app, "GET", C + "refs").json()["refs"]["refs/heads/main"] == head

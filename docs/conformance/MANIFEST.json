@@ -614,14 +614,14 @@
       "verdict": 11
     },
     {
-      "core": 7,
-      "count": 7,
+      "core": 10,
+      "count": 10,
       "file": "vectors/56-delegation.json",
       "name": "delegation",
       "ops": [
         "delegation.verify"
       ],
-      "reject": 6,
+      "reject": 9,
       "section": "4.10",
       "stress": 0,
       "verdict": 0
@@ -885,27 +885,27 @@
       "verdict": 0
     },
     {
-      "core": 7,
-      "count": 7,
+      "core": 8,
+      "count": 8,
       "file": "vectors/76-delegation-revocation.json",
       "name": "delegation-revocation",
       "ops": [
         "delegation.verify"
       ],
-      "reject": 5,
+      "reject": 6,
       "section": "4.10.1",
       "stress": 0,
       "verdict": 0
     },
     {
-      "core": 18,
-      "count": 18,
+      "core": 20,
+      "count": 20,
       "file": "vectors/77-keyless-tsa.json",
       "name": "keyless-tsa",
       "ops": [
         "keyless.signing-time"
       ],
-      "reject": 13,
+      "reject": 15,
       "section": "8.12.1",
       "stress": 0,
       "verdict": 0
@@ -1026,7 +1026,7 @@
   "files": {
     "PROTOCOL.md": "51524346cc1f8775da8fbd1be40201d90728a9b093abe7a0bf46c87ed90964fc",
     "README.md": "00572a28b1bc35454fd0bbe8ce42bdcb6532652dc442b81018cef04d1bc3afeb",
-    "REASON_CODES.md": "28bead96f11d518ceb59b4f6db23872003fd5e9072b90907f05cc111b634c3f1",
+    "REASON_CODES.md": "e54d978e249051603989b46a27263744c449001489cfead4e94f92b87868f11f",
     "SPEC_NOTES.md": "0f305537097053e2b1edc008be6252b3eaaf278c7c1f2428178decd3f4bc5345",
     "blobs/171ccb14b4d800939a1a5574b9835e373f8840c640efe2f3097afb313bcb2168.bin": "171ccb14b4d800939a1a5574b9835e373f8840c640efe2f3097afb313bcb2168",
     "blobs/350567390157182e154ec207238473a3954228c4eaf65f9cc5a182327c9ba60a.bin": "350567390157182e154ec207238473a3954228c4eaf65f9cc5a182327c9ba60a",
@@ -2119,7 +2119,7 @@
     "vectors/53-sig-v4.json": "5354493549805e23eff5355b83172936bb0d0a8cc7059b9b57ef9dc65b3c246a",
     "vectors/54-artifact-v5.json": "a2fa969a61ef02116cede2218791821dc296690c59cbdb673c2e051d17e5b316",
     "vectors/55-sig-pq.json": "df2d0b51e5d69e83d30fa4b1b9cbe16a4c07dd7f4dc971cbfc9674de375477fc",
-    "vectors/56-delegation.json": "98509dda24449c3f2e62cce5df1de8ba562099c6b8afe9a170e388aaa345e2d5",
+    "vectors/56-delegation.json": "2312ef94ae5a19bbb4828096cf428a0510093d43e8351568f6873da8365c6a96",
     "vectors/57-tlog.json": "0cebba2f3059b0a9e90cba4f73528d620546f3151ad71c5192508d3872391652",
     "vectors/58-eval-verdict.json": "d74250d85b3a1c2d93eff95013b6f5b0a28f3f86e94d00a3e204e772f98260ed",
     "vectors/59-webhook.json": "4e15334faa78a4ef9c4d414918efcbf184e61794dd549139a0595a4f732bfb01",
@@ -2139,8 +2139,8 @@
     "vectors/73-forge-check.json": "08c3d3843ae41d5a88e11207d8580633259402524a9dd837e9a642979b1c792b",
     "vectors/74-review-finding.json": "ba4a9b96dee059e34dd42d5aa4a0f00431c7e8934ee98f3ce1007a1b7ae4fda4",
     "vectors/75-oms.json": "96a1c8bf2ae629593ebb221d84b35a80190a97d4298fcb97baf8d938a111ae04",
-    "vectors/76-delegation-revocation.json": "95cf0e382d6b6bef540a473aeddb187f877962f889325a8e80e1053e02466e32",
-    "vectors/77-keyless-tsa.json": "4653498fbacb1df5e7080f1b6b07c14c999280adb5953f6c9e77a58c41017f23",
+    "vectors/76-delegation-revocation.json": "aa95ad6ecf1d5b8d1281b7b41aa25ef39a23fc604b997f25fdee5354d069b970",
+    "vectors/77-keyless-tsa.json": "f6ca053a290186851cfec3c362ed2ec6e2c933e285a2da222402587edfe2036f",
     "vectors/78-fleet.json": "3096854959ef2e815c7521763bb6124541c8f2dead801fbb8530a1409d4ce335",
     "vectors/79-verify-report.json": "09288ca8663924a46e037dff0db5ab234e270026198740942cc5106f4130d1ce",
     "vectors/80-custody.json": "8a2bb55106f8195d63acb63e231b88c06020c31b5db01bd8e6ea6acd32773494",
@@ -2150,7 +2150,7 @@
     "vectors/84-cost-statement.json": "23d99b3d114d8b6d694199a1b73598d9070cd4e0a1bb5a84f602cdb413610719",
     "vectors/99-repair.json": "a3c41ce58377ef2ddb77d220ad0f3ac15ea64418933b15fbcccc0e299c7200e6"
   },
-  "generated_by": "opentine 0.99.23",
+  "generated_by": "opentine 0.99.24",
   "levels": {
     "1": "reject-parity: every accept produces the exact output, every reject is refused",
     "2": "diagnostic-parity: Level 1, plus each rejection reported with the vector's reason code (or any code in its alias group)"
@@ -3430,12 +3430,12 @@
   "spec_version": "0.53.0",
   "suite_version": 1,
   "totals": {
-    "cases": 1166,
-    "core": 1156,
+    "cases": 1172,
+    "core": 1162,
     "families": 61,
     "ops": 75,
-    "reason_codes": 230,
-    "reject": 509,
+    "reason_codes": 231,
+    "reject": 515,
     "stress": 10,
     "verdict": 178
   }

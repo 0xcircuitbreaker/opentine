@@ -1,7 +1,8 @@
 """Hostile-input guards for ``tine safety audit-kit`` (0.49 review).
 
 * :func:`unpack` extracts a kit zip refusing unsafe names, links, duplicate
-  names and archives past :data:`MAX_FILES` / :data:`MAX_BYTES` (a zip bomb);
+  names, members neither stored nor deflated, and archives past :data:`MAX_FILES` /
+  :data:`MAX_BYTES` (a zip bomb);
 * :func:`tree_problems` refuses a kit directory holding a symbolic link or any
   other non-regular entry, which ``SHA256SUMS`` would otherwise hash through;
 * :func:`safe_run_file` accepts only ``runs/NAME`` paths from ``kit.json``;
@@ -16,7 +17,10 @@ import hashlib
 import re
 import stat
 import zipfile
+import zlib
 from pathlib import Path, PurePosixPath
+
+from opentine._zip_member import check_method
 
 MAX_FILES = 10_000
 MAX_BYTES = 4 << 30
@@ -26,6 +30,14 @@ _STEM = re.compile(r"[A-Za-z0-9._-]{1,80}")
 
 def unpack(archive: Path, room: Path) -> Path:
     """Extract a kit zip into *room*; the kit root is its single top directory."""
+    try:
+        return _unpack(archive, room)
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
+        # RuntimeError: an encrypted member, or a zip feature Python does not read
+        raise ValueError(f"damaged or unsupported zip: {exc}") from exc
+
+
+def _unpack(archive: Path, room: Path) -> Path:
     with zipfile.ZipFile(archive) as zf:
         infos = zf.infolist()
         if len(infos) > MAX_FILES or sum(i.file_size for i in infos) > MAX_BYTES:
@@ -38,6 +50,7 @@ def unpack(archive: Path, room: Path) -> Path:
             bad = name.startswith(("/", "\\")) or ":" in name or "\\" in name
             if bad or not parts or {"", ".", ".."} & set(raw):
                 raise ValueError(f"unsafe name in kit zip: {name!r}")
+            check_method(info)
             if stat.S_ISLNK(info.external_attr >> 16):
                 raise ValueError(f"link in kit zip: {name!r}")
             if name.casefold() in seen:

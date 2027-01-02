@@ -44,7 +44,7 @@ carries:
 
 | Kind | What | Becomes |
 |---|---|---|
-| `path` | `/root`, `/home/<u>`, `/var/home/<u>`, `/Users/<u>`, `/mnt/<d>/Users/<u>`, `X:\Users\<u>`, UNC `\\host\Users\<u>` / `\\host\home$\<u>` (any separator, JSON-escaped at any depth or URL-encoded), `~/` and `~<u>/` where a path starts (line start, space, quote, `=`, `:`, opening bracket); never a lone `~` or one inside an identifier, regex or string (`foo#!~bar`, `HEAD~3`, `~mask`) | `<HOME>`, rest of the path kept |
+| `path` | `/root`, `/home/<u>`, `/var/home/<u>`, `/Users/<u>`, `/mnt/<d>/Users/<u>`, `X:\Users\<u>`, UNC `\\host\Users\<u>` / `\\host\home$\<u>` (any separator, JSON-escaped at any depth or URL-encoded), `~/` and `~<u>/` where a path starts (line start, space, quote, `=`, `:`, opening bracket); `/c/Users/<u>`, `/cygdrive/<d>/Users/<u>`, `\\wsl.localhost\<distro>\home\<u>`; also behind an escape or terminal code, a diff sign, `a/` or `b/` in a diff header, a flag such as `-I`, a percent escape, `file://<host>`; never a lone `~` or one inside an identifier, regex or string (`foo#!~bar`, `HEAD~3`, `~mask`) | `<HOME>`, rest of the path kept |
 | `email` | `local@domain.tld` (also `%40`, `\u0040`, fullwidth `＠`) where the TLD is a known generic TLD or a two-letter country code that is not a common file extension | `<EMAIL>` |
 | `user` | the user of `user@host:path`, of any URL's `scheme://user[:pw]@host` and `<login>@host` (a shell prompt), unless a service account (`git`, `hg`, `ubuntu`, `ec2-user`, ...) | `<USER>@host` |
 | `user` | an `actor`, `actors` or `writers` value equal to this machine's login, when that login names a person (not `root`, `local`, `nobody`, ...) | `<USER>` |
@@ -54,9 +54,10 @@ Left alone on purpose: `pnpm@10.33.0`, `ms@4.0.0`, `@click.option`,
 `@types/node`, `lodash@npm:4.17.21`, `icon@2x.png`, `x@w.shape`,
 `user@localhost`, `git@github.com:org/repo`, `/var/homebrew`, `/homework`,
 `https://example.com/Users/list`. `tests/test_redaction_paths_emails.py`
-holds the full table of true and false positives; `tests/test_redaction_review.py`
+holds the full table of true and false positives, `tests/test_publish_line_starts.py` the starts behind an escape or sign; `tests/test_redaction_review.py`
 the red-team rows. Tree entry names are redacted too (re-sorted; a clash refuses
-the copy).
+the copy). A blob that was JSON is read again after redaction, and a copy in
+which it would no longer parse is refused.
 
 Not caught: base64 or otherwise encoded text inside tool output, an address
 split across lines, lookalike letters other than `＠`, lowercase `/users/<u>`,
