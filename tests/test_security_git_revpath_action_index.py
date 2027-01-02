@@ -156,6 +156,7 @@ def test_cached_audio_is_not_carved_out_of_fresh_text():
             },
         }
     )
-    assert usage.cache_read == 900
+    assert usage.cache_read == 20  # the cached text; cached audio has its own rate
+    assert usage.extra.get("cache_read_audio") == 880
     assert usage.extra.get("input_audio") == 70
     assert usage.input == 30

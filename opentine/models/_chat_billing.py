@@ -139,7 +139,11 @@ def chat_meter(
     result = metered_response(
         provider,
         model,
-        openai_usage(raw_usage, additive_reasoning=provider == "xai"),
+        openai_usage(
+            raw_usage,
+            additive_reasoning=provider == "xai",
+            additive_audio=provider == "mistral",
+        ),
         catalog=catalog,
         rate_override=rates,
         service_tier=service_tier,

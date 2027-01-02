@@ -138,6 +138,18 @@ the last, so a server that repeats cumulative usage on every chunk (vLLM
 `--enable-force-include-usage`, `continuous_usage_stats`) cannot be counted
 twice.
 
+### OpenAI cache writes, cached media and tiers
+
+- OpenAI prices 30-minute and 12-hour cache writes apart. They are recorded as
+  `cache_write_5m` (the default lifetime) and `cache_write_1h` (the longer one).
+- Cached audio and image input is `cache_read_audio` and `cache_read_image`, not
+  `cache_read`; a card with no rate for them gives `partial`.
+- On a data-residency host, a model released on or after 2026-03-05 whose card
+  has no `regional` rate is `unknown`. An older model bills as listed.
+- Priority, Fast and Ultrafast can be served at the standard rate instead, so
+  when OpenAI's reply names no tier the result is `unknown`.
+- Mistral counts audio input beside `prompt_tokens`; it is added to the total.
+
 ### What a Claude response bills beside its tokens
 
 One reader counts Claude's `usage` for live calls, `tine record` and every

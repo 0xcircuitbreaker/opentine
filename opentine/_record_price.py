@@ -65,7 +65,7 @@ def reservations(dialect: str, raw: bytes, usage: Mapping[str, int]) -> list[dic
     """*usage* as plain input, then as each cache write the request can cause."""
     writes = []
     if dialect == "openai":
-        writes = ["cache_write_5m"]
+        writes = ["cache_write_5m", *(["cache_write_1h"] if b"12h" in raw else [])]
     elif dialect == "anthropic" and b"cache_control" in raw:
         writes = ["cache_write_5m", *(["cache_write_1h"] if b"1h" in raw else [])]
     given, output = usage["input"], usage["output"]

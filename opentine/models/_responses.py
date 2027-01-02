@@ -10,6 +10,7 @@ from opentine.kernel import KernelError, canonical_json
 from opentine.models._chat_billing import requires_cache_write
 from opentine.models._metered import metered_response
 from opentine.models._model_traits import openai_omits_temperature
+from opentine.models._openai_region import residency_tier
 from opentine.models._provider_meta import model_name, validated_rates
 from opentine.models._responses_request import plain as _plain
 from opentine.models._responses_request import response_input, response_tools
@@ -160,22 +161,12 @@ class ResponsesTransport:
     def _tier(self, tier: str | None, reported: Any) -> str | None:
         """The billed tier on a data-residency host: the uplift composes with any tier.
 
-        A plain tier becomes the card's ``regional``; Priority or Flex becomes
-        ``priority_regional`` / ``flex_regional``, which prices only where carded and
-        is otherwise ``unknown`` -- never the global rate recorded as complete.
-        A model whose card has no ``regional`` uplift (released before the
-        residency surcharge) bills its tier unchanged.
+        See :mod:`opentine.models._openai_region`.
         """
         if not self.regional:
             return tier
-        card = (self.catalog or load_catalogs()).lookup(
-            self.provider, model_name(reported) or self.model
-        )
-        if card is None or "regional" not in card.service_modifiers:
-            return tier
-        if tier in (None, "", "default", "standard", "auto"):
-            return "regional"
-        return f"{tier}_regional"
+        catalog = self.catalog or load_catalogs()
+        return residency_tier(catalog, self.provider, model_name(reported) or self.model, tier)
 
     regional_tier = _tier
 

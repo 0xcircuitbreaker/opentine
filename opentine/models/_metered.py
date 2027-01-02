@@ -10,6 +10,10 @@ from opentine.billing import PricingCatalog, Usage, bill, known_cost, load_catal
 from opentine.billing.types import billing_moment
 from opentine.models._provider_meta import equivalent_model, model_name
 
+#: Paid tiers a provider can serve at the standard rate instead: only the tier the
+#: response names says which price applies.
+_DOWNGRADED = {"openai": ("priority", "fast", "ultrafast"), "xai": ("priority",)}
+
 
 def metered_response(
     provider: str,
@@ -116,23 +120,23 @@ def metered_response(
                 "missing usage makes token partitions indeterminate; "
                 "candidate charges are not a known subtotal"
             )
-    uncertain_priority = (
-        provider in {"openai", "xai"}
-        and str(requested_service_tier).casefold() == "priority"
+    asked_tier = str(requested_service_tier).casefold()
+    uncertain_tier = (
+        asked_tier in _DOWNGRADED.get(provider, ())
         and not service_tier_observed
         and rate_override is None
         and not unmetered
     )
-    if uncertain_priority:
+    if uncertain_tier:
         calculation = billing["calculation"]
         calculation.setdefault("candidate_components_usd", calculation.get("components_usd", {}))
         calculation.setdefault("candidate_known_subtotal_usd", billing["known_subtotal_usd"])
         calculation["components_usd"] = {}
-        calculation["requested_service_tier"] = "priority"
+        calculation["requested_service_tier"] = asked_tier
         calculation["service_tier_observed"] = False
         billing.update(status="unknown", amount_usd=None, known_subtotal_usd="0")
         billing["warnings"].append(
-            f"{provider} Priority may fall back; response tier was not observed"
+            f"{provider} {asked_tier.capitalize()} may fall back; response tier was not observed"
         )
         compatibility_cost = 0.0
     return {

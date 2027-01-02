@@ -85,98 +85,6 @@ def usage_field_present(raw: Any, *paths: tuple[str, ...]) -> bool:
     return False
 
 
-def openai_missing_usage(raw: Any, *, require_cache_write: bool = False) -> tuple[str, ...]:
-    missing = list(
-        missing_usage_dimensions(
-            raw,
-            {
-                "input": ("input_tokens", "prompt_tokens"),
-                "output": ("output_tokens", "completion_tokens"),
-            },
-        )
-    )
-    cache_write_paths = (
-        ("input_tokens_details", "cache_write_tokens"),
-        ("prompt_tokens_details", "cache_write_tokens"),
-        ("input_tokens_details", "cache_creation_input_tokens"),
-        ("prompt_tokens_details", "cache_creation_input_tokens"),
-        ("cache_write_tokens",),
-    )
-    if require_cache_write and not usage_field_present(raw, *cache_write_paths):
-        missing.append("cache_write_5m")
-    return tuple(missing)
-
-
-#: Top-level cached-read spellings (DeepSeek, Inception, ...).
-_CACHED = "cached_tokens prompt_cache_hit_tokens num_cached_tokens cached_input_tokens".split()
-
-
-def openai_usage(raw: Any, *, additive_reasoning: bool = False) -> Usage:
-    """Normalize Responses or Chat Completions usage into exclusive buckets."""
-    input_total = alias_integer(raw, "input_tokens", "prompt_tokens")
-    output_total = alias_integer(raw, "output_tokens", "completion_tokens")
-    input_details = (value(raw, "input_tokens_details"), value(raw, "prompt_tokens_details"))
-    output_details = (value(raw, "output_tokens_details"), value(raw, "completion_tokens_details"))
-
-    # Each field is read from whichever details spelling carries it — the same
-    # either-object presence rule openai_missing_usage applies — then falls back
-    # to top-level fields used by OpenAI-compatible providers (e.g. DeepSeek's
-    # prompt_cache_hit_tokens) so cache reads bill at the cache rate, not as input.
-    def detail(details: tuple[Any, Any], *names: str, fallbacks: tuple[str, ...] = ()) -> int:
-        candidates = [(source, name) for name in names for source in details]
-        raw_value = _first_value(*candidates, *((raw, name) for name in fallbacks))
-        return integer({"value": raw_value}, "value")
-
-    cached = detail(input_details, "cached_tokens", fallbacks=tuple(_CACHED))
-    write_5m = detail(
-        input_details,
-        "cache_write_tokens",
-        "cache_creation_input_tokens",
-        fallbacks=("cache_write_tokens",),
-    )
-    write_1h = detail(input_details, "cache_write_1h_tokens")
-    reasoning = detail(output_details, "reasoning_tokens", fallbacks=("reasoning_tokens",))
-    if cached + write_5m + write_1h > input_total:
-        raise ValueError("provider usage input sub-buckets exceed total input tokens")
-    if not additive_reasoning and reasoning > output_total:
-        raise ValueError("provider usage reasoning tokens exceed total output tokens")
-    normalized_output = output_total if additive_reasoning else output_total - reasoning
-    computed_total = _safe_total(input_total, output_total, reasoning if additive_reasoning else 0)
-    # Audio and image tokens (gpt-audio, gpt-realtime, image generation) are
-    # priced apart from text; split them out of the text buckets, bounded by
-    # what those buckets hold so a provider's overlap never goes negative.
-    fresh = input_total - cached - write_5m - write_1h
-    extra: dict[str, int] = {}
-    # Input audio_tokens/image_tokens count cached media too; only the uncached
-    # share leaves the fresh bucket (cached_tokens_details breaks the cache out),
-    # or fresh text tokens would bill at the media rate.
-    cached_details = tuple(value(source, "cached_tokens_details") for source in input_details)
-    for side, details, room in (("input", input_details, fresh), ("output", output_details, None)):
-        for modality in ("audio", "image"):
-            reported = detail(details, f"{modality}_tokens")
-            if room is not None:
-                reported = max(0, reported - detail(cached_details, f"{modality}_tokens"))
-            count = min(reported, normalized_output if room is None else room)
-            if count:
-                extra[f"{side}_{modality}"] = count
-                if room is None:
-                    normalized_output -= count
-                else:
-                    room -= count
-        if room is not None:
-            fresh = room
-    return Usage(
-        input=fresh,
-        output=normalized_output,
-        cache_read=cached,
-        cache_write_5m=write_5m,
-        cache_write_1h=write_1h,
-        reasoning=reasoning,
-        total=integer(raw, "total_tokens") or computed_total,
-        extra=extra,
-    )
-
-
 def _wire_count(raw: Any, name: str) -> int:
     return integer({name: raw}, name)
 
@@ -224,3 +132,5 @@ def ollama_usage(raw: Mapping[str, Any]) -> Usage:
 
 
 from opentine.models._usage_google import google_usage as google_usage  # noqa: E402
+from opentine.models._usage_openai import openai_missing_usage as openai_missing_usage  # noqa: E402
+from opentine.models._usage_openai import openai_usage as openai_usage  # noqa: E402
