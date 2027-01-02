@@ -51,7 +51,7 @@ def _window(value: Any, what: str) -> tuple[datetime, datetime | None]:
 
 
 def _stamp(when: datetime) -> str:
-    text = when.strftime("%Y-%m-%dT%H:%M:%S")
+    text = f"{when.year:04d}-" + when.strftime("%m-%dT%H:%M:%S")
     return text + (f".{when.microsecond:06d}" if when.microsecond else "") + "Z"
 
 

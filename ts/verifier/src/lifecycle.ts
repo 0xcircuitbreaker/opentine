@@ -28,6 +28,9 @@ export type KeyLifecycle = ReadonlyMap<string, KeyWindow>;
 const TIMES = { not_before: "notBefore", not_after: "notAfter", revoked_at: "revokedAt" } as const;
 const EXTRA = new Set(["successor", "predecessor", "endorsement"]);
 const NAMED_KEY = /^(?:sha256:)?([0-9a-f]{64})$/;
+// What Python's `str.strip` takes away: `trim` also takes U+FEFF, and leaves U+001C to U+001F and U+0085.
+const SPACE = String.raw`[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]`;
+const EDGES = new RegExp(`^${SPACE}+|${SPACE}+$`, "gu");
 const DATE = String.raw`(?<year>\d{4})(?<d>-?)(?<month>\d{2})\k<d>(?<day>\d{2})`;
 const CLOCK = String.raw`(?<hour>\d{2})(?:(?<t>:?)(?<minute>\d{2})(?:\k<t>(?<second>\d{2})(?:[.,](?<part>\d+))?)?)?`;
 const ZONE = String.raw`(?:Z|(?<sign>[+-])(?<zh>\d{2})(?:(?<z>:?)(?<zm>\d{2})(?:\k<z>(?<zs>\d{2}))?)?)`;
@@ -41,7 +44,7 @@ export function momentOf(text: string): Moment | null {
   const date = new Date(0);
   date.setUTCFullYear(of("year"), of("month") - 1, of("day"));
   const real = date.getUTCMonth() === of("month") - 1 && date.getUTCDate() === of("day");
-  if (!real || of("hour") > 23 || of("minute") > 59 || of("second") > 59) return null;
+  if (!real || of("year") < 1 || of("hour") > 23 || of("minute") > 59 || of("second") > 59) return null;
   if (of("zh") > 23 || of("zm") > 59 || of("zs") > 59) return null;
   const clock = (h: string, m: string, s: string) => of(h) * 3600 + of(m) * 60 + of(s);
   const zone = (found.sign === "-" ? -1 : 1) * clock("zh", "zm", "zs");
@@ -58,7 +61,7 @@ export function keyLifecycleOf(table: JValue | undefined): Map<string, KeyWindow
   if (table === undefined) return out;
   if (!isObject(table)) throw new Error("key lifecycle must be a table of fingerprints");
   for (const [name, entry] of table) {
-    const hex = NAMED_KEY.exec(name.trim().toLowerCase())?.[1];
+    const hex = NAMED_KEY.exec(name.replace(EDGES, "").toLowerCase())?.[1];
     if (hex === undefined) throw new Error(`key lifecycle: ${JSON.stringify(name)} is not a key fingerprint`);
     const known = isObject(entry) && [...entry.keys()].every((key) => Object.hasOwn(TIMES, key) || EXTRA.has(key));
     if (!isObject(entry) || !known) throw new Error(`lifecycle of sha256:${hex} has an unknown field`);

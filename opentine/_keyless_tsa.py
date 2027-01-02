@@ -65,7 +65,7 @@ def _time(value: Any, what: str) -> datetime:
 
 def stamp(when: datetime) -> str:
     """RFC 3339 UTC, with a fraction only when there is one."""
-    text = when.strftime("%Y-%m-%dT%H:%M:%S")
+    text = f"{when.year:04d}-" + when.strftime("%m-%dT%H:%M:%S")
     return text + (f".{when.microsecond:06d}" if when.microsecond else "") + "Z"
 
 

@@ -23,7 +23,11 @@ DOMAIN = b"opentine.delegation.v1:"
 FPR = re.compile(r"sha256:[0-9a-f]{64}")
 NAME = re.compile(r"[A-Za-z0-9_.:*/-]{1,128}")
 FIELDS = ("scheme", "issuer", "subject", "scope", "not_before", "not_after", "parent")
-_DAY_END = re.compile(r"[^-\d.,:+W]24")
+#: A calendar date, any one separator, a clock and a zone, as the TypeScript verifier reads them.
+_TIME = re.compile(
+    r"\d{4}(-?)\d\d\1\d\d.(?:[01]\d|2[0-3])(?:(:?)\d\d(?:\2\d\d(?:[.,]\d+)?)?)?"
+    r"(?:Z|[+-]\d\d(?:(:?)\d\d(?:\3\d\d)?)?)", re.ASCII | re.DOTALL,
+)  # fmt: skip
 MAX_CHAIN = 8
 MAX_NAMES = 64
 
@@ -37,13 +41,11 @@ def parse_time(value: Any, what: str = "time") -> datetime:
         raise _no("malformed", f"{what} must be an RFC 3339 time")
     try:
         when = datetime.fromisoformat(value)
-        if _DAY_END.search(value):  # Python 3.14 reads 24:00 as the next day, others refuse it
-            raise ValueError
-        if when.tzinfo is not None:
+        if when.tzinfo is not None and _TIME.fullmatch(value):
             return when.astimezone(UTC)
     except (ValueError, OverflowError):  # its UTC time may fall outside the years 1 to 9999
-        raise _no("malformed", f"{what} {value!r} is not an RFC 3339 time") from None
-    raise _no("malformed", f"{what} {value!r} has no time zone")
+        pass  # one message for every Python version: 3.14 reads 24:00, which the pattern refuses
+    raise _no("malformed", f"{what} {value!r} is not an RFC 3339 time")
 
 
 def _names(value: Any, what: str) -> list[str]:

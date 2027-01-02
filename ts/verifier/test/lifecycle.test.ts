@@ -27,6 +27,7 @@ const held = JSON.parse(text) as {
   blocks: Record<string, object>;
   cases: { id: string; blocks: string[]; trust: string; expect: [boolean, string, string] }[];
   files: { file: string; trust: string; code: string | null }[];
+  shapes: Record<string, { note: string; opens: boolean }>;
   times: Record<string, string | null>;
 };
 const files = (JSON.parse(readFileSync(join(DATA, "pinned_bundles.json"), "utf8")) as { bundles: Record<string, { data: string }> }).bundles;
@@ -65,6 +66,14 @@ for (const row of held.files) {
   test(`the command line applies the ${row.trust} key windows to the ${row.file} bundle`, () => {
     const found = run(Buffer.from(files[row.file].data, "base64"), row.trust);
     assert.deepEqual([found.status, found.report.code], [row.code === null ? 0 : 1, row.code]);
+  });
+}
+
+for (const [name, row] of Object.entries(held.shapes)) {
+  test(`a trust bundle with ${name} ${row.opens ? "opens" : "is refused"}, as in Python`, () => {
+    const open = () => openTrustBundle(Buffer.from(row.note, "base64"), held.owner_vkey);
+    if (row.opens) open();
+    else assert.throws(open, (exc: unknown) => (exc as { code?: string }).code === "trust-bundle.invalid");
   });
 }
 

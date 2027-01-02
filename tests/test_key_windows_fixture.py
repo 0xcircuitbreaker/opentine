@@ -20,11 +20,15 @@ from typing import Any
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from opentine import _trust_bundle, _trusted_root
 from opentine._key_lifecycle import check_table, parse_time, stamp
 from opentine._key_lifecycle_verify import Windows, enforce, settle
+from opentine._key_roles import ROLES
+from opentine._pyz import _delegation as _pyz_delegation
+from opentine._pyz._gitobj import Refused
 from opentine._signing_pins import key_fingerprint
 from opentine._signing_v4 import sign_artifact_v4, verify_artifact_v4
-from opentine._trust_bundle import open_bundle, sign
+from opentine._trust_bundle import _TOP, BundleError, open_bundle, sign, validate
 from opentine.repository._tlog_note import vkey_for
 from tests.conformance.cases_sig_v4 import V4_DOC
 
@@ -38,7 +42,17 @@ OWNER, ONE, TWO = bytes([41]) * 32, bytes([42]) * 32, bytes([43]) * 32  # as pin
 TIMES = ("2026-06-01T00:00:00Z", "2026-06-01 02:00:00+02:00", "20260601T000000Z",
          "2026-06-01T00:00:00.1234567Z", "2026-05-31T18:30-05:30", "2024-02-29T00:00:00Z",
          "2026-02-30T00:00:00Z", "2026-06-01T25:00:00Z", "2026-06-01T00:00:00", "2026-0601T00:00Z",
-         "2026-06-01", "soon", "")  # fmt: skip
+         "2026-06-01", "soon", "", "0001-01-01T00:00:00Z", "0999-12-31T23:59:59Z",
+         "0000-12-31T23:59:59-23:59", "2026-06-01T00:00:00 Z", "2026-06-01T00:00:00+05:30:15.5",
+         "2026-W10-1T00:00:00Z", "2026-06-01T24:00:00Z", "2026-06-01T00:00:00z",
+         "2026-06-01t00:00:00,5+05:30:15")  # fmt: skip
+#: A small valid part of every kind a trust bundle may hold beside its trust policy.
+PARTS = {
+    "log_keys": [], "admission_policies": {}, "witness_network": None,
+    "oversight": {"version": 1, "tiers": {"high": {"k": 2}}},
+    "monitors": {"version": 1}, "tripwires": {"version": 1, "required": True},
+    "custody": {"version": 1, "k": 2}, "data": {"version": 1}, "governance": {"version": 1, "k": 2},
+}  # fmt: skip
 CHECK = """
 import { readFileSync } from "node:fs";
 import { bytesSource, openTrustBundle, verifyArtifact, verifyBundle } from "./tine-verifier.js";
@@ -46,7 +60,15 @@ const held = JSON.parse(readFileSync(process.argv[1], "utf8"));
 const files = JSON.parse(readFileSync(process.argv[2], "utf8")).bundles;
 const bytes = (text) => Uint8Array.from(Buffer.from(text, "base64"));
 const trust = (name) => openTrustBundle(bytes(held.trust_bundles[name]), held.owner_vkey);
-const out = { cases: {}, files: {} };
+const out = { cases: {}, files: {}, shapes: {} };
+for (const [name, row] of Object.entries(held.shapes)) {
+  try {
+    openTrustBundle(bytes(row.note), held.owner_vkey);
+    out.shapes[name] = true;
+  } catch (exc) {
+    out.shapes[name] = exc.code === "trust-bundle.invalid" ? false : String(exc);
+  }
+}
 for (const row of held.cases) {
   const signatures = row.blocks.map((name) => held.blocks[name]);
   const raw = Buffer.from(JSON.stringify({ ...held.document, signatures }));
@@ -83,6 +105,37 @@ def _policies() -> dict[str, dict[str, Any]]:
         "window": pinned("one", not_before="2026-01-01T00:00:00Z",
                          not_after="2026-06-01T00:00:00.900Z"),
     }  # fmt: skip
+
+
+def _shapes() -> dict[str, dict[str, Any]]:
+    """Payloads with one key role or one part each, and a few every reader refuses."""
+    roles = {"key_roles": {"version": 1, "roles": {}}}
+    base = {"trust_bundle": 1, "serial": 1, "issued_at": "2026-01-01T00:00:00Z",
+            "trust_policy": {"pin": [PIN["one"]]}}  # fmt: skip
+    out = {f"role {role}": {**base, "key_roles": {"version": 1, "roles": {role: [PIN["one"]]}}}
+           for role in (*ROLES, "unknown")}  # fmt: skip
+    out |= {f"part {n}": {**base, n: part} for n, part in PARTS.items() if part is not None}
+    out |= {f"part {n} 2": {**base, n: {**PARTS[n], "version": 2}}
+            for n, part in PARTS.items() if part and "version" in part}  # fmt: skip
+    marked = {"key_lifecycle": {"\ufeff" + PIN["one"]: {}}}
+    spaced = {"key_lifecycle": {f" \x1f{PIN['one']}\n": {}}}
+    return {**out, "part unknown": {**base, "unknown": {"version": 1}},
+            "no roles": {**base, **roles},
+            "empty policy": {**base, "trust_policy": {}},
+            "marked name": {**base, "trust_policy": marked},
+            "spaced name": {**base, "trust_policy": spaced}}  # fmt: skip
+
+
+def _shape(payload: dict[str, Any], owner: Ed25519PrivateKey) -> dict[str, Any]:
+    """*payload* signed without a check, and whether ``tine trust bundle verify`` takes it."""
+    try:
+        good = validate(payload) is payload
+    except BundleError:
+        good = False
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(_trust_bundle, "validate", lambda payload: payload)
+        note = sign(payload, owner, NAME)
+    return {"note": base64.b64encode(note).decode("ascii"), "opens": good}
 
 
 def _expect(signatures: list[dict], policy: dict[str, Any]) -> list[Any]:
@@ -138,6 +191,7 @@ def build() -> dict[str, Any]:
             "owner_vkey": vkey_for(NAME, _raw(OWNER)), "trust_bundles": notes,
             "document": V4_DOC, "blocks": blocks, "cases": cases,
             "files": [{"file": f, "trust": t, "code": c} for f, t, c in files],
+            "shapes": {name: _shape(payload, owner) for name, payload in _shapes().items()},
             "times": {text: _when(text) for text in TIMES}}  # fmt: skip
 
 
@@ -157,6 +211,38 @@ def test_the_fixture_is_current_and_holds_each_answer() -> None:
         assert payload["trust_policy"] == _policies()[name]
 
 
+@pytest.mark.parametrize("text", TIMES)
+def test_every_python_reader_takes_the_same_times(text) -> None:
+    for read in (_trusted_root._time, _pyz_delegation.parse_time):
+        try:
+            found = read(text, "time")
+        except (ValueError, Refused):
+            found = None
+        assert (None if found is None else f"{stamp(found)} {found.microsecond}") == _when(text)
+
+
+@pytest.mark.parametrize("year", ["0001", "0999"])
+def test_a_window_in_an_early_year_is_judged_and_not_an_error(year) -> None:
+    edge = f"{year}-01-01T00:00:00Z"
+    signed = [build()["blocks"]["inside"]]
+    ok = _expect(signed, {"pin": [PIN["one"]], "key_lifecycle": {PIN["one"]: {"not_before": edge}}})
+    assert ok[0] and ok[2] == "ok (pinned key)"
+    done = _expect(
+        signed, {"pin": [PIN["one"]], "key_lifecycle": {PIN["one"]: {"not_after": edge}}}
+    )
+    assert not done[0] and done[2].endswith(f"is after not_after {edge}")
+
+
+def test_every_role_and_part_of_a_bundle_is_in_the_fixture() -> None:
+    shapes = _fixture()["shapes"]
+    assert set(PARTS) | {"trust_bundle", "serial", "issued_at", "expires_at", "trust_policy",
+                         "key_roles"} == _TOP  # fmt: skip
+    opens = {name for name, row in shapes.items() if row["opens"]}
+    assert opens == {f"role {role}" for role in ROLES} | {"no roles", "spaced name"} | {
+        f"part {name}" for name, part in PARTS.items() if part is not None
+    }
+
+
 @pytest.mark.skipif(NODE is None, reason="node is not installed")
 def test_the_browser_verifier_applies_the_key_windows_of_a_bundle() -> None:
     files = ROOT / "tests" / "data" / "pinned_bundles.json"
@@ -166,6 +252,7 @@ def test_the_browser_verifier_applies_the_key_windows_of_a_bundle() -> None:
     assert done.returncode == 0, done.stderr
     found, held = json.loads(done.stdout), _fixture()
     assert found["cases"] == {row["id"]: row["expect"] for row in held["cases"]}
+    assert found["shapes"] == {name: row["opens"] for name, row in held["shapes"].items()}
     assert found["files"] == {
         f"{r['file']}.{r['trust']}": [r["code"] is None, r["code"]] for r in held["files"]
     }

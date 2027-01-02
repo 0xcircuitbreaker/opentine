@@ -21,7 +21,6 @@ const FIELDS = ["scheme", "issuer", "subject", "scope", "not_before", "not_after
 export const MAX_CHAIN = 8;
 const MAX_NAMES = 64;
 const encoder = new TextEncoder();
-const RFC3339 = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})$/i;
 
 interface Cert {
   issuer: string;
@@ -37,9 +36,9 @@ function fail(code: string, message: string): never {
   throw new TineError(message, `delegation.${code}`);
 }
 
-/** `_key_lifecycle.parse_time`: an RFC 3339 instant with a zone, as epoch microseconds. */
+/** `_key_lifecycle.parse_time`: an instant with a zone, as epoch microseconds. */
 export function parseTime(value: JValue | undefined, what: string): bigint {
-  const when = typeof value === "string" && RFC3339.test(value) ? momentOf(value) : null;
+  const when = typeof value === "string" ? momentOf(value) : null;
   return when ? when.at : fail("malformed", `${what} is not an RFC 3339 time with a zone`);
 }
 

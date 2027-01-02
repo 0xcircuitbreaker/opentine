@@ -25,9 +25,12 @@ function fail(code: string, message: string): never {
   throw new TineError(prefix + message, `keyless.${code}`);
 }
 
+const RFC3339 = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})$/i;
+
 /** Microseconds since the epoch, as Python's datetime keeps them (Date only has ms). */
 function time(value: JValue | undefined, what: string): bigint {
   try {
+    if (typeof value !== "string" || !RFC3339.test(value)) throw new Error(what);
     return parseTime(value, what);
   } catch {
     return fail("malformed", `${what} is not an RFC 3339 time with a zone`);

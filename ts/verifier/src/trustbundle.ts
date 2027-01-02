@@ -5,14 +5,15 @@
  * is `<owner name>\n<canonical JSON payload>\n`; the payload carries only
  * existing trust documents (a trust-policy entry's portable fields, an
  * `opentine-witness-network/1` registry, signed-note log keys and
- * `opentine.admission-policy` documents, and from 0.59 the `key_roles` of a
- * `.tine/key-roles.toml`). A viewer pins the owner's verifier
+ * `opentine.admission-policy` documents, from 0.59 the `key_roles` of a
+ * `.tine/key-roles.toml`, and the `oversight`, `monitors`, `tripwires`, `custody`,
+ * `data` and `governance` rules of the Python tools). A viewer pins the owner's verifier
  * key (`name+hash+key`) out of band, may cache the bundle by its digest, and
  * keeps the highest serial it has accepted so an older bundle cannot be
  * replayed. `openTrustBundle` refuses anything the Python reader refuses on
  * the same bytes for signature, owner, canonical form, serial, times and the
- * shape of each part; the deeper validators of the witness registry and the
- * admission policies run in `tine trust bundle verify`.
+ * shape of each part; the deeper validators of the witness registry, the
+ * admission policies and the rules of the Python tools run in `tine trust bundle verify`.
  */
 
 import { createHash } from "node:crypto";
@@ -34,8 +35,34 @@ const TOP = new Set([
   "log_keys",
   "admission_policies",
   "key_roles",
+  "oversight",
+  "monitors",
+  "tripwires",
+  "custody",
+  "data",
+  "governance",
 ]);
-const ROLES = new Set(["optimizer", "scorer", "dataset", "verdict", "approver", "policy", "stopper", "eval"]);
+/** Parts only the Python tools read: here each must be a table with `version: 1`. */
+const SECTIONS = ["oversight", "monitors", "tripwires", "custody", "data", "governance"];
+const ROLES = new Set([
+  "optimizer",
+  "scorer",
+  "dataset",
+  "verdict",
+  "approver",
+  "policy",
+  "eval",
+  "curator",
+  "monitor",
+  "auditor",
+  "runner",
+  "reviewer",
+  "custodian",
+  "selector",
+  "publisher",
+  "moderator",
+  "stopper",
+]);
 const PORTABLE = new Set(["pin", "require_receipt", "cert_identity", "cert_oidc_issuer", "require_sct", "key_lifecycle"]);
 const PIN = /^sha256:[0-9a-f]{64}$/;
 const RFC3339 = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-](\d{2}):(\d{2}))$/;
@@ -120,7 +147,7 @@ function payloadOf(payload: JValue): JObject {
   const issued = time(payload.get("issued_at"), "issued_at");
   if (payload.has("expires_at") && time(payload.get("expires_at"), "expires_at") <= issued) bad("expires_at must be after issued_at");
   const policy = payload.get("trust_policy");
-  if (!isObject(policy) || [...policy.keys()].some((key) => !PORTABLE.has(key))) {
+  if (!isObject(policy) || policy.size === 0 || [...policy.keys()].some((key) => !PORTABLE.has(key))) {
     bad(`trust_policy may only hold ${[...PORTABLE].join(", ")}`);
   }
   if (strings(policy.get("pin"), "pin").some((pin) => !PIN.test(pin))) bad("pin must list sha256:<64 hex> fingerprints");
@@ -139,6 +166,10 @@ function payloadOf(payload: JValue): JObject {
   }
   const roles = payload.get("key_roles");
   if (roles !== undefined) keyRolesOf(roles);
+  for (const name of SECTIONS) {
+    const section = payload.get(name);
+    if (section !== undefined && (!isObject(section) || section.get("version") !== 1n)) bad(`${name} must be a table with version = 1`);
+  }
   return payload;
 }
 
