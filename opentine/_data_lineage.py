@@ -176,7 +176,7 @@ def audit_holds(repo: Any, row: dict[str, Any]) -> str | None:
     if not row["signed"]:
         return "the audit is not signed by the key it names"
     state = records.role_state(repo, row["signer"], "auditor")
-    rejects = claim.get("verdict") == "fail" and state.startswith("unverified: a revoked")
+    rejects = claim.get("verdict") == "fail" and records.blocks(state)
     if state != "verified" and not rejects:  # a revocation does not lift a rejection
         return "the audit signer is not a pinned auditor key (or is an optimizer key)"
     try:

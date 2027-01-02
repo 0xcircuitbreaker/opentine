@@ -301,8 +301,6 @@ opentine/_policy_input.py: Incompatible types in assignment (expression has type
 opentine/_policy_lex.py: Argument 1 to "number_ok" has incompatible type "str"; expected "float | int"  [arg-type]
 opentine/_policy_lex.py: Incompatible types in assignment (expression has type "int", variable has type "str")  [assignment]
 opentine/_policy_lex.py: Name "value" already defined on line N  [no-redef]
-opentine/_policy_record.py: Argument 1 to "get" of "dict" has incompatible type "Any | None"; expected "str"  [arg-type]
-opentine/_policy_record.py: Argument 1 to "get" of "dict" has incompatible type "Any | None"; expected "str"  [arg-type]
 opentine/_policy_record.py: Value of type "Any | None" is not indexable  [index]
 opentine/_pricing_record.py: Argument 1 to "BillingResult" has incompatible type "str"; expected "Literal['complete', 'partial', 'unknown', 'unmetered']"  [arg-type]
 opentine/_probe_report.py: Unsupported operand types for < ("datetime" and "None")  [operator]

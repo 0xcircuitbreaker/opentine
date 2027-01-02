@@ -50,6 +50,23 @@ def _who(doc: dict[str, Any]) -> str | None:
     return who
 
 
+def narrowed(policy: dict[str, Any], repo_path: Path | None) -> dict[str, Any]:
+    """*policy* without the scorers and approvers that the trust bundle revokes.
+
+    ``revoked`` says why each one went. A bundle that cannot be read refuses the promotion
+    in :func:`policy_pin`.
+    """
+    from opentine._key_roles import KeyRoleError
+
+    try:
+        revoked = role_state(repo_path)["revoked"]
+    except KeyRoleError:
+        revoked = {}
+    live = {name: [key for key in policy[name] if key not in revoked]
+            for name in ("eval_signers", "approvers")}  # fmt: skip
+    return {**policy, **live, "revoked": revoked}
+
+
 def _read(path: Path) -> tuple[bytes, dict[str, Any] | None]:
     raw = Path(path).read_bytes()
     doc = _json_shallow.loads_file(raw.decode("utf-8"))
@@ -176,4 +193,13 @@ def run_loops(repo_path: Path | None, candidate: str) -> set[str]:
     return loops
 
 
-__all__ = ["POLICY", "approvals", "policy_pin", "role_state", "roles", "run_loops", "sign_policy"]
+__all__ = [
+    "POLICY",
+    "approvals",
+    "narrowed",
+    "policy_pin",
+    "role_state",
+    "roles",
+    "run_loops",
+    "sign_policy",
+]

@@ -23,6 +23,7 @@ from opentine import _safe_write
 from opentine._json_object import load_object
 from opentine._utc import now
 from opentine.promotion.checks import APPROVAL, DECISION, LABEL_RE, RUN_RE, gate, refusal
+from opentine.promotion.pins import narrowed
 from opentine.promotion.plan import planned
 
 STATE = Path(".tine") / "promotion"
@@ -125,6 +126,7 @@ def promote(key: Any, policy: dict[str, Any], candidate: str, label: str, *, sta
         raise ValueError("CANDIDATE must be a run:sha256: oid")
     at, record = at or now(), read_state(state, label)
     _check_label(policy, label, key)
+    policy = narrowed(policy, repo_path)
     evidence, refusals = gate(policy, candidate=candidate, label=label, current=record["current"],
                               baseline=baseline, evals=evals, holdout=holdout,
                               approval_files=approvals, spent=spent,

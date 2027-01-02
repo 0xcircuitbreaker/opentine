@@ -8,7 +8,7 @@ and, optionally, from the ones held in a repository, and keeps:
   trust bundle (open join, per-subscriber trust: another node's trust list
   never widens this one);
 * minus every listing a trusted **delist** names: one signed by a pinned
-  ``moderator``, or by the listing's own signer;
+  ``moderator`` (one revoked since as well), or by the listing's own signer;
 * with a count of the distinct verifying signers that **reported** it.
 
 Anything else in a feed (unlisted runs, verdicts, other attestations, records
@@ -99,17 +99,19 @@ def read_feed_files(
 
 
 def trust(store: Path | None) -> tuple[set[str], set[str]]:
-    """``(publisher keys, moderator keys)`` this subscriber's pinned bundle grants.
+    """``(publisher keys, moderator keys)`` of this subscriber's pinned bundle.
+
+    A moderator only ever takes away, so one revoked since still counts.
 
     Fails closed: with no pinned publisher nothing could ever be listed, so
     building an index is refused rather than silently empty.
     """
-    from opentine._key_roles_pin import granting
+    from opentine._key_roles_pin import blocking, granting
 
     publishers, why = granting(store, hr.PUBLISHER)
     if not publishers:
         raise hr.HubError("hub.unpinned", f"no trusted publisher: {why}")
-    return publishers, granting(store, hr.MODERATOR)[0]
+    return publishers, blocking(store, hr.MODERATOR)
 
 
 def _subject(claim: dict[str, Any]) -> tuple[str, str, str]:
@@ -130,13 +132,15 @@ def build(payloads: list[dict[str, Any]], publishers: set[str],
     banned: set[tuple[str, str, str]] = set()
     reports: dict[str, set[str]] = {}
     for claim, signer, _at in records.values():
-        target = claim.get("listing")
+        target = str(claim.get("listing"))
+        listed = records.get(target)
+        if claim["convention"] == hr.DELIST and signer in moderators and listed and (
+                listed[0]["convention"] == hr.LISTING):  # fmt: skip
+            # Nor does a relisting undo moderation, or a revoked key of the first publisher.
+            banned.add(_subject(listed[0]))
         if target not in listings:
             continue
-        if claim["convention"] == hr.DELIST and signer in moderators:
-            banned.add(_subject(listings[target][0]))  # a relisting does not undo moderation
-            delisted.add(target)
-        elif claim["convention"] == hr.DELIST and signer == listings[target][1]:
+        if claim["convention"] == hr.DELIST and signer == listings[target][1]:
             delisted.add(target)
         elif claim["convention"] == hr.REPORT:
             reports.setdefault(target, set()).add(signer)

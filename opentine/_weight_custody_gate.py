@@ -89,8 +89,8 @@ def _approved(repo: Any, name: str) -> bool:
     rows = check.chain(repo, name)
     if not rows or any(r["problems"] for r in rows):
         return False
-    _found, state = check.walk([r for r in rows if check.counts(r)])
-    current = set(state["where"].values())
+    _found, state = check.walk([r for r in rows if check.counts(r) or check.claims(r)])
+    current = state["current"]
     return bool(current) and None not in current and current <= state["approved"]
 
 

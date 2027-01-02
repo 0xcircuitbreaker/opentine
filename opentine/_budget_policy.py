@@ -150,7 +150,8 @@ def judge(doc: Any, current: dict[str, Any] | None, roles: dict[str, Any],
     needs no role (it only caps what was uncapped) unless it is signed by an
     optimizer key. A pinned ``policy`` key's serial is checked against
     *owner_serial* (the highest serial a pinned policy key put in force), so a
-    policy from any other key, however high its serial, cannot lock it out.
+    policy from any other key, however high its serial, cannot lock it out. That
+    holds for a policy key revoked since too, which can only lower a limit.
     """
     who = signer(doc)
     if who is None:
@@ -159,8 +160,10 @@ def judge(doc: Any, current: dict[str, Any] | None, roles: dict[str, Any],
     if who in held.get("optimizer", []):
         return "budget.policy-optimizer-key"
     clean = body(doc)
-    pinned = held.get("policy", []) if roles.get("status") == "pinned" else []
-    floor = owner_serial if who in pinned else (current or {}).get("serial", 0)
+    pinned_roles = roles.get("status") == "pinned"
+    pinned = held.get("policy", []) if pinned_roles else []
+    owners = (roles.get("listed") or held).get("policy", []) if pinned_roles else []
+    floor = owner_serial if who in owners else (current or {}).get("serial", 0)
     if clean["serial"] <= floor:
         return "budget.policy-rollback"
     from opentine._model_path import widens

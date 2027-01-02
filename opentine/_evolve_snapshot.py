@@ -112,16 +112,25 @@ def _opened(path: Path, keys: set[str]) -> tuple[dict[str, Any] | None, str, str
     return db, claim["run"], ""
 
 
-def snapshots(folder: Path, repo_path: Path | None, framework: str, checkpoint: str,
-              run: str) -> tuple[list[dict[str, Any]], list[str], list[str]]:  # fmt: skip
+def snapshots(
+    folder: Path,
+    repo_path: Path | None,
+    framework: str,
+    checkpoint: str,
+    run: str,
+    *,
+    revoked: bool = False,
+) -> tuple[list[dict[str, Any]], list[str], list[str]]:
     """``(trusted DBs, problems, other runs)`` of the snapshots of *framework* at *checkpoint*.
 
     A trusted snapshot signed for another run is never a match for *run*: a
-    checkpoint of one run may not resume or be imported as another.
+    checkpoint of one run may not resume or be imported as another. With *revoked*, a
+    snapshot by a key revoked since is read as well, for a caller that only refuses on it.
     """
-    from opentine._key_roles_pin import granting
+    from opentine._key_roles_pin import blocking, granting
 
-    keys, _ = granting(_store(repo_path), ROLE)
+    store = _store(repo_path)
+    keys = blocking(store, ROLE) if revoked else granting(store, ROLE)[0]
     trusted, problems, others = [], [], []
     where = Path(folder) / FOLDER
     for path in sorted(where.glob("*.json")) if where.is_dir() else []:

@@ -11,6 +11,8 @@ tripwire reads the same value whoever evaluates it.
 * ``monitor.non-allow`` and ``monitor.events``: the monitor outcomes other than
   ``allow``, and all evaluated events, from the same verified ledgers (per
   subject for an ``agent:``/``session:`` scope, per stream otherwise).
+  A wire that trips on a high value also counts the ledgers of a monitor key revoked
+  since; one that trips on a low value does not. Revoking a key never unsets a trip.
 * ``budget.LIMIT``: the spend total of a budget subject
   (:func:`opentine._budget_status.status`), at the injected time ``now_ms``.
 * ``ingest.events``: captured events of the signed ingest batches in scope.
@@ -89,12 +91,14 @@ def events(repo: Any, scope: str) -> list[tuple[str, dict[str, Any]]]:
     return out
 
 
-def _suspicion(repo: Any, scope: str) -> dict[str, Any]:
+def _suspicion(repo: Any, scope: str, op: str) -> dict[str, Any]:
+    from opentine._key_roles import MONITOR
+    from opentine._key_roles_pin import blocking, granting
     from opentine.monitors import ledger as _monitor_ledger
     from opentine.monitors import suspicion as _monitor_suspicion
-    from opentine.monitors.verdict import monitors
 
-    keys, _ = monitors(repo)
+    high = op in (">=", ">")
+    keys = blocking(repo.path, MONITOR) if high else granting(repo.path, MONITOR)[0]
     chains = [(m, s) for m, s in _monitor_ledger.chains(repo)
               if not scope.startswith("stream:") or scope == f"stream:{s}"]  # fmt: skip
     for monitor, stream in chains:  # a broken ledger must not lower a count: the wire trips
@@ -125,7 +129,7 @@ def value(repo: Any, wire: dict[str, Any], now_ms: int) -> tuple[float, list[str
             decoys = set(wire["decoys"])
             rows = [(b, line) for b, line in rows if digests(line.get("e")) & decoys]
         return float(len(rows)), sorted({b for b, _ in rows})
-    scan = _suspicion(repo, scope)
+    scan = _suspicion(repo, scope, wire["op"])
     if scan["invalid"]:  # a ledger never read must not lower a count: the wire trips
         raise ValueError(f"monitor ledger {scan['invalid'][0]['record']} is invalid")
     if metric == "suspicion.flags":

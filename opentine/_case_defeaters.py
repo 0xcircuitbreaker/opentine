@@ -6,10 +6,13 @@ point, coverage record or lineage folder never reads as a pass (fail closed).
 
 ``threshold``    a counted determination (:mod:`opentine._threshold`) for the
                  case's variant crossed the named threshold, against the entry it
-                 names or the current one; none for the variant is unevaluable.
+                 names or the current one; none for the variant is unevaluable. One by a
+                 policy key revoked since can still defeat, never clear, and one
+                 keeps its time when the registry entry is gone.
 ``monitor-fnr``  the monitor's validated operating point at ``threshold``
                  (:mod:`opentine.monitors.validation`) has a miss rate whose 95%
-                 Wilson upper bound is above ``max``.
+                 Wilson upper bound is above ``max``. A newest one by a key revoked
+                 since can still defeat, never clear.
 ``coverage``     the monitor covered less than ``min`` of the stream's captured
                  events under the ``rsi`` coverage rules (:mod:`opentine.monitors.coverage`).
 ``generation``   a signed lineage variant of the case's lineage has a later
@@ -68,17 +71,11 @@ def _row(d: dict[str, Any], state: str, detail: str, since: str | None = None) -
 
 
 def _threshold(repo: Any, d: dict, binds: dict) -> dict:
-    from opentine._threshold import current, determinations
+    from opentine._threshold import crossings, current, determinations
 
-    entry, why = current(repo, d["threshold"])
-    if entry is None:
-        return _row(d, "unevaluable", why)
-    mine = [r for r in determinations(repo, d["threshold"])
-            if r["counted"] and r["claim"]["variant"] == binds["variant"]]  # fmt: skip
-    if not mine:
-        return _row(d, "unevaluable", f"no counted determination of {d['threshold']} for "
-                    f"{binds['variant']}")  # fmt: skip
-    hit = [r for r in mine if r["claim"]["crossed"] or r["crossed_now"]]
+    rows = [r for r in determinations(repo, d["threshold"])
+            if r["claim"].get("variant") == binds["variant"]]  # fmt: skip
+    mine, hit = [r for r in rows if r["counted"]], crossings(rows)
     if hit:
         first = min(hit, key=lambda r: str(r["claim"]["at"]))
         return _row(
@@ -88,6 +85,12 @@ def _threshold(repo: Any, d: dict, binds: dict) -> dict:
             f"(observed {first['claim']['observed']})",
             str(first["claim"]["at"]),
         )
+    entry, why = current(repo, d["threshold"])
+    if entry is None:
+        return _row(d, "unevaluable", why)
+    if not mine:
+        return _row(d, "unevaluable", f"no counted determination of {d['threshold']} for "
+                    f"{binds['variant']}")  # fmt: skip
     return _row(d, "clear", f"{len(mine)} counted determination(s); none crossed")
 
 
@@ -100,12 +103,12 @@ def _identity(d: dict) -> dict[str, Any] | None:
 
 
 def _fnr(repo: Any, d: dict) -> dict:
-    from opentine.monitors.validation import operating_point, wilson
+    from opentine.monitors.validation import newest_point, wilson
 
     identity = _identity(d)
     if identity is None:
         return _row(d, "unevaluable", "monitor is {id, kind, config_digest}; threshold a number")
-    point, reasons = operating_point(repo, identity, d["threshold"])
+    point, reasons, live = newest_point(repo, identity, d["threshold"])
     if point is None:
         return _row(d, "unevaluable", "no validated operating point"
                     + (f" ({'; '.join(reasons)})" if reasons else ""))  # fmt: skip
@@ -117,6 +120,8 @@ def _fnr(repo: Any, d: dict) -> dict:
     if Fraction(upper) > Fraction(Decimal(d["max"])):
         return _row(d, "defeated", f"miss-rate upper bound {upper:.4f} is above {d['max']} "
                     f"({point['oid']})", str(point["claim"].get("at")))  # fmt: skip
+    if not live:
+        return _row(d, "unevaluable", f"no validated operating point ({'; '.join(reasons)})")
     return _row(d, "clear", f"miss-rate upper bound {upper:.4f} is at most {d['max']}")
 
 

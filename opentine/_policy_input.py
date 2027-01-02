@@ -4,8 +4,9 @@ Assembled for one subject run from signed records only; a record counts when
 its Ed25519 signature verifies and its ``signer`` names the key that signed.
 Signers are annotated with their roles from the owner-pinned key roles
 (:mod:`opentine._key_roles_pin`) and nothing else; a record signed by a pinned
-``optimizer`` key is left out. Lists are sorted, so the same records give the
-same document and the same input digest::
+``optimizer`` key is left out. A key revoked since keeps its roles only on what counts against
+the run (a failed eval, a monitor action but ``allow``, a containment finding, a ``reject``) and
+on holdouts. Lists are sorted, so the same records give the same document and input digest::
 
     {"subject": {"run", "status", "model", "steps"},
      "roles": "pinned" | "unpinned",
@@ -66,21 +67,6 @@ def _safe(value: Any) -> Any:
     return str(value)
 
 
-def _roles(store: Path) -> tuple[str, dict[str, list[str]]]:
-    from opentine._key_roles import KeyRoleError
-    from opentine._key_roles_pin import pinned
-
-    try:
-        found = pinned(store)
-    except KeyRoleError:
-        found = None
-    by_key: dict[str, list[str]] = {}
-    for role, keys in sorted((found or {}).items()):
-        for key in keys or []:
-            by_key.setdefault(key, []).append(role)
-    return ("pinned" if found is not None else "unpinned"), by_key
-
-
 def _evals(store: Path, run: str, eval_dirs: list[str], who: Any, digests: set[str]) -> list:
     from opentine.query.build import eval_files
     from opentine.query.rows import verdict_lines
@@ -91,7 +77,7 @@ def _evals(store: Path, run: str, eval_dirs: list[str], who: Any, digests: set[s
         for row in verdict_lines(source, raw):
             if row["run"] != run or not row["signed"] or who(row["signer"]) is None:
                 continue
-            roles = who(row["signer"])
+            roles = who(row["signer"], not row["passed"])
             out.append({"eval": row["eval"], "dataset": row["dataset"], "item": row["item"],
                         "scorer_name": row["scorer"], "score": row["score"],
                         "threshold": row["threshold"], "passed": bool(row["passed"]),
@@ -171,13 +157,15 @@ def build(repo: Any, root: Path, run: str, *, eval_dirs: list[str] | None = None
           params: dict[str, Any] | None = None,
           now_ms: int | None = None) -> dict[str, Any]:  # fmt: skip
     """The input document for *run* (a ``run:`` id)."""
+    from opentine._policy_record import signer_roles
     from opentine.query.rows import fast_reader, object_rows
 
     store = Path(repo.path)
-    status, by_key = _roles(store)
+    status, by_key, listed = signer_roles(store)
 
-    def who(signer: Any) -> list[str] | None:  # roles; None when the signer is an optimizer
-        roles = by_key.get(signer, []) if isinstance(signer, str) else []
+    def who(signer: Any, against: Any = False) -> list[str] | None:  # None for an optimizer
+        table = listed if against else by_key
+        roles = table.get(signer, []) if isinstance(signer, str) else []
         return None if "optimizer" in roles else roles
 
     read = fast_reader(repo)
@@ -195,7 +183,7 @@ def build(repo: Any, root: Path, run: str, *, eval_dirs: list[str] | None = None
         return [r for r in tables.get(table, []) if r.get(field) == value and r.get("signed")
                 and who(r.get("signer")) is not None]  # fmt: skip
 
-    names, digests = _holdouts(list(holdouts or []), by_key)
+    names, digests = _holdouts(list(holdouts or []), listed)
     label = (params or {}).get("label")
     decisions = [r for r in tables.get("oversight_decisions", []) if r.get("signed")
                  and who(r.get("signer")) is not None and _about(r, run, label)]  # fmt: skip
@@ -220,10 +208,12 @@ def build(repo: Any, root: Path, run: str, *, eval_dirs: list[str] | None = None
         "holdouts": names,
         "monitors": [{k: r[k] for k in ("monitor", "action", "score", "threshold", "mode",
                                         "signer")} | {"enforced": bool(r["enforced"]),
-                                                      "roles": who(r["signer"])}
+                                                      "roles": who(r["signer"],
+                                                                   r["action"] != "allow")}
                      for r in mine("monitor_verdicts", "target", run)],
         "oversight": {"decisions": [{"item": r["item"], "decision": r["decision"],
-                                     "signer": r["signer"], "roles": who(r["signer"])}
+                                     "signer": r["signer"],
+                                     "roles": who(r["signer"], r["decision"] != "approve")}
                                     for r in decisions], "approvers": approvers},
         "lineage": {"variants": variants},
         "integrity": _integrity(root, run),
@@ -232,7 +222,7 @@ def build(repo: Any, root: Path, run: str, *, eval_dirs: list[str] | None = None
         "sandbox": [{"policy_digest": r["policy_digest"], "signer": r["signer"],
                      "roles": who(r["signer"])} for r in mine("sandbox_policies", "target", run)],
         "containment": [{"category": r["category"], "step": r["step"], "signer": r["signer"],
-                         "roles": who(r["signer"])}
+                         "roles": who(r["signer"], True)}
                         for r in mine("containment_findings", "target", run)],
         "params": dict(params or {}),
     }  # fmt: skip

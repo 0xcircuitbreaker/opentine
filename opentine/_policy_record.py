@@ -23,6 +23,7 @@ expected one). No object kind and no ``tine verify`` code is added
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 CONVENTION = "opentine.policy-admission/1"
@@ -67,6 +68,31 @@ def check_claim(value: Any) -> list[str]:
     return []
 
 
+Roles = dict[str, list[str]]
+
+
+def signer_roles(store: Path) -> tuple[str, Roles, Roles]:
+    """``(status, roles by key, the same as signed: a revoked key's too)``."""
+    from opentine._key_roles import KeyRoleError
+    from opentine._key_roles_pin import resolve
+
+    try:
+        found = resolve(store)
+    except KeyRoleError:
+        found = {"status": "unpinned"}
+    if found["status"] != "pinned":
+        return "unpinned", {}, {}
+
+    def by_key(table: Roles) -> Roles:
+        out: Roles = {}
+        for role, keys in sorted(table.items()):
+            for key in keys or []:
+                out.setdefault(key, []).append(role)
+        return out
+
+    return "pinned", by_key(found["roles"]), by_key(found["listed"])
+
+
 def hold_target(run: str) -> str:
     from opentine.repository._holds import POLICY_ADMISSION
 
@@ -75,9 +101,6 @@ def hold_target(run: str) -> str:
 
 def record(repo: Any, run: str, body: dict[str, Any], key: Any) -> str:
     """Sign *body* onto *run* and hold it; the attestation id."""
-    from pathlib import Path
-
-    from opentine._policy_input import _roles
     from opentine._signing_pins import key_fingerprint
     from opentine.repository._attest import attest
     from opentine.repository._holds import hold_row
@@ -88,7 +111,7 @@ def record(repo: Any, run: str, body: dict[str, Any], key: Any) -> str:
     signer = key_fingerprint(key.public_key().public_bytes_raw())
     if body["subject"] != run:
         raise ValueError("an admission record names the run it is attached to")
-    roles = _roles(Path(repo.path))[1].get(signer, [])
+    roles = signer_roles(Path(repo.path))[1].get(signer, [])
     if "optimizer" in roles:
         raise ValueError("policy.key-separation: a pinned optimizer key cannot sign admissions")
     if "policy" not in roles:
@@ -100,14 +123,14 @@ def record(repo: Any, run: str, body: dict[str, Any], key: Any) -> str:
 
 
 def rows(repo: Any, run: str) -> list[dict[str, Any]]:
-    """``[{oid, signer, signed, roles, claim}]`` of the held admissions of *run*."""
-    from pathlib import Path
+    """``[{oid, signer, signed, roles, claim}]`` of the held admissions of *run*.
 
-    from opentine._policy_input import _roles
+    A deny by a policy key revoked since still counts; an allow by one does not.
+    """
     from opentine.query.rows import _signed_attestation
     from opentine.repository._holds import holds_path, read_holds
 
-    _status, by_key = _roles(Path(repo.path))
+    _status, by_key, listed = signer_roles(Path(repo.path))
     out = []
     for row in read_holds(holds_path(repo)):
         if row["target"] != hold_target(run):
@@ -117,12 +140,13 @@ def rows(repo: Any, run: str) -> list[dict[str, Any]]:
         except Exception:  # noqa: BLE001 - an unreadable record is reported unsigned
             payload = {}
         payload = payload if isinstance(payload, dict) else {}
-        value = payload.get("claim")
+        value, signer = payload.get("claim"), str(payload.get("signer"))
+        denies = isinstance(value, dict) and value.get("decision") == "deny"
         out.append({"oid": row["oid"], "signer": payload.get("signer"),
                     "signed": bool(payload) and _signed_attestation(payload)
                     and not check_claim(value),
-                    "roles": by_key.get(payload.get("signer"), []),
-                    "counts": counts(payload, run, by_key.get(payload.get("signer"), [])),
+                    "roles": by_key.get(signer, []),
+                    "counts": counts(payload, run, (listed if denies else by_key).get(signer, [])),
                     "claim": value if isinstance(value, dict) else None})  # fmt: skip
     return out
 
@@ -156,4 +180,4 @@ def admitted(repo: Any, run: str, digest: str, input_digest: str | None = None) 
 
 
 __all__ = ["CONVENTION", "admitted", "check_claim", "claim", "counts", "hold_target", "record",
-           "rows"]  # fmt: skip
+           "rows", "signer_roles"]  # fmt: skip

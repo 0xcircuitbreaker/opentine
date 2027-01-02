@@ -114,4 +114,19 @@ def role_state(repo: Any, signer: Any, role: str) -> str:
     return "verified"
 
 
-__all__ = ["anchor", "fingerprint", "held", "read", "record", "rfc3339", "role_state", "scan"]
+def blocks(state: str) -> bool:
+    """Whether a record in this :func:`role_state` still blocks: revoking its key lifts nothing."""
+    return state == "verified" or state.startswith("unverified: a revoked ")
+
+
+__all__ = [
+    "anchor",
+    "blocks",
+    "fingerprint",
+    "held",
+    "read",
+    "record",
+    "rfc3339",
+    "role_state",
+    "scan",
+]

@@ -21,7 +21,8 @@ re-encoded bytes or another checkpoint need approvals of their own. It counts
 only when its signer is the key that signed it, is a pinned ``custodian`` key
 that is not an ``optimizer`` key, is not the requester, and has not revoked
 it: an ``opentine.custody-revocation/1`` attestation ``{"approval": OID,
-"at"}`` by the approval's signer or a pinned ``policy`` key. Revocations and
+"at"}`` by the approval's signer or a pinned ``policy`` key (one revoked since
+as well: revoking a key does not bring back what it withdrew). Revocations and
 approvals are read from the whole object store, so dropping a hold row
 cannot un-revoke. A bundle that cannot be read under a pinned owner requires
 a quorum no key can meet (fail closed). Without custodian keys or the section
@@ -128,13 +129,13 @@ def tally(repo: Any, *, operation: str, digest: str, checkpoint: str | None,
     A revocation counts whenever it is dated: its date and the event's are both
     claimed by their signers, so ordering by them would let a backdated event
     escape a revocation (fail closed; re-approve to cover an earlier copy)."""
-    from opentine._key_roles_pin import granting
+    from opentine._key_roles_pin import blocking
 
     _check(operation, digest, checkpoint)
     found = policy(repo)
     rows = records.scan(repo, (APPROVAL, REVOCATION))
     approvals = {r["oid"]: r for r in rows if r["claim"]["convention"] == APPROVAL}
-    policy_keys = granting(repo.path, "policy")[0]
+    policy_keys = blocking(repo.path, "policy")
     revoked = {r["claim"].get("approval") for r in rows
                if r["claim"]["convention"] == REVOCATION and r["signed"]
                and (r["signer"] in policy_keys

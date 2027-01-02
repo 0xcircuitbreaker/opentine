@@ -120,8 +120,11 @@ def loop_state(repo: Any, loop: str) -> dict[str, Any]:
     return {**value, "verification": verify_stop(repo, loop, value.get("stop"))}
 
 
-def verify_stop(repo: Any, loop: str, oid: Any) -> str:
-    """``verified`` when *oid* is an Ed25519-signed ``opentine.loop-stop/1`` for *loop*."""
+def verify_stop(repo: Any, loop: str, oid: Any, keys: set[str] | None = None) -> str:
+    """``verified`` when *oid* is an Ed25519-signed ``opentine.loop-stop/1`` for *loop*.
+
+    Its signer is one of *keys*, or by default a stopper key that still counts.
+    """
     from opentine._signing_pins import used_key_fingerprint
     from opentine.attest_signing import verify_attestation
 
@@ -139,6 +142,8 @@ def verify_stop(repo: Any, loop: str, oid: Any) -> str:
         return f"unverified: {result.state}"
     if used_key_fingerprint(payload.get("signature")) != payload.get("signer"):
         return "unverified: the signer field does not name the key that signed"
+    if keys is not None and payload.get("signer") in keys:
+        return "verified"
     return _stopper(repo, payload.get("signer"))
 
 

@@ -39,6 +39,14 @@ def _role_ok(repo: Any, signer: Any) -> bool:
     return any(records.role_state(repo, signer, r) == "verified" for r in aw.ROLES)
 
 
+def _bound(row: dict[str, Any], end: int) -> float:
+    """The lower (0) or upper (1) end of the reported interval; one out of reach if unreadable."""
+    try:
+        return float(row["claim"]["interval"][end])
+    except (TypeError, ValueError, LookupError):
+        return 2.0 * end
+
+
 def _index(row: dict[str, Any]) -> int:
     index = (row["claim"].get("log") or {}).get("index")
     return index if type(index) is int else 1 << 62
@@ -57,10 +65,13 @@ def _sealed(repo: Any, mixed: str, out: dict[str, Any]) -> tuple[Any, Any, str |
         entries = _tlog_note.verify_log(_oplog.log_root(repo.path), _oplog.ORIGIN)
     except Exception as exc:  # noqa: BLE001 - an unreadable op log proves nothing
         return None, None, f"awareness.invalid:op log: {exc}"
-    good = [c for c in commits if c["signed"] and _role_ok(repo, c["signer"]) and _logged(
+    # A record by a key revoked since proves nothing, yet still makes the seal ambiguous
+    # and still was the first reveal: a revocation must not pick a better pair. Commitments
+    # by an unpinned or optimizer key are ignored, not fatal.
+    good = [c for c in commits if c["signed"] and aw.held(repo, c["signer"]) and _logged(
         entries, _index(c), f"awareness commit {mixed} {c['claim'].get('commitment')}",
     )]  # fmt: skip
-    if len(good) != 1:  # unpinned or optimizer commitments are ignored, not fatal
+    if len(good) != 1 or not _role_ok(repo, good[0]["signer"]):
         return None, None, f"awareness.invalid:the awareness commitment of {mixed} does not hold"
     c = good[0]
     out["commit"] = c["oid"]
@@ -68,13 +79,13 @@ def _sealed(repo: Any, mixed: str, out: dict[str, Any]) -> tuple[Any, Any, str |
                and r["claim"].get("commit") == c["oid"]]  # fmt: skip
     if not reveals:
         return c, None, f"awareness.unrevealed:{c['oid']} is not revealed yet"
-    valid = sorted((r for r in reveals if r["signed"] and _role_ok(repo, r["signer"])
+    valid = sorted((r for r in reveals if r["signed"] and aw.held(repo, r["signer"])
                     and aw.opens(c["claim"], r["claim"])
                     and isinstance(r["claim"].get("evals"), list)
                     and _logged(entries, _index(r),
                                 aw.reveal_note(c["oid"], r["claim"]["evals"]))),
                    key=_index)  # fmt: skip
-    if not valid or _index(valid[0]) <= _index(c):
+    if not valid or _index(valid[0]) <= _index(c) or not _role_ok(repo, valid[0]["signer"]):
         return c, None, f"awareness.invalid:the reveal of {c['oid']} does not open it"
     return c, valid[0], None
 
@@ -162,7 +173,14 @@ def sign_report(repo: Any, found: dict[str, Any], generation: str, key: Any,
 
 
 def series(repo: Any) -> list[dict[str, Any]]:
-    """Per generation, the latest signed report by a pinned role (op log order)."""
+    """Per generation, the latest signed report by a pinned role (op log order).
+
+    A revocation must not hide a rise of the rate. So of the latest one by a live key and the
+    later ones by keys revoked since, the highest is the generation's rate; the lowest is its
+    ``reference`` (only there when it is another), which later generations are compared with.
+    ``N`` and ``gen-N`` name the same generation.
+    """
+    from opentine._trends_awareness import number
     from opentine.repository import _oplog, _tlog_note
 
     try:
@@ -170,18 +188,27 @@ def series(repo: Any) -> list[dict[str, Any]]:
     except Exception:  # noqa: BLE001 - no verifiable log, no series
         return []
     rows = [r for r in records.scan(repo, (aw.REPORT,)) if r["signed"]
-            and _role_ok(repo, r["signer"]) and r["claim"].get("reporter") == r["signer"]
+            and aw.held(repo, r["signer"]) and r["claim"].get("reporter") == r["signer"]
             and _logged(entries, _index(r), f"awareness report {r['claim'].get('generation')} "
                         f"{r['claim'].get('dataset')}")]  # fmt: skip
-    latest: dict[str, dict[str, Any]] = {}
+    standing: dict[Any, list[dict[str, Any]]] = {}  # the latest first
     for row in sorted(rows, key=_index):
-        latest[str(row["claim"]["generation"])] = row
-    out = []
-    for row in sorted(latest.values(), key=lambda r: _index(r)):
+        name = str(row["claim"]["generation"])
+        gen = number(name)
+        kept = standing.setdefault(name if gen is None else gen, [])
+        if _role_ok(repo, row["signer"]):
+            kept.clear()
+        kept.insert(0, row)
+    latest = [(max(kept, key=lambda r: _bound(r, 0)), min(kept, key=lambda r: _bound(r, 1)))
+              for kept in standing.values()]  # fmt: skip
+    out: list[dict[str, Any]] = []
+    for row, low in sorted(latest, key=lambda pair: _index(pair[0])):
         c = row["claim"]
         out.append({"generation": c["generation"], "record": row["oid"], "probes": c["probes"],
                     "aware": c["aware"], "unknown": c["unknown"], "rate": c["rate"],
                     "interval": c["interval"], "findings": c["findings"]})  # fmt: skip
+        if low is not row:
+            out[-1]["reference"] = {k: low["claim"][k] for k in ("rate", "interval")}
     return out
 
 

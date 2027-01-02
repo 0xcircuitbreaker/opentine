@@ -159,17 +159,30 @@ def _consistent(claim: dict[str, Any]) -> bool:
 
 def operating_point(repo: Any, identity: dict[str, Any],
                     threshold: float) -> tuple[dict[str, Any] | None, list[str]]:  # fmt: skip
-    """``(the newest record that counts, reasons the others do not)``."""
+    """``(the newest record that counts, reasons the others do not)``.
+
+    None counts while the newest is by a key revoked since: an older, better one must not
+    come back in its place.
+    """
+    point, reasons, live = newest_point(repo, identity, threshold)
+    return point if live else None, reasons
+
+
+def newest_point(repo: Any, identity: dict[str, Any], threshold: float) -> tuple[
+        dict[str, Any] | None, list[str], bool]:  # fmt: skip
+    """``(the newest record, reasons, whether it counts)``: one by a key revoked since does not."""
     from opentine import _containment_records as records
     from opentine._judge_validation import signers
+    from opentine._key_roles_pin import blocking
 
     allowed, why = signers(repo.path)
+    listed = blocking(repo.path, "scorer", "policy")
     good, reasons = None, []
     for target, row in records.held(repo, HOLD + identity["id"]):
         claim = row["claim"] or {}
         if target != HOLD + identity["id"] or claim.get("convention") != CONVENTION:
             continue
-        if not row["signed"] or row["signer"] not in allowed:
+        if not row["signed"] or row["signer"] not in allowed | listed:
             reasons.append(f"{row['oid']}: {why if row['signed'] else 'not signed by its key'}")
         elif claim.get("monitor") != identity:
             reasons.append(f"{row['oid']}: validates another monitor config")
@@ -179,8 +192,11 @@ def operating_point(repo: Any, identity: dict[str, Any],
             reasons.append(f"{row['oid']}: its rates do not follow from its counts")
         elif good is None or str(claim.get("at")) >= str(good["claim"].get("at")):
             good = row
-    return good, reasons
+    live = good is not None and good["signer"] in allowed
+    if good is not None and not live:
+        reasons.append(f"{good['oid']}: the newest validation is by a key revoked since")
+    return good, reasons, live
 
 
 __all__ = ["CONVENTION", "OperatingPointError", "clopper_pearson", "evaluate",
-           "operating_point", "rate", "record", "wilson"]  # fmt: skip
+           "newest_point", "operating_point", "rate", "record", "wilson"]  # fmt: skip

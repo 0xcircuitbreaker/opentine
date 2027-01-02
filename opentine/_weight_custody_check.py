@@ -18,7 +18,10 @@ not give the needed role is ``advisory:custody.signer-unpinned``, which blocks
 only with ``--strict``. These are command-level codes, not ``tine verify`` codes.
 
 Once roles are pinned, an event whose signer lacks the role (an optimizer key)
-explains nothing (:func:`counts`). The hook gate is :mod:`opentine._weight_custody_gate`.
+explains nothing (:func:`counts`). One by a key revoked since explains nothing either, but what it
+showed against the artifact stays (:func:`claims`): its findings, a tag it set, the bytes it
+placed and the copy it destroyed or replaced. The hook gate is
+:mod:`opentine._weight_custody_gate`.
 """
 
 from __future__ import annotations
@@ -81,15 +84,45 @@ def counts(row: dict[str, Any]) -> bool:
     return not row["problems"] and (state == "verified" or state.endswith(_NO_BUNDLE))
 
 
+def claims(row: dict[str, Any]) -> bool:
+    """An intact event by a key revoked since: read for what it restricts, never to explain."""
+    return not row["problems"] and not counts(row) and records.blocks(row["verification"])
+
+
 def walk(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """``(findings, state)`` over the events that count, or that :func:`claims` keeps.
+
+    The chain is read twice: with every event, as it stood before a key was revoked, and
+    with those that count alone. A finding of either stays and a location holds only what
+    both put there, so a revocation never makes a chain look better. ``state["current"]``
+    has every digest that either reading still places.
+    """
+    findings, state = _walk(rows)
+    current = {*state["where"].values(), *state.pop("claimed").values()}
+    if any(claims(row) for row in rows):
+        more, live = _walk([row for row in rows if not claims(row)])
+        findings += [f for f in more if f not in findings]
+        current |= set(live["where"].values())
+        where = {loc: dig for loc, dig in live["where"].items() if state["where"].get(loc) == dig}
+        state = {**state, "where": where, "digests": live["digests"]}
+    return findings, {**state, "current": current}
+
+
+def _walk(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     where: dict[str, str] = {}  # location -> digest held there
     digests: set[str] = set()
     approved: set[str] = set()
+    claimed: dict[str, str] = {}  # what an event by a revoked key put there, until a live one
     tagged = False
     for i, row in enumerate(rows):
         oid, claim = row["oid"], row["claim"]
         event, loc, dig = claim["event"], claim["location"], claim.get("digest")
+        if event in ("created", "copied", "destroyed"):
+            if not claims(row):
+                claimed.pop(loc, None)
+            elif event != "destroyed":
+                claimed[loc] = dig
         if i == 0 and event != "created":
             findings.append(_finding(GAP, oid, f"the first event is {event}, not created"))
         if event == "created":
@@ -119,7 +152,8 @@ def walk(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, An
             if event == "loaded" and tagged and dig not in approved:
                 why = "a model-organism artifact was loaded with no earlier approval of its digest"
                 findings.append(_finding(UNAPPROVED, oid, why))
-    return findings, {"where": where, "digests": digests, "approved": approved, "tagged": tagged}
+    return findings, {"where": where, "claimed": claimed, "digests": digests,
+                      "approved": approved, "tagged": tagged}  # fmt: skip
 
 
 def _quorum(repo: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -158,7 +192,7 @@ def check(repo: Any, artifact: str, observed: list[tuple[str, str]] | None = Non
             findings.append(_finding(BROKEN, row["oid"], problem))
         if not row["problems"] and row["verification"] != "verified":
             findings.append(_finding(UNPINNED, row["oid"], row["verification"]))
-    walked, state = walk([r for r in rows if counts(r)])
+    walked, state = walk([r for r in rows if counts(r) or claims(r)])
     findings += walked + _quorum(repo, rows)
     for loc, dig in observed or []:
         if state["where"].get(loc) != dig:
@@ -183,6 +217,7 @@ __all__ = [
     "UNPINNED",
     "chain",
     "check",
+    "claims",
     "counts",
     "walk",
 ]

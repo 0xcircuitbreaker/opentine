@@ -80,6 +80,9 @@ def labeller_state(repo: Any, signer: str) -> tuple[bool, str]:
         return False, "the signer is an optimizer key"
     if found["status"] != "pinned":
         return False, "the scorer and curator roles are unpinned (no owner-signed trust bundle)"
+    for role in LABELLER_ROLES:
+        if signer in found["revoked"] and signer in found["listed"].get(role, []):
+            return False, f"a revoked {role} key: {found['revoked'][signer]}"
     if not any(signer in roles.get(role, []) for role in LABELLER_ROLES):
         return False, "the signer is not a pinned scorer or curator key"
     return True, "verified"
