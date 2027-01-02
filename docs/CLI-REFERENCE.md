@@ -3583,7 +3583,7 @@ Synthesize speech from text
 | Argument | Description |
 | --- | --- |
 | `text` | The text to speak |
-| `--model MODEL` | Default gpt-4o-mini-tts |
+| `--model MODEL` | The speech model (required; there is no default) |
 | `--voice VOICE` | The voice, as the provider names it (default alloy) |
 | `--format AUDIO_FORMAT` | Audio format (default mp3) |
 | `-o, --output PATH` | Output file, extension added (default: speech) |

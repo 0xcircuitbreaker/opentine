@@ -565,6 +565,12 @@ fields, and a 0.10 reader refuses a /3 catalog. Gemini image and video *input*
 stay in the `input` bucket (they bill at the text rate on every model except
 Live).
 
+`tine media speech` has no default model. OpenAI shuts down `gpt-4o-mini-tts`,
+`tts-1` and `tts-1-hd` on 2027-01-06
+([deprecations](https://developers.openai.com/api/docs/deprecations)). Its replacement,
+`gpt-realtime-2.1-mini`, works only over the Realtime API, which OpenTine does
+not call, so name a model with `--model`, on a compatible server with `--base-url`.
+
 ## Local infrastructure rates
 
 Ollama and other local adapters preserve usage while reporting `unmetered` API

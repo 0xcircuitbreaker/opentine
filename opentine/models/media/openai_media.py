@@ -35,6 +35,14 @@ from opentine.models.media._result import MediaOutput, MediaResult, decode_b64, 
 
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 _MAX_PROMPT_CHARS = 32_000
+#: There is no default: OpenAI named no replacement this endpoint can call, and a
+#: silent switch to another paid model is not ours to make.
+NO_SPEECH_MODEL = (
+    "speech needs a model. OpenAI's speech endpoint takes gpt-4o-mini-tts, tts-1 and "
+    "tts-1-hd, and OpenAI shuts all three down on 2027-01-06. Its replacement, "
+    "gpt-realtime-2.1-mini, works only over the Realtime API, which OpenTine does not "
+    "call. For a compatible server, name its model and address"
+)
 _AUDIO_TYPES = {
     "mp3": "audio/mpeg",
     "opus": "audio/opus",
@@ -126,7 +134,7 @@ async def generate_image(
 
 async def speech(
     text: str,
-    model: str = "gpt-4o-mini-tts",
+    model: str | None = None,
     *,
     voice: str = "alloy",
     audio_format: str = "mp3",
@@ -134,6 +142,8 @@ async def speech(
     base_url: str | None = None,
     catalog: Any = None,
 ) -> MediaResult:
+    if not model:
+        raise ValueError(NO_SPEECH_MODEL)
     if audio_format not in _AUDIO_TYPES:
         raise ValueError(f"audio_format must be one of {sorted(_AUDIO_TYPES)}")
     url, key = _key(api_key, base_url)
@@ -213,4 +223,4 @@ async def transcribe(
     )
 
 
-__all__ = ["DEFAULT_BASE_URL", "generate_image", "speech", "transcribe"]
+__all__ = ["DEFAULT_BASE_URL", "NO_SPEECH_MODEL", "generate_image", "speech", "transcribe"]
