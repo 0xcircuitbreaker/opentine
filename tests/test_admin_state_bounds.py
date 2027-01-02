@@ -1,0 +1,103 @@
+"""The admin surface's shared state stays small, and a large one costs a request nothing."""
+
+from __future__ import annotations
+
+import io
+import json
+
+import pytest
+
+from opentine.remote import Identity, LocalKeyProvider, StaticTokenIdentityProvider, server
+from opentine.remote import _state_file as state_file
+
+
+def _app(tmp_path, **admin):
+    tokens = {"root": Identity("ann", "acme", ("admin",)),
+              "other": Identity("bo", "other", ("reader",))}  # fmt: skip
+    return server.reference_app(tmp_path / "remote", keys=LocalKeyProvider(b"k" * 32),
+                                identities=StaticTokenIdentityProvider(tokens),
+                                admin=admin)  # fmt: skip
+
+
+def _call(app, method, path, body=None, token="root"):
+    data = json.dumps(body).encode() if body is not None else b""
+    environ = {"CONTENT_LENGTH": str(len(data)), "CONTENT_TYPE": "application/json",
+               "PATH_INFO": path, "REQUEST_METHOD": method, "REMOTE_ADDR": "10.0.0.1",
+               "HTTP_AUTHORIZATION": f"Bearer {token}", "wsgi.input": io.BytesIO(data)}  # fmt: skip
+    seen: list = []
+    out = b"".join(app(environ, lambda status, _headers: seen.append(status)))
+    return int(seen[0].split()[0]), json.loads(out)
+
+
+@pytest.fixture
+def app(tmp_path):
+    app = _app(tmp_path)
+    assert _call(app, "POST", "/v1/tenants", {"name": "acme"})[0] == 201
+    return app
+
+
+RETENTION = "/v1/tenants/acme/retention"
+
+
+@pytest.mark.parametrize("table", ["refs", "status", "tier"])
+def test_a_retention_rule_name_is_at_most_200_characters(app, table):
+    assert _call(app, "PUT", RETENTION, {table: {"n" * 200: 1}})[0] == 200
+    for name in ("n" * 201, "a\nb"):
+        status, body = _call(app, "PUT", RETENTION, {table: {name: 1}})
+        assert status == 400 and "retention rule name" in body["error"]
+    stored = _call(app, "GET", RETENTION)[1]["policy"][table]
+    assert stored == {"n" * 200: 1.0}
+
+
+def test_the_largest_policy_still_fits_and_a_larger_body_is_refused(app):
+    table = {f"{n:03d}" + "x" * 197: 3650.0 for n in range(100)}
+    policy = {"refs": table, "status": table, "tier": table}
+    assert _call(app, "PUT", RETENTION, policy)[0] == 200
+    status, body = _call(app, "PATCH", "/v1/tenants/acme", {"display_name": "x" * 70_000})
+    assert status == 400 and "body is too large" in body["error"]
+
+
+def test_the_state_is_parsed_once_per_change_not_once_per_request(app, monkeypatch):
+    parsed: list[int] = []
+    real = state_file.StateFile.fresh
+
+    def counted(self):
+        parsed.append(1)
+        return real(self)
+
+    monkeypatch.setattr(state_file.StateFile, "fresh", counted)
+    for _ in range(20):
+        assert _call(app, "GET", "/v1/tenants/acme/refs")[0] == 200
+        assert _call(app, "GET", "/v1/tenants/other/refs", token="other")[0] == 200
+    assert len(parsed) <= 1
+    assert _call(app, "POST", "/v1/tenants/acme/archive", {})[0] == 200
+    assert _call(app, "PUT", "/v1/tenants/acme/refs/heads%2Fx", {"new": "x"})[0] == 403
+
+
+def test_a_state_file_another_process_replaced_is_read_again(app):
+    store = app.service.admin.store
+    assert store.tenant("acme")["display_name"] == "acme"
+    state = json.loads(store.path.read_bytes())
+    state["tenants"]["acme"]["display_name"] = "Changed elsewhere"
+    store.path.write_text(json.dumps(state))
+    assert store.tenant("acme")["display_name"] == "Changed elsewhere"
+
+
+def test_a_change_that_fails_leaves_what_readers_see(app):
+    store = app.service.admin.store
+    with pytest.raises(RuntimeError), store.edit() as state:
+        state["tenants"].clear()
+        raise RuntimeError("stop")
+    assert store.tenant("acme") is not None
+
+
+def test_state_with_longer_rule_names_from_an_older_release_still_loads(tmp_path):
+    root = tmp_path / "remote"
+    (root / "admin").mkdir(parents=True)
+    row = {"display_name": "Acme", "archived": False, "created": 1.0, "members": {"ann": "admin"},
+           "settings": {}, "retention": {"keep_days": 1.0, "refs": {"r" * 5000: 2.0},
+                                         "status": {}, "tier": {}}}  # fmt: skip
+    (root / "admin" / "state.json").write_text(json.dumps({"tenants": {"acme": row}}))
+    app = _app(tmp_path)
+    assert _call(app, "GET", RETENTION)[1]["policy"] == row["retention"]
+    assert _call(app, "PATCH", "/v1/tenants/acme", {"display_name": "New"})[0] == 200

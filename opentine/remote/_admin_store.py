@@ -5,44 +5,30 @@ Nothing here is signed data and nothing here signs: the server holds passkey
 session and invitation secrets only as SHA-256 digests, and tenant metadata
 (display name, archived flag, settings, retention). Runs, refs and holds stay
 where they always were. The state is one JSON file under the server's state
-directory, rewritten atomically under a lock; it is server-internal, not a
-wire format.
+directory, rewritten atomically under a lock and parsed once per change
+(``_state_file``); it is server-internal, not a wire format.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
 import secrets
-import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from opentine.remote._admin_logins import SESSION_PREFIX, Conflict, LoginRows, digest
+from opentine.remote._state_file import StateFile
 from opentine.remote.backend import valid_tenant
 from opentine.repository._paths import atomic_bytes
 
 ROLES = ("reader", "writer", "admin")
-SESSION_PREFIX = "tine_sess_"
 INVITE_PREFIX = "tine_invite_"
-SESSION_TTL = INVITE_TTL = 7 * 24 * 3600
+INVITE_TTL = 7 * 24 * 3600
 MAX_TENANTS_PER_SUBJECT = 100
 MAX_MEMBERS = 1000
 MAX_INVITES = 200
 MAX_TEXT = 200
-
-
-class Conflict(Exception):
-    """The request is well formed but the state refuses it (HTTP 409)."""
-
-    def __init__(self, message: str, code: str):
-        super().__init__(message)
-        self.code = code
-
-
-def digest(secret: str) -> str:
-    return hashlib.sha256(secret.encode("utf-8")).hexdigest()
 
 
 def role_rank(role: str | None) -> int:
@@ -63,74 +49,33 @@ def check_role(value: Any) -> str:
     return value
 
 
-class AdminStore:
+def _shape(data: Any) -> dict[str, Any]:
+    data = {} if data is None else data
+    for key in ("sessions", "credentials", "tenants", "invitations"):
+        data.setdefault(key, {})
+    return data
+
+
+def _save(path: Path, text: str) -> None:
+    atomic_bytes(path, text.encode() + b"\n")
+
+
+class AdminStore(LoginRows):
     def __init__(self, root: str | Path, *, clock=time.time):
         self.path = Path(root) / "admin" / "state.json"
         self.clock = clock
-        self._lock = threading.RLock()
-
-    def _read(self) -> dict[str, Any]:
-        try:
-            data = json.loads(self.path.read_bytes())
-        except FileNotFoundError:
-            data = {}
-        for key in ("sessions", "credentials", "tenants", "invitations"):
-            data.setdefault(key, {})
-        return data
+        self._file = StateFile(self.path, _shape, _save)
 
     @contextmanager
     def edit(self):
-        with self._lock:
-            state = self._read()
+        with self._file.lock:
+            state = _shape(self._file.fresh())
             yield state
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            atomic_bytes(self.path, json.dumps(state, sort_keys=True).encode() + b"\n")
+            self._file.write(state)
 
     def read(self) -> dict[str, Any]:
-        with self._lock:
-            return self._read()
-
-    # -- sessions -------------------------------------------------------------
-    def open_session(self, subject: str, method: str) -> dict[str, Any]:
-        token = SESSION_PREFIX + secrets.token_urlsafe(32)
-        now = self.clock()
-        row = {"subject": subject, "method": method, "created": now, "expires": now + SESSION_TTL}
-        with self.edit() as state:
-            state["sessions"] = {k: v for k, v in state["sessions"].items() if v["expires"] > now}
-            state["sessions"][digest(token)] = row
-        return {"token": token, **self._public_session(row)}
-
-    def session(self, token: str) -> dict[str, Any] | None:
-        row = self.read()["sessions"].get(digest(token))
-        if row is None or row["expires"] <= self.clock():
-            return None
-        return row
-
-    def close_session(self, token: str) -> bool:
-        with self.edit() as state:
-            return state["sessions"].pop(digest(token), None) is not None
-
-    @staticmethod
-    def _public_session(row: dict[str, Any]) -> dict[str, Any]:
-        return {"subject": row["subject"], "method": row["method"],
-                "expires_at": int(row["expires"])}  # fmt: skip
-
-    # -- passkey credentials (public keys only) ---------------------------------
-    def add_credential(self, credential_id: str, row: dict[str, Any]) -> None:
-        with self.edit() as state:
-            if credential_id in state["credentials"]:
-                raise Conflict("credential is already registered", "auth.credential_exists")
-            state["credentials"][credential_id] = row
-
-    def credential(self, credential_id: str) -> dict[str, Any] | None:
-        return self.read()["credentials"].get(credential_id)
-
-    def bump_counter(self, credential_id: str, counter: int) -> None:
-        with self.edit() as state:
-            row = state["credentials"][credential_id]  # a racing login may have moved it on:
-            if int(row.get("sign_count", 0)) and counter <= int(row["sign_count"]):
-                raise ValueError("signature counter is stale (a concurrent login?)")
-            row["sign_count"] = counter
+        """The state as parsed for every request: read it, never change it (:meth:`edit`)."""
+        return self._file.read()
 
     # -- tenants ----------------------------------------------------------------
     def tenant(self, name: str) -> dict[str, Any] | None:

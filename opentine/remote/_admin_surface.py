@@ -69,9 +69,10 @@ class AdminSurface:
     @staticmethod
     def limits() -> dict[str, int]:
         from opentine.remote import _admin_store as s
+        from opentine.remote._admin_logins import SESSION_TTL
 
         return {"tenants_per_subject": s.MAX_TENANTS_PER_SUBJECT, "members": s.MAX_MEMBERS,
-                "open_invitations": s.MAX_INVITES, "session_seconds": s.SESSION_TTL}  # fmt: skip
+                "open_invitations": s.MAX_INVITES, "session_seconds": SESSION_TTL}  # fmt: skip
 
     def caller(self, service: Any, headers: dict[str, str]) -> Caller:
         token = bearer(headers)

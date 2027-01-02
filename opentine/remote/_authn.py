@@ -180,7 +180,7 @@ class PasskeyAuthenticator:
         )
         self.challenges.use(request["challenge"], "login")
         try:
-            self.store.bump_counter(credential_id, counter)
+            self.store.bump_counter(str(credential_id), counter)
         except ValueError as exc:
             raise _webauthn.WebAuthnError(str(exc)) from exc
         return credential["subject"]

@@ -94,7 +94,7 @@ class RemoteApp(UploadRoutes):
     def _body(self, environ: dict[str, Any]) -> bytes:
         raw_length = environ.get("CONTENT_LENGTH") or "0"
         length = int(raw_length)
-        if length < 0 or length > self.max_request_bytes:
+        if length < 0 or length > environ.get("opentine.max_body", self.max_request_bytes):
             raise ValueError("request body is too large")
         body = environ["wsgi.input"].read(length)
         if len(body) != length:
