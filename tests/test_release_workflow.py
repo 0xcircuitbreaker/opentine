@@ -253,3 +253,13 @@ def test_the_pypi_step_is_pinned_to_the_commit_of_its_release():
     # git ls-remote: refs/tags/v1.14.3^{} of pypa/gh-action-pypi-publish
     pin = "gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3"
     assert pin in _workflow("publish.yml")
+
+
+@pytest.mark.parametrize("name", ["review-runner/Dockerfile", "witness/Containerfile"])
+def test_deploy_images_use_a_supported_python_pinned_by_digest(name):
+    text = (ROOT / "deploy" / name).read_text(encoding="utf-8")
+    (base,) = re.findall(r"^FROM (\S+)$", text, re.MULTILINE)
+    assert re.fullmatch(r"docker\.io/library/python:3\.14\.\d+-slim-\w+@sha256:[0-9a-f]{64}", base)
+    image = re.search(r"ARG OPENTINE_VERSION=([\d.]+)", text)
+    if image:
+        assert tuple(int(part) for part in image[1].split(".")) >= (0, 99, 22)

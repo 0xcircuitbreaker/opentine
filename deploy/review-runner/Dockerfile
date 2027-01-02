@@ -10,7 +10,7 @@
 # /run/secrets/review-runner.key; model credentials arrive as the environment
 # variables the mounted runner.toml names. This repository does not publish the
 # image; build it yourself.
-FROM docker.io/library/python:3.12.7-slim-bookworm
+FROM docker.io/library/python:3.14.11-slim-bookworm@sha256:4d84f2ac464feeb211ba2fdc3e8766446938404b01ab71b16171404119d20b85
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git \
