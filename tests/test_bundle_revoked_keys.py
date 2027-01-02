@@ -158,10 +158,36 @@ def test_a_drift_track_keeps_the_points_a_revoked_scorer_signed(repo) -> None:
     """They are append-only: no live key could record them again."""
     policy = {"eval_signers": [OLD, NEW], "approvers": []}
     _bundle(repo.path, {"scorer": [OLD, NEW]}, OLD)
-    for given in (policy, narrowed(policy, repo.path.parent)):
-        assert _trust(given, repo.path)["eval_signers"] == sorted([OLD, NEW])
+    assert _trust(policy, repo.path)["eval_signers"] == sorted([OLD, NEW])
+    assert narrowed(policy, repo.path.parent)["track_signers"] == [OLD, NEW]
+    named = {"eval_signers": [NEW], "track_signers": [OLD]}  # a safety case cannot widen it
+    assert _trust(named, repo.path)["eval_signers"] == [NEW]
     _bundle(repo.path, {"scorer": [NEW]}, OLD, serial=2)
     assert _trust(policy, repo.path)["eval_signers"] == [NEW]
+
+
+def test_the_promotion_gate_gives_the_tracks_every_listed_signer(monkeypatch, repo) -> None:
+    from opentine.promotion import judges, skill, tracks
+    from opentine.promotion import monitors as watch
+
+    class Seen(Exception):
+        pass
+
+    def findings(policy, *rest):
+        raise Seen(policy["eval_signers"])
+
+    for module in (judges, watch):
+        monkeypatch.setattr(module, "findings", lambda *given: ([], []))
+    monkeypatch.setattr("opentine._regions_pin.promote_findings", lambda *given: ([], []))
+    monkeypatch.setattr("opentine._probe_report.findings", lambda *given: ([], []))
+    monkeypatch.setattr(skill, "findings", lambda *given, **named: ([], [], None))
+
+    monkeypatch.setattr(tracks, "findings", findings)
+    _bundle(repo.path, {"scorer": [OLD, NEW]}, OLD)
+    policy = narrowed({"eval_signers": [OLD, NEW], "approvers": []}, repo.path.parent)
+    with pytest.raises(Seen) as seen:
+        skill.gates(policy, repo.path.parent, RUN_B, None, "prod", None)
+    assert seen.value.args == ([OLD, NEW],)
 
 
 @pytest.mark.parametrize("where", ["bundle", "local"])

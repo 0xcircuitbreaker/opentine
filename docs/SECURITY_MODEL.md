@@ -384,7 +384,9 @@ So take a key's power away by leaving it out of its roles in the next bundle, an
 every `eval_signers` list, not by the revocation alone; `tine trust bundle create` warns when a bundle revokes a key and still
 names it. Know what that costs: the key's records no longer count for anything, so what it
 signed to block (a hub delisting, a loop stop, a crossed threshold, a transcript flag) lifts
-too, and an older record may become the newest one. First sign again, with another key,
+too, and an older record may become the newest one. Drift tracks that it scored can no longer
+be compared, so a promotion that requires tracks is refused and a safety case that cites them
+turns invalid; start a new lineage and baseline under another key. First sign again, with another key,
 what has to stay blocked. A local `tine key revoke` lifts such blocks in the same way on its
 machine, in the checks that drop the key.
 

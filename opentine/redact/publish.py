@@ -101,7 +101,7 @@ def scrub_text(text: str, *, login: str | None, in_json: bool = False) -> tuple[
         if not _tld_ok(tld):
             return match.group(0)
         if colon:  # scp-style user@host:path is an ssh login
-            if local.lower() in SERVICE_ACCOUNTS:
+            if local.lstrip("._+-").lower() in SERVICE_ACCOUNTS:
                 return match.group(0)
             counts["user"] += 1
             return f"{USER}@{domain}:"
