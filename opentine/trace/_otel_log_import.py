@@ -17,16 +17,15 @@ is used only when no ``api_response`` is present, never billed on top of it.
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from dataclasses import replace
 from typing import Any
 
 from opentine.trace._import_helpers import (
     dictionary,
     first,
     integer,
-    note_import_warning,
     timestamp,
 )
+from opentine.trace._import_notes import untiered, with_warnings
 from opentine.trace._otel_dialects import log_fields
 from opentine.trace._otel_usage import otel_usage
 from opentine.trace._otel_values import any_value
@@ -142,12 +141,11 @@ def otel_log_events(source: Any) -> list[TraceEvent]:
     if len(events) > MAX_EVENTS:
         raise ValueError("trace import exceeds maximum event count")
     if refused_times and events:
-        attributes = dict(events[0].attributes or {})
-        note_import_warning(
-            attributes, f"ignored {refused_times} out-of-range or non-numeric log timestamp(s)"
-        )
-        events[0] = replace(events[0], attributes=attributes)
-    return note_skipped(events, skipped)
+        note = f"ignored {refused_times} out-of-range or non-numeric log timestamp(s)"
+        events = with_warnings(events, [note])
+    codex = (e for e in events if e.attributes.get("otel.event.name") == "codex.sse_event")
+    missing = sum("service_tier" not in e.inputs and e.provider == "openai" for e in codex)
+    return note_skipped(with_warnings(events, untiered(missing)), skipped)
 
 
 def _row(

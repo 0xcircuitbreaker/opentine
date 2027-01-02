@@ -271,7 +271,17 @@ kept as context without usage. Fast-mode and US-only calls (`usage.speed`,
 `inference_geo`) keep their `fast` / `fast_us` / `us` tier, in transcripts and
 in Claude Code OTel logs alike. Claude Code telemetry that gives a cache-write total
 without its 5-minute and 1-hour split is priced as 5-minute writes, with an import
-warning. OpenCode keeps its sessions
+warning.
+
+In a Codex session every response counts once, compaction included: from its own usage
+record when Codex wrote one, else from the rise of the running total. Calls keep the
+service tier the session's settings name; calls with no stated tier are priced at the
+standard rate, with a warning. A fork opens with its parent's history, which is kept as
+context without usage; when the file does not show where the fork's own calls start, they
+stay billed and a warning says so. Archived sessions (`~/.codex/archived_sessions`) are
+listed too. Codex compresses old sessions (`.jsonl.zst`): those are named, not read.
+
+OpenCode keeps its sessions
 in a SQLite database whose schema is still changing and is not imported yet.
 
 ## 2. Serialized framework logs
@@ -410,8 +420,11 @@ Token conventions differ by CLI, and each harness converts to OpenTine's
 exclusive buckets before recording: Gemini CLI and Qwen Code count cached tokens
 inside `input_tokens` and keep thinking outside `output_tokens` (recorded as
 `reasoning`); Goose and Copilot count cache inside input; Pi keeps reasoning
-inside output; Codex reports the thread's running total, so each turn records its
-own difference. Copilot's per-call `cost` is a premium-request multiplier,
+inside output; Codex up to 0.177 reports the thread's running total and from 0.178.0 each
+turn's own usage, and the first turn of a resumed thread includes what came before. The
+version and the earlier total are read from Codex's session file under `CODEX_HOME`. When
+they are not there, the turn that depends on them carries `unconfirmed_usage` and
+re-prices as `partial`. Copilot's per-call `cost` is a premium-request multiplier,
 recorded as `premium_multiplier` and never booked. A CLI's own dollar figure
 (Pi, OpenCode, Cline per call; OpenClaw, Goose per run) is booked on that step;
 `tine pricing reprice` re-prices the model steps from the catalog independently.

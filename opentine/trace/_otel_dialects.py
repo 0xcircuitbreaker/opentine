@@ -51,6 +51,7 @@ def _codex_provider(a: dict[str, Any], model: str) -> str:
 def _codex_log(name: str, a: dict[str, Any]) -> Fields | None:
     model = str(a.get("model") or a.get("slug") or "")
     if name == "sse_event" and a.get("event.kind") == "response.completed":
+        tier = a.get("service_tier")
         return {
             "kind": "model",
             "model": model,
@@ -62,6 +63,7 @@ def _codex_log(name: str, a: dict[str, Any]) -> Fields | None:
                 a.get("reasoning_token_count"),
                 a.get("cache_write_token_count"),
             ),
+            "inputs": {"service_tier": tier[:64]} if isinstance(tier, str) and tier else {},
         }
     if name == "user_prompt":
         prompt = a.get("prompt")

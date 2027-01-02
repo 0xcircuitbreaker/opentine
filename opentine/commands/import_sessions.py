@@ -26,6 +26,7 @@ from opentine.trace._transcript_agents import agent_files
 #: How many sessions a listing shows, and how many files one scan may visit.
 LIST_LIMIT = 20
 MAX_SCANNED = 20_000
+CODEX_LOGS = "**/rollout-*.jsonl"
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,8 @@ def _locations() -> list[tuple[str, Path, str]]:
     """``(format, root, glob)`` for every CLI whose sessions are importable."""
     return [
         ("claude-code-transcript", _home("CLAUDE_CONFIG_DIR", ".claude") / "projects", "*/*.jsonl"),
-        ("codex-session", _home("CODEX_HOME", ".codex") / "sessions", "**/rollout-*.jsonl"),
+        ("codex-session", _home("CODEX_HOME", ".codex") / "sessions", CODEX_LOGS),
+        ("codex-session", _home("CODEX_HOME", ".codex") / "archived_sessions", CODEX_LOGS),
         # GEMINI_CLI_HOME replaces the home directory itself, not ~/.gemini.
         ("gemini-session", _gemini_root(), "*/chats/session-*.json*"),
         ("qwen-session", _home("QWEN_HOME", ".qwen") / "projects", "*/chats/*.jsonl"),
@@ -122,8 +124,30 @@ def _opencode_sessions() -> list[Session]:
             for sid, ms, _ in rows]  # fmt: skip
 
 
+def _note_compressed(source_format: str | None) -> None:
+    """Name the Codex sessions this listing cannot show: Codex compresses old ones."""
+    from opentine.commands.common import _terminal
+    from opentine.commands.errors import note
+
+    if source_format not in (None, "auto", "codex-session"):
+        return
+    names = sorted(
+        path.name
+        for name, root, pattern in _locations()
+        if name == "codex-session" and root.is_dir()
+        for path, _ in zip(root.glob(pattern + ".zst"), range(MAX_SCANNED), strict=False)
+    )
+    if names:
+        shown = ", ".join(names[-3:]) + (", ..." if len(names) > 3 else "")
+        note(
+            f"[yellow]{len(names)} compressed Codex session(s) not read: {_terminal(shown)}. "
+            "Decompress one with `zstd -d` to import it.[/]"
+        )
+
+
 def resolve(name: str, source_format: str | None) -> Session:
     """The session *name* means: ``latest``, or a file-name or session-id prefix."""
+    _note_compressed(source_format)
     candidates = sessions(source_format)
     if not candidates:
         raise ValueError("no agent session logs found in the default locations")
@@ -145,6 +169,7 @@ def print_sessions(source_format: str | None) -> None:
 
     from opentine.commands.common import BRAND, _terminal, console
 
+    _note_compressed(source_format)
     found = sessions(source_format)
     if not found:
         console.print("[yellow]No agent session logs found in the default locations.[/]")
