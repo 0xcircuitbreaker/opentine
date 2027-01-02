@@ -15,7 +15,8 @@ from typing import Any
 
 from opentine.commands.json_agent import add_json, wants_json
 
-ACTIONS = ("refs", "delete-ref", "associations", "delete-objects", "purge", "reseal", "token")
+ACTIONS = ("refs", "delete-ref", "associations", "delete-objects", "purge", "reseal",
+           "check-vsas", "token")  # fmt: skip
 
 
 def _scoped(parser: argparse.ArgumentParser) -> None:
@@ -73,7 +74,9 @@ def add_admin_parsers(serve: argparse.ArgumentParser) -> None:
         _scoped(parser)
         add_json(parser, "the result with its command name (tine-cli-serve-admin-1)")
     from opentine.remote._token_cli import add_token_parser
+    from opentine.remote._vsa_check_cli import add_check_parser
 
+    add_check_parser(actions)
     add_token_parser(actions)  # 0.52: scoped API tokens
 
 
@@ -98,6 +101,10 @@ def cmd_serve_admin(args: argparse.Namespace, console: Any) -> None:
         from opentine.remote._token_cli import cmd_token
 
         return cmd_token(args, console)
+    if action == "check-vsas":  # read-only: RemoteAdmin would open the log for writing
+        from opentine.remote._vsa_check_cli import cmd_check_vsas
+
+        return cmd_check_vsas(args, console)
     # An install reuses old orphaned objects; with no grace a purge can remove
     # them between that install and its ref update (the fence cannot help).
     if action == "purge" and args.grace_seconds < MIN_SAFE_GRACE:

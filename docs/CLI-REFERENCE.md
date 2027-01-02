@@ -5254,6 +5254,22 @@ List annotations/attestations naming an object, oldest first
 | `--json` | Emit the result with its command name (tine-cli-serve-admin-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
+##### `tine repo serve check-vsas`
+
+Check the VSAs in --vsa-dir against the audit log; re-sign good ones
+
+| Argument | Description |
+| --- | --- |
+| `--vsa-dir DIR` | The server's --vsa-dir; give the whole folder |
+| `--pubkey FILE` | A public key the server signed with (repeatable) |
+| `--vsa-signing-key FILE` | Or the server's current signing key itself |
+| `-o, --output PATH` | Write the confirmed records, re-signed, to this new folder; needs the old key too |
+| `--key-file KEY` | The server's new signing key, for --output |
+| `--root ROOT` | Remote state directory |
+| `--tenant TENANT` | Check only this tenant (default: every tenant) |
+| `--json` | Emit every record and its state (tine-cli-serve-check-vsas-1) as one JSON object |
+| `--text` | Human-readable output even if output.format=json |
+
 ##### `tine repo serve delete-objects`
 
 Delete objects that no ref reaches except as associations
@@ -6983,6 +6999,22 @@ List annotations/attestations naming an object, oldest first
 | `--root ROOT` | Remote state directory |
 | `--tenant TENANT` | Tenant namespace |
 | `--json` | Emit the result with its command name (tine-cli-serve-admin-1) as one JSON object |
+| `--text` | Human-readable output even if output.format=json |
+
+#### `tine serve check-vsas`
+
+Check the VSAs in --vsa-dir against the audit log; re-sign good ones
+
+| Argument | Description |
+| --- | --- |
+| `--vsa-dir DIR` | The server's --vsa-dir; give the whole folder |
+| `--pubkey FILE` | A public key the server signed with (repeatable) |
+| `--vsa-signing-key FILE` | Or the server's current signing key itself |
+| `-o, --output PATH` | Write the confirmed records, re-signed, to this new folder; needs the old key too |
+| `--key-file KEY` | The server's new signing key, for --output |
+| `--root ROOT` | Remote state directory |
+| `--tenant TENANT` | Check only this tenant (default: every tenant) |
+| `--json` | Emit every record and its state (tine-cli-serve-check-vsas-1) as one JSON object |
 | `--text` | Human-readable output even if output.format=json |
 
 #### `tine serve delete-objects`

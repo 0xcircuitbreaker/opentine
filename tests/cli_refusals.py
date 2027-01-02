@@ -662,6 +662,7 @@ REFUSALS: dict[str, Refusal] = {
     "serve associations": Refusal(
         1, "--root no-such-thing associations blob:sha256:x", "no reference remote at"
     ),
+    "serve check-vsas": Refusal(2, "check-vsas", "check-vsas needs --vsa-dir"),
     "serve delete-objects": Refusal(
         1, "--root no-such-thing delete-objects blob:sha256:x", "no reference remote at"
     ),

@@ -10808,4 +10808,26 @@ ROWS: tuple[tuple, ...] = (
         False,
         {"command": "purge", "oid": "verify", "only": None, "pubkey": "k.pub", "json": True},
     ),
+    (
+        "plain:repo serve check-vsas --vsa-dir v --pubkey k.pub --json",
+        "plain",
+        ["repo", "serve", "check-vsas", "--vsa-dir", "v", "--pubkey", "k.pub", "--json"],
+        "opentine.cli:<lambda>",
+        False,
+        {
+            "command": "serve",
+            "admin_action": "check-vsas",
+            "vsa_dir": "v",
+            "pubkey": ["k.pub"],
+            "json": True,
+        },
+    ),
+    (
+        "plain:serve check-vsas --vsa-dir v",
+        "plain",
+        ["serve", "check-vsas", "--vsa-dir", "v"],
+        "opentine.cli:<lambda>",
+        False,
+        {"command": "serve", "admin_action": "check-vsas", "vsa_dir": "v", "output": None},
+    ),
 )

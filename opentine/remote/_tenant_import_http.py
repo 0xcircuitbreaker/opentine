@@ -187,7 +187,8 @@ def _announce(service: Any, identity: Any, tenant: str, plan: Plan) -> None:
     """Audit (and so log) what the import added, as the single-item routes would."""
     if plan.rows:
         names = [name for name, _ in plan.rows]
-        head = {"name": plan.rows[0][0], "new": plan.rows[0][1]}
+        head = {"name": plan.rows[0][0], "new": plan.rows[0][1],
+                "oids": [new for _, new in plan.rows]}  # fmt: skip
         service._audit(identity, tenant, "update_ref", "ok",
                        {"names": names, "txn": True, "import": True, **head})  # fmt: skip
     for review_id, versions, _ in plan.reviews:

@@ -970,7 +970,9 @@ storage instead of serving: `refs`, `delete-ref NAME [--expect OID]`,
 `associations OID`, `delete-objects OID… [--from FILE|-] [--dry-run]` and
 `purge [--grace-seconds N] [--dry-run]`, each printing JSON. It needs
 `TINE_KMS_KEY` (the server's key) and no token; see SECURITY_MODEL.md for what
-each keeps and refuses.
+each keeps and refuses. `check-vsas` only reads: it checks the VSAs in `--vsa-dir`
+against the audit log, leaves no audit row, and prints text unless `--json` is given
+([steps](CLI.md#checking-old-vsas)).
 
 A fetch response may carry `Opentine-Associations-Omitted: N` — N runs whose
 annotations or attestations did not all fit in the pack. Clients that predate

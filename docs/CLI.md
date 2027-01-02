@@ -464,7 +464,9 @@ writes an in-toto SLSA Verification Summary Attestation
 `DIR/<tenant>/<sha256>.json`, once the move has committed: a refused push, a ref
 that changed concurrently or a failed transaction leaves no VSA. If the VSA cannot
 be written after the move, the push still succeeds (the refs have moved) and the
-server reports it on stderr; push the same ref again to get its VSA.
+server reports it on stderr; push the same ref again to get its VSA. Releases 0.44 to
+0.99.20 wrote the VSA first, so their folders can hold VSAs of pushes that never
+landed: [check them](#checking-old-vsas).
 
 New in 0.46: `serve --trust-policy NAME=FILE` (repeatable) admits ref updates
 only under a named server-side policy (`opentine.admission-policy` version 1,
@@ -486,6 +488,114 @@ as `webhooks.keys`) and the policy URIs under `vsa.policies` for a CI gate to
 pin. The policy is operator configuration: nothing in a pushed repository
 selects one, and the server signs VSAs only with its own key, never as a user. CI
 integrations that gate on these VSAs are in [CI.md](CI.md).
+
+### Checking old VSAs
+
+`tine repo serve check-vsas` compares the VSAs in a server's `--vsa-dir` with its
+audit log. Run it on the server's machine, with the server's `TINE_KMS_KEY`. It changes
+nothing, and the server may keep running: the check reads a private copy of
+`metadata.sqlite3`, which needs room in the temporary folder. Requests wait while the log
+is copied, so with a large database run it at a quiet time. If the log never rests long
+enough to copy, the command says so and exits 1. A new file that is `invalid` because the
+server was still writing it is fine on the next run.
+
+```
+tine repo serve --root R check-vsas --vsa-dir DIR --vsa-signing-key server.key
+```
+
+`--pubkey FILE` (repeatable) takes the public half instead, or earlier
+keys. Give every key the server has used. Every tenant folder is checked unless
+`--tenant` names one. Above 100,000 records `--tenant` is required: check one tenant at a
+time, and never split a tenant's folder. The audit log is authenticated first: if that
+fails, nothing is checked and the exit code is 4. Each record then gets one state:
+
+| State | Meaning |
+| --- | --- |
+| `confirmed` | The signature holds, and the log has an accepted move of this tenant, ref and object that no other known record could be behind. |
+| `unsupported` | The log proves that the ref never held this object in the ten minutes after the record. |
+| `undetermined` | The log cannot tell. The reason says why. |
+| `invalid` | The file is not a VSA this server wrote: malformed, a signature no given key verifies, a wrong name or a wrong folder. |
+
+A VSA does not name the request it came from, so the check goes by elimination. A move
+confirms a record stamped at most 5 seconds before it, and only when that is the one
+record of its tenant, ref and object in the ten minutes before the move. Any sign of a
+failed push that could be the record's leaves it undetermined. Give the command the whole
+folder, and every folder the server ever used as `--vsa-dir`, merged into one: a missing
+record can make another one look like the only candidate.
+
+To rule a push out, the log must show what the ref held all that time: each move starts
+from the object the move before it left, and the last one left what the ref holds now.
+The entry of a transaction does not say what its refs held before, so most records of
+refused pushes to a ref that transactions move are undetermined, not unsupported.
+
+Expect `undetermined` for these:
+
+- an unsigned VSA, or any VSA when no key is given
+- pushes of the same object to the same ref within ten minutes, such as a refused push and
+  its retry
+- a push that took more than 5 seconds from its record to its move
+- any record of a `coord/` ref: servers from 0.47 to 0.99.19 also moved those refs without
+  leaving a record
+- a push refused less than ten minutes after another one gave the ref the object it kept
+- a record no move supports, when a request of its tenant failed inside the server in the
+  ten minutes after it
+- a record beside one that is invalid because its key was not given
+- every record of a tenant whose folder holds a damaged or altered record, a link, a folder
+  or any other file that is not a record, and every record of every tenant while such a file
+  lies beside the tenant folders (`.DS_Store`, `Thumbs.db` and `desktop.ini` are ignored)
+- a ref that was not the first of its transaction, such as the `annotations/` ref of a
+  push, when the server was older than 0.99.23: its log names the ref and not the object
+- a record older than the log, or from before `--migrate-legacy-audit`
+- a record from a time where the log has missing entries, as after
+  `--reanchor-audit-head`
+- a record made in the last ten minutes of the log that no move supports yet
+
+To get a fresh VSA for a ref that should have one, push it again.
+
+Some things leave no trace, and then the answer can be wrong:
+
+- A record can be `confirmed` for another push's move if that push was accepted more than
+  ten minutes after the server admitted it, or if that push's record is missing. The record
+  may never have been written: the server ran for a time without `--vsa-dir`, or a server
+  from 0.99.22 on could not write it. Do not rely on a `confirmed` record from just before
+  or during such a time. Push again instead.
+- A record can be `unsupported` though its push was accepted if the ref moved more than ten
+  minutes after the server admitted the push, or if the move has no log entry and a later
+  one without an entry put the ref back. A move has no entry when the server died, or could
+  not write the log, just after making it. The second move shows if its push left a
+  record; it leaves none when a server from 0.99.22 on died before writing it, or when it
+  deleted the ref.
+- A log restored from a backup can lack entries, and the command cannot always see that.
+  Times count only if the server's clock was never set back.
+
+Exit codes: 0 when every record is confirmed, 1 when the worst is undetermined, 4 when
+one is unsupported or invalid. `--json` lists every record
+(`tine-cli-serve-check-vsas-1`).
+
+A signature cannot be withdrawn. Every copy of a wrong VSA stays valid for a gate that
+trusts the old key, so deleting the file is not enough. To move to a new key:
+
+1. Check the folder, as above. Push again what should have a VSA and is undetermined,
+   at least ten minutes after its last push: only confirmed records move to the new key.
+2. Stop the server, so that no push lands under the old key from here on. Make a key and
+   sign the confirmed records again, in a new folder:
+
+   ```
+   tine key generate --output new.key
+   tine repo serve --root R check-vsas --vsa-dir DIR --pubkey server.key.pub \
+     --output NEWDIR --key-file new.key
+   ```
+
+   The old private key is not needed. `OPENTINE_KEY_PASSPHRASE` is the new key's. Use a
+   fresh key: one that already signed a record in the folder is refused. Only confirmed
+   records are written. Their statements keep the original time, policy and levels. The
+   old files are not changed. The exit code still describes the old records. NEWDIR must
+   not exist yet. With `--tenant`, use one new folder for each tenant and move the tenant
+   folders together afterwards.
+3. Let the server's user write to NEWDIR, and start the server with
+   `--vsa-signing-key new.key --vsa-dir NEWDIR`.
+4. Change the pinned key in every gate to the one the command printed. Only now do
+   copies of the wrong records stop passing.
 
 New in 0.52 (SPEC 8.28): scoped, expiring, revocable API tokens.
 `tine serve token mint --root R --tenant T --access read|write --ref NAMESPACE

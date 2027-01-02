@@ -2330,6 +2330,12 @@
   "json-failure": "tests/test_cli_refusals.py::test_a_refusal_names_the_problem_and_changes_nothing[serve associations-json]",
   "success": "tests/test_cli_files_json.py::test_serve_admin"
  },
+ "tine serve check-vsas": {
+  "failure": "tests/test_check_vsas.py::test_a_file_name_cannot_drive_the_terminal",
+  "json": "tests/test_check_vsas.py::test_rows_still_in_the_write_ahead_log_count",
+  "json-failure": "tests/test_check_vsas.py::test_invalid_records",
+  "success": "tests/test_check_vsas.py::test_rows_still_in_the_write_ahead_log_count"
+ },
  "tine serve delete-objects": {
   "failure": "tests/test_cli_refusals.py::test_a_refusal_names_the_problem_and_changes_nothing[serve delete-objects-text]",
   "json": "tests/test_cli_files_json.py::test_serve_admin",

@@ -652,7 +652,7 @@ SQLite write transactions that re-read the refs and the objects installed since
 its scan. `delete-objects` refuses an object a ref names or a reachable object
 links to. Every action, dry runs included, is written to the tenant's audit
 chain — a destructive one as `started` before and `ok` (with a digest of the
-removed ids) after. A pack install fences itself against a running purge:
+removed ids) after. The exception is `check-vsas`, which only reads the log. A pack install fences itself against a running purge:
 after writing, it re-checks every object it wrote or links to inside the same
 SQLite write lock purge takes per batch, restoring what a batch removed and
 restarting each object's age, which purge re-reads under that lock before
