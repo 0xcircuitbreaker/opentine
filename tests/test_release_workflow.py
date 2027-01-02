@@ -235,6 +235,20 @@ def test_release_on_green_catch_up_lists_main_history_from_head():
     assert "commits?sha=$HEAD_SHA&per_page=100" in workflow
 
 
+def test_every_workflow_installs_the_same_current_uv():
+    pins = {}
+    for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        found = re.findall(r'setup-uv@.*\n\s+with:\n(?:\s+#.*\n)*\s+version: "([^"]+)"', text)
+        assert len(found) == text.count("setup-uv@"), path.name
+        pins.update(dict.fromkeys(found, path.name))
+    assert len(pins) == 1, pins
+    (version,) = pins
+    assert tuple(int(part) for part in version.split(".")) >= (0, 13, 4)
+    docker = (ROOT / "scripts" / "ci_docker.py").read_text(encoding="utf-8")
+    assert f"uv=={version}" in docker
+
+
 def test_the_pypi_step_is_pinned_to_the_commit_of_its_release():
     # git ls-remote: refs/tags/v1.14.3^{} of pypa/gh-action-pypi-publish
     pin = "gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3"

@@ -57,7 +57,7 @@ def container_script() -> str:
 set -euo pipefail
 python --version
 python -m venv /tmp/uv-bootstrap
-/tmp/uv-bootstrap/bin/python -m pip install --disable-pip-version-check --no-input uv==0.11.12
+/tmp/uv-bootstrap/bin/python -m pip install --disable-pip-version-check --no-input uv==0.14.0
 export PATH="/tmp/uv-bootstrap/bin:$PATH"
 uv --version
 uv sync --locked --all-extras
