@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.99.23 — Push record check (2027-01-02)
 
 ### Added
 
