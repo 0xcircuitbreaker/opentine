@@ -14,7 +14,8 @@ Tenant routes (bearer auth, per-tenant authz on every read):
 Public share routes, no bearer: ``GET /v1/share/<token>``,
 ``POST /v1/share/<token>/closure`` and ``GET /v1/share/<token>/objects/<oid>``.
 An unknown, expired or revoked token and an oid outside the shared run all get
-the same 404; failures count against the client like failed logins (429).
+the same 404; failures count against the client like failed logins (429). What a share
+serves counts towards its tenant's egress limit, which refuses it with 429 once used up.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from urllib.parse import parse_qs, unquote
 
 from opentine.remote import _hosted_reads as reads
 from opentine.remote._auth_throttle import AuthThrottle
+from opentine.remote._limits import LimitExceeded, Metered
 from opentine.repository import _pack4, _pack_peer
 
 NOT_FOUND = {"error": "not found"}
@@ -183,6 +185,9 @@ def share_route(app: Any, rest: str, method: str, environ, sr):
         if record is None:
             raise reads.Hidden("no share")
         tenant, run = record["tenant"], record["run"]
+        limits = getattr(app, "limits", None)
+        if limits is not None:
+            limits.check(tenant, "egress_bytes")
         if not tail and method == "GET":
             body = {"expires": record["expires"], "run": run, "scope": record["scope"]}
             result = app._json_response(sr, "200 OK", body)
@@ -199,9 +204,13 @@ def share_route(app: Any, rest: str, method: str, environ, sr):
     except reads.Hidden:
         throttle.failed(client)
         return app._json_response(sr, "404 Not Found", NOT_FOUND)
+    except LimitExceeded as exceeded:
+        return app.over_quota(sr, exceeded)
     # No ``succeeded()``: a holder of one live token must not be able to reset
     # its failure count between guesses at other tokens or other oids.
-    return result
+    if limits is None:
+        return result
+    return Metered(result, lambda sent: limits.charge(tenant, "egress_bytes", sent))
 
 
 __all__ = ["LAZY_HEADER", "capabilities", "share_route", "tenant_routes"]

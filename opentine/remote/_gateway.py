@@ -16,16 +16,16 @@ bytes and the bodies of the other routes that keep what they are sent
 (:func:`stores`) as storage, reserved before the request runs and given back when it
 stored nothing. A request over a limit is refused (``429``/``507``) only for a caller
 of that tenant, so a quota never answers an outsider and no outsider's request
-reserves any of it, and a refusal never deletes or changes anything.
+reserves any of it, and a refusal never deletes or changes anything. What a share link
+serves is egress of its tenant too (``_hosted_http.share_route``).
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
 from typing import Any
 
 from opentine.remote._auth_throttle import internal_error
-from opentine.remote._limits import UNSTORED, LimitExceeded, Limits
+from opentine.remote._limits import UNSTORED, LimitExceeded, Limits, Metered
 from opentine.remote._token_roles import ROLES
 from opentine.remote._token_store import MAX_TTL, PREFIXES, TokenStore
 from opentine.remote.app import RemoteApp
@@ -44,26 +44,6 @@ def stores(resource: str, method: str) -> bool:
     if head == "packs":
         return method == "PATCH"
     return head in _KEPT and method in ("POST", "PUT", "PATCH")
-
-
-class _Metered:
-    """A response body whose bytes are charged as egress once it is closed."""
-
-    def __init__(self, body: Iterable[bytes], charge: Any):
-        self.body, self.charge, self.sent = body, charge, 0
-
-    def __iter__(self) -> Iterator[bytes]:
-        for chunk in self.body:
-            self.sent += len(chunk)
-            yield chunk
-
-    def close(self) -> None:
-        try:
-            closer = getattr(self.body, "close", None)
-            if callable(closer):
-                closer()
-        finally:
-            self.charge(self.sent)
 
 
 class GatewayApp(RemoteApp):
@@ -128,7 +108,7 @@ class GatewayApp(RemoteApp):
                 self.limits.reserve(tenant, "storage_bytes", storage)
         except LimitExceeded as exceeded:
             if caller or self._caller_of(environ, tenant):
-                return self._refuse(start_response, exceeded)
+                return self.over_quota(start_response, exceeded)
         status: list[str] = []
 
         def recording(line: str, headers: list, exc_info: Any = None):
@@ -149,7 +129,7 @@ class GatewayApp(RemoteApp):
                 pass
 
         try:
-            return _Metered(super().__call__(environ, recording), charge)
+            return Metered(super().__call__(environ, recording), charge)
         except BaseException:
             charge(0)
             raise
@@ -163,7 +143,7 @@ class GatewayApp(RemoteApp):
         except Exception:  # any failure: the app itself answers (401, 403, 404...)
             return False
 
-    def _refuse(self, start_response, exceeded: LimitExceeded):
+    def over_quota(self, start_response, exceeded: LimitExceeded):
         headers = [("Retry-After", str(exceeded.retry_after))] if exceeded.retry_after else []
         body = {"error": f"{exceeded.metric.removesuffix('_bytes')} quota exceeded"}
         return self._json_response(start_response, _STATUS[exceeded.status], body, headers)
