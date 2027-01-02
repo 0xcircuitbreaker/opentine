@@ -23,8 +23,8 @@ Unpinned roles may still *refuse* (key separation); they never grant.
 
 The bundle can also revoke a key (``revoked_at`` in its trust policy's ``key_lifecycle``).
 The roles here do not look at that: to end a key's power, take it out of its roles.
-:func:`revocations` is for the two callers that do, ``tine promote`` (evals, approvals)
-and the merge gates. Both only ask whether a signature admits something now, so a new
+:func:`revocations` is for the two callers that do, ``tine promote --evals`` (evals,
+approvals) and the merge gates. Both only ask whether a signature admits something now, so a new
 signature by another key always gets past a refusal.
 """
 
@@ -139,8 +139,9 @@ def still_named(payload: dict[str, Any]) -> list[str]:
         if held:
             out.append(
                 f"the bundle revokes {key} and still names it ({', '.join(held)}). Merge gates "
-                "and the evals and approvals of tine promote refuse the key; every other check "
-                "of these roles still accepts it. Take the key out of the roles to end that. "
+                "and the evals and approvals of tine promote --evals refuse the key; every other "
+                "check still accepts it. Take the key out of the roles, and out of the "
+                "eval_signers of promotion.toml and of canary policies, to end that. "
                 "What it signed to block then stops counting too"
             )
         if key in policy.get("pin", []):

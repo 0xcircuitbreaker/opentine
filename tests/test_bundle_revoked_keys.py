@@ -154,17 +154,58 @@ def test_narrowing_a_promotion_policy_adds_no_signer(repo) -> None:
     assert policy == {"eval_signers": [OLD, NEW], "approvers": [OLD]}
 
 
-def test_a_scorer_role_without_a_live_key_leaves_no_eval_signer(repo) -> None:
-    policy = {"eval_signers": [OLD, NEW]}
-    assert _trust(policy, repo.path)["eval_signers"] == sorted([OLD, NEW])
-    _bundle(repo.path, {"scorer": [OLD]})
-    assert _trust(policy, repo.path)["eval_signers"] == [OLD]
-    _bundle(repo.path, {"scorer": [OLD], "optimizer": [OLD]}, OLD)
-    assert _trust(policy, repo.path) == {"eval_signers": [], "optimizer": [OLD]}
+def test_a_drift_track_keeps_the_points_a_revoked_scorer_signed(repo) -> None:
+    """They are append-only: no live key could record them again."""
+    policy = {"eval_signers": [OLD, NEW], "approvers": []}
     _bundle(repo.path, {"scorer": [OLD, NEW]}, OLD)
+    for given in (policy, narrowed(policy, repo.path.parent)):
+        assert _trust(given, repo.path)["eval_signers"] == sorted([OLD, NEW])
+    _bundle(repo.path, {"scorer": [NEW]}, OLD, serial=2)
     assert _trust(policy, repo.path)["eval_signers"] == [NEW]
-    _bundle(repo.path, {"optimizer": [NEW]}, OLD)
-    assert _trust(policy, repo.path)["eval_signers"] == [NEW]
+
+
+@pytest.mark.parametrize("where", ["bundle", "local"])
+def test_recorded_tracks_outlive_a_revoked_scorer(where, tmp_path) -> None:
+    from opentine._key_lifecycle import update_registry
+    from opentine.promotion import tracks
+    from tests.tracks_helpers import TRACKER, pin, tracked
+
+    repo = Repo.init(tmp_path / "t")
+    roles = {"scorer": [fingerprint(EVALER), NEW], "policy": [fingerprint(TRACKER)]}
+    _bundle(repo.path, roles)
+    tracked(repo.path.parent, tmp_path / "e", RUN_B)
+    policy = {"alpha": "0.05", "seed": 7, "resamples": 200, "require_tracks": True,
+              "track_registry": pin(repo.path.parent), "profile": "rsi",
+              "eval_signers": [fingerprint(EVALER), NEW]}  # fmt: skip
+    tracks.check_policy(policy)
+    assert tracks.findings(policy, repo.path.parent, RUN_B, None) == ([], [])
+    if where == "bundle":
+        _bundle(repo.path, roles, fingerprint(EVALER), serial=2)
+    else:
+        update_registry(fingerprint(EVALER), revoked_at=AT)
+    assert tracks.findings(policy, repo.path.parent, RUN_B, None) == ([], [])
+
+
+def test_a_gated_queue_keeps_its_entry_while_the_bundle_does_not_open(tmp_path) -> None:
+    from opentine.coord import _merge_queue
+    from opentine.coord._tasks import LeaseError
+    from opentine.graph import Run, StepKind
+
+    repo = Repo.init(tmp_path / "q")
+    run = Run(id="r", model_info="m", user_prompt="p")
+    run.add_step(StepKind.done, {"text": "ok"})
+    oid = repo.put_run(run).run_id
+    rules = {"evals": {"min": 1, "signers": [NEW]}}
+    _merge_queue.init(repo, "q", TARGET, {"format": _merge_gates.FORMAT, **rules})
+    _merge_queue.enqueue(repo, "q", oid, "a")
+    held = _merge_queue.claim(repo, "q", "w")
+    pin_owner()
+    with pytest.raises(LeaseError, match="OPENTINE_TRUST_BUNDLE") as refused:
+        _merge_queue.land(repo, "q", "w", held["fencing"], evidence={}, key=KEPT)
+    assert refused.value.code == "trust-bundle"
+    value = _merge_queue.get(repo, "q")
+    assert [entry["run"] for entry in value["entries"]] == [oid] and not value["rejected"]
+    assert _merge_gates.evaluate({"format": _merge_gates.FORMAT}, {}, oid, TARGET, repo.path)["ok"]
 
 
 def test_signing_a_bundle_that_names_a_revoked_key_says_so(tmp_path, capsys) -> None:
@@ -184,7 +225,7 @@ def test_signing_a_bundle_that_names_a_revoked_key_says_so(tmp_path, capsys) -> 
     cli.main([*argv, "prod", "--key-roles", str(roles)])
     said = " ".join(capsys.readouterr().err.split())
     assert f"the bundle revokes {OLD} and still names it (policy)." in said
-    assert "every other check of these roles still accepts it. Take the key out" in said
+    assert "every other check still accepts it. Take the key out" in said
     assert f"the bundle revokes {OLD} and still pins it" in said
     cli.main([*argv, "clean"])
     assert "the bundle revokes" not in capsys.readouterr().err

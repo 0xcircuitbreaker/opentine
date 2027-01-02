@@ -1093,8 +1093,8 @@ by a pinned key. So must every run a ref of a bundle names, and every signed run
 public run it names. The policy's `key_lifecycle` applies in both: a key revoked there
 fails, even when it is still pinned. Create a new bundle with a higher serial to tell
 other machines about a revocation, and leave the key out of its roles there: merge gates
-and the evals and approvals of `tine promote` refuse a revoked key, and every other check of
-a role still accepts it. `create` warns when a bundle still pins or names a key it revokes.
+and the evals and approvals of `tine promote RUN --baseline LABEL --evals DIR` refuse a revoked
+key. Every other check still accepts it, `--canary` and the evals of `promotion.toml` included. `create` warns when a bundle still pins or names a key it revokes.
 Without the key in a role, what it signed to block stops counting too
 ([SECURITY_MODEL.md](SECURITY_MODEL.md)).
 

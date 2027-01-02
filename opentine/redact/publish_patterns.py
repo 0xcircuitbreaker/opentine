@@ -52,7 +52,8 @@ _TILDE = (
 PATH = re.compile("|".join((_UNIX, _DRIVE, _UNC, _WSL, _TILDE)))
 
 EMAIL = re.compile(
-    r"(?<![\w.%+@/-])([A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9_-])?)" + AT
+    r"(?<![\w.%+@/-])((?:(?<![^\x00-\x20\x7f\s\"'`<(\[{,;:=" + MARKS + r"])[._+-]{1,8})?"
+    r"[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9_-])?)" + AT
     + r"((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+([A-Za-z]{2,24}))"
     r"(?![\w-]|\.[A-Za-z0-9])(:)?"
 )  # fmt: skip

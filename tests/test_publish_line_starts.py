@@ -74,6 +74,7 @@ CASES = [
     ("@@ -1 +1,2 @@\n-bob@example.com\n+ann@example.com\n Al",
      "@@ -1 +1,2 @@\n-<EMAIL>\n+<EMAIL>\n Al"),
     ("-bob@example.com", "-<EMAIL>"),
+    ("cc:\n_ops.bob@example.com\t.a@example.com _b@example.com", "cc:\n<EMAIL>\t<EMAIL> <EMAIL>"),
     ("CORP\\tomas@laptop:~$ ls", "CORP\\<USER>@laptop:~$ ls"),
     ("CORP\\tomas@example.com", "CORP\\<USER>@example.com"),
     ("bob\\u0040example.com", "<EMAIL>"),

@@ -99,19 +99,21 @@ def _registry(repo_path: Path | None, pin: str | None) -> dict[str, Any]:
 def _trust(policy: dict[str, Any], store: Path) -> dict[str, list[str]]:
     """Eval signers: the policy's ``eval_signers``, narrowed to pinned scorer keys if any.
 
-    A scorer role whose keys are all withdrawn still narrows: then no signer is left.
+    Recorded points cannot be signed again, so a revocation in the trust bundle does not
+    count here (``track_signers``); leaving the key out of the scorer role does.
     """
-    from opentine._key_lifecycle_verify import withdrawn
     from opentine._key_roles import KeyRoleError
-    from opentine._key_roles_pin import pinned, revocations
+    from opentine._key_roles_pin import pinned
 
     try:
-        held, gone = pinned(store) or {}, revocations(store)
+        held = pinned(store) or {}
     except KeyRoleError:
-        held, gone = {}, {}
-    scorer, named = set(held.get("scorer", [])), set(policy["eval_signers"])
-    allowed = {key for key in (scorer & named if scorer else named)
-               if key not in gone and not withdrawn(key)}  # fmt: skip
+        held = {}
+    scorer, named = (
+        set(held.get("scorer", [])),
+        set(policy.get("track_signers", policy["eval_signers"])),
+    )
+    allowed = scorer & named if scorer else named
     return {"eval_signers": sorted(allowed), "optimizer": sorted(held.get("optimizer", []))}
 
 

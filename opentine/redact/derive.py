@@ -96,7 +96,11 @@ def _derived(
         counts.update(found)
         if deny is not None:
             scrubbed, hits = deny.scrub_bytes(body)
-            body = keep_json(body, scrubbed)
+            try:
+                body = keep_json(body, scrubbed)
+            except ValueError as exc:
+                raise ValueError(f"{exc}. A deny-list term matches across a JSON escape (Tim in "
+                                 "\\timport): make that term longer") from None  # fmt: skip
             counts.update({"contributor": hits} if hits else {})
         return ObjectEnvelope.create("blob", body, envelope.schema)
     if envelope.encoding == "raw":  # a tree: its entries are links

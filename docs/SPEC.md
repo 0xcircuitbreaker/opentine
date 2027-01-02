@@ -2605,9 +2605,9 @@ grant nothing. No kind, claim or wire format changes.
 
 A `revoked_at` in that bundle's `key_lifecycle` does not take a key out of its roles; only
 a bundle that no longer names the key does. Two readers refuse a revoked key all the same:
-merge gates, and the evals and approvals of `tine promote`. A failed verdict or a `reject`
-by such a key still blocks, and a `scorer` role that names only revoked keys leaves a
-promotion track no eval signer.
+merge gates, and the evals and approvals of `tine promote RUN --baseline LABEL --evals DIR`
+(not its drift tracks, `--canary` or the `[require]` evals of `promotion.toml`). A failed verdict or a `reject`
+by such a key still blocks.
 
 **Integrity taint (0.59, claim convention).** `tine safety integrity check RUN --key
 KEY` marks a run that tripped a `fail:` with an `attestation` (no new kind) on
@@ -2678,7 +2678,8 @@ no listed key signed `reject`. A key the landing machine withdrew (its
 `key-lifecycle.json` or a trusted `.tine/agents.toml`: revoked, or a stated time
 outside the key's window), or that the pinned owner's trust bundle revokes, admits nothing;
 its failed verdict or `reject` still blocks. With a pinned owner whose bundle is missing or
-does not open, no gate passes. Each piece that admitted the run is named in the
+does not open, no gate passes, and a merge queue refuses to land (`trust-bundle`) and keeps
+its entries. Each piece that admitted the run is named in the
 attestation's `gates` by the SHA-256 of its JCS. Since 0.52, when `approvals`
 is set, every approval in the evidence must have an unexpired, unspent ticket
 in this queue, else the entry is rejected (`approval: not issued for merge

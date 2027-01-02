@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from opentine._key_lifecycle_verify import Windows
 
 FORMAT = "opentine-merge-gates/1"
+_RULES = ("vsa", "evals", "approvals")
 
 
 class GateError(ValueError):
@@ -106,6 +107,19 @@ def _held(store: Any) -> Windows:
 
     held = windows()
     return replace(held, tables=(*held.tables, revocations(store)))
+
+
+def unreadable(policy: dict[str, Any], store: Any) -> str | None:
+    """Why no gate of *policy* can pass at *store*: the pinned owner's bundle does not open."""
+    from opentine._key_roles import KeyRoleError
+    from opentine._key_roles_pin import revocations
+
+    try:
+        revocations(store if any(policy.get(name) for name in _RULES) else None)
+    except KeyRoleError as exc:
+        return (f"{exc}. Put the owner's current bundle at .tine/trust-bundle.note, or name it "
+                "in OPENTINE_TRUST_BUNDLE")  # fmt: skip
+    return None
 
 
 def _vsa(
@@ -208,7 +222,7 @@ def evaluate(
 
     policy = check_policy(policy)
     try:
-        held = _held(store)
+        held = _held(store if any(policy.get(name) for name in _RULES) else None)
     except KeyRoleError as exc:
         return {"ok": False, "gates": [], "failures": [str(exc)]}
     evidence = evidence if isinstance(evidence, dict) else {}

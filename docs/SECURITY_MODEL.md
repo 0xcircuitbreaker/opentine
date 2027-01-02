@@ -371,16 +371,17 @@ similar roles drop a revoked key on that machine.
 A `revoked_at` in the trust bundle's `key_lifecycle` reaches every machine that reads the
 bundle, but not every check looks at it. These do: signature checks under that policy
 (`tine verify --policy`, the TypeScript verifier and the browser viewer), merge gates (VSAs,
-eval verdicts, approvals) and the evals and approvals of `tine promote`, its tracks
-included. There a signature only admits something at the moment it is asked for, so a new one
+eval verdicts, approvals) and the evals and approvals of `tine promote RUN --baseline LABEL
+--evals DIR`. There a signature only admits something at the moment it is asked for, so a new one
 by another key gets past the refusal. A failed verdict or a `reject` by the revoked key still
-blocks. No other check of a pinned role looks at it yet: custody, budgets, thresholds, safety
+blocks. No other check looks at it yet: drift tracks, `tine promote --canary`, the `[require]`
+evals of `promotion.toml`, custody, budgets, thresholds, safety
 cases, incidents, tripwires, monitors, audits, sampling policies, loop stops, oversight, the
 hub, lineage, datasets, the signed promotion policy and the rest still accept the key for
 every role the bundle names it for.
 
-So take a key's power away by leaving it out of its roles in the next bundle, not by the
-revocation alone; `tine trust bundle create` warns when a bundle revokes a key and still
+So take a key's power away by leaving it out of its roles in the next bundle, and out of
+every `eval_signers` list, not by the revocation alone; `tine trust bundle create` warns when a bundle revokes a key and still
 names it. Know what that costs: the key's records no longer count for anything, so what it
 signed to block (a hub delisting, a loop stop, a crossed threshold, a transcript flag) lifts
 too, and an older record may become the newest one. First sign again, with another key,

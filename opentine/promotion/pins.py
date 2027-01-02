@@ -53,8 +53,9 @@ def _who(doc: dict[str, Any]) -> str | None:
 def narrowed(policy: dict[str, Any], repo_path: Path | None) -> dict[str, Any]:
     """*policy* without the eval signers and approvers that the trust bundle revokes.
 
-    ``revoked`` says why each one went. A bundle that cannot be read refuses the promotion
-    in :func:`policy_pin`.
+    ``revoked`` says why each one went, and ``track_signers`` keeps the eval signers for the
+    drift tracks, whose recorded points no live key can sign again.
+    A bundle that cannot be read refuses the promotion in :func:`policy_pin`.
     """
     from opentine._key_lifecycle_verify import Windows, refused
     from opentine._key_roles import KeyRoleError
@@ -67,7 +68,8 @@ def narrowed(policy: dict[str, Any], repo_path: Path | None) -> dict[str, Any]:
     held = Windows((table,))
     live = {name: [key for key in policy[name] if key not in table]
             for name in ("eval_signers", "approvers")}  # fmt: skip
-    return {**policy, **live, "revoked": {key: refused(held.judge(key)) for key in table}}
+    return {**policy, **live, "track_signers": policy["eval_signers"],
+            "revoked": {key: refused(held.judge(key)) for key in table}}  # fmt: skip
 
 
 def _read(path: Path) -> tuple[bytes, dict[str, Any] | None]:

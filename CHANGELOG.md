@@ -12,10 +12,11 @@ Checks that can now fail or refuse where they passed before:
   key that the trust bundle of a pinned owner revokes: an eval verdict, approval or server
   VSA by such a key no longer counts. A failed verdict or a `reject` by it still blocks.
   With a pinned owner whose bundle is missing or does not open, no gate passes.
-- `tine promote` accepts no eval or approval by a key that the trust bundle revokes, also
-  when the bundle names no roles. When every `scorer` key is revoked, a promotion track
-  accepts no eval signer.
-- Every other check of a pinned role still accepts a key that the same bundle revokes.
+  A merge queue then stops with an error and keeps its entries.
+- `tine promote RUN --baseline LABEL --evals DIR` accepts no eval or approval by a key that
+  the trust bundle revokes, also when the bundle names no roles.
+- Every other check still accepts a key that the bundle revokes: the other pinned roles,
+  drift tracks, `tine promote --canary`, and the `[require]` evals of `promotion.toml`.
   `tine trust bundle create` now warns about such a key: leave it out of its roles to take
   its power away. What it signed to block stops counting then as well.
 - The TypeScript verifier and the browser viewer apply the `key_lifecycle` of a trust

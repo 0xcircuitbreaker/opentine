@@ -139,6 +139,7 @@ def land(
     key: Any = None, algorithm: str = "ed25519", merged_at: str | None = None,
 ) -> dict[str, Any]:  # fmt: skip
     """Land the first entry; ``{"status": "landed"|"rejected", "run", "merge", ...}``."""
+    from opentine._merge_gates import unreadable
     from opentine.coord._merge_land import prepare
     from opentine.coord._merge_tickets import spend
     from opentine.repository._protected_refs import refuse_protected
@@ -158,6 +159,8 @@ def land(
             raise LeaseError("empty", f"merge queue {queue} is empty")
         if value.get("gates") and key is None:  # 0.52: a gated landing is always attested
             raise LeaseError("no-key", f"merge queue {queue} has gates: landing needs a key")
+        if value.get("gates") and (why := unreadable(value["gates"], repo.path)):
+            raise LeaseError("trust-bundle", f"merge queue {queue}: {why}")  # the entry stays
         outcome = prepare(repo, value, evidence, key=key, algorithm=algorithm, actor=holder,
                           merged_at=merged_at)  # fmt: skip
         new = {**value, "entries": value["entries"][1:], "holder": None,
