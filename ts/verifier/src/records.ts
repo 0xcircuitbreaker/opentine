@@ -221,6 +221,10 @@ export function tombstoneClosure(run: string, objects: Map<string, Uint8Array>, 
  */
 export function wellFormed(which: "tombstone" | "redacted-copy", record: JValue): JObject {
   const [kind, rule] = which === "tombstone" ? [TOMBSTONE, tombstoneRule] : [COPY, copyRule];
+  const named = which === "tombstone" ? TOMBSTONE_KIND : COPY_KIND;
+  if (!isObject(record) || record.get("kind") !== named) {
+    throw new TineError(`the ${kind.subject} is malformed: kind is not ${named}`, `${kind.code}.malformed`);
+  }
   if (isObject(record) && !isObject((record as JObject).get("signature") ?? null)) {
     const bare: JObject = new Map([...(record as JObject)].filter(([key]) => key !== "signature"));
     try {

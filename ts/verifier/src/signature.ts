@@ -331,11 +331,12 @@ function unpinnedVerdict(
   if (typeof algorithm !== "string" || rawOptional.some((item) => item !== undefined && typeof item !== "string")) {
     return result(false, "error", "malformed signature header");
   }
-  if (!(algorithm in VALUE_LENGTHS) && !(algorithm in PQ_SIZES)) {
+  const postQuantum = Object.hasOwn(PQ_SIZES, algorithm);
+  if (!postQuantum && !Object.hasOwn(VALUE_LENGTHS, algorithm)) {
     return result(false, "error", "unsupported signature algorithm");
   }
   const value = block.get("value");
-  if (!(algorithm in PQ_SIZES) && !lowerHex(value, VALUE_LENGTHS[algorithm])) {
+  if (!postQuantum && !lowerHex(value, VALUE_LENGTHS[algorithm])) {
     return result(false, "error", "malformed signature value");
   }
   const header: Header = new Map(HEADER_KEYS.map((key) => [key, block.has(key) ? (block.get(key) as JValue) : null]));
@@ -347,7 +348,7 @@ function unpinnedVerdict(
     if (exc instanceof TineError) return result(false, "error", `malformed signed ${subject} content`);
     throw exc;
   }
-  if (algorithm in PQ_SIZES) return pqVerdict(algorithm, message, value as JValue, block, keys, result);
+  if (postQuantum) return pqVerdict(algorithm, message, value as JValue, block, keys, result);
   if (algorithm === "hmac-sha256") {
     const key = keys.hmacKey;
     if (key == null) return result(false, "no-key", "HMAC signature present but no key supplied");

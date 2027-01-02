@@ -172,7 +172,7 @@ function namespaceOf(name: string): string {
 
 function checkTargetType(name: string, objectType: string): void {
   const namespace = namespaceOf(name);
-  const expected = TYPED_NAMESPACES[namespace];
+  const expected = Object.hasOwn(TYPED_NAMESPACES, namespace) ? TYPED_NAMESPACES[namespace] : null;
   if (expected && objectType !== expected) {
     throw new TineError(`${namespace} refs require ${expected} objects, got ${objectType}`, "ref.target-type");
   }

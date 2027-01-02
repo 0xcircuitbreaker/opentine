@@ -52,8 +52,9 @@ def check(manifest: dict, shallow: list[str], refs: dict[str, str]) -> tuple[lis
             if record["oid"] not in shallow or record["oid"] in seen:
                 raise _bad(f"tombstones: {record['oid']} is not a boundary of the pack, once")
             seen.add(record["oid"])
-        copy = manifest.get("redacted_public")
-        if copy is not None:
+        copy: Any = None
+        if "redacted_public" in manifest:  # a null is refused, not skipped
+            copy = manifest["redacted_public"]
             found = _redacted_copy.body(copy)
             if not isinstance(copy.get("signature"), dict):
                 raise _bad("redacted_public: the record is unsigned")

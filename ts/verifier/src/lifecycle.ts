@@ -60,7 +60,7 @@ export function keyLifecycleOf(table: JValue | undefined): Map<string, KeyWindow
   for (const [name, entry] of table) {
     const hex = NAMED_KEY.exec(name.trim().toLowerCase())?.[1];
     if (hex === undefined) throw new Error(`key lifecycle: ${JSON.stringify(name)} is not a key fingerprint`);
-    const known = isObject(entry) && [...entry.keys()].every((key) => key in TIMES || EXTRA.has(key));
+    const known = isObject(entry) && [...entry.keys()].every((key) => Object.hasOwn(TIMES, key) || EXTRA.has(key));
     if (!isObject(entry) || !known) throw new Error(`lifecycle of sha256:${hex} has an unknown field`);
     const window: KeyWindow = {};
     for (const [field, kept] of Object.entries(TIMES)) {

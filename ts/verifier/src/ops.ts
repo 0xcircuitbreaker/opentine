@@ -436,7 +436,7 @@ export function runOp(op: string, input: OpInput, args: Args, table: KeyTable): 
       return { top_level_keys: topLevelKeys(parseArtifactJson(bytesOf(input))) };
     case "sig.message": {
       const value = valueOf(input);
-      const builder = MESSAGES[args.scheme as string];
+      const builder = Object.hasOwn(MESSAGES, String(args.scheme)) ? MESSAGES[String(args.scheme)] : null;
       if (!builder) throw new Unsupported(`scheme ${String(args.scheme)}`);
       if (!isObject(value)) throw new TineError("sig.message input must be an object");
       const header = value.get("header");

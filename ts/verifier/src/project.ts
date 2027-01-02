@@ -232,7 +232,7 @@ export function verifyMirrorState(record: JValue, hostKey: Uint8Array | null, ow
   const signer = signedBy(record, body, "opentine.mirror-state.v1:", "mirror-state", "mirror state", hostKey);
   if (Array.isArray(owners) && owners.includes(signer)) refuse("mirror-state.user-signed", "signed by a project owner, not the host key");
   const given = new Set(reasons as string[]);
-  const unknown = [...given].filter((code) => !(code in MIRROR_CODES)).sort();
+  const unknown = [...given].filter((code) => !Object.hasOwn(MIRROR_CODES, code)).sort();
   if (unknown.length > 0) refuse("mirror-state.unknown-reason", `unknown mirror reason ${unknown[0]}`);
   const status = body.get("status") as string;
   const gone = [...given].some((code) => MIRROR_CODES[code] === "unavailable");

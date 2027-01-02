@@ -158,6 +158,16 @@ def build(root: Path) -> dict[str, bytes]:
     out["signatures-foreign-root"] = _bundle.assemble(
         pack, manifest["refs"], {"signatures": sig_manifest["signatures"]}
     )
+    for key in ("signatures", "transparency", "tombstones", "redacted_public"):
+        out[f"{key.replace('_', '-')}-null"] = _raw(_canonical({**manifest, key: None}), pack)
+    out["ref-empty"] = _raw(_canonical({**manifest, "refs": {"": main}}), pack)
+    out["tombstone-other-kind"] = _raw(
+        _canonical({**t_manifest, "tombstones": [{**tomb, "kind": "opentine.other"}]}), t_pack
+    )
+    other = {**p_manifest["redacted_public"], "kind": "opentine.other"}
+    out["redacted-public-other-kind"] = _raw(
+        _canonical({**p_manifest, "redacted_public": other}), p_pack
+    )
     return out
 
 

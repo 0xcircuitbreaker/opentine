@@ -83,8 +83,8 @@ export function verifyRecordBytes(raw: Uint8Array): RecordCheck {
 
 export function verifyRecord(value: JValue): RecordCheck {
   const kind = kindOf(value);
-  if (NEEDS[kind]) return { kind, state: "unchecked", reason: NEEDS[kind], result: null };
-  const checker = CHECKERS[kind];
+  if (Object.hasOwn(NEEDS, kind)) return { kind, state: "unchecked", reason: NEEDS[kind], result: null };
+  const checker = Object.hasOwn(CHECKERS, kind) ? CHECKERS[kind] : null;
   if (!checker) return { kind, state: "unchecked", reason: kind ? `no browser check for ${kind}` : "not a known OpenTine record", result: null };
   try {
     const result = plain(checker(value)) as Record<string, unknown>;

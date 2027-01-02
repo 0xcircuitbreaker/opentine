@@ -68,6 +68,9 @@ const refuse = (message: string, code: string): never => {
   throw new TineError(message, code);
 };
 
+/** An optional manifest key, or *absent* when it is not there; a null is there. */
+const given = (manifest: JObject, key: string, absent: JValue): JValue => (manifest.has(key) ? (manifest.get(key) as JValue) : absent);
+
 function manifestOf(raw: Uint8Array): JObject {
   let payload: JValue;
   try {
@@ -94,13 +97,7 @@ function checkRefs(manifest: JObject, present: Set<string>): Record<string, stri
   const tracked = new Map<string, string>();
   for (const [name, oid] of manifest.get("refs") as JObject) {
     try {
-      let normalized = "";
-      try {
-        normalized = normalizeRef(name);
-      } catch {
-        normalized = "";
-      }
-      if (normalized !== name || name.startsWith("remotes/") || typeof oid !== "string") throw new Error(`invalid ref name: '${name}'`);
+      if (normalizeRef(name) !== name || name.startsWith("remotes/") || typeof oid !== "string") throw new Error(`invalid ref name: '${name}'`);
       parseOid(oid);
       validateRefTarget(name, oid, new Map());
     } catch (exc) {
@@ -181,7 +178,7 @@ function checkSignatures(value: JValue, present: Set<string>, keys: BundleKeys):
 
 function checkExtra(manifest: JObject, shallow: string[], refs: Record<string, string>): JValue[] {
   const bad = (message: string): never => refuse(`invalid bundle ${message}`, "bundle.extra-invalid");
-  const records = manifest.get("tombstones") ?? [];
+  const records = given(manifest, "tombstones", []);
   if (!Array.isArray(records) || records.length > 10_000) bad("tombstones: not a list of at most 10000 records");
   const boundary = new Set(shallow);
   const seen = new Set<string>();
@@ -283,12 +280,12 @@ async function verifyOrThrow(source: ByteSource, report: BundleReport, keys: Bun
   report.refs = checkRefs(manifest, inside.oids);
   pass("refs", `${Object.keys(report.refs).length} refs, each a safe name inside the pack`);
   const pins = keys.pins?.size ? keys.pins : undefined;
-  const sidecars = (manifest.get("signatures") ?? new Map()) as JObject;
+  const sidecars = given(manifest, "signatures", new Map()) as JObject;
   const { count, unpinned, withdrawn, proven } = checkSignatures(sidecars, inside.oids, keys);
   report.signatures = count;
   if (withdrawn.length) refuse(`${withdrawn[0][0]} is signed only by a withdrawn key: ${withdrawn[0][1]}`, "bundle.signer-withdrawn");
   pass("signature sidecars", count ? `${count} tine-sig/3 blocks; ed25519 under their embedded keys${pins ? "" : " (unpinned)"}` : "none carried");
-  const receipts = manifest.get("transparency") ?? [];
+  const receipts = given(manifest, "transparency", []);
   if (!Array.isArray(receipts) || receipts.length > MAX_REFS) refuse("invalid bundle transparency receipts", "bundle.transparency-invalid");
   report.transparency = (receipts as JValue[]).length;
   if (report.transparency) report.checks.push({ name: "transparency receipts", state: "unchecked", reason: "receipts are shape-checked only here; check them with `tine verify --witnesses`" });

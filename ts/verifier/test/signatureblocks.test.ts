@@ -10,6 +10,8 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { KERNEL, parseText, type JObject, type JValue } from "../src/json.js";
+import { keyLifecycleOf } from "../src/lifecycle.js";
+import { verifyRecord } from "../src/recordcheck.js";
 import { verifyArtifactV4 } from "../src/signature.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
@@ -40,3 +42,20 @@ for (const entry of cases) {
     assert.deepEqual({ ...found, key_fingerprint: found.key_fingerprint ?? null }, entry.expect);
   });
 }
+
+test("a name that every JavaScript object has is no known algorithm or kind", () => {
+  for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    const document = new Map<string, JValue>(exact.get("document") as JObject);
+    const good = ([...(exact.get("signatures") as JObject).values()] as JValue[][]).find((blocks) => blocks.length)![0] as JObject;
+    const block = new Map(good).set("alg", name);
+    block.delete("public_key");
+    document.set("signatures", [block]);
+    const found = verifyArtifactV4(document, { trustEmbedded: true });
+    assert.equal(found.ok, false, name);
+    assert.match(found.reason, /unsupported signature algorithm/, name);
+    const pin = "a".repeat(64);
+    assert.throws(() => keyLifecycleOf(parseText(`{"${pin}":{"${name}":"2026-01-01T00:00:00Z"}}`, KERNEL)), /unknown field/, name);
+    const record = verifyRecord(new Map([["kind", name]]));
+    assert.deepEqual([record.state, record.reason], ["unchecked", `no browser check for ${name}`]);
+  }
+});
