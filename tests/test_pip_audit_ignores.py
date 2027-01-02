@@ -47,3 +47,10 @@ def test_no_ignored_package_is_imported_by_opentine():
     imported = _imported_top_levels()
     ignored = {package.replace("-", "_").lower() for _, package, _, _ in _entries()}
     assert not ignored & {name.lower() for name in imported}
+
+
+def test_every_ignored_package_is_still_locked():
+    lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
+    for advisory, package, _, _ in _entries():
+        assert f'\nname = "{package}"\n' in lock, f"{advisory}: {package} is gone, drop the line"
+    assert '\nname = "orjson"\n' not in lock

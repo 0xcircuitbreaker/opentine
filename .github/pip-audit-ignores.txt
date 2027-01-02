@@ -1,7 +1,4 @@
 # Advisories pip-audit may skip, one per line: ID PACKAGE REVIEW-BY REASON.
 # CI fails once REVIEW-BY has passed, so every entry is re-checked or removed.
 # tests/test_pip_audit_ignores.py checks that OpenTine never imports PACKAGE.
-PYSEC-2026-4403 orjson 2027-01-12 no fixed release (all <=3.13.0); only via the optional [langchain] extra (langchain-core -> langsmith); OpenTine never imports orjson
-PYSEC-2026-4405 orjson 2027-01-12 no fixed release (all <=3.13.0); only via the optional [langchain] extra (langchain-core -> langsmith); OpenTine never imports orjson
-PYSEC-2026-4406 orjson 2027-01-12 no fixed release (all <=3.13.0); only via the optional [langchain] extra (langchain-core -> langsmith); OpenTine never imports orjson
 CVE-2026-137940 pillow 2027-01-26 no fixed release (all <=13.0.0); ImageMath INT32_MIN / -1 crash; only via the optional [pdf] extra (pikepdf), which never uses ImageMath; OpenTine never imports pillow or reads images
