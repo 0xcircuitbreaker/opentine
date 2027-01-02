@@ -250,3 +250,82 @@ def test_an_index_selector_wins_over_an_id_prefix(repo, capsys):
     ops = read_ops(repo.path)
     result = _json(capsys, ["undo", "0", "--force"])
     assert result["undone"] == ops[0]["id"]
+
+
+def _many(repo: Repo, prefix: str, count: int) -> None:
+    from opentine.repository._oplog import operation
+
+    main = repo.read_ref("heads/main")
+    with operation("import"):
+        for number in range(count):
+            repo.update_ref(f"heads/{prefix}/{number}", main, expected_old=None)
+
+
+def test_an_op_too_large_for_one_entry_is_undone_whole(repo, capsys, monkeypatch):
+    cli.main(["branch", "earlier"])
+    before = _refs(repo)
+    monkeypatch.setattr(_tlog, "MAX_ENTRY_BYTES", 2_000)
+    _many(repo, "fleet", 20)
+    assert "not written" not in capsys.readouterr().err
+    after = _refs(repo)
+    logged = _json(capsys, ["repo", "op", "log"])["ops"]
+    parts = [op for op in logged if op["command"] == "import"]
+    assert len(parts) > 2 and len({op["id"] for op in parts}) == 1
+    assert sorted(row["ref"] for op in parts for row in op["refs"]) == sorted(
+        set(after) - set(before)
+    )
+    assert parts[-1]["note"] == f"part 1 of {len(parts)}"
+    assert _json(capsys, ["undo"])["undone"] == parts[0]["id"]
+    assert _refs(repo) == before  # all of it, and not the branch made before it
+    _json(capsys, ["undo"])
+    assert _refs(repo) == after
+    _json(capsys, ["repo", "op", "verify"])
+
+
+def test_verify_counts_operations_and_log_entries(repo, capsys, monkeypatch):
+    cli.main(["branch", "earlier"])
+    capsys.readouterr()
+    cli.main(["repo", "op", "verify"])
+    assert "op log of 1 op(s), 1 log entry\n" in capsys.readouterr().out
+    monkeypatch.setattr(_tlog, "MAX_ENTRY_BYTES", 2_000)
+    _many(repo, "fleet", 20)
+    entries = len(read_ops(repo.path))
+    cli.main(["repo", "op", "verify"])
+    assert f"op log of 2 op(s), {entries} log entries" in capsys.readouterr().out
+
+
+def test_undo_says_when_log_entries_of_an_op_are_missing(repo, capsys, monkeypatch):
+    before = _refs(repo)
+    monkeypatch.setattr(_tlog, "MAX_ENTRY_BYTES", 2_000)
+    append, written = _tlog_note.append, []
+
+    def killed(*args):
+        if len(written) == 2:
+            raise OSError("killed")
+        written.append(append(*args))
+        return written[-1]
+
+    with monkeypatch.context() as patched:
+        patched.setattr(_tlog_note, "append", killed)
+        _many(repo, "fleet", 20)
+    capsys.readouterr()
+    after = _refs(repo)
+    refused = _fails(capsys, ["undo"])
+    problem = refused["problems"][0]
+    assert (problem["kind"], problem["logged"]) == ("incomplete", 2) and problem["parts"] > 2
+    assert _refs(repo) == after
+    cli.main(["undo", "--force"])
+    assert f"only 2 of the op's {problem['parts']} log entries" in capsys.readouterr().out
+    assert set(before) < set(_refs(repo)) < set(after)
+
+
+def test_any_entry_of_a_large_op_names_it_and_one_moved_ref_stops_its_undo(
+    repo, capsys, monkeypatch
+):
+    monkeypatch.setattr(_tlog, "MAX_ENTRY_BYTES", 2_000)
+    _many(repo, "fleet", 20)
+    other = repo.put_run(Run(id="other001", model_info="m")).run_id
+    repo.update_ref("heads/fleet/0", other)
+    after = _refs(repo)
+    assert _fails(capsys, ["undo", "1"])["problems"][0]["ref"] == "heads/fleet/0"
+    assert _refs(repo) == after

@@ -44,7 +44,7 @@ def _fail(args: argparse.Namespace, exc: Exception, extra: dict | None = None) -
 
 def cmd_op(args: argparse.Namespace) -> None:
     from opentine.commands.du import _repo
-    from opentine.repository._oplog import log_root, read_ops
+    from opentine.repository._oplog import log_root, read_ops, whole_ops
     from opentine.repository._tlog_note import stored_vkey
 
     try:
@@ -61,7 +61,10 @@ def cmd_op(args: argparse.Namespace) -> None:
         elif not ops:
             console.print("no op log: nothing was verified")
         else:
-            console.print(f"[{BRAND}]# Verified[/] op log of {len(ops)} op(s)")
+            entries = "1 log entry" if len(ops) == 1 else f"{len(ops)} log entries"
+            console.print(
+                f"[{BRAND}]# Verified[/] op log of {len(whole_ops(ops))} op(s), {entries}"
+            )
         return
     newest = list(reversed(ops))[: args.limit]
     if args.redact:  # the log itself is hash-chained: only what is shown is redacted
@@ -81,7 +84,7 @@ def cmd_op(args: argparse.Namespace) -> None:
 
 
 def cmd_undo(args: argparse.Namespace) -> None:
-    from opentine._undo import UndoRefused, undo
+    from opentine._undo import UndoRefused, incomplete, undo
     from opentine.commands.du import _repo
 
     try:
@@ -94,6 +97,9 @@ def cmd_undo(args: argparse.Namespace) -> None:
         print(json.dumps(result, sort_keys=True))
         return
     console.print(f"[{BRAND}]# Undid[/] {result['undone']}: {len(result['refs'])} ref(s) restored")
+    for problem in result["problems"]:
+        if problem["kind"] == "incomplete":
+            console.print(f"[yellow]warning:[/] {incomplete(problem)}")
     for row in result["refs"]:
         console.print(f"  {_terminal(row['ref'])}: {row['old'] or '-'} -> {row['new'] or '-'}")
 

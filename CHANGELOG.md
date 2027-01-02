@@ -36,6 +36,10 @@
   its cost leaves out. To correct an older import, import the session into a new
   repository: in the old one, calls the older version counted twice stay counted.
 - Claude Code import keeps every tool call of a response that other lines interrupt.
+- A command that moves more refs than one op-log entry holds, such as `--fleet` with over
+  a hundred subagents, is logged in several entries, and `tine undo` takes it back whole.
+  It was not logged, so `tine undo` undid the command before it. If the command was killed
+  before it wrote every entry, `tine undo` says so and needs `--force`.
 - `tine import` prints what it could not read or keep, and its JSON gains `warnings`.
   `tine cost` counts the calls that were left out as unpriced.
 - Codex import prices cache writes and the speed tier, counts compaction once, and no longer
