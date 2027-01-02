@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.99.24 — Trust and limits (2027-01-02)
 
 ### Changed
 
@@ -34,6 +34,10 @@ Checks that can now fail or refuse where they passed before:
   with `requireSignature`.
 - `tine-verify.pyz` refuses a compressed file whose header pads its length, as `tine
   verify` and the other verifiers do. No OpenTine release writes one.
+- Redacted public copies and dataset exports also remove a home path or an email address
+  that follows a line break, a tab or a terminal colour code in captured output. Home
+  paths there were kept, and an address there left a copy whose JSON did not parse. Make
+  a public copy again if its run printed home paths.
 - `tine share publish` also scans attached files saved as Latin-1, UTF-16 or UTF-32, and
   the readable text of binary files. They passed unscanned before.
 - The shell tool reads a sed script the way sed does, so it sees a command after any
