@@ -263,3 +263,11 @@ def test_deploy_images_use_a_supported_python_pinned_by_digest(name):
     image = re.search(r"ARG OPENTINE_VERSION=([\d.]+)", text)
     if image:
         assert tuple(int(part) for part in image[1].split(".")) >= (0, 99, 22)
+
+
+def test_the_jetbrains_plugin_builds_with_a_current_kotlin():
+    build = ROOT / "ide" / "jetbrains" / "build.gradle.kts"
+    if not build.is_file():
+        pytest.skip("ide/ is not part of the sdist")
+    found = re.search(r'kotlin\.jvm"\) version "([\d.]+)"', build.read_text(encoding="utf-8"))
+    assert found and tuple(int(part) for part in found[1].split(".")) >= (2, 5, 0)
