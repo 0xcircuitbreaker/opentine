@@ -85,6 +85,7 @@ def _read_small(path: Path, maximum: int, *, private: bool = False) -> bytes:
     # text-mode and corrupts the key (CRLF collapse, 0x1A EOF truncation), so a
     # reopened store would verify its chain with the wrong key or refuse to open.
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_NONBLOCK", 0)  # a named pipe is refused below, not waited for
     try:
         fd = _winretry.retry(lambda: os.open(path, flags))
     except FileNotFoundError:
