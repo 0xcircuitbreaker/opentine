@@ -20,24 +20,26 @@ MAX_RECEIPTS = 1024
 
 
 def make(root: Path, origin: str, index: int) -> dict[str, Any]:
-    """A receipt for entry ``index`` of the verified log at ``root``."""
+    """A receipt for entry ``index`` of the log at ``root``, proven to its checkpoint.
+
+    It reads the entry's own bundle and the hash tiles its proof needs, not the whole log.
+    """
     note = (root / "checkpoint").read_bytes()  # one read: a concurrent append cannot skew it
     log_origin, size, tree_root = _tlog_note.open_checkpoint(note, _tlog_note.stored_vkey(root))
-    entries = _tlog.read_entries(root, size)
-    if (
-        log_origin != origin
-        or _tlog.merkle_root([_tlog.leaf_hash(e) for e in entries]) != tree_root
-    ):
-        raise _tlog.LogError("log entries do not match the signed checkpoint")
-    if not 0 <= index < len(entries):
+    if log_origin != origin:
+        raise _tlog.LogError("checkpoint names another log")
+    if not 0 <= index < size:
         raise _tlog.LogError(f"log has no entry {index}")
-    hashes = _tlog_proof.Hashes(len(entries), lambda rel: _tlog._read(root, rel))
+    entry = _tlog.read_bundle(root, size, index // _tlog.TILE_WIDTH)[index % _tlog.TILE_WIDTH]
+    hashes = _tlog_proof.Hashes(size, lambda rel: _tlog._read(root, rel))
+    proof = _tlog_proof.inclusion_proof(hashes, index)
+    _tlog_proof.verify_inclusion(_tlog.leaf_hash(entry), index, size, proof, tree_root)
     return {
         "checkpoint": note.decode("utf-8"),
-        "entry": base64.b64encode(entries[index]).decode("ascii"),
+        "entry": base64.b64encode(entry).decode("ascii"),
         "format": RECEIPT_FORMAT,
         "index": index,
-        "inclusion": _tlog_proof.encode(_tlog_proof.inclusion_proof(hashes, index)),
+        "inclusion": _tlog_proof.encode(proof),
         "vkey": _tlog_note.stored_vkey(root),
     }
 

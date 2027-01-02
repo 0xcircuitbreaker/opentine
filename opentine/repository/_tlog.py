@@ -108,13 +108,19 @@ def _read(root: Path, relative: str) -> bytes:
         raise LogError(f"log tile is missing: {relative}") from exc
 
 
+def read_bundle(root: Path, size: int, index: int) -> list[bytes]:
+    """Entry bundle *index* of a size-``size`` tree."""
+    width = min(TILE_WIDTH, size - index * TILE_WIDTH)
+    return unbundle(_read(root, tile_path("entries", index, width)), width)
+
+
 def read_entries(root: Path, size: int) -> list[bytes]:
     """The first ``size`` entries, from the entry bundles a size-``size`` tree uses."""
     if not 0 <= size <= MAX_LOG_ENTRIES:
         raise LogError("log size is out of range")
     entries: list[bytes] = []
-    for index, width in _tiles(size):
-        entries.extend(unbundle(_read(root, tile_path("entries", index, width)), width))
+    for index, _width in _tiles(size):
+        entries.extend(read_bundle(root, size, index))
     return entries
 
 

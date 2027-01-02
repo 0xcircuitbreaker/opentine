@@ -108,12 +108,9 @@ def respond(audit: Any, tenant: str, what: str, query: dict[str, str]) -> dict[s
         proof = _tlog_proof.consistency_proof(_hashes(root, size), old, new) if old <= new else []
         return {**base, "new": new, "old": old, "proof": _tlog_proof.encode(proof)}
     if what == "receipt":
-        entries = _tlog_note.verify_log(root, log_origin)
-        for index in range(len(entries) - 1, -1, -1):
-            item = json.loads(entries[index])
-            if (item.get("tenant"), item.get("name"), item.get("new")) == (
-                tenant, query.get("name"), query.get("new")
-            ) and item.get("outcome") in ("ok", "forced"):  # fmt: skip
-                return _tlog_receipt.make(root, log_origin, index)
-        return None
+        from opentine.remote._audit_tlog_index import opened
+
+        with opened(root) as log:
+            index = log.newest(tenant, query.get("name"), query.get("new"))
+        return None if index is None else _tlog_receipt.make(root, log_origin, index)
     return None

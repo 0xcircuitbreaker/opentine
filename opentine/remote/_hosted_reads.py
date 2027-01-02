@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import base64
 import binascii
-import json
+import re
 import threading
 import time
 from typing import Any
@@ -130,20 +130,27 @@ def _cursor(raw: str | None) -> str:
         raise ValueError("invalid cursor") from exc
 
 
-def page(keys: list[str], query: dict[str, str]) -> tuple[list[str], str | None]:
-    """Keys after the opaque ``cursor``, at most ``limit``; the next cursor or ``None``."""
+def _token(key: str) -> str:
+    return base64.urlsafe_b64encode(key.encode()).decode().rstrip("=")
+
+
+def _limit(query: dict[str, str]) -> int:
     try:
         limit = int(query.get("limit") or DEFAULT_PAGE)
     except ValueError as exc:
         raise ValueError("invalid limit") from exc
     if not 1 <= limit <= MAX_PAGE:
         raise ValueError(f"limit must be 1..{MAX_PAGE}")
-    after = _cursor(query.get("cursor"))
+    return limit
+
+
+def page(keys: list[str], query: dict[str, str]) -> tuple[list[str], str | None]:
+    """Keys after the opaque ``cursor``, at most ``limit``; the next cursor or ``None``."""
+    limit, after = _limit(query), _cursor(query.get("cursor"))
     rest = [key for key in sorted(keys) if key > after]
     chunk = rest[:limit]
     more = len(rest) > limit
-    token = base64.urlsafe_b64encode(chunk[-1].encode()).decode().rstrip("=") if more else None
-    return chunk, token
+    return chunk, _token(chunk[-1]) if more else None
 
 
 def list_runs(service: Any, tenant: str, query: dict[str, str]) -> dict[str, Any]:
@@ -160,20 +167,21 @@ def list_refs(service: Any, tenant: str, query: dict[str, str]) -> dict[str, Any
 
 def log_entries(service: Any, tenant: str, query: dict[str, str]) -> dict[str, Any] | None:
     """This tenant's transparency-log entries with their log indexes (``log_http``)."""
-    from opentine.remote._audit_tlog import origin, tlog_root
-    from opentine.repository import _tlog_note
+    from opentine.remote._audit_tlog import tlog_root
+    from opentine.remote._audit_tlog_index import opened
 
     root = tlog_root(service.audit)
     if root is None or not (root / "checkpoint").exists():
         return None
-    entries = _tlog_note.verify_log(root, origin(root))
-    mine = []
-    for index, raw in enumerate(entries):
-        if json.loads(raw).get("tenant") == tenant:
-            mine.append(f"{index:012d}")
-    chunk, cursor = page(mine, query)
-    items = [{"index": int(i), "entry": entries[int(i)].decode("utf-8")} for i in chunk]
-    return {"items": items, "next_cursor": cursor, "size": len(entries)}
+    limit, after = _limit(query), _cursor(query.get("cursor"))
+    if after and not re.fullmatch(r"[0-9]{12}", after):
+        raise ValueError("invalid cursor")
+    with opened(root) as log:
+        found = log.page(tenant, int(after) if after else -1, limit + 1)
+    items = [{"index": index, "entry": raw.decode("utf-8")} for index, raw in found[:limit]]
+    more = len(found) > limit
+    cursor = _token(f"{items[-1]['index']:012d}") if more else None
+    return {"items": items, "next_cursor": cursor, "size": log.size}
 
 
 def admin_stats(service: Any, tenant: str) -> dict[str, Any]:
