@@ -363,7 +363,6 @@ opentine/_pyz/_review.py: Incompatible return value type (got "Any | None", expe
 opentine/_pyz/_sig.py: Argument 1 to "fromhex" of "bytes" has incompatible type "Any | None"; expected "str"  [arg-type]
 opentine/_pyz/_sig.py: Value of type variable "AnyStr" of "compare_digest" cannot be "str | Any | None"  [type-var]
 opentine/_pyz/_tlog.py: Incompatible types in assignment (expression has type "bytes | None", variable has type "bytes")  [assignment]
-opentine/_record_parse.py: Need type annotation for "usage" (hint: "usage: dict[<type>, <type>] = ...")  [var-annotated]
 opentine/_rekor_v2.py: Argument 1 to "verify_checkpoint" has incompatible type "Any | None"; expected "str"  [arg-type]
 opentine/_repo_cli_plumbing.py: Module "opentine.repository.store" does not explicitly export attribute "_atomic_bytes"  [attr-defined]
 opentine/_repo_cli_query_render.py: Argument "justify" to "add_column" of "Table" has incompatible type "str"; expected "Literal['default', 'left', 'center', 'right', 'full']"  [arg-type]

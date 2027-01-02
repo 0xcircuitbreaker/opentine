@@ -40,12 +40,17 @@ def _sse_events(raw: bytes) -> list[dict[str, Any]]:
     return events
 
 
+def _rows(holder: dict[str, Any], key: str) -> list[Any]:
+    """The list under *key*; a reply is untrusted, so any other value is none."""
+    found = holder.get(key)
+    return found if isinstance(found, list) else []
+
+
 def _output_text(body: dict[str, Any]) -> str:
     """The text of a Responses API reply."""
     parts = []
-    for item in body.get("output") or []:
-        content = item.get("content") if isinstance(item, dict) else None
-        for part in content if isinstance(content, list) else []:
+    for item in _rows(body, "output"):
+        for part in _rows(item, "content") if isinstance(item, dict) else []:
             if isinstance(part, dict) and isinstance(part.get("text"), str):
                 parts.append(part["text"])
     return "".join(parts)
@@ -53,7 +58,7 @@ def _output_text(body: dict[str, Any]) -> str:
 
 def _openai_reply(body: Any, events: list[dict[str, Any]]) -> tuple[str, str, Any]:
     if isinstance(body, dict):
-        choices = body.get("choices") or [{}]
+        choices = _rows(body, "choices") or [{}]
         message = choices[0].get("message") or {} if isinstance(choices[0], dict) else {}
         text = message.get("content") if isinstance(message, dict) else None
         if text is None and isinstance(body.get("output_text"), str):
@@ -68,7 +73,7 @@ def _openai_reply(body: Any, events: list[dict[str, Any]]) -> tuple[str, str, An
         usage = reply.get("usage") or usage
         if event.get("type") == "response.output_text.delta":
             parts.append(str(event.get("delta") or ""))
-        for choice in event.get("choices") or []:
+        for choice in _rows(event, "choices"):
             delta = choice.get("delta") if isinstance(choice, dict) else None
             if isinstance(delta, dict) and isinstance(delta.get("content"), str):
                 parts.append(delta["content"])
@@ -77,17 +82,17 @@ def _openai_reply(body: Any, events: list[dict[str, Any]]) -> tuple[str, str, An
 
 def _anthropic_reply(body: Any, events: list[dict[str, Any]]) -> tuple[str, str, Any]:
     if isinstance(body, dict):
-        blocks = body.get("content") or []
-        text = "".join(
-            b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text"
-        )
+        blocks = [b for b in _rows(body, "content") if isinstance(b, dict)]
+        texts = [b.get("text") for b in blocks if b.get("type") == "text"]
+        text = "".join(item for item in texts if isinstance(item, str))
         return str(body.get("model") or ""), text, body.get("usage")
     model, parts, usage = "", [], {}
     for event in events:
         message = event.get("message")
         if isinstance(message, dict):
             model = str(message.get("model") or model)
-            usage.update(message.get("usage") or {})
+            started = message.get("usage")
+            usage.update(started if isinstance(started, dict) else {})
         delta = event.get("delta")
         if isinstance(delta, dict) and isinstance(delta.get("text"), str):
             parts.append(delta["text"])
@@ -102,7 +107,7 @@ def _gemini_reply(body: Any, events: list[dict[str, Any]]) -> tuple[str, str, An
     for chunk in chunks:
         model = str(chunk.get("modelVersion") or model)
         usage = chunk.get("usageMetadata") or usage
-        for candidate in (chunk.get("candidates") or [])[:1]:
+        for candidate in _rows(chunk, "candidates")[:1]:
             content = candidate.get("content") if isinstance(candidate, dict) else None
             found = content.get("parts") if isinstance(content, dict) else None
             for part in found if isinstance(found, list) else []:
@@ -164,7 +169,7 @@ def _usage(provider: str, dialect: str, raw: dict[str, Any]) -> dict[str, Any] |
             inside = len(known) == 2 and raw.get("total_tokens") == sum(known)
             return openai_usage(raw, additive_reasoning=not inside).to_dict()
         return _USAGE.get(dialect, openai_usage)(raw).to_dict()
-    except ValueError:
+    except (TypeError, ValueError):
         return None
 
 
@@ -187,7 +192,7 @@ def call_steps(record: dict[str, Any]) -> list[dict[str, Any]]:
         return [args]
     try:
         found = anthropic_side_calls(reply.usage)
-    except ValueError:
+    except (TypeError, ValueError):
         return [args]
     steps = []
     for call, usage in found:

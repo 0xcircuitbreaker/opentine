@@ -12,6 +12,7 @@ run of its own, so there only a subagent that is too large by itself is left out
 from __future__ import annotations
 
 from dataclasses import replace
+from heapq import heapify, heappop, heappush
 from typing import Any
 
 from opentine._import_fleet import owner_of, spawner_of, split
@@ -49,13 +50,20 @@ def _started(group: list[TraceEvent]) -> float:
 def _fitting(groups: dict[str, list[TraceEvent]], room: int) -> set[str]:
     """The subagents that fit into *room* events, none without the one that spawned it."""
     kept: set[str] = set()
-    owners = {agent: owner_of(spawner_of(group)) for agent, group in groups.items()}
-    waiting = sorted(groups, key=lambda agent: _started(groups[agent]))
-    while agent := next((a for a in waiting if not owners[a] or owners[a] in kept), None):
-        waiting.remove(agent)
+    waiting: dict[str, list[tuple[float, int, str]]] = {}
+    ready: list[tuple[float, int, str]] = []
+    for index, (agent, group) in enumerate(groups.items()):
+        owner = owner_of(spawner_of(group))
+        entry = (_started(group), index, agent)
+        (waiting.setdefault(owner, []) if owner else ready).append(entry)
+    heapify(ready)
+    while ready:
+        agent = heappop(ready)[2]
         if len(groups[agent]) <= room:
             kept.add(agent)
             room -= len(groups[agent])
+            for entry in waiting.pop(agent, ()):
+                heappush(ready, entry)
     return kept
 
 

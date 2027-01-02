@@ -53,27 +53,44 @@ def missing_calls(notes: Iterable[LeftOut], held: Mapping[str, int]) -> int:
     )
 
 
+def _noted(attributes: Any) -> tuple[int, list[str]] | None:
+    """``(calls, warnings)`` of a note; a source file can hold a note of any shape."""
+    note = attributes.get(LEFT_OUT) if isinstance(attributes, Mapping) else None
+    if not isinstance(note, Mapping):
+        return None
+    warnings = note.get("warnings")
+    said = warnings if isinstance(warnings, list) else []
+    return _count(note.get("calls")), [item for item in said if isinstance(item, str)]
+
+
 def note_left_out(attributes: dict[str, Any], calls: int, warning: str) -> None:
     """Add *calls* left out, and the *warning* that says so, to an event's attributes."""
     note_import_warning(attributes, warning)
-    before = attributes.get(LEFT_OUT) or {"calls": 0, "warnings": []}
+    before, warnings = _noted(attributes) or (0, [])
     attributes[LEFT_OUT] = {
-        "calls": min(before["calls"] + calls, _MAX_CALLS),
-        "warnings": [*before["warnings"], warning],
+        "calls": min(before + calls, _MAX_CALLS),
+        "warnings": [*warnings, warning],
     }
 
 
 def lift_left_out(events: list[TraceEvent]) -> tuple[list[TraceEvent], dict[str, Any] | None]:
     """*events* as they are stored, and the note on what was left out for the run's metadata."""
-    note = (events[0].attributes or {}).get(LEFT_OUT) if events else None
-    if not isinstance(note, dict):
+    note = _noted(events[0].attributes) if events else None
+    if note is None:
         return events, None
+    calls, warnings = note
     attributes = {key: value for key, value in events[0].attributes.items() if key != LEFT_OUT}
-    kept = [item for item in attributes.pop(IMPORT_WARNINGS, []) if item not in note["warnings"]]
+    noted = attributes.pop(IMPORT_WARNINGS, None)
+    kept = [item for item in noted if item not in warnings] if isinstance(noted, list) else []
     if kept:
         attributes[IMPORT_WARNINGS] = kept
     held = sum(item.kind == "model" for item in events)
-    lifted = {**note, "trace_id": str(events[0].trace_id), "of": held + note["calls"]}
+    lifted = {
+        "calls": calls,
+        "warnings": warnings,
+        "trace_id": str(events[0].trace_id),
+        "of": held + calls,
+    }
     return [replace(events[0], attributes=attributes), *events[1:]], lifted
 
 

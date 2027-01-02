@@ -115,7 +115,8 @@ def _searches(found: list[dict[str, Any]]) -> dict[str, int]:
     """The Google searches a Gemini reply was grounded on: Google bills them apart."""
     queries: set[str] = set()
     for chunk in found:
-        for candidate in chunk.get("candidates") or []:
+        candidates = chunk.get("candidates")
+        for candidate in candidates if isinstance(candidates, list) else []:
             grounding = candidate.get("groundingMetadata") if isinstance(candidate, dict) else None
             asked = grounding.get("webSearchQueries") if isinstance(grounding, dict) else None
             if isinstance(asked, list):

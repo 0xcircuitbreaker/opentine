@@ -65,6 +65,8 @@
   tier is its standard one.
 - `tine record` keeps the model, text and usage of streamed Responses replies, and prices
   Claude's fast mode and US-only inference.
+- A reply that holds a value of the wrong type no longer ends `tine record` or a HAR import
+  in a Python error: what cannot be read is left out, and a call without usage is `unknown`.
 - A model call that fails after it was sent has an unknown cost instead of $0. One refused or
   never sent is recorded as not billed. A stream that breaks off keeps the usage it reported,
   as `partial`, and every adapter emits exactly one `usage` event.
