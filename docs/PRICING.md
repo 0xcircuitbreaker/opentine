@@ -52,7 +52,9 @@ and learns of it only from `billing.warnings`—check them before trusting
 `amount_usd`. When the catalog does not price it, the result is `unknown`; the
 override is not reinstated either way. Equivalence is decided by resolved
 rate-card ID, so a catalog alias, or Ollama's conventional `:latest` tag, still
-counts as the same model. An `unmetered` adapter keeps its override
+counts as the same model. Rates given for a `-latest` name, such as
+`mistral-large-latest`, always apply: the provider answers with the dated model
+behind the name. An `unmetered` adapter keeps its override
 unconditionally.
 
 Supplying `base_url=` to `OpenAI`, or setting `OPENAI_BASE_URL`, selects the
