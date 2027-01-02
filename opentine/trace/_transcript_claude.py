@@ -13,7 +13,8 @@ with lines copied from its parent (``forkedFrom``); their responses are kept as
 context, without usage: the parent session paid for them. Claude Code runs a tool
 while the response is still streaming, so
 ``user`` tool-result lines can arrive between two lines of one response; they
-are held back and recorded after its model event rather than splitting it.
+are held back and recorded after its model event rather than splitting it, and lines
+of the types that record nothing do not split it either.
 Older Claude Code versions wrote a message-start placeholder for
 ``output_tokens`` on early blocks, so the largest reported value wins.
 
@@ -32,7 +33,7 @@ from typing import Any
 
 from opentine._file_originals import MARKER, Originals
 from opentine.trace import _transcript_claude_lines as lines_
-from opentine.trace._transcript_claude_lines import FORMAT
+from opentine.trace._transcript_claude_lines import FORMAT, looks_like_claude
 from opentine.trace._transcript_common import (
     Chain,
     anthropic_usage,
@@ -41,7 +42,6 @@ from opentine.trace._transcript_common import (
     note_skipped,
     text_of,
 )
-from opentine.trace._transcript_usage import claude_tier
 from opentine.trace.schema import TraceEvent
 
 #: Tools whose arguments a tool step repeats, so ``tine rewind`` can replay them.
@@ -93,9 +93,10 @@ class _Builder:
         if self.pending and lines_.tool_results_only(record, message):
             self.held.append(record)
             return
+        if kind != "user" or not isinstance(message, dict) or record.get("isMeta"):
+            return  # records nothing, so a response goes on past it
         self.flush()
-        if kind == "user" and isinstance(message, dict) and not record.get("isMeta"):
-            self._user(record, message)
+        self._user(record, message)
 
     def _user(self, record: dict[str, Any], message: dict[str, Any]) -> None:
         chain = self._chain(record)
@@ -177,13 +178,16 @@ class _Builder:
                     if call["name"] in FILE_TOOLS and isinstance(call["input"], dict):
                         self.tool_inputs[str(block.get("id") or "")] = call["input"]
         synthetic = model == "<synthetic>" or bool(first.get("isApiErrorMessage"))
-        if self.billed.repeated(first) and not synthetic:
-            return  # a context copy of a response this session already recorded
+        tier = lines_.billed_tier(raw_usage, model)
         attributes = lines_.flags(first)
+        entry, copy = self.billed.find(first)
+        if copy and not synthetic:  # already recorded: a copy can only complete its usage
+            known = self.billed.improve(entry, raw_usage, tier)
+            if known >= 0:
+                self._sides(first, model, raw_usage, tier, attributes, known)
+            return
         if isinstance(raw_usage, dict) and raw_usage.get("speed") not in (None, "standard"):
             attributes["speed"] = label(raw_usage.get("speed"))[:32]
-        geo = raw_usage if isinstance(raw_usage, dict) else {}
-        tier = claude_tier(geo.get("speed"), geo.get("inference_geo"))
         outputs: dict[str, Any] = {"text": "".join(texts)}
         if calls:
             outputs["tool_calls"] = calls
@@ -198,10 +202,7 @@ class _Builder:
             )
             return
         if not synthetic:
-            for side in lines_.side_events(message, model, raw_usage, tier):
-                self._chain(first).add(
-                    "model", first.get("timestamp"), attributes=attributes, **side
-                )
+            entry.sides = self._sides(first, model, raw_usage, tier, attributes)
         self._chain(first).add(
             "error" if synthetic else "model",
             first.get("timestamp"),
@@ -214,6 +215,16 @@ class _Builder:
             inputs={"service_tier": tier} if tier and not synthetic else {},
             attributes=attributes,
         )
+        if not synthetic:
+            entry.rank = lines_.usage_rank(raw_usage)
+            entry.span_id = self._chain(first).events[-1].span_id
+
+    def _sides(self, first, model, usage, tier, attributes, known: int = 0) -> int:
+        """Record the passes billed beside a response, after the *known* ones; their count."""
+        found = list(lines_.side_events(first["message"], model, usage, tier))
+        for side in found[known:]:
+            self._chain(first).add("model", first.get("timestamp"), attributes=attributes, **side)
+        return len(found)
 
 
 def claude_transcript_events(source: str | Path | list[Any]) -> list[TraceEvent]:
@@ -225,23 +236,7 @@ def claude_transcript_events(source: str | Path | list[Any]) -> list[TraceEvent]
     if events and isinstance(source, (str, Path)):
         shared = partial(_Builder, billed=builder.billed)
         events = with_subagents(Path(source), events, builder.agents, shared)
-    return note_skipped(events, skipped)
-
-
-def looks_like_claude(record: dict[str, Any]) -> bool:
-    return (
-        isinstance(record.get("sessionId"), str)
-        and record.get("type")
-        in (
-            "user",
-            "assistant",
-            "summary",
-            "system",
-            "attachment",
-        )
-        and "uuid" in record
-        and "provenance" not in record
-    )
+    return note_skipped(builder.billed.corrected(events), skipped)
 
 
 __all__ = ["FORMAT", "claude_transcript_events", "looks_like_claude"]

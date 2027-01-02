@@ -59,17 +59,23 @@ def gemini_usage(
     )
 
 
-def claude_tier(speed: Any, geo: Any) -> str | None:
-    """The card modifier a Claude call's ``speed`` / ``inference_geo`` select.
+#: What a reply calls the standard rate.
+_STANDARD = (None, "", "auto", "default", "standard", "standard_only")
 
-    The same rule as the Claude Code harness capture, so an imported session
-    prices fast mode (``fast``/``fast_us``) and US-only inference (``us``) as
-    the recorded run would, not at the standard rate.
+
+def claude_tier(speed: Any, geo: Any, service_tier: Any = None) -> str | None:
+    """The card modifier a Claude call's ``speed``, ``inference_geo`` and tier select.
+
+    The same rule as the live adapter's ``pricing_tier``, so an imported session
+    prices fast mode (``fast``/``fast_us``), US-only inference (``us``) and a
+    ``batch`` or ``priority`` call as the recorded run would, not at the standard rate.
     """
-    fast, us = speed == "fast", geo == "us"
-    if fast:
-        return "fast_us" if us else "fast"
-    return "us" if us else None
+    tier = str(service_tier)[:60] if service_tier not in _STANDARD else None
+    if speed == "fast":
+        tier = "fast"
+    if geo != "us":
+        return tier
+    return f"{tier}_us" if tier else "us"
 
 
 __all__ = [
