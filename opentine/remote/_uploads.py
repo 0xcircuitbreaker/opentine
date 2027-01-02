@@ -16,6 +16,7 @@ from typing import Any
 from opentine._canon import atomic_write_text
 from opentine.remote._upload_crypto import append_frames, read_frames, spool_bound
 from opentine.remote._upload_files import create_upload_files
+from opentine.remote._upload_slots import claim_slot
 from opentine.remote.interfaces import KeyProvider
 from opentine.repository.pack import MAX_PACK_BYTES, minimum_upload_chunk
 
@@ -175,11 +176,9 @@ class UploadRegistry:
         self.reap(force=True)
         part, metadata_path = self.paths(tenant, upload_id)
         with self._guard:
-            if sum(1 for _ in self.root.glob("*/*.json")) >= self.max_pending:
-                raise ValueError("too many pending uploads")
-            tenant_count = sum(1 for _ in metadata_path.parent.glob("*.json"))
-            if tenant_count >= self.max_pending_per_tenant:
-                raise ValueError("tenant has too many pending uploads")
+            claim_slot(
+                self.root, tenant, self.max_pending, self.max_pending_per_tenant, self._entries
+            )
             return create_upload_files(part, metadata_path, metadata)
 
     @staticmethod
