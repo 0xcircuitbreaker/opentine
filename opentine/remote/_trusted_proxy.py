@@ -11,12 +11,10 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
-import re
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
-_WITH_PORT = re.compile(r"\[([^\]]*:[^\]]*)\](?::\d{1,5})?|([^:\[\]]+):\d{1,5}", re.ASCII)
 
 
 def add_proxy_argument(parser: argparse.ArgumentParser) -> None:
@@ -33,13 +31,24 @@ def networks(values: Sequence[str]) -> list[Network]:
         raise SystemExit(f"--trusted-proxy: {exc}") from None
 
 
+def _is_port(text: str) -> bool:
+    return 0 < len(text) <= 5 and text.isascii() and text.isdigit()
+
+
+def _bare(text: str) -> str:
+    """*text* without the brackets and the port some proxies write; else as it is."""
+    if text.startswith("["):
+        inside, closed, rest = text[1:].partition("]")
+        port = not rest or (rest[0] == ":" and _is_port(rest[1:]))
+        return inside if closed and ":" in inside and port else text
+    host, _, port_text = text.partition(":")  # an IPv6 address has more than one colon
+    return host if _is_port(port_text) else text
+
+
 def _address(text: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     """The address in *text*: as it is, in brackets, or with the port some proxies add."""
-    text = text.strip()
-    if spelled := _WITH_PORT.fullmatch(text):
-        text = spelled[1] or spelled[2]
     try:
-        found = ipaddress.ip_address(text)
+        found = ipaddress.ip_address(_bare(text.strip()))
     except ValueError:
         return None
     return getattr(found, "ipv4_mapped", None) or found

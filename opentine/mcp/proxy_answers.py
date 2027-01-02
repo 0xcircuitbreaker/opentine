@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 from opentine.mcp.proxy_record import MAX_MESSAGE, SERVER, UNREADABLE, McpRecorder
 
 _LINES = re.compile(rb"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
-_CHARSET = re.compile(r"charset[^=;]*=[\s\"']*([^\s;\"',]*)", re.IGNORECASE)
+_NAME = re.compile(r"[\s\"']*([^\s\"',]*)")
 _HIDDEN = re.compile(rb"(?:[\x0b\x0c\x1c-\x1e]|\xc2\x85|\xe2\x80[\xa8\xa9])data:")
 
 
@@ -30,11 +30,26 @@ def note(recorder: McpRecorder, why: str) -> None:
     recorder.feed(SERVER, json.dumps({UNREADABLE: why}).encode())
 
 
+def _charsets(kind: str) -> list[str]:
+    """Every charset *kind* names, also where its parameters are written loosely."""
+    named = []
+    for part in kind.lower().split(";"):
+        _, found, rest = part.partition("charset")
+        while found:
+            _, given, value = rest.partition("=")
+            if not given:
+                break
+            name = _NAME.match(value)
+            named.append(name[1] if name else "")
+            _, found, rest = value[name.end() if name else 0 :].partition("charset")
+    return named
+
+
 def charset_problem(kinds: list[str]) -> str | None:
     """Why a body of these ``Content-Type`` values is refused: the server would read
     other text in it than the guards and the record do."""
-    named = [name for kind in kinds for name in _CHARSET.findall(kind)]
-    if len(kinds) > 1 or any(name.lower() not in ("utf-8", "utf8") for name in named):
+    named = [name for kind in kinds for name in _charsets(kind)]
+    if len(kinds) > 1 or any(name not in ("utf-8", "utf8") for name in named):
         return "the request body must be UTF-8 JSON, with one Content-Type"
     return None
 

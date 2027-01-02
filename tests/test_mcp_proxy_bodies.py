@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.client
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -306,3 +307,10 @@ def test_a_json_answer_may_begin_with_a_byte_order_mark(tmp_path):
     recorder.feed(CLIENT, json.dumps(CALL).encode())
     recorder.feed(SERVER, b"\xef\xbb\xbf" + json.dumps(ANSWER).encode())
     assert [step.outputs for step in recorder.close(0).steps] == [{"result": ANSWER["result"]}]
+
+
+def test_a_long_content_type_takes_no_time() -> None:
+    started = time.perf_counter()
+    for _ in range(20):
+        assert proxy_answers.charset_problem(["charset" * 8_500]) is None
+    assert time.perf_counter() - started < 5

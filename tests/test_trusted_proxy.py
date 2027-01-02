@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import socket
 import threading
+import time
 
 import pytest
 
@@ -37,6 +38,14 @@ PROXIES = networks(["10.0.0.1", "10.1.0.0/16", "fd00::/8"])
 )
 def test_the_client_is_the_last_address_that_is_no_trusted_proxy(peer, header, expected):
     assert client(peer, header, PROXIES) == expected
+
+
+@pytest.mark.parametrize("entry", ["[" + ":" * 60_000, "[" + "[:" * 30_000, "9" * 60_000])
+def test_a_long_entry_takes_no_time(entry):
+    started = time.perf_counter()
+    for _ in range(20):
+        assert client("10.0.0.1", entry, PROXIES) == "10.0.0.1"
+    assert time.perf_counter() - started < 5
 
 
 def _status(app, token: str, **headers: str) -> int:
