@@ -210,3 +210,103 @@ def test_drive_less_rooted_paths_escape_under_windows_rules(ws, monkeypatch):
     win_ws = _WinPath("C:\\ws")
     assert _shell_args._escapes("\\Windows\\win.ini", win_ws, win_ws)
     assert not _shell_args._escapes("sub\\a.txt", win_ws, win_ws)
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        r"\,x,e ./prog",
+        r"\%[%]%,$ w out",
+        "1,/b/e ./prog",
+        r"/a\/b/e ./prog",
+        "/[/]/Ie ./prog",
+        "ba e ./prog",
+        "q5;e",
+        "a text\ne ./prog",
+        "s/[/]/x/e",
+        r"\,s,s,a,b,2gw out",
+        "!r ../x",
+    ],
+)
+def test_a_sed_command_after_any_address_is_seen(ws, script):
+    why = _shell_args.refusal(["sed", "-n", script, "a.txt"], root=ws.resolve(), cwd=ws.resolve())
+    assert why is not None and "executes or writes" in why
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        r"1,\,x,d",
+        r"s,a\,b,x,g",
+        "1,/b/p",
+        "y/abe/xyz/",
+        ":a;N;$!ba;s/x/y/",
+        "1,3!{p;=}",
+        "$a the end\\\n, yes",
+        "# e ./prog",
+        "0~2d;l 3;q5",
+    ],
+)
+def test_ordinary_sed_scripts_are_accepted(ws, script):
+    root = ws.resolve()
+    assert _shell_args.refusal(["sed", "-n", script, "a.txt"], root=root, cwd=root) is None
+
+
+@pytest.mark.parametrize("command", [
+    "sed -f s.sed a.txt", "sed -nf s.sed a.txt", "sed -fs.sed a.txt", "sed --file=s.sed a.txt",
+    "sed --fi s.sed a.txt", "zip x.zip a.txt -T -TT./prog", "zip -qTT ./prog x.zip a.txt",
+])  # fmt: skip
+def test_script_files_and_attached_test_commands_are_refused(ws, command):
+    out = shell.run(command, policy=_policy(ws, command.split()[0]))
+    assert out.startswith("Error:") and "is refused" in out
+
+
+@pytest.mark.parametrize("command", [
+    "sed -ne s/f/x/p a.txt", "sed -es/a/f/ a.txt", "sed -E --follow-symlinks p a.txt",
+    "zip -T x.zip a.txt", "zip -r x.zip TT",
+])  # fmt: skip
+def test_options_that_only_look_alike_are_accepted(ws, command):
+    root = ws.resolve()
+    assert _shell_args.refusal(command.split(), root=root, cwd=root) is None
+
+
+@pytest.mark.parametrize("name", [
+    "new.txt", "news.md", "network.json", "header.html", "general.log", "generated.py",
+    "default.conf", "dev.txt", "person.csv", "group.txt", "graph.json", "prices.csv", "draft.md",
+    "get.py", "hello.txt", "deploy/witness/Containerfile", "l.txt", "quiet.env",
+    "EVENTS.md", "Editor.java", "Element.tsx", "ErrorBoundary.jsx", "Exports.ts", "README.md",
+    "web/index.html", "Window.py", "e2e.py", "r", "src/Editor.java",
+])  # fmt: skip
+@pytest.mark.parametrize("script", ["1p", "-e 1p", "-ne1p", "--expression=1p", "-E -e 1p"])
+def test_a_file_name_is_not_read_as_a_sed_script(ws, script, name):
+    parts, root = ["sed", *script.split(), name], ws.resolve()
+    assert _shell_args.refusal(parts, root=root, cwd=root) is None
+
+
+@pytest.mark.parametrize("command", [
+    ["sed", "-n", "1,20p", "--", "README.md"],
+    ["sed", "-n", "--", "1,20p", "README.md", "read.py"],
+    ["sed", "-n", "1p", "read me.txt"],
+    ["sed", "-n", "1p", "routes/[id].tsx"],
+])  # fmt: skip
+def test_a_file_after_two_dashes_or_with_a_space_is_a_file(ws, command):
+    assert _shell_args.refusal(command, root=ws.resolve(), cwd=ws.resolve()) is None
+
+
+@pytest.mark.parametrize("command", [
+    ["sed", "-n", "--", "e ./prog", "a.txt"],
+    ["sed", "pw out", "a.txt"],  # one version of sed takes this for two commands
+    ["sed", "-n", "-e", "pw out", "a.txt"],
+    ["sed", "-l", "5", "n;e ./prog", "a.txt"],  # the script is not the first operand here
+    ["sed", "a.txt", "-e", "e ./prog"],
+    ["sed", "--exp", "1,/x/e ./prog", "a.txt"],
+    ["sed", "p", "a.txt", "p;e ./prog"],
+    ["sed", "-l", "5", "w.txt", "a.txt"],  # the script is w.txt, or 5 in another sed
+    ["sed", "-l", "5", "p", "w.txt"],
+    ["sed", "--line-length", "5", "w.txt"],
+    ["sed", "w.txt", "-e", "p"],  # some versions of sed take the first argument for it here
+    ["sed", "-n", "--", "w.txt", "a.txt"],
+])  # fmt: skip
+def test_a_sed_command_that_runs_or_writes_is_seen_wherever_it_stands(ws, command):
+    why = _shell_args.refusal(command, root=ws.resolve(), cwd=ws.resolve())
+    assert why is not None and "executes or writes" in why
